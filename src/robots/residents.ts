@@ -925,7 +925,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const g = new THREE.Group(); g.position.set(t.x, t.y, t.z); group.add(g);
     // (the tree as the forest drew it, coming down — owner 2026-10-10, nature team; else a trunk and rounded masses as before)
     const fl = T.forest?.look?.(t.kind ?? 0);
-    if (fl) { const m = new THREE.InstancedMesh(fl.geo, fl.mat, 1); const w = t.h * fl.wide * 0.88; m.setMatrixAt(0, new THREE.Matrix4().makeScale(w, t.h, w)); m.frustumCulled = false; m.userData.shared = true; g.add(m); sameDraws(11); if (T.forest.model) { const { id, state } = T.forest.model(t.kind ?? 0, 0); swap(m, { id, state, at: new THREE.Matrix4().makeScale(w, t.h, w) }); } }
+    if (fl) { const m = new THREE.InstancedMesh(fl.geo, fl.mat, 1); const w = t.h * fl.wide * 0.88; m.setMatrixAt(0, new THREE.Matrix4().makeScale(w, t.h, w)); m.frustumCulled = false; m.userData.shared = true; g.add(m); sameDraws(11); if (T.forest.model) { swap(m, { ...T.forest.model(t.kind ?? 0, 0), at: new THREE.Matrix4().makeScale(w, t.h, w) }); } }
     else {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, t.h * 0.6, 7), wood2); trunk.position.y = t.h * 0.3; g.add(trunk);
       for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(t.h * (0.17 - k * 0.015), 8, 6), leafM); b.position.set(Math.sin(k * 2.1) * t.h * 0.12, t.h * (0.62 + k * 0.07), Math.cos(k * 2.1) * t.h * 0.12); g.add(b); }

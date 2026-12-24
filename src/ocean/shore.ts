@@ -3,7 +3,7 @@
 // Yaeyama beach, placed where the photograph shows them: casuarina (モクマオウ) and screw pine (アダン)
 // along the forest edge (in Dot's world, which has no casuarina, the beach forest's own テリハボク and ハスノハギリ
 // there instead), beach naupaka (クサトベラ) and tree heliotrope (モンパノキ) on the upper beach.
-import { many, models2Root, type Many, type ManyOpts } from '../render/models2';
+import { many, models2Root, models2Still, type Many, type ManyOpts } from '../render/models2';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
@@ -435,9 +435,9 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   if (l2) {
     const kinds = Object.keys(lists).filter((k) => lists[k].length && !(native && k === 'casuarina')).map((k) => ({ kind: k, list: lists[k] as Spot[], geo: geos[k].getAttribute('aRank') ? quietIds(() => castShrub(geos[k])) : geos[k] }));
     look2Far.set(group, {
-      get ver() { return forest.changes + madeN; },
+      get ver() { return forest.changes + madeN + models2Still.ver; },
       each(x, z, r, put) {
-        forest.casters(x, z, r, put);
+        forest.casters(x, z, r, put); models2Still.each(x, z, r, put);
         for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) { const c = beachCast(t.kind, t.v); put(c.geo, c.mat, t.m.elements, 0); }
         for (const k of kinds) {
           const M = made[k.kind], st = MADE[k.kind]?.state, by = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } | null>();

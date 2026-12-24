@@ -48,3 +48,15 @@ export function mergeParts(parts: Part[], bare = false): Merged {
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox();
   return { geo, k };
 }
+
+/** Shapes already in the same space, one after another: no more than copying, so a piece that is put up costs the frame
+ *  only its own turning (mergeParts), whatever stands there already. Null if they do not carry the same. */
+export function joinGeos(l: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
+  const A = l[0].attributes, names = Object.keys(A); let nv = 0, ni = 0;
+  for (const g of l) { if (Object.keys(g.attributes).length !== names.length || names.some((n) => !g.attributes[n])) return null; nv += g.attributes.position.count; ni += g.index!.count; }
+  const geo = new THREE.BufferGeometry();
+  for (const n of names) { const a = A[n] as THREE.BufferAttribute, to = new (a.array.constructor as new (n: number) => THREE.TypedArray)(nv * a.itemSize); let o = 0; for (const g of l) { const q = g.attributes[n].array as THREE.TypedArray; to.set(q, o); o += q.length; } geo.setAttribute(n, new THREE.BufferAttribute(to, a.itemSize, a.normalized)); }
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v0 = 0, i0 = 0;
+  for (const g of l) { const q = g.index!.array; for (let i = 0; i < q.length; i++) idx[i0 + i] = q[i] + v0; i0 += q.length; v0 += g.attributes.position.count; }
+  geo.setIndex(new THREE.BufferAttribute(idx, 1)); const box = geo.boundingBox = new THREE.Box3(), S = geo.boundingSphere = new THREE.Sphere(); for (const g of l) box.union(g.boundingBox!); box.getBoundingSphere(S); return geo;
+}

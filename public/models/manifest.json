@@ -6726,7 +6726,7 @@
  },
  "ki-gajumaru": {
   "file": "models/ki-gajumaru.glb",
-  "bytes": 3349864,
+  "bytes": 3350392,
   "materials": [
    "bark",
    "calo",
@@ -6735,7 +6735,7 @@
   "states": {
    "a": {
     "near": {
-     "triangles": 15772,
+     "triangles": 15780,
      "draws": 3,
      "min": [
       -0.7495,
@@ -6749,7 +6749,7 @@
      ]
     },
     "mid": {
-     "triangles": 3926,
+     "triangles": 3920,
      "draws": 2,
      "min": [
       -0.7495,
@@ -6781,7 +6781,7 @@
      "draws": 1,
      "min": [
       -0.7271,
-      -0.1111,
+      -0.1118,
       -0.7124
      ],
      "max": [
@@ -6793,7 +6793,7 @@
    },
    "b": {
     "near": {
-     "triangles": 15741,
+     "triangles": 15771,
      "draws": 3,
      "min": [
       -0.8672,
@@ -6839,7 +6839,7 @@
      "draws": 1,
      "min": [
       -0.8413,
-      -0.1111,
+      -0.1113,
       -0.7656
      ],
      "max": [
@@ -6864,7 +6864,7 @@
  },
  "ki-hasunoha": {
   "file": "models/ki-hasunoha.glb",
-  "bytes": 3101904,
+  "bytes": 3101292,
   "materials": [
    "bark",
    "hau",
@@ -7051,7 +7051,7 @@
  },
  "ki-hau": {
   "file": "models/ki-hau.glb",
-  "bytes": 3349024,
+  "bytes": 3348592,
   "materials": [
    "bark",
    "hau",
@@ -7238,7 +7238,7 @@
  },
  "ki-teriha": {
   "file": "models/ki-teriha.glb",
-  "bytes": 3256796,
+  "bytes": 3248852,
   "materials": [
    "bark",
    "calo",
@@ -7262,7 +7262,7 @@
      ]
     },
     "mid": {
-     "triangles": 3996,
+     "triangles": 3992,
      "draws": 3,
      "min": [
       -0.5061,
@@ -7320,7 +7320,7 @@
      ]
     },
     "mid": {
-     "triangles": 3922,
+     "triangles": 3834,
      "draws": 3,
      "min": [
       -0.417,
@@ -14902,7 +14902,7 @@
  },
  "wakagi": {
   "file": "models/wakagi.glb",
-  "bytes": 2537548,
+  "bytes": 2537328,
   "materials": [
    "bark",
    "calo",
