@@ -62,7 +62,7 @@ def shape(l):
         for sx in (-1,1):
             na,nb=(15,9) if C['eye']==1 else (7,4); a,b=np.meshgrid(np.linspace(0,2*np.pi,na),np.linspace(0,np.pi/2 if C['eye']==1 else np.pi/2,nb),indexing='ij'); k=np.sin(b)   # a: round, b: from the pupil's axis outward
             ax=unit(np.array([.80,.40,.44])); e2=unit(np.array([0,1.,0])-ax*ax[1]); e1=np.cross(ax,e2)*-1; c0=np.array([.1865,.0085,.2560])   # it looks out, a little up and forward, clear of the wing's front edge
-            at=lambda g,k,ra,rb,h,fl:(lambda w:(c0+(np.cos(g)*k*ra)[...,None]*e1+(np.sin(g)*k*rb)[...,None]*e2+h[...,None]*ax)*[sx,1,1])(0)
+            at=lambda g,k,ra,rb,h,fl:(lambda w:(c0+(np.cos(g)*k*ra)[...,None]*e1+(np.sin(g)*np.where(np.sin(g)<0,.74,1)*k*rb)[...,None]*e2+h[...,None]*ax)*[sx,1,1])(0)
             h=.0215*np.cos(b)**.8-.004*k; h=h-(.0060*np.exp(-(k/.42)**6) if C['eye']==1 else 0)   # the socket
             m.add(at(a,k,.034,.0190,h,0),uv('mound',.5+.5*np.cos(a)*k,.5+.5*np.sin(a)*k),grid(na,nb,sx>0),6,sx)
             if C['eye']==1: ga,gb=np.meshgrid(np.linspace(0,2*np.pi,13),np.linspace(0,np.pi/2,5),indexing='ij'); k=np.sin(gb); m.add(at(ga,k,.0104,.0086,.0140+.0072*np.cos(gb),0),uv('eye',.5+.5*np.cos(ga)*k,.5+.5*np.sin(ga)*k),grid(13,5,sx>0),5,sx)
