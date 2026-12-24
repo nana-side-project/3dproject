@@ -12,7 +12,7 @@ const PARTS = [
   ['ドット', [['dot-log', .8, 7], ['dot-bench', 3.6, 8.2], ['dot-think', 5.4, 11.4]]],
   ['ランタン', [['lantern-probe', .2, 4.4], ['lantern-cairn', 1.2, 4.4], ['lantern-cairn', 5.7, 10.2], ['lantern-meet', 1, 5]]],
   ['ラッコ', [['rakko-shell', .2, 1.6], ['rakko-shell', 3.2, 7.6], ['rakko-sea', 9.2, 13.4], ['rakko-give', .8, 5.8]]],
-  ['カメマル', [['kame-crawl', 0, 4], ['kame-coconut', 4.8, 10.2], ['kame-glad', 1.6, 6.2]]],
+  ['カメマル', [['kame-crawl', 0, 4], ['kame-coconut', 4.8, 10.2], ['kame-glad', .6, 5.2]]],
 ]
 const FADE = .4, args = ['-y', '-loglevel', 'error'], f = [], ends = []; let n = 0, all = 0
 PARTS.forEach(([name, clips], k) => {

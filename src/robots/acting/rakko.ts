@@ -179,7 +179,7 @@ function restPaws(h: Hands, w = 1, spread = 0.052, y = 0.022, off = 0.020) { if 
 /** Belly down in the water: a wave from the chest to the tail, the hind feet together at the end of it. */
 function swimming(c: Chan, s: Snap, k: number) {
   c[B.bodyY] = -0.27; c[B.feet] = c[B.fore] = 0; const a = s.stride * 4.6 + s.now * 1.3, A = 0.35 + 0.65 * k;
-  c[B.bodyPitch] += 0.055 * A * Math.sin(a); c[I.waistPitch] += 0.13 * A * Math.sin(a - 0.9); c[B.chestPitch] += -0.09 * A * Math.sin(a - 0.2) - 0.05; c[B.neckPitch] += -0.10; c[B.headPitch] += -0.14 - 0.05 * A * Math.sin(a); c[I.tailPitch] = -0.06 + 0.32 * A * Math.sin(a - 2.0); c[I.tail2Pitch] = 0.25 * A * Math.sin(a - 2.6);
+  c[B.bodyPitch] += 0.055 * A * Math.sin(a); c[I.waistPitch] += 0.13 * A * Math.sin(a - 0.9); c[B.chestPitch] += -0.09 * A * Math.sin(a - 0.2) - 0.05; c[B.neckPitch] += -0.10; c[B.headPitch] += -0.14 - 0.05 * A * Math.sin(a); c[I.tailPitch] = -0.26 + 0.16 * A * Math.sin(a - 2.0); c[I.tail2Pitch] = 0.14 * A * Math.sin(a - 2.6);
   const st = Math.sin(a - 1.6); for (const [th, sp, kn, ft, to] of LEGS) { c[th] = 1.15 + 0.34 * A * st; c[sp] = 0.05; c[kn] = 0.45 - 0.30 * A * st; c[ft] = 1.25 + 0.35 * A * Math.sin(a - 2.3); c[to] = 0.2 * A * Math.cos(a - 2.0); }
   c[B.bodyYaw] += clamp(s.turn * 0.12, -0.3, 0.3); c[B.bodyRoll] += clamp(-s.turn * 0.22, -0.45, 0.45); c[I.waistYaw] += clamp(s.turn * 0.16, -0.3, 0.3); c[I.tailYaw] = clamp(-s.turn * 0.25, -0.5, 0.5);
   if (s.rough > 0.25 && Math.floor(s.now / 9) % 2 === 0) { c[I.spreadR] += 0.35; c[I.thighR] -= 0.2; }   // (one hind foot steers)
