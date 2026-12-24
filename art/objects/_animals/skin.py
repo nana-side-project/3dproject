@@ -44,6 +44,10 @@ def cells(p,f=1.,s=0,flat=False,jit=.9):
                 j=i+[a,b,c]; o=np.stack([_h(j,s+k) for k in(1,2,3)],-1)*jit+(1-jit)/2; o=o if not flat else o*[1,1,0]; d=np.linalg.norm(j+o-(q if not flat else q*[1,1,0]+[0,0,0]),axis=-1) if not flat else np.linalg.norm((j+o-q)[...,:2],axis=-1); n=_h(j,s+4); w=d<F1; F2=np.where(w,F1,np.minimum(F2,d)); I=np.where(w,n,I); F1=np.where(w,d,F1)
     return F1,F2,I
 def uvp(u,v,a=1.,b=1.): return np.stack([u*a,v*b,np.zeros_like(u)],-1)
+def scales(u,v,nu,nv,s=0,arc=.35,thin=.10,part=1.):
+    """staggered rows of short raised scales across a limb or a back (closed round u): height 0..1 rising to a lip, the lip itself 0..1, a number of each scale's own"""
+    y=v*nv; j=np.floor(y); x=u*nu+.5*(j%2)+.35*(_h(np.stack([j,j*0,j*0],-1),s)-.5); i=np.floor(x); k=np.stack([i%nu,j,j*0],-1); r=_h(k,s+1); q=2*(x-i)-1; t=y-j; lip=.80-arc*q*q+.12*(r-.5); side=ss(np.abs(q),1.,.72)
+    return ss(t,0,1)*np.where(t<lip,(t/np.maximum(lip,.05))**1.5,np.clip(1-(t-lip)/.16,0,1))*side,np.exp(-((t-lip+.04)/thin)**2)*side*(r<part),r
 class Patch:
     def __init__(s,skin,name,rect,surf,paint,wrap=False,flip=None,e=1e-3): s.k=skin; s.name=name; s.r=rect; s.f=surf; s.paint=paint; s.wrap=wrap; s.e=e; s.sg=1; s.sg=flip if flip is not None else s._side()
     def _side(s):
@@ -61,18 +65,18 @@ class Patch:
         """the surface in the points us x vs. data: {'_AT': f(u,v)} or numbers; poles: the first / last row is one point; mirror: x -> -x; move(P,N)->(P,N): put it in its place"""
         us=np.asarray(us,float); vs=np.asarray(vs,float); nu=len(us)-1; nv=len(vs)-1; W=nu if s.wrap else nu+1
         U,Vv=np.meshgrid(us[:W],vs,indexing='ij'); P=s.f(U,Vv); N=s.n(U,Vv)
-        if poles[0]: N[:,0]=unit(N[:,0].mean(0))
-        if poles[1]: N[:,-1]=unit(N[:,-1].mean(0))
+        for e,q in((0,1),(-1,-2)):   # (a point's normal: the ring's middle one, or where that is nothing, straight out)
+            if poles[e]: m=N[:,e].mean(0); N[:,e]=unit(m if np.linalg.norm(m)>.2 else m+unit(P[0,e]-P[:,q].mean(0)))
         idx=np.arange(W*(nv+1)).reshape(W,nv+1)
-        if poles[0]: idx[:,0]=idx[0,0]
-        if poles[1]: idx[:,-1]=idx[0,-1]
+        if poles[0] and W>4: idx[:,0]=idx[0,0]   # (a needle of four sides or fewer keeps a point for each face: Blender finds no direction in the middle of an even one)
+        if poles[1] and W>4: idx[:,-1]=idx[0,-1]
         F=[];T=[]
         for i in range(nu):
             for j in range(nv):
                 a,b,c,d=[(i,j),(i+1,j),(i+1,j+1),(i,j+1)]; q=[(a,b,c),(a,c,d)] if (i+j)%2 else [(a,b,d),(b,c,d)]
                 for t in q:
-                    k=[idx[x%W if s.wrap else x,y] for x,y in t]
-                    if len(set(k))<3: continue
+                    k=[idx[x%W if s.wrap else x,y] for x,y in t]; one=[(0 if (y==0 and poles[0]) or (y==nv and poles[1]) else x%W if s.wrap else x,y) for x,y in t]
+                    if len(set(one))<3: continue
                     F.append(k); T.append(t)
         F=np.array(F); T=np.array(T); L=s.uv(us[T[...,0]],vs[T[...,1]])
         flip=(s.sg<0)!=bool(mirror)

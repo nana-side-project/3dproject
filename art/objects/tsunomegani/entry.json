@@ -6,8 +6,8 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 259000,
- "pictureBytes": 198868,
+ "bytes": 258972,
+ "pictureBytes": 198756,
  "pictures": {
   "tsunomegani_d.png": {
    "px": 1024,
@@ -15,7 +15,7 @@
   },
   "tsunomegani_n.png": {
    "px": 1024,
-   "bytes": 138060
+   "bytes": 137948
   }
  },
  "materials": [
@@ -57,7 +57,7 @@
     "min": [
      -0.075,
      0.0006,
-     -0.0161
+     -0.0182
     ],
     "max": [
      0.075,
@@ -79,7 +79,7 @@
  ],
  "matched": {
   "whole/mid": [
-   0.99,
+   1.0,
    0.99,
    0.99
   ]

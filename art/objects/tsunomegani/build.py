@@ -32,8 +32,8 @@ def p_wall(u,v,P,N):
     x=np.abs(P[...,0]); jaw=f*ss(v,.22,.3)*ss(v,.8,.66); ln=np.minimum(np.abs(x-.0001),np.minimum(np.abs(x-.0082+.010*(v-.5)**2*4),9*np.abs(v-.40-.02*np.cos(x*500))*.012+9*ss(x,.0078,.0082))); c=mixc(c,hexc('d3b083'),.8*jaw*ss(x,.0088,.0078)); c=mixc(c,hexc('4a2417'),.65*jaw*ss(ln,.00045,.0001)); c=mixc(c,hexc('b9703a'),.5*bump(v,.03,.02))   # the mouth's two lids
     st=ss(np.abs(((u*28)%1)-.5),.10,.02)*ss(v,.8,.92)*(1-f); c=c*(1-.18*st)[...,None]; g=grain(P,1500,.00009); return c*(.9+.14*g/.00009)[...,None],g-.0003*jaw*ss(ln,.0005,.0001)-.0002*st
 # ---- the walking legs: today's roots, knees and tips
-ROOTS=[(.019,.009),(.021,.002),(.02,-.006),(.017,-.013)]; REACH=[.046,.054,.052,.042]
-def legpts(k): (rx,rz),R=ROOTS[k],REACH[k]; s=math.sin((k-1.5)*.35); return [(rx,Y-.001,rz),(rx+R*.5,Y+.0125,rz+s*R*.45),(rx+R*.82,Y-.0015,rz+s*R*.7),(rx+R,.0006,rz+s*R*.85)]
+ROOTS=[(.019,.009),(.021,.002),(.02,-.006),(.017,-.013)]; REACH=[.046,.054,.052,.042]; DZ=[.0185,.0085,-.001,-.0052]   # (the front pair reaches forward, the last back, as the note in today's code says; its own sign crosses them)
+def legpts(k): (rx,rz),R=ROOTS[k],REACH[k]; d=DZ[k]; return [(rx,Y-.001,rz),(rx+R*.5,Y+.0125,rz+d*.53),(rx+R*.82,Y-.0015,rz+d*.82),(rx+R,.0006,rz+d)]
 import math
 LH=[(0,.0017),(.05,.0028),(.15,.0037),(.24,.0034),(.305,.0024),(.325,.0021),(.36,.0026),(.41,.0025),(.435,.0021),(.47,.0025),(.55,.0024),(.63,.0017),(.66,.0013),(.69,.0015),(.80,.00125),(.92,.0008),(.985,.0004),(1,.0)]
 def legf(k):

@@ -4,6 +4,6 @@ A="$(cd "$(dirname "$0")/../.." && pwd)"; id=$1; k=$2; st=$3; out=$4; shift 4; T
 for v in "$@"; do IFS=, read y t f h w l u <<<"$v"; f=${f/#./0.}; ( "$A/make" --shot "{\"items\":[{\"what\":\"${u:-$st}/${l:-near}\",\"scale\":$k}],\"cam\":{\"yaw\":$y,\"tilt\":$t,\"fill\":$f},\"time\":${h:-9.67},\"weather\":\"${w:-hare}\",\"w\":900,\"h\":600}" $id $T/$i.jpg | grep -iE "fail|page" ) & i=$((i+1)); [ $((i%4)) = 0 ] && wait; done; wait
 "$A/.venv/bin/python" - $T $i "$out" <<'P'
 import sys; from PIL import Image
-T,n,o=sys.argv[1],int(sys.argv[2]),sys.argv[3]; c=2 if n>1 else 1; r=(n+c-1)//c; S=Image.new('RGB',(900*c,600*r)); [S.paste(Image.open(f'{T}/{i}.jpg'),(i%c*900,i//c*600)) for i in range(n)]; S.save(o,quality=82)
+T,n,o=sys.argv[1],int(sys.argv[2]),sys.argv[3]; c=2 if n>1 else 1; r=(n+c-1)//c; S=Image.new('RGB',(900*c,600*r)); [S.paste(Image.open(f'{T}/{i}.jpg'),(i%c*900,i//c*600)) for i in range(n)]; S.save(o,quality=80)
 P
 rm -r $T
