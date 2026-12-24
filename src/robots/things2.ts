@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { quietly } from '../render/model-file';
 import { look2Gone } from '../render/light2';
+import { gripsOfThing, HELD, type Grips } from './things2-grips';
 import { standOf } from '../ocean/plant-cull';
 import { bank, many, swap, type ManyOpts, type Swap } from '../render/models2';
 
@@ -86,6 +87,13 @@ export class Things2 {
   model(of: THREE.BufferGeometry | Fit): THREE.Object3D | null {
     const fits = (of as THREE.BufferGeometry).isBufferGeometry ? this.fitsOf(of as THREE.BufferGeometry) : [of as Fit]; if (!fits) return null;
     return quietly(() => { const g = new THREE.Group(); for (const f of fits) { const peg = new THREE.Object3D(); g.add(peg); swap(peg, { id: f.id, state: f.state, at: f.m, hide: [] }); } return g; });
+  }
+  /** What a resident carries (residents.ts holding; HELD in things2-grips.ts has the names; the finds: 'drift/bone'), for a
+   *  hand: the drawn model to hang there, the same as lies about and stands in the store, and where to take hold of it. When
+   *  `shown()` says no its file is not in yet: keep today's shape till then. `drop()` when it is not wanted any more. */
+  thing(kind: string): { o: THREE.Object3D; grips: Grips | null; shown(): boolean; drop(): void } | null {
+    const f = HELD[kind]; if (!f) return null;
+    const o = quietly(() => new THREE.Object3D()), s = swap(o, { id: f.id, state: f.state, hide: [] }); return { o, grips: gripsOfThing(f), shown: () => s.shown, drop: () => { s.drop(); o.removeFromParent(); } };
   }
   /** LAB: what is shown on the island and still waits for its model. */
   pending() { const out = new Set<string>(); for (const w of this.worn) if (this.attached(w.o) && !w.hid) for (const k of w.pegs.keys()) out.add(k.split('/').slice(0, 2).join('/')); return [...out]; }
