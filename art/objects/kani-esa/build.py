@@ -17,6 +17,7 @@ def carapace(name,seg,rows):
         n1=N(p,60,3); n2=N(p,190,7); m=S01(n1+.5*n2,.12,.45)[:,None]; cc=RED*(1+.30*n1+.18*n2)[:,None]; cc=cc*(1-.40*m)+DARK*.40*m; sp=S01(N(p,330,1),.22,.40)[:,None]; cc=cc*(1-.25*sp)+CREAM*.25*sp
         if up: cc=cc*(1-.5*np.asarray(gro))[:,None]; e=S01(k,.90,1.); cc=cc*(1-.4*e)+CREAM*.4*e
         else: cc=cc*.35+CREAM*.65*(1+.1*n1)[:,None]
+        if not up: mo=np.exp(-(q[:,0]/.24)**2)*S01(-q[:,1],.45,.75); cc=cc*(1-.45*mo)[:,None]
         P.append(p); C.append(cc); U.append(np.stack([p[:,1]*3.1+.2,p[:,0]*3.1+.4],1))
     v=np.vstack([*P,[0,P[0][:,1].mean(),P[0][:,2].mean()],[0,P[-1][:,1].mean(),P[-1][:,2].mean()]]); n=len(P); e=n*seg; f=[(i*seg+j,i*seg+(j+1)%seg,(i+1)*seg+(j+1)%seg,(i+1)*seg+j) for i in range(n-1) for j in range(seg)]+[(e,(j+1)%seg,j) for j in range(seg)]+[(e+1,(n-1)*seg+j,(n-1)*seg+(j+1)%seg) for j in range(seg)]
     add(name,v,f,CRAB,uv=np.vstack([*U,[0,0],[0,0]]),col=np.vstack([*C,C[0][:1],C[-1][:1]]),smooth=60)
@@ -31,7 +32,7 @@ def leg(b,s,k,l):
     J=[(.0,.0,.0034,RED),(.10,.002,.0040,RED),(.40,.0088,.0044,RED*1.05),(.50,.0100,.0032,CREAM*.8),(.58,.0078,.0036,RED),(.76,-.0005,.0024,CREAM*.8),(.80,-.0025,.0026,RED*.9),(.92,-.0068,.0016,DARK),(1.,-.0095,.0004,BLACK)]
     if l=='mid': J=[J[i] for i in(0,2,8)]
     if l=='far': J=[J[i] for i in(0,2,8)]
-    limb(b,[at(u,h) for u,h,_,_ in J],[r for *_,r,_ in J],[c for *_,c in J],{'near':5,'mid':3}.get(l,3),1.35)
+    limb(b,[at(u,h) for u,h,_,_ in J],[r for *_,r,_ in J],[c for *_,c in J],{'near':6,'mid':3}.get(l,3),1.35)
 def claw(b,s,l,big):
     # arm, then the palm swelling forward, a fixed finger and a moving one above it, black at the tips
     c=np.array([.0375,-.030,0]); g=1.06 if big else .92; f=lambda x,y,z: (c+np.array([x,y,z])*g)*[s,1,1]
@@ -43,8 +44,8 @@ def claw(b,s,l,big):
     limb(b,[f(*p) for p,_,_ in J],[r*g for _,r,_ in J],[c for *_,c in J],n,.84)
     if K: limb(b,[f(*p) for p,_,_ in K],[r*g for _,r,_ in K],[c for *_,c in K],6 if l=='near' else 3,.9)
 def build(o):
-    TOP=[(.12,.0160),(.32,.0157),(.50,.0149),(.66,.0137),(.80,.0112),(.93,.0064),(1.,.0014)]; LOW=[(.985,-.0008),(.90,-.0080),(.70,-.0135),(.35,-.0158)]
-    for l,seg,rows in(('near',32,TOP+LOW),('mid',14,[TOP[1],TOP[4],TOP[6],LOW[2]]),('far',6,[(.45,.0155),(1.,.0005),(.5,-.0155)]),('shadow',6,[(.80,.0145),(.80,-.0145)])):
+    TOP=[(.12,.0160),(.32,.0157),(.56,.0147),(.80,.0112),(.93,.0064),(1.,.0014)]; LOW=[(.985,-.0008),(.86,-.0095),(.52,-.0152)]
+    for l,seg,rows in(('near',32,TOP+LOW),('mid',14,[TOP[1],TOP[3],TOP[5],(.70,-.0135)]),('far',6,[(.45,.0155),(1.,.0005),(.5,-.0155)]),('shadow',6,[(.64,.0120),(.90,-.0065)])):
         o.shape('whole',l); carapace('shell_'+l,seg,rows)
         b=Bag()
         if l in('near','mid'):
@@ -53,14 +54,12 @@ def build(o):
                 for k in range(4): leg(b,s,k,l)
                 if l=='near':
                     P=[(s*.0090,-.0285,.0040),(s*.0105,-.0325,.0068),(s*.0112,-.0340,.0084),(s*.0114,-.0347,.0098)]; limb(b,P,[.0016,.0017,.0023,.0010],[RED,RED,BLACK*.5,BLACK*.5],6,1.)
-            for s in(1,-1):   # mouth plates
-                if l=='near': limb(b,[(s*.0052,-.0278,-.0030),(s*.0048,-.0296,-.0060),(s*.0044,-.0262,-.0105)],[.0036,.0044,.0030],[RED*.8,RED*.75,CREAM*.6],5,.6)
         elif l=='far':
             for s in(1,-1):
                 b.add([(s*.028,.024,-.003),(s*.028,-.012,-.003),(s*.0718,.004,-.012),(s*.05,.004,.006),(s*.030,-.0515,0),(s*.0525,-.032,-.006),(s*.040,-.020,.008)],[[0,1,3],[1,2,3],[2,0,3],[0,2,1],[4,5,6],[1,6,5],[1,4,6]],np.random.default_rng(1).random((7,2)),np.tile(RED*.8,(7,1)))
         else:
-            for s in(1,-1): b.add([(s*.028,.024,-.003),(s*.028,-.012,-.003),(s*.070,.004,-.010),(s*.05,.004,.005),(s*.034,-.050,0),(s*.048,-.030,-.006),(s*.036,-.020,.006)],[[0,1,3],[1,2,3],[2,0,3],[0,2,1],[4,5,6],[1,6,5],[1,4,6]],np.random.default_rng(1).random((7,2)),np.tile(RED,(7,1)))
-        b.out('limbs_'+l,CRAB,smooth=60)
-    o.fit('whole',lods=('near','mid','far')); o.fit('whole',lods=('shadow',)); tuck(o,'whole')
+            for s in(1,-1): b.add([(s*.028,.018,-.005),(s*.028,-.008,-.005),(s*.068,.004,-.010),(s*.05,.004,.003),(s*.034,-.048,0),(s*.045,-.030,-.004),(s*.036,-.022,.003)],[[0,1,3],[1,2,3],[2,0,3],[0,2,1],[4,5,6],[1,6,5],[1,4,6]],np.random.default_rng(1).random((7,2)),np.tile(RED,(7,1)))
+        b.out('limbs_'+l,CRAB,smooth=180)
+    o.fit('whole',lods=('near','mid','far'))   # the shadow shape is drawn inside from the start
     for q in o.meshes('whole','near')+o.meshes('whole','mid')+o.meshes('whole','far')+o.meshes('whole','shadow'):
         bm=bmesh.new(); bm.from_mesh(q.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(q.data); bm.free()
