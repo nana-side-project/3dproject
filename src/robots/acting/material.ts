@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mat } from '../../render/common';
 import { AIRLIT } from '../../render/airlit';
-import { AIRLIT2, look2Mat } from '../../render/light2';
+import { AIRLIT2, L2U, look2Mat } from '../../render/light2';
 
 /** What one body shows of its moment, shared by all its materials. */
 export interface Skin {
@@ -40,6 +40,9 @@ attribute vec4 _pbr; varying vec4 vPbr;
 #ifdef A_RING
 attribute vec4 _ring; varying vec4 vRing;
 #endif
+#ifdef CASTS
+uniform vec4 uL2Dir; uniform vec4 uL2T;
+#endif
 void main(){
   vec3 transformed = position; vec3 objectNormal = normal;
   #include <skinbase_vertex>
@@ -60,6 +63,11 @@ void main(){
   #endif
   #ifdef A_RING
   vRing = _ring;
+  #endif
+  #ifdef CASTS
+  // (the ground asks for its shadow from a little way toward the light, or it would shade itself: light2.ts l2Shadow. What stands
+  // lower than that, a shoe, a paw, would throw none, and the body would seem to float: so its feet are moved as far; higher up it would streak the body itself)
+  w.xyz += uL2Dir.xyz * uL2T.x * 1.6 * (1.0 - smoothstep(0.12, 0.3, w.y - modelMatrix[3].y));
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -186,7 +194,7 @@ export function actorMaterial(m0: THREE.MeshPhysicalMaterial, geo: THREE.BufferG
   return look2Mat(m, casts && !glow && !glass ? { shared: false, ...('CUT' in D ? { frag: CUT_FS } : {}) } : undefined);
 }
 /** What a body throws its shadow with: a skinned shape seen by the shadow maps only (its mesh on no layer of its own). */
-export function actorCaster(): THREE.ShaderMaterial { const m = mat(VS, 'void main(){ gl_FragColor = vec4(1.0); }', { uniforms: {}, defines: {} }); m.name = 'actor shadow'; return look2Mat(m, { shared: false }); }
+export function actorCaster(): THREE.ShaderMaterial { const m = mat(VS, 'void main(){ gl_FragColor = vec4(1.0); }', { uniforms: { uL2Dir: L2U.uL2Dir, uL2T: L2U.uL2T }, defines: { CASTS: '' } }); m.name = 'actor shadow'; return look2Mat(m, { shared: false }); }
 /** A ball that holds the body in any pose: three.js's own does not follow the joints, and to work it out would cost a pass over every point. */
 export function heldBall(m: THREE.SkinnedMesh, height: number) {
   const b = new THREE.Sphere(new THREE.Vector3(0, height * 0.5, 0), height * 1.5); m.boundingSphere = b; m.geometry.boundingSphere = b.clone();

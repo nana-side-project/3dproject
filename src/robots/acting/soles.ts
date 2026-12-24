@@ -1,0 +1,36 @@
+// The dark where a foot, a paw or a belly meets the ground: the shadow maps are too coarse for what lies under a shoe, and
+// without it a body seems to float. One draw for each resident: a soft spot under every sole, and one under the trunk, each as
+// strong as the thing is near the ground. Lies on the slope; nothing in the water.
+import * as THREE from 'three';
+import { mat } from '../../render/common';
+import type { Body } from './rig';
+import type { Host, Id, Snap } from './types';
+import { clamp } from './math';
+
+/** Half length, half width of the spot under a sole; the same under the trunk; how high the trunk hangs when it throws none (m). */
+const SIZE: Record<Id, readonly [number, number, number, number, number]> = { dot: [0.18, 0.13, 0.26, 0.24, 0.42], lantern: [0.12, 0.12, 0.3, 0.3, 0.5], rakko: [0.14, 0.11, 0.4, 0.2, 0.34], kame: [0.12, 0.08, 0.46, 0.4, 0.3] };
+const VS = /* glsl */ `attribute float dark; varying vec2 vQ; varying float vD; void main(){ vQ = position.xz; vD = dark; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
+const FS = /* glsl */ `varying vec2 vQ; varying float vD; void main(){ float r = clamp(1.0 - dot(vQ, vQ), 0.0, 1.0); gl_FragColor = vec4(0.03, 0.035, 0.05, r * r * vD); }`;
+const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _y = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+
+export class Soles {
+  readonly mesh: THREE.InstancedMesh; private dark: THREE.InstancedBufferAttribute;
+  /** (inside quietly) */
+  constructor(readonly id: Id, readonly body: Body) {
+    const n = body.legs.length + 1, geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.dark = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); this.dark.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('dark', this.dark);
+    // (laid over the sand, the finish's own share of the picture, in the alpha, left alone)
+    const m = mat(VS, FS, { uniforms: {}, defines: {} }); Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    m.name = 'soles'; this.mesh = new THREE.InstancedMesh(geo, m, n); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 1; this.mesh.raycast = () => {};
+  }
+  draw(s: Snap, host: Host, head: number) {
+    const near = !s.wet && !s.hidden; this.mesh.visible = near; if (!near) return; const Z = SIZE[this.id], L = this.body.legs, D = this.dark.array as Float32Array; let i = 0;
+    for (const l of L) { l.mark.getWorldPosition(_p); this.put(i++, host, head, Z[0], Z[1], 0.7, 0.1, D); }
+    this.body.node(this.id === 'rakko' ? 'JWaist' : 'JBody').getWorldPosition(_p); this.put(i, host, head, Z[2], Z[3], 0.42, Z[4], D);
+    this.mesh.instanceMatrix.needsUpdate = true; this.dark.needsUpdate = true;
+  }
+  private put(i: number, host: Host, head: number, long: number, wide: number, dark: number, high: number, D: Float32Array) {
+    const x = _p.x, z = _p.z, y = host.ground(x, z), e = 0.06, k = clamp(1 - (_p.y - y) / high); D[i] = dark * k * (2 - k);
+    _n.set(host.ground(x - e, z) - host.ground(x + e, z), 2 * e, host.ground(x, z - e) - host.ground(x, z + e)).normalize(); _q.setFromUnitVectors(UP, _n).multiply(_y.setFromAxisAngle(UP, head));
+    this.mesh.setMatrixAt(i, _m.compose(_s.set(x, y + 0.006, z), _q, _n.set(wide, 1, long)));
+  }
+}

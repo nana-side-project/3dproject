@@ -18,6 +18,7 @@ import { makeParts, type JobParts } from './parts';
 import { plainTools, useStock, type Library } from './props';
 import { rakko, rakkoHolds } from './rakko';
 import { rigOf, type Body } from './rig';
+import { Soles } from './soles';
 import { Snapper, causeOf } from './snapshot';
 import { people } from './state';
 import { CH, type Acting, type Character, type Ev, type EvKind, type Grip, type Host, type Id, type V3 } from './types';
@@ -39,7 +40,7 @@ export interface OnIsland extends Acting {
   /** How many triangles and meshes the new bodies and their things draw now. */
   count(): { draws: number; tris: number; shadow: number };
 }
-interface One { id: Id; r: Resident; ch: Character; snap: Snapper; host: Host; body: NewBody; rig: Body; parts: JobParts; actor: Actor; beam: THREE.Mesh; beamAt: THREE.Object3D; record: ReturnType<typeof emptyRecord>; owed: number; turn: number; wet: number; extra: Extra | null; was: { holding: string; wet: boolean; wear: number; roof: boolean; tried: unknown }; late: { e: Ev; at: number }[]; dead: boolean; seen: boolean }
+interface One { id: Id; r: Resident; ch: Character; snap: Snapper; host: Host; body: NewBody; rig: Body; parts: JobParts; actor: Actor; beam: THREE.Mesh; beamAt: THREE.Object3D; record: ReturnType<typeof emptyRecord>; owed: number; turn: number; wet: number; extra: Extra | null; soles: Soles; was: { holding: string; wet: boolean; wear: number; roof: boolean; tried: unknown }; late: { e: Ev; at: number }[]; dead: boolean; seen: boolean }
 
 export function makeActing(w: Land): OnIsland {
   const ready: Record<Id, boolean> = { dot: false, lantern: false, rakko: false, kame: false }, ones = new Map<Id, One>(), snaps = new Map<Id, Snapper>(), actors = new Map<Id, Actor>(), bodies = new Map<Id, NewBody>();
@@ -81,8 +82,8 @@ export function makeActing(w: Land): OnIsland {
         const ch = CAST[id], snap = snaps.get(id)!, rig = rigOf(body.root, id), parts = makeParts(ch, rig, host) as JobParts, actor = new Actor(ch, rig, host, parts), L = w.light[id];
         const beam = new THREE.Mesh(w.beamGeo[id], new THREE.MeshBasicMaterial({ color: L.c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.visible = false; beam.raycast = () => {};
         const beamAt = (rig.marks.at_light?.node ?? rig.marks.at_look.node) as THREE.Object3D, extra = id === 'rakko' || id === 'kame' ? new Extra(id, w, ishi) : null;
-        body.root.visible = false; parts.props.group.visible = false; group.add(body.root, parts.props.group, beam); if (extra) group.add(extra.group);
-        ones.set(id, { id, r, ch, snap, host, body, rig, parts, actor, beam, beamAt, record: emptyRecord(), owed: 0, turn: 0, wet: 0, extra, was: { holding: r.holding, wet: r.wet, wear: 0, roof: false, tried: r.tried }, late: [], dead: false, seen: false });
+        body.root.visible = false; parts.props.group.visible = false; const soles = new Soles(id, rig); group.add(body.root, parts.props.group, beam, soles.mesh); if (extra) group.add(extra.group);
+        ones.set(id, { id, r, ch, snap, host, body, rig, parts, actor, beam, beamAt, record: emptyRecord(), owed: 0, turn: 0, wet: 0, extra, soles, was: { holding: r.holding, wet: r.wet, wear: 0, roof: false, tried: r.tried }, late: [], dead: false, seen: false });
         actors.set(id, actor); bodies.set(id, body);
       });
     } catch (e) { console.warn(`acting: ${id} keeps its old body —`, e); }
@@ -91,7 +92,8 @@ export function makeActing(w: Land): OnIsland {
   // unpacks, and whatever of the building went on in between would draw from that one. scripts/acting-life-check.ts)
   const load = async () => {
     const own = async (id: Id, file: string) => wanted(id) ? loadThings(file).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
-    const [dogu, slate, ishi] = await Promise.all([own('dot', 'dot-dogu'), own('lantern', 'lantern-slate'), own('rakko', 'rakko-ishi')]);
+    // (one after another: two files unpacked at once would each hand the other's chance back: render/model-file.ts)
+    const dogu = await own('dot', 'dot-dogu'), slate = await own('lantern', 'lantern-slate'), ishi = await own('rakko', 'rakko-ishi');
     for (const id of IDS) { stock(w, id, id === 'dot' ? dogu : id === 'lantern' ? slate : id === 'rakko' ? ishi : null); await come(id, ishi); }
   };
   let settled = false, begun: Promise<void> | null = null;
@@ -106,13 +108,13 @@ export function makeActing(w: Land): OnIsland {
     const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99;
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
     o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); (o.beam.material as THREE.MeshBasicMaterial).opacity = 0.07 * s.lightK; }
-    o.extra?.draw(o); return true;
+    o.extra?.draw(o); o.soles.draw(s, host, o.actor.ground.head); return true;
   }
   /** Not drawn any more: what it had hidden of the island's lies there again, and the others do not see it where it was. */
   function away(o: One) { for (const [n, v] of veiled) if (v.by === o.id) { w.veil(v.id, false); veiled.delete(n); } o.parts.props.begin(0); o.parts.props.update(); o.extra?.off(); people.delete(o.id); if (o.id === 'dot') bench.give(); }
   const bench = emptyRecord();
   function gone(o: One, e: unknown) { console.warn(`acting: ${o.id} goes back to its old body —`, e); o.dead = true; ready[o.id] = false; o.record.give(); hide(o); try { away(o); } catch { /* the old look shows the rest */ } ones.delete(o.id); actors.delete(o.id); bodies.delete(o.id); }
-  const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
+  const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = o.soles.mesh.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
 
   /** The island's calls pass through here: whatever goes wrong with a drawing is said, and does not reach them. */
   const safe = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { try { f(...a); } catch (e) { console.warn('acting:', e); } };
@@ -128,7 +130,7 @@ export function makeActing(w: Land): OnIsland {
         else o.record.keep();
         if (o.id === 'dot') { if (s.hidden) bench.give(); else if (!o.seen) bench.take(w.bench()); } if (s.hidden && o.seen) away(o); o.seen = !s.hidden;
         o.body.root.visible = o.parts.props.group.visible = !s.hidden; if (o.extra) o.extra.group.visible = !s.hidden;
-        if (s.hidden) { o.beam.visible = false; o.extra?.off(); o.owed = 0; changes(o); if (s.jump) o.actor.update(s); continue; }
+        if (s.hidden) { o.beam.visible = o.soles.mesh.visible = false; o.extra?.off(); o.owed = 0; changes(o); if (s.jump) o.actor.update(s); continue; }
         while (o.late.length) { const q = o.late.shift()!; if (now - q.at < 2) { q.e.age = now - q.at; o.actor.event(q.e); } }
         changes(o); let d = 1e9; for (const e of eyes) d = Math.min(d, Math.hypot(e.x - s.x, e.y - s.y, e.z - s.z)); if (!eyes.length) d = 3;
         draw(o, dt, d);
