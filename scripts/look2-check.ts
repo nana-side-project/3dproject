@@ -63,7 +63,7 @@ for (const [name, T] of Object.entries(TIERS)) {
     group.traverseVisible((o) => {
       const im = o as THREE.InstancedMesh; const st = look2Plants.has(im) && standOf(im); if (!st || !st.n) return; packed += im.count; stood += st.n;
       {
-        const got = new Set<string>(), px = shadow.proxies.get(im.uuid).mesh as THREE.InstancedMesh;
+        const got = new Set<string>(), px = shadow.proxies.get(im.id).mesh as THREE.InstancedMesh;
         for (let i = 0; i < px.count; i++) got.add(px.instanceMatrix.array.slice(i * 16, i * 16 + 16).join());
         const bb = im.geometry.boundingBox ?? (im.geometry.computeBoundingBox(), im.geometry.boundingBox!), M = shadow.cams[0].matrixWorldInverse as THREE.Matrix4, R = shadow.cams[0].right;
         for (let i = 0; i < st.n; i++) {

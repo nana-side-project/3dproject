@@ -13,7 +13,7 @@
   };
   G.chance = () => ({ draws, stream: h.toString(16) });
   // --- time
-  const start = window.__start; let el = 0;
+  const start = window.__start; let el = 0; G.late = 0;   // (G.late: so many frames held back, while timers go on: a page slower to load)
   window.Date = class extends real.Date { constructor(...x) { if (x.length) super(...x); else super(start.sim + el); } static now() { return start.sim + el; } };
   performance.now = () => el;
   let id = 1, frames = new Map(); const timers = new Map();
@@ -43,6 +43,7 @@
   G.step = async (ms) => {
     el += ms;
     for (const [i, t] of [...timers].filter(([, t]) => t.at <= el).sort((x, y) => x[1].at - y[1].at || x[0] - y[0])) { if (!timers.has(i)) continue; if (t.every) t.at = el + t.every; else timers.delete(i); run(t.f, t.x); }
+    if (G.late > 0) { G.late--; await G.settle(); return; }
     const now = frames; frames = new Map(); for (const f of now.values()) run(f, [el]);
     await G.settle();
   };
