@@ -32,7 +32,7 @@ const fs = require('fs');
   await p.goto(`http://localhost:${E.PORT || 4174}/?tier=${E.TIER || 'high'}&debug&lab&nopip&time=${E.TIME || '12:00'}&wx=${E.WX || 'clear'}${E.EXTRA || ''}#${sea}`, { waitUntil: 'commit' });
   await p.waitForFunction(() => !!(window.seaglass && window.seaglass.cur && window.seaglass.cur.fish), null, { timeout: 600000 });
   await p.evaluate(() => { window.seaglass.endOpening?.(); window.seaglass.hold(true); });
-  await p.waitForFunction(() => { const c = window.seaglass.cur; return !c.reef2 || c.reef2.loaded; }, null, { timeout: 300000 });   // (look 2: its own shapes all in)
+  await p.waitForFunction(() => { const c = window.seaglass.cur; return (!c.reef2 || c.reef2.loaded) && (!c.life2 || c.life2.loaded); }, null, { timeout: 300000 });   // (look 2: its own shapes all in)
   const poses = await p.evaluate(() => {
     const s = window.seaglass; s.endOpening?.(); s.hold(true); window.__freeze();
     const c = s.cur, T = c.T, g = (x, z) => c.loc.f(x, z), out = {};
@@ -85,7 +85,7 @@ const fs = require('fs');
   }, { q, n });
   const grab = (mode, frames, keep) => p.evaluate(async ({ mode, frames, keep }) => {
     const s = window.seaglass, c = s.cur, R = c.reef, G = window.__gl;
-    R.on = !mode.startsWith('off'); if (c.reef2) c.reef2.on = mode !== 'today'; R.behind = mode !== 'front'; R.far = !['exact', 'front', 'nofish'].includes(mode); R.fish = mode !== 'nofish'; if (!window.__at) window.__at = R.at; R.at = mode.startsWith('at') ? mode.slice(2).split('_').map(Number) : window.__at;
+    R.on = !mode.startsWith('off'); if (c.reef2) c.reef2.on = mode !== 'today'; if (c.life2) c.life2.on = !['today', 'oldfish'].includes(mode); R.behind = mode !== 'front'; R.far = !['exact', 'front', 'nofish'].includes(mode); R.fish = mode !== 'nofish'; if (!window.__at) window.__at = R.at; R.at = mode.startsWith('at') ? mode.slice(2).split('_').map(Number) : window.__at;
     if (!window.__hooked) window.__hooked = new WeakSet(); const add = (o, k) => { if (window.__hooked.has(o)) return; window.__hooked.add(o); o.onBeforeRender = (_r, _s, _c, geo, _m, group) => { G[k + 'N']++; G[k] += (group ? group.count : geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }; };
     for (const x of c.cells) { add(x.mesh, x.big ? 'rock' : x.small ? 'litter' : 'coral'); if (x.hi) add(x.hi, 'close'); if (x.far) add(x.far, 'far'); if (x.clump?.coral) add(x.clump.coral, 'far'); if (x.clump?.rock) add(x.clump.rock, 'far'); }
     for (const o of c.group.children) if (o.name === 'reef2') add(o, 'far');

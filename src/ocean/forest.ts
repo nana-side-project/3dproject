@@ -7,9 +7,10 @@
 // cells near the camera are drawn.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { quietly } from '../render/model-file';
 import { many, type Many, type ManyOpts } from '../render/models2';
 import { mat, COMMON } from '../render/common';
-import { AIRLIT2, look2Mat, look2Plants, quietIds } from '../render/light2';
+import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
 import type { PlantCull } from './plant-cull';
@@ -345,7 +346,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       if (!m || m.instanceMatrix.count < list.length) {
         if (m) { cull?.drop(m); group.remove(m); m.dispose(); }
         const make = () => new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
-        m = models ? quietIds(make) : make();
+        m = models ? quietly(make) : make();
         m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
         cull?.track(m);
         if (models && g < G) { if (bank[g]) bank[g]!.onto(m); else bank[g] = many(m, model(g), () => { key = ''; modelN++; }); }

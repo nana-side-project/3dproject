@@ -15,7 +15,8 @@ import { look2Mat, look2Own } from './light2';
 import { REEF_LIT2 } from './reef-lit';
 import { quietly } from './model-file';
 import { bank, type Model } from './models2';
-import { BLEND, M2ZOOM, type Stuff } from './models2-mat';
+import { eye2, Eye2, Pool, SCREEN2, type Part } from './pool2';
+import { type Stuff } from './models2-mat';
 
 /* ---------- which file, which state ---------- */
 type RGB = number[];
@@ -57,7 +58,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
      #ifdef TINT
      attribute vec3 aFoot; attribute vec3 aEnd;
      #endif
-     attribute vec3 aLv; uniform float uM2Zoom; varying vec2 vLv;   // (its seed; the distances this level comes in and goes out at)
+     attribute vec3 aLv; varying vec2 vLv;   // (its seed; how much of this level is there, how much of it has gone: pool2.ts)
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec2 vUv; varying vec4 vAO; varying vec3 vNB; varying float vLy;
      void main(){
        vec3 p = position; float aTip = _atip;
@@ -78,7 +79,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
          p.x += sin(ph) * 0.035 * aTip * aTip; p.z += cos(ph * 0.83) * 0.035 * aTip * aTip;
          p.xz *= 1.0 + 0.08 * sin(t * 0.45 + seed * 6.283) * aTip;
        #endif
-       { float d = distance(uCamPos, ip) * uM2Zoom; vLv = vec2(aLv.y > 0.0 ? clamp((d / aLv.y - 1.0) / BLEND, 0.0, 1.0) : 1.0, clamp((d / aLv.z - 1.0) / BLEND, 0.0, 1.0)); }
+       vLv = aLv.yz;
        vec4 wp = modelMatrix * instanceMatrix * vec4(p, 1.0);
        vec3 isc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
        #if SWAY > 0
@@ -111,8 +112,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec2 vUv; varying vec4 vAO; varying vec3 vNB; varying float vLy; varying vec2 vLv;
      void main(){
        // (one level gives way to the next pixel by pixel, both by the same fixed screen: render/models2-mat.ts)
-       float scr = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-       bool gone = scr >= vLv.x || scr < vLv.y;
+       vec2 lv = vLv; ${SCREEN2}
        vec3 n = normalize(vN), V = normalize(uCamPos - vWp);
        #ifdef TWO
        if (!gl_FrontFacing) n = -n;
@@ -139,14 +139,13 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        lit += alb * pow(max(dot(-V, SUN), 0.0), 2.0) * uTr * 1.4 * uSunI;
        gl_FragColor = vec4(reefLit(lit, vWp, normalize(mix(n, vAO.xyz, 0.15 * (1.0 - op))), 0.85), 1.0);
      }`,
-    { defines: { SWAY: sway, BLEND: BLEND.toFixed(3), ...(map ? { MAP: 1 } : {}), ...(sway ? { ATIP: 1 } : {}), ...(tint ? { TINT: 1, ATIP: 1 } : {}), ...(m0.both ? { TWO: 1 } : {}) },
-      uniforms: { uM2Zoom: M2ZOOM, uTr: { value: tr }, uToned: { value: new THREE.Vector3(1.12 * (s.gain ?? 1), s.grey ?? 0, s.calm ?? 0) }, uAvg: { value: new THREE.Vector3(...(s.avg ?? [0.5, 0.5, 0.5])) }, ...(map ? { tMap: { value: map }, tNor: { value: nm } } : {}) }, opts: { side: m0.both ? THREE.DoubleSide : THREE.FrontSide } }));
+    { defines: { SWAY: sway, ...(map ? { MAP: 1 } : {}), ...(sway ? { ATIP: 1 } : {}), ...(tint ? { TINT: 1, ATIP: 1 } : {}), ...(m0.both ? { TWO: 1 } : {}) },
+      uniforms: { uTr: { value: tr }, uToned: { value: new THREE.Vector3(1.12 * (s.gain ?? 1), s.grey ?? 0, s.calm ?? 0) }, uAvg: { value: new THREE.Vector3(...(s.avg ?? [0.5, 0.5, 0.5])) }, ...(map ? { tMap: { value: map }, tNor: { value: nm } } : {}) }, opts: { side: m0.both ? THREE.DoubleSide : THREE.FrontSide } }));
   look2Own.add(m);
   return m;
 }
 
 /* ---------- the files ---------- */
-interface Part { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }
 /** One state's levels: near, mid, far (the last there is stands in for the rest), each one or two parts. */
 interface Shape { levels: Part[][]; tris: number[] }
 export const REEF2_FILES = ['sango-eda', 'sango-taku', 'sango-katamari', 'sango-yawaraka', 'shako', 'isoginchaku', 'umi-iwa', 'umi-kakera', 'namako-hitode'];
@@ -166,53 +165,17 @@ function shapesOf(file: string, model: Model) {
   return out;
 }
 
-/* ---------- the pools ---------- */
-/** One shape at one level: every one of it a camera sees, in a draw a part. */
-class Pool {
-  meshes: THREE.InstancedMesh[] = []; n = 0; cap = 0; M = new Float32Array(0); L = new Float32Array(0); A: Float32Array | null = null; B: Float32Array | null = null;
-  h = 0; was = -1; wasN = -1;
-  constructor(private parts: Part[], private tint: boolean, private group: THREE.Object3D) { this.room(16); }
-  room(need: number) {
-    if (need <= this.cap) return;
-    const cap = Math.max(16, 2 ** Math.ceil(Math.log2(need))), keep = [this.M, this.A, this.B, this.L];
-    quietly(() => {
-      this.drop(); this.cap = cap; this.M = new Float32Array(cap * 16); this.L = new Float32Array(cap * 3); this.A = this.tint ? new Float32Array(cap * 3) : null; this.B = this.tint ? new Float32Array(cap * 3) : null;
-      this.M.set(keep[0]!); this.L.set(keep[3]!); if (keep[1]) { this.A!.set(keep[1]); this.B!.set(keep[2]!); }
-      const at = (a: Float32Array, n: number) => new THREE.InstancedBufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute, im = at(this.M, 16), lv = at(this.L, 3), a = this.A && at(this.A, 3), b = this.B && at(this.B, 3);
-      this.meshes = this.parts.map(({ geo, mat }) => {
-        const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', '_ao', '_nb', '_atip']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
-        g.setIndex(geo.index); g.setAttribute('aLv', lv); if (a) { g.setAttribute('aFoot', a); g.setAttribute('aEnd', b!); }
-        const m = new THREE.InstancedMesh(g, mat, 0); m.instanceMatrix = im; m.frustumCulled = false; m.visible = false; m.raycast = () => {}; m.name = 'reef2'; m.userData.decor = true;
-        this.group.add(m); return m;
-      });
-    });
-    this.was = this.wasN = -1;
-  }
-  begin() { this.n = 0; this.h = 17; }
-  put(c: Part2, i: number, from: number, to: number) {
-    if (this.n >= this.cap) this.room(this.n + 1);
-    const n = this.n++, M = this.M, S = c.M; for (let k = 0, o = i * 16, p = n * 16; k < 16; k++) M[p++] = S[o++];
-    const q = n * 3; this.L[q] = c.T ? c.T[i * 7 + 3] : 0.5; this.L[q + 1] = from; this.L[q + 2] = to;
-    if (this.A) { const T = c.T!; for (let k = 0; k < 3; k++) this.A[n * 3 + k] = T[i * 7 + k]; for (let k = 0; k < 3; k++) this.B![n * 3 + k] = T[i * 7 + 4 + k]; }
-    this.h = (Math.imul(this.h, 31) + c.id * 1013 + i + from * 64 + to) | 0;
-  }
-  /** Shown to the camera about to draw; sent to the GPU only when it holds something else than last time. */
-  end(shown: THREE.Object3D[]) {
-    const fresh = this.h !== this.was || this.n !== this.wasN; this.was = this.h; this.wasN = this.n;
-    this.meshes.forEach((m, k) => {
-      m.count = this.n; if (!this.n) return;
-      m.visible = true; shown.push(m); if (!fresh || k) return;
-      for (const [a, s] of [[m.instanceMatrix, 16], [m.geometry.attributes.aLv, 3], [m.geometry.attributes.aFoot, 3], [m.geometry.attributes.aEnd, 3]] as [THREE.InstancedBufferAttribute, number][]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * s); a.needsUpdate = true; }
-    });
-  }
-  drop() {
-    for (const m of this.meshes) { this.group.remove(m); const g = m.geometry; for (const k of Object.keys(g.attributes)) if (!(g.attributes[k] as any).isInstancedBufferAttribute) g.deleteAttribute(k); g.setIndex(null); g.dispose(); m.dispose(); }
-    this.meshes = [];
-  }
-}
+/* ---------- what is drawn ---------- */
 interface Kind { spec: Spec; pools: Pool[]; tris: number[]; R: number; top: number }
 /** A cell's things of one kind: the cell's own matrices, their colours as this look wants them, how big each is. */
 interface Part2 { id: number; kind: Kind; M: Float32Array; T: Float32Array | null; ids: Int32Array; size: Float32Array }
+
+const pool0 = (k: number) => Math.round(k * 4096);
+function put(q: Pool, c: Part2, i: number, from: number, to: number) {
+  const n = q.put(c.M, i, c.id * 1013 + i + pool0(from) * 7919 + pool0(to) * 104729) * 3, [L, A, B] = q.X, T = c.T;
+  L[n] = T ? T[i * 7 + 3] : 0.5; L[n + 1] = from; L[n + 2] = to;
+  if (A) for (let k = 0; k < 3; k++) { A[n + k] = T![i * 7 + k]; B[n + k] = T![i * 7 + 4 + k]; }
+}
 
 export interface Reef2Cell { mesh: THREE.InstancedMesh; hi?: any; far?: any; r2?: { specs: Spec[]; coral?: string; v?: number; parts?: Part2[]; no?: boolean } }
 /** Say what a new cell's things are, by today's own kinds. */
@@ -238,7 +201,7 @@ export class Reef2 {
       quietly(() => { for (const spec of specsOf(f)) {
         const sh = got.get(spec)!, tint = !!sh.levels[0][0].mat.defines.TINT; let R = 0, top = 0;
         for (const l of sh.levels) for (const q of l) { const b = q.geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); top = Math.max(top, b.max.y); }
-        made.push([spec, { spec, pools: sh.levels.map((l) => new Pool(l, tint, this.group)), tris: sh.tris, R, top }]);
+        made.push([spec, { spec, pools: sh.levels.map((l) => new Pool(l, tint ? [['aLv', 3], ['aFoot', 3], ['aEnd', 3]] : [['aLv', 3]], this.group, 'reef2')), tris: sh.tris, R, top }]);
       } });
       await ready(made.flatMap(([, k]) => k.pools.flatMap((p) => p.meshes))).catch(() => {});
       for (const [s, k] of made) this.kinds.set(s, k);
@@ -259,7 +222,7 @@ export class Reef2 {
     for (let i = 0; i < n; i++) by[specs.length > 1 ? nearest(C!, i, this.paletteOf(coral!)) : 0].push(i);
     return specs.flatMap((spec, q) => {
       if (!by[q].length) return [];
-      const kind = this.kinds.get(spec)!, ids_ = Int32Array.from(by[q]), size = new Float32Array(n); const tint = !!kind.pools[0].A, T = tint ? new Float32Array(n * 7) : null;
+      const kind = this.kinds.get(spec)!, ids_ = Int32Array.from(by[q]), size = new Float32Array(n); const tint = kind.pools[0].X.length > 1, T = tint ? new Float32Array(n * 7) : null;
       for (const i of by[q]) {
         const o = i * 16; size[i] = Math.sqrt(Math.max(M[o] ** 2 + M[o + 1] ** 2 + M[o + 2] ** 2, M[o + 4] ** 2 + M[o + 5] ** 2 + M[o + 6] ** 2, M[o + 8] ** 2 + M[o + 9] ** 2 + M[o + 10] ** 2));
         if (T) { const f = spec.foot, e = spec.tip, own = specs.length > 1 || (!f && !spec.plain && !C);
@@ -270,12 +233,14 @@ export class Reef2 {
       return [{ id: ids++, kind, M, T, ids: ids_, size } as Part2];
     });
   }
-  begin() { for (const k of this.kinds.values()) for (const p of k.pools) p.begin(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; }
+  private eye = new Eye2();
+  /** A camera (its place, how near its lens brings things) is about to be given the reef. */
+  begin(cam: THREE.Camera, zoom: number) { const e = cam.matrixWorld.elements; this.eye = eye2(this, cam); this.eye.next(e[12], e[13], e[14], zoom); for (const k of this.kinds.values()) for (const p of k.pools) p.begin(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; }
   /** The things of a cell this camera sees, each into the pool of its level. */
   put(c: Reef2Cell, v: Reef2View) {
     const { planes, eye, zoom, air, sea } = v, ex = eye.x, ey = eye.y, ez = eye.z; let last = '', lastOk = true;
     for (const p of c.r2!.parts!) {
-      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, end = kind.spec.end ?? 1e8;
+      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], S = this.eye.levels(p, size.length);
       next: for (let q = 0; q < I.length; q++) {
         const i = I[q], o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = size[i], r = kind.R * s + PAD * (kind.spec.sway ? 1 : 0) + 0.02;
         for (let k = 0; k < 6; k++) { const n = planes[k].normal; if (n.x * x + n.y * y + n.z * z + planes[k].constant < -r) continue next; }
@@ -283,7 +248,7 @@ export class Reef2 {
         const d = Math.hypot(x - ex, y - ey, z - ez) * zoom;
         // (from the air what lies under the sea is seen through its ripples: the light level from ever so near)
         const w = this.k * Math.min(1.5, Math.max(0.55, s)) * (air && y + kind.top * s < sea ? 0.3 : 1);
-        for (let l = 0, a = 0; l <= L; l++) { const b = l < L ? from[l] * w : end * w; if (d >= a && d < b * (1 + BLEND)) kind.pools[l].put(p, i, a, b); a = b; }
+        this.eye.each(S, i, d / w, ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
       }
     }
   }

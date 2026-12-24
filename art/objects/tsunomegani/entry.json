@@ -1,0 +1,87 @@
+{
+ "id": "tsunomegani",
+ "name": "ツノメガニ (horned ghost crab, Ocypode ceratophthalmus)",
+ "lane": "I",
+ "file": "models/tsunomegani.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 260500,
+ "pictureBytes": 198710,
+ "pictures": {
+  "tsunomegani_d.png": {
+   "px": 1024,
+   "bytes": 60954
+  },
+  "tsunomegani_n.png": {
+   "px": 1024,
+   "bytes": 137756
+  }
+ },
+ "materials": [
+  "tsunomegani"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1680,
+    "draws": 1,
+    "min": [
+     -0.075,
+     0.0006,
+     -0.0192
+    ],
+    "max": [
+     0.075,
+     0.0422,
+     0.038
+    ]
+   },
+   "mid": {
+    "triangles": 386,
+    "draws": 1,
+    "min": [
+     -0.075,
+     0.0006,
+     -0.0189
+    ],
+    "max": [
+     0.075,
+     0.0422,
+     0.0378
+    ]
+   },
+   "shadow": {
+    "triangles": 40,
+    "draws": 1,
+    "min": [
+     -0.075,
+     0.0006,
+     -0.0182
+    ],
+    "max": [
+     0.075,
+     0.042,
+     0.037
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 2,
+  "mid": 14
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "shape and pictures: own (build.py, art/objects/_animals/skin.py)",
+  "anatomy checked against: Plazi treatments 03A887A31A5BEA7759F28D01FC47F861 and 03B0EF7BFFAA6848FF12F90C40242C43, en.wikipedia.org/wiki/Ocypode, and research-grade photographs on inaturalist.org (looked at only, nothing taken)"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.99,
+   0.99,
+   0.99
+  ]
+ }
+}

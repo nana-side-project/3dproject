@@ -1,0 +1,16 @@
+{
+ "id": "katsuodori",
+ "lane": "I",
+ "name": "カツオドリ (brown booby, Sula leucogaster)",
+ "builder": "src/ocean/seabird.ts:33-37,89-223 (seabirdGeometry('booby')), material and movement :235-",
+ "note": "Unit span, head at +z; the island scales by the span (1.4 m). Moves by today's shader: _APART _AK _AFOLD carry aPart aK aFold with the same meaning at every level, the shadow too; aFly and aFly2 stay the island's own per bird. The file stands with the wings flat out, as today's shape does; the shader gives them their bend. A folded wing lies inside out, as today: the island must go on drawing both faces and turning the normal towards the eye (not by gl_FrontFacing), or the white underside shows.",
+ "states": {"whole": {"frozen": {"min": [-0.5, -0.037, -0.3227], "max": [0.5, 0.0386, 0.204], "tol": 0.0045}}},
+ "old": {"whole": {"from": "src/ocean/seabird.ts", "get": "seabirdGeometry('booby')", "tint": "5a4a3a"}},
+ "triangles": {"near": 2500, "mid": 600, "far": 120, "shadow": 60},
+ "upto": {"near": 14, "mid": 50},
+ "materials": 1,
+ "bytes": 700000,
+ "shade": "part",
+ "stage": {"scale": 1.4, "rest": "lie", "sample": "Rock", "cam": {"yaw": 24, "tilt": 34, "fill": 0.8}, "close": {"yaw": 32, "tilt": 30, "fill": 2.2}},
+ "sources": ["shape and pictures: own (build.py, art/objects/_animals/bird.py, skin.py); planform and joints: src/ocean/seabird.ts", "markings checked against: en.wikipedia.org/wiki/Brown_booby and research-grade photographs on inaturalist.org (looked at only, nothing taken)"]
+}

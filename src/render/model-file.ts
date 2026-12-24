@@ -23,7 +23,7 @@ export function quietly<T>(f: () => T): T {
 const TURNS = 20000;   // (how many turns of the microtask queue a build may take: a large file takes some hundreds)
 
 export async function loadModelFile(url: string): Promise<GLTF> {
-  const res = await fetch(url); if (!res.ok) throw Error(`${url}: ${res.status}`);
+  const res = await fetch(url, { signal: AbortSignal.timeout(120e3) }); if (!res.ok) throw Error(`${url}: ${res.status}`);
   const buf = await res.arrayBuffer();
   const json = contents(buf), why = cannot(json); if (why) throw Error(`${url}: ${why} — it cannot be built in one go (src/render/model-file.ts)`);
   const pictures = await picturesOf(buf, json);

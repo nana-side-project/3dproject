@@ -18,6 +18,7 @@ import { makeFishSystem } from '../eco/fish';
 import { makeShoalSystem } from '../eco/shoal';
 import { makeRiders } from '../eco/riders';
 import { makeCritters } from '../eco/critters';
+import { Life2, lifeOf } from '../render/life2';
 import { makeRareEvents } from '../eco/events';
 import { Ecosystem } from '../eco/ecosystem';
 import { makeOctopi } from '../eco/octopus';
@@ -557,7 +558,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     // what the husk-and-cord work leaves at its worksites, as it looks (robots/coir-look.ts: no world draws). The host
     // lays it out from its WorksiteLook; ?coirlook=wet|dry|bare|both|all|cord lays a test worksite by Dot's home (LAB)
     oc.coirLook = makeCoirLook(group, (x: number, z: number) => loc.f(x, z), T.plantLook?.mat);
-    if (oc.things) dressCoir(oc.things, oc.coirLook);
+    if (oc.things) dressCoir(oc.things, oc.coirLook, (x, z) => (T.drawn ? Math.max(loc.f(x, z), T.drawn(x, z)) : loc.f(x, z)));
     const test = typeof location !== 'undefined' ? coirLookTest(location.search) : null;
     const dh = oc.residents.list.find((r: any) => r.id === 'dot')?.sp.home;
     // (each test site its own spot, in a line along the beach from the first)
@@ -1006,6 +1007,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   oc.jacks = makeJacks(oc, 1);   // the jacks' spot on the reef's edge, where they mill or wind up into a tornado
   oc.riders = makeRiders(oc); if (oc.riders) group.add(oc.riders.group);
   oc.critters = makeCritters(oc); if (oc.critters) group.add(oc.critters.group);
+  if (light) { oc.life2 = new Life2(group); for (const l of lifeOf(oc)) oc.life2.add(l); }
   oc.breach = makeBreach(oc);   // whales and mantas leaping out of the sea
   oc.rare = makeRareEvents(oc);   // rare scenes, now and then   // morays, sea snakes, jellyfish   // remoras, pilot fish and trevally with the big ones
   oc.lobosVisitors = makeLobosVisitors(oc);

@@ -50,7 +50,7 @@ export class LandShadow {
   private rt: THREE.WebGLRenderTarget | null = null; private size = 0;
   private cams: THREE.OrthographicCamera[]; private scenes: THREE.Scene[];
   private mats = new Map<string, THREE.ShaderMaterial>(); private ids = new WeakMap<THREE.Material, number>(); private idN = 0;
-  private proxies = new Map<string, Proxy>();
+  private proxies = new Map<number, Proxy>();   // (by the mesh's number: ids made apart, each by quietIds, can be the same)
   private dir = new THREE.Vector3(0, 0, 0); private want = new THREE.Vector3(); private frame = 0;
   private X = new THREE.Vector3(); private Y = new THREE.Vector3(); private M = new THREE.Matrix4(); private c = new THREE.Vector3(); private f = new THREE.Vector3(); private at = new THREE.Vector3(); private bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   private front: Far | null = null; private job: Job | null = null; private root: THREE.Object3D | null = null;
@@ -265,7 +265,7 @@ export class LandShadow {
   private gather(rows: Row[], u: number, v: number) {
     const P = this.proxies, sc = this.scenes[0], reach = R[0] + STEP, X = this.X, Y = this.Y;
     for (const { src, plant, all } of rows) {
-      const key = src.uuid; let p = P.get(key);
+      const key = src.id; let p = P.get(key);
       const cap = Math.max(src.instanceMatrix.count, all.n), geo = plant.lo ?? src.geometry;
       if (p && p.mesh.instanceMatrix.count < all.n) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
       if (!p) {
