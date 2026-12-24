@@ -19,10 +19,10 @@ LEN=dict(fresh=(-.55,.738),drying=(-.55,.848),dry=(-.55,.831)); WID=dict(fresh=(
 def leaf(bag,st,lod,k,n,rng):
     x0,x1=LEN[st]; z0,z1=WID[st]; near=lod=='near'; q=rng.random(9); p=(k*7)%n; layer=[0,1,2][p%3]
     W=(.0335 if st=='fresh' else .032 if st=='drying' else .030)*(.88+.24*q[0])*(1 if near else 1.15 if lod=='mid' else 2.0); m=dict(near=11,mid=6,far=3,shadow=3)[lod]; t=np.linspace(0,1,m)**.9
-    L=(x1-x0)*(1 if k==n//2 else .78+.20*q[1]); y0=(z0+W+.004)+(z1-z0-2*W-.008)*(p+.5)/n; fan=(q[2]-.5)*(.10 if st=='fresh' else .19); bow=(q[3]-.5)*(.05 if st=='fresh' else .10 if st=='drying' else .13)
+    L=(x1-x0)*(1 if k==n//2 else .78+.20*q[1]); y0=(z0+W+.004)+(z1-z0-2*W-.008)*(p+.5)/n; fan=(q[2]-.5)*(.24 if st=='fresh' else .34); bow=(q[3]-.5)*(.09 if st=='fresh' else .15 if st=='drying' else .19)
     y=y0*(1.14-.34*(1-t)**2)+fan*t*L*.5+bow*np.sin(t*math.pi)*.6; y=np.clip(y,z0+W*np.interp(t,[0,.5,1],[1.05,.95,.1]),z1-W*np.interp(t,[0,.5,1],[1.05,.95,.1]))
     # lying on what is under it, the tip coming down to the sand
-    h=(.0022 if lod in('near','mid') else .010)+layer*.0078*np.interp(t,[0,.7,1],[1,1,.45])+.0018*np.sin(t*5+k); x=x0+rng.uniform(0,.006)*(k!=n//2)+t*L
+    h=(.0022 if lod in('near','mid') else .010)+layer*.0078*np.interp(t,[0,.7,1],[1,1,.45])+.0018*np.sin(t*5+k); jt=rng.uniform(0,.075)*(k!=n//2); L=L-jt*.7; x=x0+jt+t*L
     f=dict(fresh=np.interp(t,[0,.12,.7,1],[.52,.42,.36,.3]),drying=np.interp(t,[0,.2,.6,1],[.40,.28,.36,.8]),dry=np.interp(t,[0,.3,.6,1],[.30,.20,.34,1.0]))[st]*(.85+.3*q[4]); w=W*np.interp(t,[0,.08,.45,.75,.92,1],[.92,.98,1.,.70,.32,.03])
     if lod in('far','shadow'): f=0
     roll=dict(fresh=.05,drying=.16,dry=.22)[st]*np.sin(t*4+q[5]*6)*np.interp(t,[0,.3,1],[.2,1,1]); g=(.76+.42*q[6])*[.66,.90,1.12][layer]
