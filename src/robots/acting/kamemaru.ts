@@ -151,7 +151,8 @@ function plant(g: Ground, s: Snap, dt: number) {
     }
     if (!B.down) {
       // where it will land, seen from the shell as it will lie then: so that half a stroke later it is right beside the shoulder
-      let o = RO, f = RF, rate = dt / (shelf ? 0.35 : 0.5);   // (at a shelf: in under the shoulders, to push himself up)
+      let o = RO, f = RF, rate = dt / (shelf ? 0.35 : 0.5 - 0.14 * Math.min(1, Math.abs(turnWas) / 0.6));   // (at a shelf: in under the shoulders, to push himself up)
+      if (!going && !shelf && Math.abs(turnWas) > 0.05) { const w = clamp(turnWas, -0.8, 0.8) * 0.35, X = SHOULDER.x + RO, Z = SHOULDER.z + RF, c1 = Math.cos(w), s1 = Math.sin(w) * m; o = Math.max(0.17, X * c1 + Z * s1 - SHOULDER.x); f = Z * c1 - X * s1 - SHOULDER.z; }   // (turning on the spot: set down ahead of the turn)
       if (going) {
         const vo = Math.sin(th) * s.speed * m, vf = Math.cos(th) * s.speed, w = turnWas * half, X = (SHOULDER.x + 0.205), Z = SHOULDER.z + 0.05, c1 = Math.cos(w), s1 = Math.sin(w) * m;
         o = X * c1 + Z * s1 + vo * half - SHOULDER.x; f = Z * c1 - X * s1 + vf * half - SHOULDER.z; o = Math.max(0.185, o); f = clamp(f, -0.1, 0.17); const o1 = within(o, f, 0); f = within(o, f, 1); o = o1;
