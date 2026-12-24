@@ -1,10 +1,11 @@
 """The reef's own pictures, drawn by formula (own work, CC0). art/.venv/bin/python art/objects/sango-eda/pictures.py [names]
-polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark cup that opens towards the tip (up v), on a finely ribbed skeleton. sango-eda, umi-kakera
+polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark cup that opens towards the tip (up v), on a finely ribbed skeleton. sango-eda
 nubs : a table coral from above. sango-taku
 brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari
-crust : reef rock with what grows on it. umi-iwa, umi-kakera
+crust : reef rock with what grows on it. umi-iwa, shako
 mantle : the lip of a clam. shako
 atra, linckia : a black sea cucumber, a blue star. namako-hitode
+shell, rubble : worn sea shells, worn coral. umi-kakera
 soft, twig : open polyps on flesh, a strand of a sea fan. sango-yawaraka"""
 import sys,os,math; import numpy as np
 from PIL import Image
@@ -100,6 +101,16 @@ def linckia(n=256):
     """the skin of a blue star: a fine even grain of small plates, a little mottled. Neutral"""
     P=scatter(28,26,.30,91); _,_,d,d2,k=near(n,P); r=np.random.default_rng(92); q=r.uniform(.90,1.08,len(P))[k]; e=ss(.0,.55,(d2-d)*28); lo=noise(n,2,1.2,93,16); gr=noise(n,24,.6,94,110)
     c=(.70+.07*e)*q+.05*lo+.025*gr; save('linckia_d.png',np.clip(c,.1,1)[...,None]*np.array([1,1,1.])); normal('linckia_n.png',blur(e,.7)+.05*lo,n/512*1.6)
+def shell(n=128):
+    """a sea shell worn by the sand: fine lines of growth (across v), a few brown bands and flecks. Neutral, pale"""
+    y,x=np.mgrid[0:n,0:n]/n*2*np.pi; lo=noise(n,2,1.2,101,14); gr=noise(n,14,.6,102,60); li=np.cos(y*17+lo*.9)*.5+.5; band=ss(.3,.9,np.cos(y*3+lo*.45+1)); fl=ss(.7,1.3,noise(n,5,.8,103,30))
+    c=(.84+.06*li+.025*gr+.02*lo)[...,None]*np.array([1.,.97,.92]); t=(np.clip(.30*band+.32*fl*band+.12*fl,0,1))[...,None]; save('shell_d.png',c*(1-t)+np.array([.55,.36,.24])*t); normal('shell_n.png',.5*li+.12*gr,n/128*.9)
+def rubble(n=256):
+    """dead coral worn by the sand: its cups nearly rubbed away, chalky, with a film of green and a little pink crust in patches"""
+    P=scatter(12,10,.32,111); _,_,d,_,k=near(n,P); r=np.random.default_rng(112); R=(.026*r.uniform(.6,1.15,len(P)))[k]; left=(r.random(len(P))**1.5)[k]; lo=noise(n,2,1.3,113,14); md=noise(n,6,1.,114,60); gr=noise(n,26,.4,115,120)
+    keep=ss(-.9,1.4,lo+.5*md)*left; mound=(1-ss(.5,1.6,d/R))*keep; cup=(1-ss(.15,.75,d/R))*keep; H=blur(.5*mound-.55*cup+.28*md,.8)+.03*gr
+    m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]; c=(.79+.035*md+.022*gr+.05*mound-.20*cup)[...,None]*np.array([1.,.97,.90]); c=m(c,[.56,.57,.42],ss(.2,1.7,noise(n,2,1.3,116,24)+.2*gr)*.55); c=m(c,[.78,.67,.65],ss(1.0,1.5,noise(n,2,1.4,117,20)+.15*gr)*.7)
+    save('rubble_d.png',c); normal('rubble_n.png',H,n/512*4.)
 def soft(n=512):
     """the skin of a leather coral: smooth flesh set with open polyps, each a little star of eight feathery arms round a dark mouth"""
     P=scatter(18,16,.20,17); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(11); q=r.uniform(.7,1.15,len(P))[k]; op=(r.random(len(P))<.86)[k]; R=.0285*q; u=d/R; ph=r.uniform(0,6.28,len(P))[k]; th=np.arctan2(vy,vx)+ph
@@ -114,6 +125,6 @@ def twig(n=256):
         for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
     gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
     H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
-ALL=dict(atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
+ALL=dict(rubble=rubble,shell=shell,atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)
