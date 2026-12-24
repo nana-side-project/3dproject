@@ -57,8 +57,8 @@ function beat(c: Chan, ph: number, size: number, mid: number) {
 function wings(c: Chan, k: number, up: number, back: number) { for (const s of [0, 1]) { c[K.flUpL + s] += up * k; c[K.flBackL + s] += back * k; c[K.wristUpL + s] -= 0.3 * k; c[K.tipUpL + s] -= 0.12 * k; } }
 
 /* ---------- what he keeps between updates: the drawing's own, never read by the island ---------- */
-interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; x: number; z: number; run: number; feet: V3[]; up: V3[]; air: number[] }
-const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, x: 0, z: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0] };
+interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[] }
+const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0] };
 const resetMem = () => { M.stroke = M.lead = M.amp = M.was = M.speed = M.afloat = M.v = M.pitch = M.roll = M.run = 0; M.gx.x = M.gx.v = M.gz.x = M.gz.v = 0; };
 
 /* ---------- the breath of a dive (46 s: up 14, at the top 18, down 12; the island moves him, R:3846) ---------- */
@@ -77,36 +77,51 @@ function shoreBreath(s: Snap, c: Chan, lying: boolean) {
 }
 
 /* ---------- the thing he finds: from the sand over his head to the notch behind it ---------- */
-// The way is given on the body: points where the thing rests, each on a joint, with the way out of the skin there. The thing is a
-// ball of radius r for this; it always lies on him, whatever the neck does. q: 0 at the snout, 1 in the notch behind the head.
-interface Rest { on: string; p: V3; n: V3 }
-const WAY: readonly Rest[] = [
-  { on: 'JHead', p: { x: 0, y: -0.085, z: 0.142 }, n: { x: 0, y: -0.1, z: 1 } },      // the snout, low
-  { on: 'JHead', p: { x: 0, y: 0.04, z: 0.135 }, n: { x: 0, y: 0.5, z: 0.87 } },        // over the beak, between the eyes
-  { on: 'JHead', p: { x: 0, y: 0.13, z: 0 }, n: { x: 0, y: 1, z: 0.05 } },              // the crown: only on the way
-  { on: 'JNeckB', p: { x: 0, y: 0.09, z: -0.01 }, n: { x: 0, y: 0.93, z: -0.1 } },    // the neck
-  { on: 'JBody', p: { x: 0, y: 0.150, z: 0.392 }, n: { x: 0, y: 0.80, z: 0.60 } },      // the notch: neck below, shell's edge behind
-];
+// The thing is a ball of radius r for this. It lies in the notch between the back of his head and the slope of the shell, and
+// comes there (and leaves again) rolling over the head: always on him, whatever the neck does. q: 0 at the snout, 1 in the notch.
+const NOTCH = { y: 0.15, z: 0.392, ny: 0.8, nz: 0.6 }, HEAD_R = 0.134, FRONT = 1.75;
+const ROUND: readonly (readonly [string, number])[] = [['JNeckB', 0.07], ['JNeckC', 0.068], ['JHead', HEAD_R - 0.004]];
 /** How big around the thing is that he carries (m), by the island's list of what the sea brings (residents.ts DRIFT). */
 export const FIND_R: readonly number[] = [0.12, 0.085, 0.05, 0.036];
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-/** Where the middle of the thing is, in the world, q of the way from the snout to the notch. The joints must be up to date. */
+/** Its middle in the world, q of the way from the snout to the notch. The joints must be up to date. */
 export function onHim(rig: Rig, q: number, r: number, out: THREE.Vector3) {
-  const f = clamp(q) * (WAY.length - 1), i = Math.min(WAY.length - 2, Math.floor(f)), u = f - i; out.set(0, 0, 0);
-  // (a smooth way through the points)
-  const w = [0, 0, 0, 0], u2 = u * u, u3 = u2 * u; w[0] = -0.5 * u3 + u2 - 0.5 * u; w[1] = 1.5 * u3 - 2.5 * u2 + 1; w[2] = -1.5 * u3 + 2 * u2 + 0.5 * u; w[3] = 0.5 * u3 - 0.5 * u2;
-  for (let k = 0; k < 4; k++) { const R = WAY[Math.min(WAY.length - 1, Math.max(0, i - 1 + k))], o = nodeOf(rig.joints[R.on]) ?? nodeOf(rig.joints.JNeck).getObjectByName(R.on)!; o.getWorldQuaternion(_q); _p.set(R.p.x, R.p.y, R.p.z); _n.set(R.n.x, R.n.y, R.n.z).normalize(); _p.addScaledVector(_n, r); o.localToWorld(_p); out.addScaledVector(_p, w[k]); }
-  return out;
+  const shell = nodeOf(rig.joints.JBody), top = nodeOf(rig.joints.JNeck), head = nodeOf(rig.joints.JHead).getWorldPosition(_a);
+  // (in the notch: out of the shell, the neck and the head, whichever way they are just now)
+  shell.localToWorld(out.set(0, NOTCH.y + NOTCH.ny * r, NOTCH.z + NOTCH.nz * r));
+  for (let k = 0; k < 4; k++) {
+    shell.worldToLocal(_b.copy(out)); _b.y -= 0.03; const e = Math.sqrt((_b.x / (0.4 + r)) ** 2 + (_b.y / (0.262 + r)) ** 2 + (_b.z / (0.475 + r)) ** 2); if (e < 1 && e > 0.2) { _b.multiplyScalar(1 / e); _b.y += 0.03; out.copy(shell.localToWorld(_b)); }
+    for (const [n, R] of ROUND) { const o = top.getObjectByName(n); if (!o) continue; o.getWorldPosition(_p); _b.subVectors(out, _p); const d = _b.length(); if (d < R + r && d > 1e-5) out.addScaledVector(_b, (R + r - d) / d); }
+  }
+  if (q > 0.999) return out;
+  // (on its way: round the head from behind over the top to the snout, in the upright plane he looks along)
+  _n.set(0, 0, 1).applyQuaternion(shell.getWorldQuaternion(_q)); _n.y = 0; _n.normalize(); _b.subVectors(out, head); const back = Math.atan2(_b.dot(_n), _b.y), far = _b.length(), th = lerp(FRONT, back, q), rho = lerp(HEAD_R + r, far, sm(0.35, 1, q)), side = _b.addScaledVector(_n, -_b.dot(_n)); side.y = 0;
+  out.copy(head).addScaledVector(_n, Math.sin(th) * rho).addScaledVector(side, sm(0.5, 1, q)); out.y += Math.cos(th) * rho; return out;
 }
 /** Shares of the way over `find` (6 s) and `shelve` (4 s), for the thing: where it is and how far. */
 export interface Held { lies: number; q: number; push: number; put: number; spin: number }
 const held: Held = { lies: 0, q: 1, push: 0, put: 0, spin: 0 };
 export function heldOf(s: Snap): Held | null {
   const u = s.p * 6, v = s.p * 4;
-  if (s.kind === 'find' && s.arrived) { held.push = sm(1.75, 2.5, u); held.lies = 1 - sm(2.75, 3.1, u); held.q = lerp(sm(3.0, 3.7, u) * 0.3, 1, sm5(3.65, 4.75, u)); held.put = 0; }
-  else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.06, sm5(1.5, 2.65, v)); held.put = sm(2.6, 3.3, v); }
+  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(2.75, 3.1, u); held.q = 0.2 * sm(3.1, 3.7, u) + 0.8 * sm5(3.55, 4.75, u); held.put = 0; }
+  else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.12, sm5(1.1, 2.2, v)); held.put = sm(1.8, 2.3, v); held.push = sm(2.9, 3.3, v); }
   else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1; } else return null;
   held.spin = 0; return held;
+}
+
+const _lie = new THREE.Vector3();
+/** The middle of the thing he finds, carries or shelves, in the world, for whoever draws it; false: nothing of his. After the joints are set. */
+export function thingAt(rig: Rig, s: Snap, w: Work | null, host: Host, out: THREE.Vector3): boolean {
+  const h = heldOf(s); if (!h) return false; const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1; onHim(rig, h.q, r, out);
+  const fx = Math.sin(M.head), fz = Math.cos(M.head), nose = nodeOf(rig.marks.at_nose).getWorldPosition(_n);
+  if (s.t < 0.5) M.pushed = 0;
+  if (h.lies > 0) { M.pushed = Math.max(M.pushed, clamp((nose.x - s.tx) * fx + (nose.z - s.tz) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - s.y - r) ** 2)), 0, 0.14)); const x = s.tx + fx * M.pushed, z = s.tz + fz * M.pushed; out.lerp(_lie.set(x, host.ground(x, z) + r, z), h.lies); }
+  out.y = Math.max(out.y, host.ground(out.x, out.z) + r);
+  // (on the board it stops at the near edge; the snout pushes it to its place)
+  if (h.put > 0 && w) { const y = w.at.y + r, at = clamp((nose.x - w.at.x) * fx + (nose.z - w.at.z) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - y) ** 2)), -0.08, 0); M.pushed = Math.max(h.put < 1 ? -0.08 : M.pushed, at); const k = lerp(h.put < 1 ? -0.08 : M.pushed, 0, h.push); out.lerp(_lie.set(w.at.x + fx * k, y, w.at.z + fz * k), h.put);
+    // (over the near edge of the board it rolls, never through it)
+    const e = -0.15 - ((out.x - w.at.x) * fx + (out.z - w.at.z) * fz); if (e < r) out.y = Math.max(out.y, w.at.y + (e < 0 ? r : Math.sqrt(r * r - e * e))); }
+  return true;
 }
 
 /* ---------- the character ---------- */
@@ -191,13 +206,14 @@ function find(s: Snap, c: Chan) {
   const u = s.p * 6, look = 1 - sm(1.1, 1.8, u), touch = swell(u, 1.0, 1.75, 2.75, 3.4), up = swell(u, 3.0, 3.75, 4.3, 5.2);
   c[K.neckDown] += 0.62 * swell(u, 0.2, 1, 1.2, 1.9) + 0.92 * touch; c[HP] += 0.3 * look + 0.05 * touch; c[K.neckOut] += -0.3 * swell(u, 0.4, 1.2, 1.4, 1.9) + 1.0 * sm(1.7, 2.5, u) * (1 - sm(2.9, 3.5, u));
   // the snout under it, the neck up once, the head thrown slowly back: it rolls down behind
-  c[HP] += 0.25 * swell(u, 2.5, 2.8, 2.9, 3.2) - 1.0 * up; c[K.neckUp] += 0.62 * up; c[K.neckOut] -= 0.4 * up; c[CH.bodyPitch] -= 0.05 * up;
+  c[HP] += 0.25 * swell(u, 2.5, 2.8, 2.9, 3.2) - 1.0 * up; c[K.neckUp] += 0.42 * up; c[CH.bodyPitch] -= 0.05 * up;
   if (u > 4.9) { c[K.neckOut] += 0.7 * sm(4.8, 5.6, u); c[K.neckUp] += 0.04; c[HP] += 0.02; } c[CH.lids] = Math.max(c[CH.lids], blink(u, 4.9));
 }
 function shelve(s: Snap, c: Chan) {
-  const v = s.p * 4, rear = swell(v, 0.1, 1.15, 3.1, 4.0), nod = swell(v, 1.75, 2.45, 3.15, 3.9), press = swell(v, 2.6, 3.1, 3.2, 3.8);
-  // the fore-flippers push the front of him up, the neck rises under the thing and lifts it to the board; the head goes down before it, and gives it the last hand's width
-  c[CH.bodyPitch] -= 0.42 * rear; c[CH.bodyY] += 0.115 * rear; c[CH.bodyZ] += 0.02 * rear; c[K.neckUp] += 0.95 * swell(v, 0.7, 1.7, 3.0, 3.8); c[HP] += 0.12 * nod; c[K.neckOut] += 0.5 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.2));
+  const v = s.p * 4, rear = swell(v, 0, 1.15, 3.3, 4.2), nod = swell(v, 0.7, 1.5, 2.2, 2.9), press = swell(v, 2.3, 3.0, 3.15, 3.7);
+  // the fore-flippers push the front of him up, till the notch is higher than the board; the neck lies out before it like a bridge, he nods, it rolls
+  // over his head onto the board; the snout gives it the last hand's width
+  c[CH.bodyPitch] -= 0.46 * rear; c[CH.bodyY] += 0.13 * rear; c[K.neckUp] += 0.12 * (1 - rear) + 0.75 * swell(v, 3.3, 3.9, 9, 10); c[K.neckDown] += 0.62 * nod; c[HP] += -0.1 * rear + 0.55 * nod - 0.1 * press; c[K.neckOut] += -0.5 * (1 - swell(v, 0.9, 1.6, 3.2, 3.6)) - 0.35 * swell(v, 0.9, 1.6, 2.4, 3) + 1.15 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.3));
 }
 
 export const DEEDS: readonly Deed[] = [
@@ -228,7 +244,7 @@ export const kame: Character = {
   timing: { delay: 0.9, half: { head: 0.45, chest: 0.6, arms: 0.3, body: 0.4 }, over: 0, hold: 1.5, pick: [0.2, 0.45, 0.55, 0.88], put: [0.15, 0.6, 0.75, 0.9], deeds: [180, 360], answer: 'exchange' },
   // (no heave of the shared kind: it swings to and fro evenly. His own is in `lead`)
   gait: { cycle: CYCLE, loaded: CYCLE, duty: 0.6, lift: 0.055, sway: 0, turnRate: 0.7, order: ['fl+fr+hl+hr'], inset: 0.9, pace: 0.22 },
-  reach: { stand: { nose: STEP, shelf: 0.75 }, up: 0.6, forward: 0.8, low: 0, hands: 1, ease: 0.06 },
+  reach: { stand: { nose: STEP, shelf: 0.81 }, up: 0.6, forward: 0.8, low: 0, hands: 1, ease: 0.06 },
   limits: {}, channels: [...BASE, ...OWN], deeds: DEEDS,
   signs: [
     { row: 'Looks at you', marker: 'at_crown', from: { x: 0, y: 0.378, z: 0.585 }, to: { x: 0, y: 0.56, z: 0.46 }, heldFor: 2 },
@@ -240,12 +256,12 @@ export const kame: Character = {
   work(s: Snap, host: Host): Work | null {
     if (s.kind !== 'find' && s.kind !== 'shelve') return null;
     const y = host.ground(s.tx, s.tz), shelf = s.kind === 'shelve', sl = shelf ? host.slot('shelf', Math.max(0, s.findKind)) : null, at = sl?.at ?? { x: s.tx, y: y + (shelf ? 0.55 : 0.1), z: s.tz };
-    return { thing: s.kind, at, q: sl?.q ?? { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: at, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: FIND_R[s.findKind] ?? 0.1, as: 'under' }], mark: null, count: 0, tool: null, stand: shelf ? 0.75 : STEP + 0.1, cap: 0.35, appears: 'now' };
+    return { thing: s.kind, at, q: sl?.q ?? { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: at, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: FIND_R[s.findKind] ?? 0.1, as: 'under' }], mark: null, count: 0, tool: null, stand: shelf ? 0.81 : STEP + (FIND_R[s.findKind] ?? 0.1), cap: 0.35, appears: 'now' };
   },
 
   ground(g: Ground, s: Snap, c: Chan) {
     if (s.jump) resetMem(); const dt = Math.max(1e-4, s.dt), w = g.walk, afloat = s.wet ? sm(0.3, 0.75, s.depth) : 0, bottom = s.wet ? s.under : 0;
-    M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.x = g.x; M.z = g.z;
+    M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.head = g.head;
     // the stroke goes with the way he makes: quicker with speed and going up; its clock stands still while he does
     if (s.wet) M.stroke = (M.stroke + dt * lerp(0.17, 0.3, clamp((s.speed + 1.2 * Math.max(0, s.rise)) / 0.85))) % 100;
     // (the shared part plants the feet; how a flipper goes to its place is his own: apply() below. So `feet` is never asked for)
@@ -293,7 +309,7 @@ export const kame: Character = {
   load(s: Snap, c: Chan) {
     // the thing lies in the notch behind his head: the neck low and long before it, the shell kept level, nothing quick
     if ((s.kind === 'find' || s.kind === 'shelve') && s.arrived) return;
-    c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += 0.55; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
+    c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 0.55, sm(0.1, 1, s.togo)) : 0.55; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
   },
 
   face(s: Snap, c: Chan, tint: Tint) {
