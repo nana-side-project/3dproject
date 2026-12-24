@@ -203,6 +203,21 @@ export class JobProps implements Props, Places {
   snap() { for (const t of this.pool) t.age = 9; }
   each(f: (t: Thing) => void) { for (const t of this.pool) if (t.shown) f(t); }
 }
+/* ---------- from one to another (3.5) ---------- */
+/** A thing held out to somebody: where it is now, and how long until the island gives it to him. */
+export interface Passing { from: Id; kind: string; shape: string; size: number; p: V3; q: Quat; left: number; ready: number }
+const passing = new Map<Id, Passing & { stale: number; since: number }>();
+/** Said by the giver each update. */
+export const passOn = (to: Id, o: Passing) => { passing.set(to, { ...o, stale: 0, since: -1 }); };
+/** What is held out to it, if anyone does. */
+export const passed = (id: Id): Passing | null => { const o = passing.get(id); return o && o.since < 0 && o.ready > 0.5 ? o : null; };
+/** It has just become its own: where from, and how far on its way into its arms (0..1 in .75 s; the first third the giver still has it). */
+export const taken = (id: Id, kind: string, now: number): { p: V3; q: Quat; u: number } | null => { const o = passing.get(id); if (!o || o.kind !== kind || o.stale > 1 && o.since < 0) return null; if (o.since < 0) o.since = now; const u = (now - o.since) / 0.9; if (u >= 1) { passing.delete(id); return null; } return { p: o.p, q: o.q, u: Math.max(0, (u - 0.3) / 0.7) }; };
+/** The giver's side after the change: the thing it still touches, for .3 s. */
+export const givenAway = (from: Id, now: number): Passing | null => { for (const o of passing.values()) if (o.from === from && o.since >= 0 && now - o.since < 0.3) return o; return null; };
+/** Offers grow old when nobody says them any more. */
+export const agePassing = (from: Id, dt: number) => { for (const [k, o] of passing) if (o.from === from) { o.stale += dt; if (o.stale > 3) passing.delete(k); } };
+
 const NONE: Grip[] = [];
 /** The props a character is given, with all they can do (parts.ts always makes these). */
 export const propsOf = (p: Props) => p as JobProps;

@@ -6,8 +6,9 @@
 import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Host, type Id, type Quat, type Side, type Snap, type Timing, type V3, type Work } from './types';
 import { hk, noise } from './math';
-import { L, R, onThing, type JobHands } from './hands';
-import { WEIGHT, forkLength, spot, type JobProps, type Spot } from './props';
+import { L, R, inWorld, onThing, type JobHands, type Target } from './hands';
+import { TOOL_EDGE, WEIGHT, forkLength, passOn, passed, spot, taken, type JobProps, type Spot } from './props';
+import { people } from './state';
 
 /** Who does it: the character's own numbers and ways, handed to every block. dollOf(id) in this file gives a plain one. */
 export interface Doer {
@@ -20,7 +21,7 @@ export interface Doer {
   weigh?(c: Chan, w: number, s: Snap): void;
 }
 /** How a kind of thing rides: where on the body, which grips, how many hands. */
-export interface Carry { spot: Spot; grips: readonly Grip[]; hands: 1 | 2; side: Side; shape: string; size: number }
+export interface Carry { spot: Spot; grips: readonly Grip[]; hands: 0 | 1 | 2; side: Side; shape: string; size: number }   // hands 0: it rides by itself (tray, nape); `side` is then the hand that puts it there
 
 /* ---------- clocks ---------- */
 export const clamp = (x: number, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -95,9 +96,9 @@ export function burden(d: Doer, s: Snap, c: Chan, kind: string, w = 1) {
 /* ---------- blocks ---------- */
 /** What it holds, whatever else it does (layer 4). A job that has already said where the held thing is keeps it. */
 export function carry(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, kind = s.holding) {
-  if (!kind || p.frame('held')) return; const k = d.carry(kind, s), th = p.it('held', k.shape).scaled(k.size); th.at(k.spot.on, k.spot.p, k.spot.q); th.by = 'hand';
+  if (!kind || p.frame('held')) return; const k = d.carry(kind, s), th = p.it('held', k.shape).scaled(k.size); const o = taken(s.id, kind, s.now); th.by = 'hand'; if (o) th.goes(spot('', o.p, o.q), k.spot, o.u, 0.03); else th.at(k.spot.on, k.spot.p, k.spot.q);
   burden(d, s, c, kind);
-  const g = k.grips.length ? k.grips : th.grips; if (!g.length) return; if (k.hands === 2) { if (!h.busy(L)) h.to(L, onThing('held', g[0])); if (!h.busy(R)) h.to(R, onThing('held', g[1] ?? g[0])); } else if (!h.busy(k.side)) h.to(k.side, onThing('held', g[0]));
+  const g = k.grips.length ? k.grips : th.grips; if (!g.length) return; if (k.hands === 2) { if (!h.busy(L)) h.to(L, onThing('held', g[0])); if (!h.busy(R)) h.to(R, onThing('held', g[1] ?? g[0])); } else if (k.hands === 1 && !h.busy(k.side)) h.to(k.side, onThing('held', g[0]));
 }
 /** What lies there: which thing, where, how big, and the island's number for it (so its own drawing can be hidden from the touch on). */
 export interface Lying { key?: string; kind: string; shape: string; lie: Spot; size: number; item?: number }
@@ -113,7 +114,7 @@ export function pick(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Lyi
   const th = p.it(key, w.shape).scaled(w.size), rise = span(k.lift, 0.18 * heavy, 1); th.by = 'hand';
   if (rise > 0) th.goes(w.lie, cr.spot, rise, 0.03); else th.at(w.lie.on, w.lie.p, w.lie.q);
   const g = cr.grips.length ? cr.grips : th.grips;
-  if (cr.hands === 2) { const [a, b] = swap(p, w.lie, g); h.to(L, onThing(key, a), k.reach, 0.04); h.to(R, onThing(key, b), k.reach, 0.04); } else if (g.length) h.to(cr.side, onThing(key, g[0]), k.reach, 0.04);
+  if (cr.hands === 2) { const [a, b] = swap(p, w.lie, g); h.to(L, onThing(key, a), k.reach, 0.04); h.to(R, onThing(key, b), k.reach, 0.04); } else if (g.length && (cr.hands || k.settle < 0.35)) h.to(cr.side, onThing(key, g[0]), k.reach, 0.04);
   if (w.item !== undefined) { if (k.held) p.veil(w.item); else th.unseen(); }
   return k;
 }
@@ -131,7 +132,7 @@ export function put(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, kind: s
   p.look(to.p, smooth(k.look) * (1 - 0.7 * k.after));
   const th = p.it('held', cr.shape).scaled(size ?? cr.size); th.by = k.open < 1 ? 'hand' : 'stand-in'; if (k.lower > 0) th.goes(cr.spot, to, k.lower, 0.02); else th.at(cr.spot.on, cr.spot.p, cr.spot.q);
   const g = cr.grips.length ? cr.grips : th.grips;
-  if (k.open < 1 && g.length) { if (cr.hands === 2) { const [a, b] = swap(p, to, g); h.to(L, onThing('held', a)); h.to(R, onThing('held', b)); } else h.to(cr.side, onThing('held', g[0])); }
+  if (k.open < 1 && g.length) { if (cr.hands === 2) { const [a, b] = swap(p, to, g); h.to(L, onThing('held', a)); h.to(R, onThing('held', b)); } else h.to(cr.side, onThing('held', g[0]), cr.hands ? 1 : span(t / dur, 0, d.timing.put[0] * 0.7)); }
   return k;
 }
 /** The Work of a thing that lies or will lie at `at` (character.work): its grips in the world, where to stand. */
@@ -142,6 +143,89 @@ export function workAt(thing: string, g: readonly Grip[], at: Spot, size: number
 /** The thing of the island's own list that lies nearest the task's place: its number, or -1. The list is asked, never searched for more. */
 export function lyingAt(host: Host, s: Snap, kinds: string, reach = 0.8, upto = 400): number { let best = -1, d = reach; for (let i = 0; i < upto; i++) { const it = host.item(i); if (!it) continue; if (it.by || !kinds.includes(it.kind)) continue; const e = Math.hypot(it.x - s.tx, it.z - s.tz); if (e < d) { d = e; best = i; } } return best; }
 
+/** Which way the drawn body faces. */
+export const headOf = (p: JobProps) => { const q = p.root.quaternion; return 2 * Math.atan2(q.y, q.w); };
+
+/** STRIKE: a tool brought down on a mark, both hands or one (3.1 "Strokes"). The tool leads: at the contact its edge is on the
+ *  mark exactly; the hands are on its handle all the way. */
+export interface Blow { tool: string; mark: V3; period: number; hands: 1 | 2; t0?: number; end?: number;
+  tilt?: number; over?: number;        // the handle's rise at the mark and at the top (rad; 0 level, 1.57 straight up)
+  up?: V3; bits?: number; dir?: V3; off?: number }   // up: where the lower hand is at the top, in the body's frame; bits: the colour of what flies
+export function strike(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Blow): Stroke {
+  const t0 = w.t0 ?? 2, t1 = s.ends === 'world' ? Infinity : s.t + Math.max(-9, (s.leftSeen - (w.end ?? 2.6)) * s.rate), o = strokes(s.t, t0, t1, w.period, s.spell), sc = p.body.scale, v = local(p, w.mark, _w), far = Math.hypot(v.x, v.z) || 1e-3, ax = v.x / far, az = v.z / far, my = v.y;
+  const out = jerk(s.t, 0.4, Math.min(1.6, t0)), E = TOOL_EDGE[w.tool] ?? V(0, 0.2, 0.05), tilt = w.tilt ?? 0, over = w.over ?? 1.9, k = o.lift, a = tilt + (over - tilt) * k, off = (w.off ?? 0.05) * o.off * k;
+  // (in the upright plane through the body and the mark: the handle's way up, and the edge's, square to it)
+  const cs = Math.cos(tilt), sn = Math.sin(tilt), g0f = far - E.y * cs - E.z * sn, g0y = my - E.y * sn + E.z * cs, U = w.up ?? V(0.06, 0.78, 0.12), e = 1 - (1 - k) * (1 - k), gf = g0f + (U.z - g0f) * e, gy = g0y + (U.y - g0y) * k, gx = U.x * k + off;
+  // (y of the tool along the handle; z where its edge looks: with the handle level, down)
+  const yv = _v.set(ax * Math.cos(a), Math.sin(a), az * Math.cos(a)), zv = _w.set(ax * Math.sin(a), -Math.cos(a), az * Math.sin(a)); _x.crossVectors(yv, zv); _q.setFromRotationMatrix(_m.makeBasis(_x, yv, zv));
+  const at = spot('root', V((ax * gf + az * gx) / sc, gy / sc, (az * gf - ax * gx) / sc), { x: _q.x, y: _q.y, z: _q.z, w: _q.w }), th = p.it('tool', w.tool), away = s.ends === 'world' ? 0 : jerk(1 - clamp(s.leftSeen / Math.max(0.4, Math.min(1.2, (w.end ?? 2.6) - 0.7)))); th.by = 'hand';
+  const packed = spot('at_stow'); if (out < 1) th.goes(packed, at, span(s.t, 0.4, Math.min(1.6, t0)), 0.1); else if (away > 0) th.goes(at, packed, away, 0.1); else th.at(at.on, at.p, at.q);
+  const g = th.grips; if (away < 0.6) { h.to(R, onThing('tool', g[0]), span(s.t, 0.1, 0.9)); if (w.hands === 2 && g[1]) h.to(L, onThing('tool', g[1]), span(s.t, 0.7, Math.min(1.6, t0))); }
+  const j = jolt(o.since), wind = o.phase === 'wait' ? 0 : k, give = o.phase === 'stuck' || o.since < 0.25 ? 1 - clamp(o.since / 0.25) : 0;
+  c[CH.chestPitch] += -0.16 * wind + 0.12 * (1 - wind) + 0.1 * give + 0.05 * jolt(o.since, 0.05); c[CH.bodyPitch] += 0.05 * give - 0.04 * wind; c[CH.headPitch] += 0.06 * jolt(o.since, 0.08); c[CH.bodyY] -= 0.02 + 0.025 * give; void j;
+  if (o.hit > 0 && o.since < s.dt * s.rate + 1e-6 && w.bits !== undefined) p.bits.fly(4, w.mark, w.dir ?? V(-ax * 0.8, 1.1, -az * 0.8), V(0.03, 0.006, 0.018), w.bits, w.mark.y - my, s.spell * 100 + o.hit);
+  p.look(w.mark, 0.9, 0.7); return o;
+}
+const _x = new THREE.Vector3(), _m = new THREE.Matrix4();
+
+/** PUSH: a tool pushed along the top of something and drawn back, the other hand holding it down (the plane). a, b: the two ends
+ *  of the stroke on the top, in the world; hold: where the other hand lies. */
+export interface Shove { tool: string; a: V3; b: V3; hold: V3 | null; period: number; t0: number; t1: number; side?: Side; bits?: number }
+export function shove(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Shove) {
+  const side = w.side ?? R, o = strokes(s.t, w.t0, w.t1, w.period, s.spell, [5, 9], 1.1), on = s.t >= w.t0 - 0.5 && s.t < w.t1 + 0.5, u = o.phase === 'wait' ? 0 : pushOf(s, w), at = mix(w.a, w.b, u), q = along(V(), V(0, 1, 0)); _t.set(w.b.x - w.a.x, 0, w.b.z - w.a.z).normalize(); const yaw = Math.atan2(_t.x, _t.z); q.y = Math.sin(yaw / 2); q.w = Math.cos(yaw / 2); q.x = q.z = 0;
+  const th = p.it('tool', w.tool), inn = span(s.t, w.t0 - 1.1, w.t0 - 0.1), out = span(s.t, w.t1 + 0.2, w.t1 + 1); th.by = 'hand'; if (s.t < w.t0 - 1.1 || out >= 1) return { u, on: false, o };
+  const sp = spot('', at, q); if (inn < 1) th.goes(spot('at_stow'), sp, inn, 0.12); else if (out > 0) th.goes(sp, spot('at_stow'), out, 0.12); else th.at('', at, q);
+  h.to(side, onThing('tool', th.grips[0]), span(s.t, w.t0 - 1.3, w.t0 - 0.7)); if (w.hold && out <= 0) h.to((1 - side) as Side, inWorld('hold', w.hold, 'flat', true, V(0, -1, 0), V(-Math.cos(headOf(p)) * (side ? -1 : 1), 0, Math.sin(headOf(p)) * (side ? -1 : 1))), span(s.t, w.t0 - 1.3, w.t0 - 0.5));
+  // (the whole body goes with the push: hips first, then the back)
+  const v = local(p, at, _w), m = local(p, mix(w.a, w.b, 0.5), _v), lean = m.z > 0 ? (v.x - m.x) : 0; c[CH.bodyX] += lean * 0.35; c[CH.chestPitch] += 0.1; c[CH.bodyPitch] += 0.05; c[CH.chestYaw] += clamp(lean * 1.1, -0.3, 0.3);
+  if (on) p.look(at, 0.85, 0.7); if (w.bits !== undefined && u > 0.55 && u < 0.6 + s.dt * 2 && o.phase !== 'rest') p.bits.fly(1, at, V(0, 0.9, 0), V(0.05, 0.004, 0.02), w.bits, at.y - 0.45, s.spell * 100 + Math.floor(s.t / w.period));
+  return { u, on, o };
+}
+/** How far along a push is: slow into the wood, through, back quicker and lifted off nothing. */
+function pushOf(s: Snap, w: Shove) { const x = (s.t - w.t0) / w.period, n = Math.floor(x), f = x - n; if (s.t >= w.t1) return 0; const len = 0.8 + 0.2 * hk(s.spell, 200 + n), rest = n % 7 === 6; return rest ? 0 : len * (f < 0.55 ? smooth(f, 0.04, 0.55) : 1 - smooth(f, 0.62, 0.98)); }
+
+/** PRESS: both palms on something, working it: they move over it one after the other in small arcs (daub, knead, stamp earth, rub). */
+export function press(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: { at: V3; out: V3; wide: number; tall: number; period: number; t0: number; t1: number; claim?: boolean }) {
+  const u = s.t / w.period, side = V(Math.cos(headOf(p)), 0, -Math.sin(headOf(p)));
+  if (s.t > w.t0 - 0.8 && s.t < w.t1) for (const i of [L, R] as const) {
+    const a = (u + i * 0.5) * Math.PI * 2, cx = (i ? -1 : 1) * w.wide * 0.35 + Math.cos(a) * w.wide * 0.16 + noise(u * 0.13, 40 + i) * w.wide * 0.2, cy = Math.sin(a) * w.tall * 0.3 + noise(u * 0.11, 50 + i) * w.tall * 0.3, flat = Math.abs(w.out.y) > 0.7, f = headOf(p);
+    const q = V(w.at.x + side.x * cx + (flat ? Math.sin(f) * cy : 0), w.at.y + (flat ? 0 : cy), w.at.z + side.z * cx + (flat ? Math.cos(f) * cy : 0));
+    h.to(i, inWorld('press', q, 'flat', w.claim ?? true, V(-w.out.x, -w.out.y, -w.out.z), flat ? V(side.x * (i ? -1 : 1), 0, side.z * (i ? -1 : 1)) : V(0, 1, 0)), span(s.t, w.t0 - 0.8, w.t0));
+  }
+  const k = plateau(s.t, w.t0, w.t0 + 0.3, w.t1 - 0.2, w.t1); c[CH.bodyPitch] += 0.08 * k + 0.05 * k * Math.sin(u * Math.PI * 4); c[CH.chestPitch] += 0.08 * k; c[CH.chestRoll] += 0.06 * k * Math.sin(u * Math.PI * 2); p.look(w.at, 0.85, 0.7);
+}
+
+/** POUR: both hands together down to a place, a scoop, and away to another (dig, sow, scoop, spread). Returns how full: 0..1. */
+export function scoop(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: { from: V3; to: V3; period: number; t0: number; t1: number; bits?: number; side?: Side }) {
+  const x = (s.t - w.t0) / w.period, n = Math.floor(x), f = x - n, live = s.t >= w.t0 && s.t < w.t1, e = live ? jerk(f, 0.3, 0.6) - jerk(f, 0.72, 1) : 0, at = mix(w.from, w.to, e), full = live ? (f > 0.25 && f < 0.6 ? 1 : 0) : 0; at.y += 0.18 * Math.sin(Math.PI * clamp(e)) - (live ? 0.05 * plateau(f, 0, 0.12, 0.2, 0.32) : 0);
+  const cs = Math.cos(headOf(p)), sn = Math.sin(headOf(p)); if (s.t > w.t0 - 0.6 && s.t < w.t1) for (const i of w.side === undefined ? [L, R] as const : [w.side]) { const o = w.side === undefined ? (i ? -0.045 : 0.045) : 0; h.to(i, inWorld('scoop', V(at.x + cs * o, at.y, at.z - sn * o), 'round', live && f < 0.25, V(0, e > 0.5 ? -0.5 : 1, 0), V(cs * (i ? -1 : 1), 0, -sn * (i ? -1 : 1))), span(s.t, w.t0 - 0.6, w.t0)); }
+  if (live && w.bits !== undefined && f >= 0.6 && f < 0.6 + s.dt * s.rate / w.period) p.bits.fly(6, w.to, V((w.to.x - w.from.x) * 1.4, 0.6, (w.to.z - w.from.z) * 1.4), V(0.025, 0.02, 0.025), w.bits, w.from.y, s.spell * 50 + n);
+  p.look(e > 0.5 ? w.to : w.from, 0.8, 0.6); c[CH.chestPitch] += 0.05 * (1 - e); return full;
+}
+
+/** JUDGE: looks along a thing from one end to the other, u 0..1; the head goes to one side, then the other. */
+export function judge(c: Chan, p: JobProps, a: V3, b: V3, u: number) { const w = smooth(u, 0.1, 0.45) - smooth(u, 0.6, 0.95) * 0.6, k = plateau(u, 0, 0.12, 0.88, 1); p.look(mix(a, b, w), 0.95 * k); c[CH.headRoll] += (smooth(u, 0.05, 0.2) - 2 * smooth(u, 0.45, 0.6) + smooth(u, 0.88, 1)) * 0.3; }
+
+/* ---------- two bodies (3.5) ---------- */
+/** Holds the thing out to another. The island changes the owner at the job's end and does not wait for anyone. */
+export function offer(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: { to: Id; kind: string; at?: V3 }) {
+  const cr = d.carry(w.kind, s), who = people.get(w.to), sc = p.body.scale, f = d.id === 'rakko' ? { y: 0.46, z: 0.34 } : { y: 0.62, z: 0.36 }, k = span(s.t, 0.15, Math.min(1.1, s.dur * 0.42)), head = headOf(p);
+  // (across the way between the two: each has its own side of it)
+  const out = spot('root', V((w.at?.x ?? 0) / sc, (w.at?.y ?? f.y) / sc, (w.at?.z ?? f.z) / sc)), th = p.it('held', cr.shape).scaled(cr.size); th.by = 'hand'; th.goes(cr.spot, out, k, 0.03);
+  const g = cr.grips.length ? cr.grips : th.grips; if (cr.hands === 2) h.both('held', g); else h.to(cr.side, onThing('held', g[0])); burden(d, s, c, w.kind, 1 - 0.3 * k);
+  const mid = th.point(V(), _w), q = th.f.q.clone(); if (th.f.on) q.premultiply(p.root.quaternion); passOn(w.to, { from: s.id, kind: w.kind, shape: cr.shape, size: cr.size, p: V(mid.x, mid.y, mid.z), q: { x: q.x, y: q.y, z: q.z, w: q.w }, left: s.leftSeen, ready: k });
+  if (who) p.look(s.t < s.dur * 0.35 ? V(mid.x, mid.y, mid.z) : who, 0.95); void head; return k;
+}
+/** For the one it is meant for, called in task or load whatever it does: puts its hands under the thing while it is held out, if it
+ *  stands, is awake, has empty hands and can reach it. True while it does. */
+export function receive(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, grips?: readonly Grip[]): boolean {
+  const o = passed(s.id); if (!o || s.holding || s.speed > 0.05 || s.act === 'sleep' || s.wet) return false; const v = local(p, o.p, _w), far = Math.hypot(v.x, v.z); if (far > REACH_OUT[s.id] || v.z < 0) { if (far < 6) p.look(o.p, 0.9); return false; }
+  p.look(o.p, 0.92); if (o.left > 1.6) return false; const cr = d.carry(o.kind, s), g = grips ?? (cr.grips.length ? cr.grips : p.grips(o.shape)), u = clamp((1.6 - o.left) / 1.1); if (!g.length) return false;
+  const [a, b] = swap(p, spot('', o.p, o.q), g); const W = (x: Grip, i: number): Target => { _w.set(x.p.x, x.p.y, x.p.z).multiplyScalar(o.size).applyQuaternion(_q.set(o.q.x, o.q.y, o.q.z, o.q.w)); const q = V(_w.x + o.p.x, _w.y + o.p.y, _w.z + o.p.z); _w.set(x.along.x, x.along.y, x.along.z).applyQuaternion(_q); const al = V(_w.x, _w.y, _w.z); _w.set(x.out.x, x.out.y, x.out.z).applyQuaternion(_q); void i; return inWorld('taking', q, 'flat', true, V(_w.x, _w.y, _w.z), al); };
+  h.to(L, W(a, 0), u, 0.03); if (cr.hands === 2) h.to(R, W(b, 1), u, 0.03); c[CH.bodyPitch] += 0.08 * u; return true;
+}
+const REACH_OUT: Record<Id, number> = { dot: 0.75, lantern: 0.8, rakko: 0.6, kame: 1 };
+
 /* ---------- work above its head: the fork and the rope (3.4) ---------- */
 const V = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const mix = (a: V3, b: V3, u: number, o: V3 = V()): V3 => { o.x = a.x + (b.x - a.x) * u; o.y = a.y + (b.y - a.y) * u; o.z = a.z + (b.z - a.z) * u; return o; };
@@ -149,12 +233,13 @@ const up2 = new THREE.Vector3(0, 1, 0), _t = new THREE.Vector3(), _qq = new THRE
 /** The turn that lays y along the way from a to b. */
 export function along(a: V3, b: V3): Quat { _t.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize(); _qq.setFromUnitVectors(up2, _t); return { x: _qq.x, y: _qq.y, z: _qq.z, w: _qq.w }; }
 export interface Raise { shape: string; size: number; place: Spot; half: number; tail: boolean; pushes?: number }
-const rodGrip = (y: number): Grip => ({ p: V(0, y, 0), along: V(0, 1, 0), out: V(0, 0, 1), r: 0.018, as: 'bar' });
+/** On a rod standing up before the body: thumb up, the palm looking ahead and in. fx, fz: ahead, in the world; q: the rod's turn. */
+const rodGrip = (y: number, side: Side, fx: number, fz: number, q: Quat): Grip => { const i = side === L ? -0.7 : 0.7; _w.set(fx * 0.7 + fz * i, 0, fz * 0.7 - fx * i).applyQuaternion(_q.set(q.x, q.y, q.z, q.w).invert()); return { p: V(0, y, 0), along: V(0, 1, 0), out: V(_w.x, _w.y, _w.z), r: 0.018, as: 'bar' }; };
 /** A piece up to about 2 m: from the shoulder onto the shut fork, the fork's foot on the ground; pushed open hand over hand;
  *  the whole leaned in with three pushes; the fork let down and stowed; the rope's end pulled twice; a look along it. */
 export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Raise, ground: number) {
   const u = s.t / s.dur, root = p.root, cr = d.carry('piece', s), T = w.place.p;
-  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.29;
+  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.3;
   const foot = root.localToWorld(_w.set(fx * near, 0, fz * near)), F = V(foot.x, ground, foot.z);
   // the cradle's way: up over the foot, then in over the place, in three pushes
   const topY = T.y - w.half - 0.0, over = topY + 0.05;
@@ -173,8 +258,8 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w
   if (home) th.at('', T, q); else if (take < 1) th.goes(cr.spot, on, take, 0.05); else th.at('', on.p, on.q);
   // hands. While it is still on the shoulder: left on the piece, right for the fork
   const g = cr.grips.length ? cr.grips : th.grips;
-  const lowG = rodGrip(0.36), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
-  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.52 + 0.22 * rise), 0.3, 0.95));
+  const hx1 = Math.sin(headOf(p)), hz1 = Math.cos(headOf(p)), lowG = rodGrip(0.44, R, hx1, hz1, rodQ), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
+  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.6 + 0.2 * rise), 0.3, 0.85), L, hx1, hz1, rodQ);
   if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.86) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
   if (u > 0.03 && away < 0.3) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.03, 0.15));
   // the body: to the pack, under the piece, up with the rod, into each push
@@ -186,7 +271,7 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w
   // the tail of its rope hangs down where a hand can have it: two pulls
   const tie = span(u, 0.86, 0.955), pull = tie > 0 && tie < 1 ? Math.max(0, Math.sin(clamp(tie * 1.25 - 0.25) * Math.PI * 2 * 1)) : 0, two = tie <= 0.25 ? 0 : tie >= 1 ? 0 : Math.abs(Math.sin((tie - 0.25) / 0.75 * Math.PI * 2));
   if (w.tail) {
-    const base = root.localToWorld(_t.set(fx * 0.3 + fz * 0.05, 0, fz * 0.3 - fx * 0.05)), knot = V(th.shown ? th.node.position.x : tip.x, (th.shown ? th.node.position.y : tip.y) - w.half, th.shown ? th.node.position.z : tip.z);
+    const base = root.localToWorld(_t.set(fx * 0.3 + fz * 0.05, 0, fz * 0.3 - fx * 0.05)), mid = th.point(V(), _w), knot = V(mid.x, mid.y - w.half, mid.z);
     if (home) { knot.x = T.x; knot.y = T.y - w.half; knot.z = T.z; }
     const e = jerk(u, 0.86, 0.9) * (1 - jerk(u, 0.955, 1)), hang = V(knot.x, Math.max(ground + 0.02, knot.y - 0.78), knot.z), hand = V(base.x, ground + 0.76 - 0.13 * two, base.z), end = mix(hang, hand, e);
     p.ropes[0].start(knot).to(end, 0.02 + 0.1 * e * (1 - two)); if (e > 0.02) p.ropes[0].to(V(end.x, Math.max(ground + 0.02, end.y - 0.16 - 0.12 * two), end.z + 0.02), 0);

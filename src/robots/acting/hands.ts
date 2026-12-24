@@ -72,9 +72,9 @@ export class JobHands implements Hands {
     // on its way: from where it was on the body, over a small arc, stopping a finger's breadth off, then closing
     const f = on ? (this.rig as Body).node(on) : null; if (f) { f.localToWorld(_p); f.getWorldQuaternion(_q); if (oriented) { _y.applyQuaternion(_q); _z.applyQuaternion(_q); } }
     if (t.out) _p.addScaledVector(_z, -gap * (1 - sm5(0.8, 1, u)) * Math.min(1, u * 3));
-    this.root.worldToLocal(_p); _s.copy(w.from).lerp(_p, e); _s.y += arc / this.scale * Math.sin(Math.PI * e); g.on = 'root'; set(g.p, _s);
+    this.root.worldToLocal(_p); _s.copy(w.from).lerp(_p, e); _s.y += arc / this.scale * Math.sin(Math.PI * e); const far = on === '' || on === 'root'; g.on = far ? '' : 'root'; if (far) this.root.localToWorld(_s); set(g.p, _s);   // (in the world, so that the hips and back come along from the start of the way)
     g.turn = oriented ? 1 : 0;
-    if (oriented) { frameOf(_q2, _y, _z); this.root.getWorldQuaternion(_q); _q2.premultiply(_q.invert()); _q.copy(w.turn).slerp(_q2, sm5(0.1, 0.95, e)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }
+    if (oriented) { frameOf(_q2, _y, _z); this.root.getWorldQuaternion(_q); _q2.premultiply(_q.invert()); _q.copy(w.turn).slerp(_q2, sm5(0.1, 0.95, e)); if (far) _q.premultiply(this.root.getWorldQuaternion(_q2)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }
   }
   /** Both hands to two grips of a thing: the first for the left. */
   both(thing: string, g: readonly Grip[], u = 1, arc = 0) { this.to(L, onThing(thing, g[0]), u, arc); this.to(R, onThing(thing, g[1] ?? g[0]), u, arc); }

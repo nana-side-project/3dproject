@@ -4,7 +4,7 @@
 import { CH, type MakeParts, type Parts, type V3 } from './types';
 import type { Body } from './rig';
 import { JobHands } from './hands';
-import { JobProps } from './props';
+import { JobProps, agePassing } from './props';
 import { State } from './state';
 import { Gaze } from './gaze';
 import { React } from './react';
@@ -20,7 +20,7 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
   return {
     hands, props, state, look: gaze, react, talking: talk, deeds,
     begin(s) {
-      hands.begin(s.dt, s.jump); props.begin(s.dt); const tint = state.begin(s); talk.begin(s); react.begin(s, talk.busy);
+      hands.begin(s.dt, s.jump); props.begin(s.dt); agePassing(s.id, s.dt); const tint = state.begin(s); talk.begin(s); react.begin(s, talk.busy);
       if (s.arrived && s.kind) { work.x = s.tx; work.y = host.ground(s.tx, s.tz) + 0.2; work.z = s.tz; worked = true; }
       const quiet = !s.kind || /^(wander|look|visit|study-pause|float|bask|watch|inspect|fire)$/.test(s.kind) || s.act === 'idle' || s.act === 'float' || s.act === 'bask';
       if (s.hidden) deeds.stop(s); else deeds.step(s, quiet && s.speed < 0.02 && !talk.busy && !react.now && s.thinking < 0 && !s.storm && s.act !== 'sleep', tint.slow);
