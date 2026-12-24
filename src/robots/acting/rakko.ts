@@ -221,7 +221,7 @@ function take(s: Snap, c: Chan, h: Hands) {
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
-  if (heavy > 0.5) { c[B.bodyPitch] += 0.10 * plateau(u, g, g + 0.05, g + 0.14, g + 0.26); c[B.chestPitch] += 0.16 * up; }
+  if (heavy > 0.5) { c[B.bodyPitch] += 0.10 * plateau(u, g, g + 0.05, g + 0.14, g + 0.26); c[B.chestPitch] += (0.16 + 0.22 * plateau(u, end - 0.04, end + 0.03, end + 0.05, end + 0.16)) * up; c[B.bodyPitch] -= 0.26 * sm(end - 0.02, 0.96, u) * heavy / 0.6 * 0.6; c[B.headPitch] += 0.10 * heavy * sm(end - 0.02, 0.96, u); }
   { const f = u >= g ? 1 : 0; if (f && !freed && u < g + 0.1) sand(heavy > 0.5 ? 9 : 4, place.x, place.z, 0, 0, 7); freed = f; }   // (it comes out of the sand)
   if (u >= g * 0.94) between(kind, place, sizeOf(kind)[1] * 1.2, e, head); else { held.kind = ''; held.on = ''; held.p.x = place.x; held.p.y = y; held.p.z = place.z; const q = euler(0, head, 0); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w; }
   const L1 = sm5(a * 0.4, b * 0.62, u), R1 = sm5(b * 0.45, b, u), touch = 0.05 * (1 - Math.min(L1, 1));
@@ -265,7 +265,7 @@ function dive(s: Snap, c: Chan, h: Hands) {
   // the arch: back, then seat, the feet leave the water last
   const tip = plateau(k, 0.003, 0.030, 0.10, 0.17), arch = plateau(k, 0.0, 0.016, 0.030, 0.06), rising = plateau(k, 0.845, 0.875, 0.945, 0.985), at = plateau(k, 0.14, 0.18, 0.82, 0.86);
   // (the island lets it down from the first moment: the seat stays up at the surface until it stands on its head)
-  c[B.bodyY] += Math.min(0.42, s.under * s.depth) * (1 - sm(0.036, 0.062, k)); c[B.headPitch] += 0.62 * rising;
+  c[B.bodyY] += Math.min(0.42, s.under * s.depth) * (1 - sm(0.036, 0.062, k)); c[B.headPitch] += 0.62 * rising; c[B.bodyY] -= 0.32 * rising * (1 - s.under);   // (it comes up to its chest, not to its hips)
   c[B.bodyPitch] += 1.30 * tip - 0.85 * rising + 0.12 * at; c[I.waistPitch] += 0.45 * arch; c[B.chestPitch] += 0.40 * arch; c[B.neckPitch] += 0.3 * arch + 0.10 * at; c[B.headPitch] += 0.2 * tip + 0.35 * at;
   c[I.pawL] = c[I.pawR] = 1.05; c[I.elbowL] = c[I.elbowR] = -1.9;
   if (at > 0) {   // along the bottom: one paw feels under a stone, the other holds on; every fifth second a look round
@@ -343,7 +343,7 @@ function post(s: Snap, c: Chan, h: Hands) { own = true;   // upright in the wate
 function sink(s: Snap, c: Chan, h: Hands) { own = true;   // a stone let down to the bottom: tips over it, seat and feet above water, up at 5 s with a look under
   const t = s.t, k = plateau(t, 0.8, 1.7, 4.4, 5.1); if (k < 0.02) { onBack(c, s); if (t < 1) { setHeld('stone', 'at_hug', 0, -0.03, 0, -Math.PI / 2); clasp(h); } else restPaws(h); return; }
   swimming(c, s, 0.3); rollTo = 0; c[B.bodyPitch] += 1.25 * k; c[B.bodyY] -= 0.02; c[B.headPitch] += 0.25 * k; for (const L of LEGS) { c[L[0]] = 1.3 + 0.2 * Math.sin(s.now * 6 + L[5]); }
-  if (t < 3) { setHeld('stone', 'at_hug', 0, 0.04, 0.01, -Math.PI / 2); clasp(h); }
+  if (t < 3) { setHeld('stone', 'at_hug', 0, 0.04, 0.01, -Math.PI / 2); clasp(h); } else restPaws(h);   // (its paws stay at its chest on the way up)
 }
 function seastone(s: Snap, c: Chan, h: Hands) {
   if (s.leftSeen < 2) { onBack(c, s, 0.9); setHeld('stone', 'at_hug', 0, -0.03, 0, -Math.PI / 2); clasp(h); return; }
@@ -354,7 +354,7 @@ function thinking(s: Snap, c: Chan, h: Hands) {
   else {   // up, awake: the head on one side, eyes up and away, one paw rubs its chin, weight from one foot to the other
     // round and round: up and to one side · a look at its own paw · up to the other side, the paw tapping its chin meanwhile
     const T = 3.6, n = Math.floor(s.now / T), x = s.now / T - n, side = n % 2 ? 1 : -1, over = sm5(0, 0.22, x), dn = plateau(x, 0.60, 0.72, 0.86, 0.98), sd = lerp(-side, side, over), rub = Math.max(0, Math.sin(s.now * 9)) * plateau(x, 0.2, 0.26, 0.5, 0.58);
-    rise(c, 1); c[B.bodyRoll] += 0.09 * sd; c[B.bodyYaw] += 0.14 * sd; c[B.chestPitch] += 0.14 + 0.10 * dn; c[B.headRoll] += 0.28 * sd * (1 - 0.6 * dn); c[B.headPitch] += -0.24 + 0.62 * dn + 0.05 * rub; c[B.headYaw] += 0.50 * sd * (1 - 0.9 * dn); c[B.eyeY] -= 0.5 * (1 - 2 * dn); c[I.whisk] += 0.4 + 0.6 * dn;
+    rise(c, 1); c[B.bodyRoll] += 0.09 * sd; c[B.bodyYaw] += 0.14 * sd; c[B.chestPitch] += 0.14 + 0.10 * dn; c[B.headRoll] += 0.28 * sd * (1 - 0.6 * dn); c[B.headPitch] += -0.24 + 0.44 * dn + 0.05 * rub; c[B.headYaw] += 0.50 * sd * (1 - 0.9 * dn); c[B.eyeY] -= 0.5 * (1 - 2 * dn); c[I.whisk] += 0.4 + 0.6 * dn;
     if (!s.holding) { paw(h, 0, 'at_chin', 0.010, -0.020 - 0.004 * rub, 0.010 + 0.016 * rub, 1, false, 1, [-0.3, 0.55, 0.75, 0, 0.8, -0.6]); paw(h, 1, 'at_hug', 0.012, -0.01, 0.022, 1, false, 1, PALM.chest); } return;
   }
   c[B.headRoll] += 0.14; paw(h, 0, 'at_chest', 0.016, 0.012, 0.03, 1, false, 1, PALM.chest); paw(h, 1, 'at_chest', -0.016, 0.008, 0.03, 1, false, 1, PALM.chest);
@@ -446,7 +446,7 @@ export const rakko: Character = {
       setHeld(kind, 'at_hug', -0.012, 0.012, -0.030, -Math.PI / 2, 0, 0); const o = h.goals[1] as HandGoal; clasp(h, 1, 0, 0, 1); o.p.x = -0.012 - sizeOf(kind)[0] * 0.2; o.p.z += sizeOf(kind)[1]; o.along.x = 0.55; o.along.y = 0.2; o.along.z = 0.8; o.out.x = 0; o.out.y = 0.2; o.out.z = -0.98; const k = walkK(c); c[B.chestPitch] -= 0.05; c[B.bodyPitch] -= 0.05; c[B.chestRoll] += 0.05 * k; c[B.headPitch] -= 0.04; return;
     }
     rise(c, 1); c[B.fore] = 0; holdAt(kind); clasp(h); c[B.chestPitch] += 0.10 + 0.06 * hv; c[B.headPitch] += s.speed > 0.02 ? 0.02 : 0.10; c[I.tailPitch] += 0;
-    c[B.bodyPitch] -= 0.10 * hv; if (s.speed > 0.02) { c[B.bodyRoll] += 0.05 * Math.sign(c[B.bodyRoll]) * Math.min(1, Math.abs(c[B.bodyRoll]) / 0.05); }
+    c[B.bodyPitch] -= 0.26 * hv; c[B.headPitch] += 0.10 * hv; if (s.speed > 0.02) { c[B.bodyRoll] += 0.05 * Math.sign(c[B.bodyRoll]) * Math.min(1, Math.abs(c[B.bodyRoll]) / 0.05); }
   },
   face(s: Snap, c: Chan, tint: Tint) {
     // hungry: lower and quicker, nose out, no rest; sleepy: the head sinks 12 cm and catches itself
@@ -459,7 +459,7 @@ export const rakko: Character = {
     c[I.whisk] += 0.12 * Math.sin(s.now * 2.3) * (0.5 + 0.5 * noise(s.now * 0.3, 4)); void tint;
     // (a paw let go turns flat first, then goes down)
     if (!s.jump && !wet(s) && Math.max(c[I.up], upNow) > 0.3) for (const Z of was) if (Z.off && Z.eff > 0.3) c[B.fore] = 0;
-    if (hands && !wet(s)) { const u = Math.max(c[I.up], s.jump ? 0 : upNow); if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands && rollTo > 1) restPaws(hands, 1);
+    if (hands && !wet(s)) { const u = Math.max(c[I.up], s.jump ? 0 : upNow); if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands) { const q = rollTo > 1 ? 1 : sm(0.5, 2.2, Math.abs(wrap(roll.x))); if (q > 0) restPaws(hands, q); }
   },
   gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
     hands = h; let u = clamp(age / g.dur); const m = g.main, left = s.line ? s.line.dur - s.line.age : 9, k = plateau(u, 0, m, 0.8, 1) * sm(0, 0.55, left), dry = !wet(s), full = !!s.holding, up = () => { if (dry) rise(c, k); };
@@ -475,14 +475,14 @@ export const rakko: Character = {
       case 'ask': { up(); const bob = Math.sin(u * TAU * 2.5) * k; c[B.bodyRoll] -= 0.08 * k; c[B.bodyPitch] += (0.08 + 0.07 * bob) * k; c[B.chestPitch] += (0.12 + 0.10 * bob) * k; c[B.headPitch] -= (0.24 + 0.05 * bob) * k; c[B.headRoll] += 0.40 * k; c[I.whisk] += 0.8 * k; c[I.lidLow] = 0;
         const q = k * (dry ? sm(0.35, 0.8, upNow) : 1); if (!full && q > 0) paw(h, 1, 'at_hug', -0.085, 0.035 + 0.022 * bob, 0.115, q, false, 1, [0.25, 0.25 + 0.25 * bob, 0.94, 0, 0.96, -0.25]); }   // (looks up at them, one paw well out, open, up and down)
         break;   // (leans to them, one paw well out)
-      case 'no': up(); c[B.bodyPitch] -= 0.16 * k; c[B.chestPitch] -= 0.16 * k; c[B.headPitch] += 0.34 * k; { const q = Math.sin(clamp((u - 0.05) / 0.62) * TAU * 2) * (u < 0.67 ? 1 : 0); c[B.headYaw] += 0.72 * q; c[B.bodyYaw] += 0.10 * q; c[B.headRoll] -= 0.10 * q; } if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_chest', i ? -0.026 : 0.026, 0.035, 0.008, k, false, 1); break;   // (leans back from it, paws in under the scarf)
+      case 'no': up(); c[B.bodyPitch] -= 0.16 * k; c[B.chestPitch] -= 0.16 * k; c[B.headPitch] += 0.34 * k; { const q = Math.sin(clamp((u - 0.05) / 0.62) * TAU * 2) * (u < 0.67 ? 1 : 0); c[B.headYaw] += 0.66 * q; c[B.bodyYaw] += 0.30 * q; c[B.bodyRoll] += 0.07 * q; c[B.headRoll] -= 0.12 * q; } if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_chest', i ? -0.026 : 0.026, 0.035, 0.008, k, false, 1); break;   // (leans back from it, paws in under the scarf)
       case 'hungry': case 'sleepy': case 'full-hands': case 'busy': case 'not-seen': up(); reason(name, k, u, s, c); break;
       case 'point': up(); if (!full && g.at) reachToward(h, g.at, k); break;
-      case 'look-round': up(); c[B.headYaw] += 0.8 * Math.sin(u * TAU) * k; break;
+      case 'look-round': { up(); const q = Math.sin(u * TAU) * k; c[B.headYaw] += 0.75 * q; c[B.bodyYaw] += 0.22 * q; c[B.chestPitch] += 0.16 * Math.abs(q); c[B.headPitch] -= 0.10 * Math.abs(q); break; }   // (leans after its look)
       case 'parts': { const n = Math.max(1, Math.min(4, g.beats)), x = clamp((u - 0.05) / 0.8) * n, f = x - Math.floor(x), tap = u > 0.05 && u < 0.85 ? Math.sin(Math.PI * f) : 0, i = (Math.floor(x) % 2) as 0 | 1, on = plateau(u, 0, 0.08, 0.82, 0.95);   // one paw to the ground for each
         if (!full && dry && on > 0) { const a = head + (i ? -0.32 : 0.32), sn = i ? -1 : 1; const d = 0.40; paw(h, i, '', gx + Math.sin(a) * d, 0, gz + Math.cos(a) * d, on * sm(0, 0.12, f) * (1 - sm(0.85, 1, f)), false, 1); const o = h.goals[i]; o.p.y = hostG(o.p.x, o.p.z) + 0.025 + 0.07 * (f < 0.45 ? Math.sin(Math.PI * f / 0.45) : 0); o.along.x = Math.sin(a) * 0.95; o.along.y = -0.2; o.along.z = Math.cos(a) * 0.95; o.out.x = 0; o.out.y = -1; o.out.z = 0; void sn; }
         c[B.headPitch] += (0.10 + 0.10 * tap) * on; break; }
-      case 'count': { up(); const n = Math.max(1, Math.min(4, g.beats)), x = clamp((u - 0.1) / 0.75) * n, f = x - Math.floor(x), tap = u > 0.1 && u < 0.85 ? Math.sin(Math.PI * f) : 0; if (!full) { paw(h, 0, 'at_hug', 0.03, 0.0, 0.0, k, false, 1, PALM.chest); paw(h, 1, 'at_hug', -0.005, 0.012, 0.018 + 0.035 * tap, k, false, 1, PALM.chest); } c[B.headPitch] += 0.12 * tap; break; }
+      case 'count': { up(); const n = Math.max(1, Math.min(4, g.beats)), x = clamp((u - 0.1) / 0.75) * n, f = x - Math.floor(x), tap = u > 0.1 && u < 0.85 ? Math.sin(Math.PI * f) : 0; if (!full) { paw(h, 0, 'at_hug', 0.03, 0.0, 0.0, k, false, 1, PALM.chest); paw(h, 1, 'at_hug', -0.005, 0.012, 0.018 + 0.062 * tap, k, false, 1, PALM.chest); } c[B.chestPitch] += (0.10 - 0.12 * tap) * k; c[B.headPitch] += (0.30 - 0.22 * tap) * k; c[B.bodyRoll] += 0.06 * (Math.floor(x) % 2 ? 1 : -1) * tap; break; }
       case 'ok': up(); if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_hug', i ? -0.022 : 0.022, 0.02, 0.012, k, false, 1, PALM.chest); c[B.headPitch] += 0.18 * plateau(u, 0.1, 0.25, 0.4, 0.6); break;   // (paws closed on it)
       case 'not': case 'unknown': up(); out(0, k); out(1, k); c[B.headRoll] += name === 'unknown' ? 0.3 * k : 0; if (name === 'unknown') c[B.headYaw] += 0.4 * Math.sin(u * TAU) * k; else c[B.headPitch] += 0.25 * plateau(u, 0.1, 0.25, 0.45, 0.6); break;
       case 'give': up(); c[B.headPitch] += 0.2 * k; break;
@@ -503,7 +503,7 @@ export const rakko: Character = {
         { const t0 = e.kind === 'gone' || e.kind === 'failed' ? 2.2 : 0, k = plateau(a, t0, t0 + 0.3, t0 + 1.7, t0 + 2.1); if (still) rise(c, 0.75 * k); c[B.headYaw] += 0.85 * Math.sin(clamp((a - t0 - 0.2) / 1.6) * TAU) * k; } break;
       case 'empty': if (e.size > 0 && !dry) {   // upright in the water to its chest: one look at the open paws, and at once head up and round
         const k = plateau(a, 0, 0.45, 2.6, 3.1); if (k > 0) { rollTo = 0; rise(c, k); c[B.bodyY] = lerp(c[B.bodyY], -0.55, k); c[B.bodyZ] += 0.12 * k; for (const L of LEGS) { c[L[0]] = 0.4 + 0.3 * Math.sin(s.now * 5 + L[5]); c[L[2]] = 0.6; } const lk = plateau(a, 0.35, 0.55, 1.0, 1.25); c[B.headPitch] += 0.62 * lk - 0.12 * (1 - lk) * k; c[B.headYaw] += 0.9 * Math.sin(clamp((a - 1.2) / 1.5) * TAU) * k; for (const i of [0, 1] as const) paw(h, i, 'at_hug', i ? -0.04 : 0.04, 0.03, 0.02, k, false, 1, [0, 0.3, 0.95, 0, 0.95, -0.3]); } } break;
-      case 'weak': if (!dry) { const k = plateau(a, 0.2, 0.9, 5, 6); rollTo = Math.PI; onBack(c, s, lerp(0.7, 0.42, k)); c[B.headRoll] += 0.30 * k; c[B.bodyRoll] += 0.06 * Math.sin(s.now * 1.1) * k; c[I.breath] += 0.5 * k; c[B.lids] = Math.max(c[B.lids], 0.45 * k); for (const L of LEGS) { c[L[0]] -= 0.80 * k; c[L[1]] += 0.40 * k; c[L[2]] += 0.12 * k; c[L[3]] += 0.5 * k; } c[I.tailPitch] -= 0.2 * k; for (const i of [0, 1] as const) { const p = i ? I.pawR : I.pawL, el = i ? I.elbowR : I.elbowL; c[p] = lerp(c[p], -0.5, k); c[el] = lerp(c[el], 0.6, k); paw(h, i, 'JChest', i ? -0.17 : 0.17, -0.05, 0.10, k, false, 0.6, [0.7, 0, 0.7, 0, -1, 0]); } } break;
+      case 'weak': if (!dry) { const k = plateau(a, 0.2, 0.9, 5, 6); rollTo = Math.PI; onBack(c, s, lerp(0.7, 0.42, k)); { const y = 0.5 + 0.5 * Math.sin(s.now * 1.5); c[B.headRoll] += (0.24 + 0.10 * y) * k; c[B.neckPitch] += (0.20 + 0.08 * y) * k; c[B.headPitch] += (0.34 + 0.10 * y) * k; c[B.chestPitch] += 0.05 * y * k; c[B.bodyRoll] += 0.09 * Math.sin(s.now * 1.1) * k; } c[I.breath] += 1.2 * k; c[B.lids] = Math.max(c[B.lids], 0.4 * k); for (const L of LEGS) { c[L[0]] -= (0.80 + 0.10 * Math.sin(s.now * 1.1 + L[5])) * k; c[L[1]] += 0.40 * k; c[L[2]] += 0.12 * k; c[L[3]] += 0.5 * k; } c[I.tailPitch] -= 0.2 * k; for (const i of [0, 1] as const) { const p = i ? I.pawR : I.pawL, el = i ? I.elbowR : I.elbowL; c[p] = lerp(c[p], -0.5, k); c[el] = lerp(c[el], 0.6, k); paw(h, i, 'JChest', i ? -0.17 : 0.17, -0.05, 0.10, k, false, 0.6, [0.7, 0, 0.7, 0, -1, 0]); } } break;
       case 'woke': if (!dry) { const k = plateau(a, 0, 0.5, 2.0, 2.4); onBack(c, s, 0.9); c[B.headYaw] += 0.7 * Math.sin(clamp((a - 0.5) / 1.4) * TAU) * k; if (a > 2.2) rollTo = Math.PI + TAU * sm5(2.2, 3.8, a); } else { rise(c, plateau(a, 0.2, 0.7, 2.2, 2.8)); c[B.headYaw] += 0.7 * Math.sin(clamp((a - 0.6) / 1.4) * TAU); } break;
       case 'done': case 'laid': case 'steps-done': case 'note': c[B.headPitch] -= 0.10 * plateau(a, 0, 0.12, 0.3, 0.6); break;   // (let go, and already off)
       case 'got': c[I.whisk] += plateau(a, 0, 0.1, 0.8, 1); break;
@@ -572,7 +572,7 @@ function sea(s: Snap, k: number) { for (let i = 0; i < 12; i++) { const a = (i %
 const ALIAS: Record<string, string> = { nod: 'yes', refuse: 'no', where: 'look-round', result: 'ok', 'dont-know': 'unknown' };
 const WHY: Record<string, string> = { hungry: 'hungry', sleepy: 'sleepy', 'hands-full': 'full-hands', 'not-seen': 'not-seen', 'busy-shells': 'busy' };
 /** As tall as it gets: straight, the neck out of the scarf, both paws hanging before the belly. */
-function tall(c: Chan, k: number, h: Hands) { rise(c, k); c[B.headYaw] += 0.10 * Math.sin(breathe * TAU) * k; c[B.bodyRoll] += 0.03 * Math.sin(breathe * TAU) * k; c[B.bodyPitch] -= 0.20 * k; c[B.chestPitch] -= 0.10 * k; c[B.neckSlide] += 0.045 * k; c[B.headPitch] += 0.20 * k; if (k > 0.3) for (const i of [0, 1] as const) if (h.free(i)) paw(h, i, 'at_hug', i ? -0.045 : 0.045, -0.07, 0.03, sm(0.3, 0.8, k), false, 1, [0, -0.6, 0.8, 0, -0.8, -0.6]); }
+function tall(c: Chan, k: number, h: Hands) { rise(c, k); c[B.headYaw] += 0.10 * Math.sin(breathe * TAU) * k; c[B.bodyRoll] += 0.03 * Math.sin(breathe * TAU) * k; c[B.bodyPitch] -= 0.20 * k; c[B.chestPitch] -= 0.10 * k; c[B.neckSlide] += 0.045 * k; c[B.headPitch] += (0.20 - 0.07 * Math.max(0, Math.sin(breathe * TAU * 7)) * sm(0.2, 0.5, Math.sin(breathe * TAU * 1.5 + 1))) * k; if (k > 0.3) for (const i of [0, 1] as const) if (h.free(i)) paw(h, i, 'at_hug', i ? -0.045 : 0.045, -0.07, 0.03, sm(0.3, 0.8, k), false, 1, [0, -0.6, 0.8, 0, -0.8, -0.6]); }
 /** Why not: to the water · one long blink · the thing lifted · a look round · back to the work. */
 function reason(name: string, k: number, u: number, s: Snap, c: Chan) {
   if (name === 'hungry') c[B.headYaw] += sea(s, k);
