@@ -265,7 +265,7 @@ function dive(s: Snap, c: Chan, h: Hands) {
   // the arch: back, then seat, the feet leave the water last
   const tip = plateau(k, 0.003, 0.030, 0.10, 0.17), arch = plateau(k, 0.0, 0.016, 0.030, 0.06), rising = plateau(k, 0.845, 0.875, 0.945, 0.985), at = plateau(k, 0.14, 0.18, 0.82, 0.86);
   // (the island lets it down from the first moment: the seat stays up at the surface until it stands on its head)
-  c[B.bodyY] += Math.min(0.42, s.under * s.depth) * (1 - sm(0.036, 0.062, k)); c[B.headPitch] += 0.62 * rising;
+  c[B.bodyY] += Math.min(0.42, s.under * s.depth) * (1 - sm(0.036, 0.062, k)); c[B.headPitch] += 0.62 * rising; c[B.bodyY] -= 0.32 * rising * (1 - s.under);   // (it comes up to its chest, not to its hips)
   c[B.bodyPitch] += 1.30 * tip - 0.85 * rising + 0.12 * at; c[I.waistPitch] += 0.45 * arch; c[B.chestPitch] += 0.40 * arch; c[B.neckPitch] += 0.3 * arch + 0.10 * at; c[B.headPitch] += 0.2 * tip + 0.35 * at;
   c[I.pawL] = c[I.pawR] = 1.05; c[I.elbowL] = c[I.elbowR] = -1.9;
   if (at > 0) {   // along the bottom: one paw feels under a stone, the other holds on; every fifth second a look round
