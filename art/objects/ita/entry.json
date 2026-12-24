@@ -1,0 +1,198 @@
+{
+ "id": "ita",
+ "name": "板と削りくず (shaped board, curl of a shaving)",
+ "lane": "C",
+ "file": "models/ita.glb",
+ "stateNames": [
+  "board",
+  "chip"
+ ],
+ "bytes": 985892,
+ "pictureBytes": 934472,
+ "pictures": {
+  "wood_d.png": {
+   "px": 1024,
+   "bytes": 38870
+  },
+  "wood_n.png": {
+   "px": 1024,
+   "bytes": 228126
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "end",
+  "petal",
+  "wood"
+ ],
+ "states": {
+  "board": {
+   "near": {
+    "triangles": 896,
+    "draws": 2,
+    "min": [
+     -0.45,
+     -0.03,
+     -0.07
+    ],
+    "max": [
+     0.45,
+     0.03,
+     0.07
+    ]
+   },
+   "mid": {
+    "triangles": 180,
+    "draws": 2,
+    "min": [
+     -0.45,
+     -0.03,
+     -0.07
+    ],
+    "max": [
+     0.45,
+     0.03,
+     0.07
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.45,
+     -0.03,
+     -0.07
+    ],
+    "max": [
+     0.45,
+     0.03,
+     0.07
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.4463,
+     -0.0243,
+     -0.0661
+    ],
+    "max": [
+     0.4463,
+     0.0245,
+     0.066
+    ]
+   }
+  },
+  "chip": {
+   "near": {
+    "triangles": 96,
+    "draws": 1,
+    "min": [
+     -0.0125,
+     -0.006,
+     -0.009
+    ],
+    "max": [
+     0.0125,
+     0.006,
+     0.009
+    ]
+   },
+   "mid": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -0.0125,
+     -0.006,
+     -0.009
+    ],
+    "max": [
+     0.0125,
+     0.006,
+     0.009
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.0125,
+     -0.006,
+     -0.009
+    ],
+    "max": [
+     0.0125,
+     0.006,
+     0.009
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.0125,
+     -0.006,
+     -0.009
+    ],
+    "max": [
+     0.0125,
+     0.006,
+     0.009
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "wood and end pictures: own (art/kit/tex.py)",
+  "shapes: own"
+ ],
+ "matched": {
+  "board/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "board/far": [
+   1.07,
+   1.04,
+   1.01
+  ],
+  "chip/mid": [
+   0.98,
+   0.96,
+   0.95
+  ],
+  "chip/far": [
+   0.93,
+   0.92,
+   0.89
+  ]
+ }
+}
