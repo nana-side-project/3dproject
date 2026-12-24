@@ -23,12 +23,13 @@ def plank(name,L,W,h,nx,top,side,seed=0.,live=.045,bow=0.,knots=(),r=.006,su=.62
         if np.ptp(w[:,1])>.2*sv: j=z[0]%n; k=j if face[j]%2==0 else (j+1)%n; w[:,1]=np.where(np.array([y%n==k for y in z]),w[:,1],w[[y%n==k for y in z],1].mean()+(1 if j==k else -1)*r*sv)
         lo.append(w)
     ob=add(name,v,f[::1],'wood',uv=np.concatenate(lo),col=np.concatenate(C),smooth=50)
-    for i,s in((0,-1),(m-1,1)): e=R[i]; cen=e.mean(0)-[0,0,0]; k=len(e); add(f'{name}_end{i}',np.vstack([e,cen]),[(j,(j+1)%k,k)[::s] for j in range(k)],'end',uv=np.column_stack([np.append(e[:,1],cen[1])*1.6+.5,np.append(e[:,2],cen[2])*1.6+.74+s*.06]),col=np.vstack([np.tile(np.asarray(col)*.86,(k,1)),np.asarray(col)[None]*.95]),smooth=30)
+    for i,s in((0,-1),(m-1,1)): e=R[i]; cen=e.mean(0)-[0,0,0]; k=len(e); add(f'{name}_end{i}',np.vstack([e,cen]),[(j,(j+1)%k,k)[::s] for j in range(k)],'end',uv=np.column_stack([np.append(e[:,1],cen[1])*2.2+.5,np.append(e[:,2],cen[2])*2.2+.94]),col=np.vstack([np.tile(np.asarray(col)*.86,(k,1)),np.asarray(col)[None]*.95]),smooth=30)
     return ob
 def stump(n,seg,fine=True):
     H=.444; P=[(0,0,-.005),(0,0,H*.33),(.003,0,H*.68),(.004,0,H)]; caps=[(V(0,0,-.1),V(0,0,H+.3),.212,.200)]
     for i,a in enumerate(np.linspace(0,2*math.pi,7)[:-1]+[.35,.55,.2,.5,.3,.6]): w=(1.,.8,1.1,.75,1.,.9)[i]; caps.append((V(math.cos(a)*.10,math.sin(a)*.10,.17*w),V(math.cos(a)*.215,math.sin(a)*.215,-.03),.078,.052*w))
     v,f,uv,c=tube(P,[.23,.21,.204,.196],n,seg,caps,.035,bark_disp(.020 if fine else .012,2.6),uvs=(.55*2,.55)); v=v.reshape(n,seg+1,3); v[...,2]=np.minimum(v[...,2],H-.003*(n-1-np.arange(n))[:,None]); v[-1,:,2]=H; v[0,:,2]=-.005; v=v.reshape(-1,3); b=Bag(); b.add(v,f,uv,c); b.out('Stump','bark',smooth=180)
+    foot=v.reshape(n,seg+1,3)[0][:seg]; add('Stump_foot',np.vstack([foot,foot.mean(0)]),[((i+1)%seg,i,seg) for i in range(seg)],'bark',uv=np.vstack([foot[:,:2],[0,0]])*1.5,col=np.full((seg+1,3),.5),smooth=60)   # closed below
     ring=v.reshape(n,seg+1,3)[-1][:seg]; cen=ring.mean(0); add('Stump_top',np.vstack([ring,cen]),[(i,(i+1)%seg,seg) for i in range(seg)],'end',uv=np.vstack([(ring-cen)[:,:2]/.42+.5,[.5,.5]]),smooth=60)
 def low(seg):
     v,f,c=lathe([(.262,-.005,.55),(.232,.10,.8),(.212,.446,.85)],seg); t=np.arctan2(v[:,1],v[:,0]); add('Stump_low',v,f,'bark',uv=np.stack([t/6.283*2,v[:,2]*1.6],1),col=c,smooth=180); v,f=loft([z3(np.array([[.15,.025],[-.15,.025],[-.15,-.025],[.15,-.025]]),z) for z in(-.55,.55)]); add('Plank_low',v,f,'wood',uv=boxuv(v,f,1.)[:,::-1]*[.62,1.35],M=MT((0,0,.47))@Matrix(((0,0,1,0),(1,0,0,0),(0,1,0,0),(0,0,0,1))),smooth=30)
