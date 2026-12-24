@@ -40,7 +40,7 @@ def build(o):
     root=S01(-P[:,0],S*.455,S*.52)[:,None]; col=col*(1-root*[.10,.15,.20])
     o.shape('whole','near'); full=wear(add('full',P,F,'drift',uv=np.zeros((len(P),2)),col=col,smooth=180),edge=.35,dirt=.55,grain=.05,scale=3.); print('fine net',len(F)*2)
     for l,n in(('near',3960),('mid',980)): o.shape('whole',l); grainuv(cleanup(lighter(full,n,'log_'+l,smooth=180)),L,along=.9,around=.42,lead=.030)
-    for l in('far','shadow'): o.shape('whole',l); grainuv(crude(L,[5]+[3]*8+[3,3,0],[4]+[2,1,1,2,1,1,1,1]+[1,1,0]),L,along=.9,around=.42)
+    for l in('far','shadow'): o.shape('whole',l); grainuv(crude(L,[5]+[3]*8+[3,3,0],[4]+[2,1,1,2,1,1,1,1]+[1,1,0],flare=1.55 if l=='far' else 1.),L,along=.9,around=.42)
     bpy.data.objects.remove(full)
     for l in('near','mid','far','shadow'): o.move('whole',l,Matrix.Diagonal((1/K[0],1/K[1],1/K[2],1)))
     o.fit('whole'); tuck(o,'whole')

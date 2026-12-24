@@ -66,12 +66,12 @@ def cutends(ob,limb,m='end',col=(.98,1.32,2.15),zoom=1.,name=None):
         gone|=set(pick); ix=sorted({v for i in pick for v in F[i]}); at={v:i for i,v in enumerate(ix)}; q=co[ix]-limb.C[e]; uv=np.stack([q@limb.X[e],q@limb.Y[e]],1)/(r*2.25*zoom)+.5
         out.append(add((name or ob.name)+f'_end{e}',co[ix],np.array([[at[v] for v in F[i]] for i in pick]),m,uv=uv,col=c0[ix,:3]*np.asarray(col),smooth=55))
     b=bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); bmesh.ops.delete(b,geom=[b.faces[i] for i in gone],context='FACES'); b.to_mesh(me); b.free(); return out
-def crude(limbs,seg,rings,col=(1,1,1),m='drift',name='crude',seed=0):
+def crude(limbs,seg,rings,col=(1,1,1),m='drift',name='crude',seed=0,flare=1.):
     """the same limbs as a few flat-sided tubes, for far away and for the shadow. seg, rings: one number a limb, 0 = leave it out; rings 1 = a spike"""
     b=Bag()
     for q,l in enumerate(limbs):
         if not seg[q]: continue
-        g,n=seg[q],rings[q]; i=np.round(np.linspace(0,len(l.C)-1,n+1)).astype(int); th=np.arange(g)/g*2*np.pi; R=l.C[i][:,None]+(np.cos(th)[None,:,None]*l.X[i][:,None]+np.sin(th)[None,:,None]*l.Y[i][:,None])*l.R[i][:,None,None]*1.06; F=[]
+        g,n=seg[q],rings[q]; i=np.round(np.linspace(0,len(l.C)-1,n+1)).astype(int); th=np.arange(g)/g*2*np.pi; R=l.C[i][:,None]+(np.cos(th)[None,:,None]*l.X[i][:,None]+np.sin(th)[None,:,None]*l.Y[i][:,None])*l.R[i][:,None,None]*1.06; R[0]=l.C[i[0]]+(R[0]-l.C[i[0]])*(flare if q==0 else 1); R[0,:,2]=np.maximum(R[0,:,2],l.C[i[0],2]-l.R[i[0]]*1.06); F=[]
         if n==1: v=np.vstack([R[0],l.C[-1]]); F=[[j,(j+1)%g,g] for j in range(g)]
         else:
             v=R.reshape(-1,3); F=[t for k in range(n) for j in range(g) for t in([k*g+j,k*g+(j+1)%g,k*g+g+(j+1)%g],[k*g+j,k*g+g+(j+1)%g,k*g+g+j])]; e=n*g; F+=[[0,j+1,j] for j in range(1,g-1)]+[[e,e+j,e+j+1] for j in range(1,g-1)]
