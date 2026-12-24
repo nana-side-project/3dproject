@@ -24,7 +24,7 @@ import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss,
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
 import { LOOK2, look2For } from './render/look';
-import { land2Sky, look2Others } from './render/light2';
+import { land2Sky, look2Others, quietIds } from './render/light2';
 import { LandShadow } from './render/land-shadow';
 import { SplitView, SPLIT_BAND } from './render/split';
 const split = new SplitView(), _sz = new THREE.Vector2();
@@ -2726,7 +2726,7 @@ async function prepareShaders(oc: Ocean) {
       if (renderer.getContext().isContextLost()) return;
     }
     // (look 2: its shaders as the other tiers have them, too, while the tier may still change by itself: render/light2.ts)
-    if (landShadow && autoQ && look2For(oc.loc)) { const more = look2Others(seen); for (let k = 0; k < more.length; k += 12) { try { const tmp = new THREE.Scene(); for (const o of more.slice(k, k + 12)) tmp.add(o); look2Kept.push(tmp); await renderer.compileAsync(tmp, camera); } catch (e) { /* when first drawn */ } } }
+    if (landShadow && autoQ && look2For(oc.loc)) { const more = look2Others(seen); for (let k = 0; k < more.length; k += 12) { try { const tmp = quietIds(() => new THREE.Scene()); for (const o of more.slice(k, k + 12)) tmp.add(o); look2Kept.push(tmp); await renderer.compileAsync(tmp, camera); } catch (e) { /* when first drawn */ } } }
     return;
   }
   let t0 = performance.now();
