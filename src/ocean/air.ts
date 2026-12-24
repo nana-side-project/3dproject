@@ -212,7 +212,8 @@ topScene.add(seaTop);
 export const abyss = new THREE.Mesh(DISC, mat(
   `varying vec3 vWp; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
   `varying vec3 vWp; void main(){ gl_FragColor = vec4(fogIt(vec3(0.0), vWp), 1.0); }`, { opts: { side: THREE.DoubleSide } }));
-abyss.frustumCulled = false; if (SKY_LAST) abyss.renderOrder = 90;   // (after all else solid but the sky)
+abyss.frustumCulled = false;
+if (SKY_LAST) { abyss.renderOrder = 90; (abyss.material as THREE.ShaderMaterial).depthFunc = THREE.LessDepth; }   // (after all else solid but the sky; what lies exactly as deep still stands before it, as when it came first)
 oceanScene.add(abyss);
 
 // The stars: the ~5000 naked-eye stars of the Yale Bright Star Catalogue (via d3-celestial), placed by
