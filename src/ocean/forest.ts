@@ -8,14 +8,14 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, COMMON } from '../render/common';
-import { AIRLIT2, look2Mat } from '../render/light2';
+import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
 
 const CELL = 40;
 // look 2 (render/look.ts): how much sky each part sees goes to the sky's light alone, and the sun's shade comes from the
-// shadow maps — beyond them, from the painted flecks, as before
-const TREE_LIT2 = /* glsl */ `float open = smoothstep(0.5, 1.0, vSh), fake = mix(dapple(vWp, vWp.y + 6.0), 1.0, open), vis, occ;
+// shadow maps — beyond them, from the painted flecks: never none of it, as these trees stand on the open beach too
+const TREE_LIT2 = /* glsl */ `float open = smoothstep(0.5, 1.0, vSh), fake = mix(L2_SH > 0 ? 0.4 : 0.65, 1.0, max(dapple(vWp, vWp.y + 6.0), open)), vis, occ;
        if (vLeaf > 0.5) {
          n = normalize(n + vec3(l1 - 0.5, (l2 - 0.5) * 0.5, vn2(vWp.zx * 3.3) - 0.5) * 1.1);
          vec3 alb = mix(vCol * (0.75 + 0.7 * l2), vec3(0.44, 0.48, 0.22), smoothstep(0.78, 0.95, l1) * 0.22) * L2_LEAF;   // (new leaves, paler)
@@ -195,6 +195,19 @@ function shrubGeo() {
   return g;
 }
 
+// a tree as it casts its shadow far off (look 2): the same points, each leaf mass (a ball of n points) as the
+// octahedron between its six outermost ones
+function castGeo(g: THREE.BufferGeometry, n: number) {
+  const P = g.attributes.position, L = g.attributes.aLeaf, ix = g.index!.array, I: number[] = [], AX = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+  for (let k = 0; k < ix.length; k += 3) if (L.getX(ix[k]) < 0.5) I.push(ix[k], ix[k + 1], ix[k + 2]);
+  for (let s = 0; s < P.count;) {
+    if (L.getX(s) < 0.5) { s++; continue; }
+    const o = AX.map(([x, y, z]) => { let b = s, d = -1e9; for (let k = s; k < s + n; k++) { const e = P.getX(k) * x + P.getY(k) * y + P.getZ(k) * z; if (e > d) { d = e; b = k; } } return b; });
+    for (let k = 0; k < 4; k++) I.push(o[k], o[(k + 1) % 4], o[4], o[k], o[(k + 1) % 4], o[5]);
+    s += n;
+  }
+  const c = new THREE.BufferGeometry(); for (const a in g.attributes) c.setAttribute(a, g.attributes[a]); c.setIndex(I); return c;
+}
 const rr2 = (x: number, z: number, a: number, b: number) => a + (b - a) * hash(x * 1.37 + 11, z * 0.71 - 5);
 
 export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts, l2 = false) {   // (l2: look 2, render/look.ts)
@@ -244,11 +257,12 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
   // (each twice: as drawn near the camera, and coarser for the cells further off)
   // (the island's original fine trees, owner 2026-10-10: three.js's ids for them drawn from a stream of their own, and
   // then the 300 of the world's Math.random draws the rounder trees took here, so the island's later draws stay as they were)
-  const geos: THREE.BufferGeometry[] = [], geosLo: THREE.BufferGeometry[] = [], keepM = Math.random; Math.random = mulberry32(0x74726565);
+  const geos: THREE.BufferGeometry[] = [], geosLo: THREE.BufferGeometry[] = [], geosCast: THREE.BufferGeometry[] = [], keepM = Math.random; Math.random = mulberry32(0x74726565);
   try {
     for (let k = 0; k < 4; k++) for (const sd of [11 + k * 7, 101 + k * 13]) { geos.push(treeGeo(k, false, sd)); geosLo.push(treeGeo(k, false, sd, true)); }
     for (let k = 0; k < 4; k++) { geos.push(treeGeo(k, true, 301 + k)); geosLo.push(treeGeo(k, true, 301 + k, true)); }
     geos.push(shrubGeo()); geosLo.push(geos[geos.length - 1]);
+    if (l2) geosLo.forEach((g, i) => geosCast.push(castGeo(g, i === geosLo.length - 1 ? 42 : 12)));   // (points in a leaf mass: icoI(1), icoI(0))
   } finally { Math.random = keepM; }
   for (let k = 0; k < 300; k++) Math.random();
   const YOUNG = 8, SHRUB = 12;
@@ -314,7 +328,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       if (!m || m.instanceMatrix.count < list.length) {
         if (m) { group.remove(m); m.dispose(); }
         m = new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
-        m.frustumCulled = false; if (l2) m.userData.l2Plant = { lo: geosLo[g % G] }; group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
+        m.frustumCulled = false; if (l2) look2Plants.set(m, { lo: geosLo[g % G], far: geosCast[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
       }
       const arr = m.instanceMatrix.array as Float32Array;
       list.forEach((t, i) => arr.set(t.m, i * 16));
@@ -336,7 +350,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     /** A kind's shape as the forest has it — grown (variant 0 or 1, as the forest's own trees are) or a sapling —, its
      *  coarser one for far off, and how wide it grows: for trees of these kinds that stand outside the forest (ocean/shore.ts:
      *  the beach's trees in Dot's world). The forest's own: not to be disposed of. */
-    shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], mat: treeMat, wide: KINDS[k].wide }; },
+    shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], far: geosCast[i], mat: treeMat, wide: KINDS[k].wide }; },
     get near() { return near; },
     // which cells to draw: those reaching within `near` of the camera (the canopy surface fills in beyond)
     update(cam: THREE.Vector3, r: number) {

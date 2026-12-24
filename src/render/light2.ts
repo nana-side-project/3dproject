@@ -67,9 +67,9 @@ export function land2Sky() {
   const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, U.uRain.value].map((v) => (v as number).toFixed(4)).join();
   if (key === last) return; last = key;
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
-  // the sun: its colour through the air (white high up, orange low down), no weaker low down (the camera opens up for
-  // it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
-  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(1.3, 1, sm(0.05, 0.42, sy)) * sm(-0.06, 0.01, sy) * (1 - 0.94 * veil);
+  // the sun: its colour through the air (white high up, orange low down), stronger low down, where it only grazes the
+  // ground (the camera opens up for it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
+  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(2.1, 1, sm(0.08, 0.55, sy)) * sm(-0.06, 0.01, sy) * (1 - 0.94 * veil) * (1 - 0.92 * sm(0, 0.35, U.uRain.value as number));   // (and no shadows in the rain)
   const S0 = [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);
@@ -78,12 +78,13 @@ export function land2Sky() {
   L2U.uL2Moon.value.set(0.095, 0.115, 0.148).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
-  const SH = L2U.uL2SH.value, gain = 1.0 * mx(1, 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, 1, day) * (1 + 1.3 * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
-  const sat = mx(0.34, 0.12, veil);
+  const SH = L2U.uL2SH.value, gain = 1.0 * mx(1, 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, 1, day) * (1 + 1.8 * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  // (and with the sun low the shade is warmed by the light all about, not a flat grey)
+  const sat = mx(0.34, 0.12, veil), gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), wr = 1.05 * (1 + 0.16 * gold), wb = 0.94 * (1 - 0.2 * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
-    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * 1.05; SH[k].y += mx(l, g, sat) * q; SH[k].z += mx(l, b, sat) * q * 0.94; }
+    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * wr; SH[k].y += mx(l, g, sat) * q; SH[k].z += mx(l, b, sat) * q * wb; }
   }
   // (folded so the shader needs only the polynomials of n)
   const K = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274]; for (let k = 0; k < 9; k++) SH[k].multiplyScalar(K[k]);
@@ -192,6 +193,9 @@ float l2Alpha(){ return 1.0 - 0.96 * clamp(l2Amb, 0.0, 1.0); }   // (read by the
 `;
 
 /* ---------- the materials it is on ---------- */
+/** The plants (instanced, by the thousand, never culled) that the shadow maps gather for themselves, and the coarser shapes
+ *  they cast with, if there are any: lo close by, far in the wide square. (Not in userData: three.js writes that out as text whenever a mesh is copied.) */
+export const look2Plants = new WeakMap<THREE.Object3D, { lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry }>();
 export type Cast = { frag?: string; shared?: boolean };
 const all = new Set<THREE.ShaderMaterial>(); let level = 0;
 /** Puts the new light's uniforms on a material (whose shader takes AIRLIT2 in), and how it casts its shadow: `cast`
@@ -219,7 +223,10 @@ export function look2Others(seen: Map<THREE.Material, THREE.Object3D>): THREE.Ob
       const k = s.vertexShader.length + inst + s.fragmentShader + JSON.stringify(s.defines) + s.side + s.alphaToCoverage; if (had.has(k)) continue; had.add(k);
       for (const n of [0, 1, 2]) if (n !== level) {
         const c = new THREE.ShaderMaterial({ uniforms: s.uniforms, defines: { ...s.defines, L2_SH: n }, vertexShader: s.vertexShader, fragmentShader: s.fragmentShader, side: s.side, alphaToCoverage: s.alphaToCoverage, depthWrite: s.depthWrite });
-        const p = o.clone(false) as THREE.Mesh; p.material = c; p.visible = true; out.push(p);
+        const im = o as THREE.InstancedMesh; let p: THREE.Mesh;
+        if (im.isInstancedMesh) { const q = new THREE.InstancedMesh(im.geometry, c, 1); if (im.instanceColor) q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); p = q; }   // (one of them is enough for its shader)
+        else { p = o.clone(false) as THREE.Mesh; p.material = c; p.visible = true; }
+        out.push(p);
       }
     }
   });

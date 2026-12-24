@@ -4,23 +4,26 @@
 // fine enough for a finger, and one out to where the single trees end (ocean/forest.ts), each held to whole texels as the
 // view moves, so an edge does not crawl.
 //  - Who casts: every mesh whose material says so (light2.ts look2Mat), with its own vertex shader — so it sways, bends
-//    and hides as it is drawn. The residents and their things are drawn as they are. The plants (userData.l2Plant) stand
+//    and hides as it is drawn. The residents and their things are drawn as they are. The plants (light2.ts look2Plants) stand
 //    by the thousand in meshes that are never culled: for each square only those near it are gathered, and the trees in
-//    their coarser shape.
+//    their coarser shape. Of these, and of everything in the wide square, only what can throw its shadow into the
+//    view is drawn: a caster is followed down the light's way to the ground, and left out when all of that is out of
+//    sight. What is smaller than the wide square's texels is left out of it too.
 //  - A plant seen through (ocean/ghost.ts) still casts: its shadow would otherwise come and go with the camera.
 //  - The look only: nothing here is read by the world; three.js's ids come from a stream of their own.
 import * as THREE from 'three';
 import { U } from './common';
-import { L2U, land2Sky, look2Level, quietIds, setLook2Level, type Cast } from './light2';
+import { L2U, land2Sky, look2Level, look2Plants, quietIds, setLook2Level, type Cast } from './light2';
 
-const LAYER = 6;                      // (casters are also on this layer; the shadow cameras see only it)
+const LAYER = [6, 7];                 // (casters are also on these layers, one a square; the shadow cameras see only theirs)
 const R = [19, 105];                  // how far about its middle each square reaches (m)
 const DEPTH = 420, BACK = 210;        // the depth the light looks through, and how far back it stands
 const STEP = [2.5, 9];                // plants are gathered again when a square has moved this far
+const TURN = 0.1, TURNED = Math.cos(TURN * 0.8);   // ... or the view has turned (rad: gathered for a view wider by this)
 const CAST_FS = 'void main(){}';
 
-interface Row { src: THREE.InstancedMesh; plant: { lo?: THREE.BufferGeometry } }
-interface Proxy { mesh: THREE.InstancedMesh; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; seen: number }
+interface Row { src: THREE.InstancedMesh; plant: { lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry } }
+interface Proxy { mesh: THREE.InstancedMesh; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; view: number; seen: number }
 
 export class LandShadow {
   private rt: THREE.WebGLRenderTarget | null = null; private size = 0;
@@ -32,8 +35,27 @@ export class LandShadow {
   /** What the last frame's shadows took (LAB): draws, triangles, plants gathered. */
   stats = { draws: 0, tris: 0, plants: 0 };
   constructor() {
-    this.cams = quietIds(() => R.map((r) => { const c = new THREE.OrthographicCamera(-r, r, r, -r, 0, DEPTH); c.layers.set(LAYER); c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; return c; }));
+    this.cams = quietIds(() => R.map((r, i) => { const c = new THREE.OrthographicCamera(-r, r, r, -r, 0, DEPTH); c.layers.set(LAYER[i]); c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; return c; }));
     this.scenes = quietIds(() => R.map(() => { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; return s; }));
+  }
+  // the view the casters are sorted for: its edges (inward normals; the last one behind it), a little wider than it is, and
+  // the light's way. Counted up when the view has turned out of what was allowed for
+  private edge = Array.from({ length: 5 }, () => new THREE.Vector3()); private eye = new THREE.Vector3(); private facing = new THREE.Vector3(); private up = new THREE.Vector3(); private lens = ''; private view = 0;
+  private look(cam: THREE.PerspectiveCamera, fwd: THREE.Vector3) {
+    this.eye.copy(cam.position); const lens = cam.fov.toFixed(1) + '/' + cam.aspect.toFixed(3), e = cam.matrixWorld.elements;
+    const top = this.X2.set(e[4], e[5], e[6]);
+    if (lens === this.lens && fwd.dot(this.facing) > TURNED && top.dot(this.up) > TURNED) return;
+    this.lens = lens; this.facing.copy(fwd); this.up.copy(top); this.view++;
+    const v = Math.min(1.5, cam.fov * Math.PI / 360 + TURN), h = Math.min(1.5, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + TURN);
+    const put = (i: number, x: number, y: number, z: number) => this.edge[i].set(e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z);
+    put(0, Math.cos(h), 0, -Math.sin(h)); put(1, -Math.cos(h), 0, -Math.sin(h)); put(2, 0, Math.cos(v), -Math.sin(v)); put(3, 0, -Math.cos(v), -Math.sin(v)); put(4, 0, 0, -1);
+  }
+  private X2 = new THREE.Vector3();
+  /** Whether a ball at (x, y, z), or its shadow on its way down to the sea's level, may be in the view. */
+  private shows(x: number, y: number, z: number, r: number) {
+    const d = this.dir, L = Math.max(0, y + r + 2) / d.y; x -= this.eye.x; y -= this.eye.y; z -= this.eye.z;
+    for (const n of this.edge) if (x * n.x + y * n.y + z * n.z + Math.max(0, -L * (d.x * n.x + d.y * n.y + d.z * n.z)) < -r) return false;
+    return true;
   }
   /** By the tier: 0 no maps, 1 one square, 2 two; and a square's texels across. */
   setTier(cascades: number, size: number) {
@@ -60,6 +82,7 @@ export class LandShadow {
   off(r: THREE.WebGLRenderer) { L2U.uL2T.value.z = 0; this.ready(r); }
   // (the map made on the GPU before anything that may read it is drawn: a shader whose shadow sampler has no texture yet
   // is not drawn at all)
+  private ball = new THREE.Sphere();
   private made: THREE.WebGLRenderTarget | null = null;
   private ready(r: THREE.WebGLRenderer) { if (this.rt && this.made !== this.rt) { r.initRenderTarget(this.rt); this.made = this.rt; } }
   /** The light of the moment, and the shadows about `cam` drawn from everything under `root` (in `scene`). */
@@ -77,14 +100,19 @@ export class LandShadow {
     const Z = this.dir; this.X.set(0, 0, 1).cross(Z).normalize(); this.Y.crossVectors(Z, this.X);
     // who casts
     if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld(); cam.updateMatrixWorld();
-    const live: THREE.Mesh[] = [], plants: Row[] = [];
+    const tan = Math.tan(cam.fov * Math.PI / 360) * Math.sqrt(1 + cam.aspect * cam.aspect), fwd = cam.getWorldDirection(this.f); this.look(cam, fwd);
+    const live: THREE.Mesh[] = [], plants: Row[] = [], tiny = n > 1 ? 4 * R[1] / this.size : 0;
     root.traverseVisible((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || !(m.material as THREE.Material).userData.l2Cast) return;
-      if (m.userData.l2Plant) { if ((m as THREE.InstancedMesh).count) plants.push({ src: m as THREE.InstancedMesh, plant: m.userData.l2Plant }); return; }
+      const plant = look2Plants.get(m); if (plant) { if ((m as THREE.InstancedMesh).count) plants.push({ src: m as THREE.InstancedMesh, plant }); return; }
       if ((m as THREE.InstancedMesh).isInstancedMesh && !(m as THREE.InstancedMesh).count) return;
-      m.layers.enable(LAYER); live.push(m);
+      m.layers.enable(LAYER[0]); m.layers.enable(LAYER[1]); live.push(m);
+      if ((m as THREE.InstancedMesh).isInstancedMesh || !m.frustumCulled) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const b = this.ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+      if (b.radius < tiny || !this.shows(b.center.x, b.center.y, b.center.z, b.radius)) m.layers.disable(LAYER[1]);
     });
-    const tan = Math.tan(cam.fov * Math.PI / 360) * Math.sqrt(1 + cam.aspect * cam.aspect), fwd = cam.getWorldDirection(this.f), st = this.stats; st.draws = st.tris = st.plants = 0;
+    const st = this.stats; st.draws = st.tris = st.plants = 0;
     const keepT = r.getRenderTarget(), auto = r.autoClear, mAuto = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     const mats = live.map((m) => m.material as THREE.ShaderMaterial);
     this.rt.viewport.set(0, 0, this.rt.width, this.rt.height); r.setRenderTarget(this.rt); r.clear(true, true, false); r.autoClear = false;
@@ -110,26 +138,27 @@ export class LandShadow {
     }
   }
   // the plants whose shadow may fall in square i, gathered into meshes of their own (again only when it has moved on, the
-  // light has turned, or the plants drawn have changed)
+  // light or the view has turned, or the plants drawn have changed)
   private gather(i: number, rows: Row[], u: number, v: number) {
     const P = this.proxies[i], sc = this.scenes[i], reach = R[i] + STEP[i], X = this.X, Y = this.Y;
     for (const { src, plant } of rows) {
       const key = src.uuid; let p = P.get(key);
-      const cap = src.instanceMatrix.count, geo = plant.lo ?? src.geometry;
+      const cap = src.instanceMatrix.count, geo = (i ? plant.far : undefined) ?? plant.lo ?? src.geometry;
       if (p && p.mesh.instanceMatrix.count < src.count) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
       if (!p) {
-        const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(src.material as THREE.ShaderMaterial, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
-        p = { mesh, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), seen: 0 }; P.set(key, p); sc.add(mesh);
+        const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(src.material as THREE.ShaderMaterial, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER[i]); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
+        p = { mesh, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), view: -1, seen: 0 }; P.set(key, p); sc.add(mesh);
       }
       p.seen = this.frame;
-      if (p.ver !== src.instanceMatrix.version || p.n !== src.count || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP[i] ** 2 || p.dir.dot(this.dir) < 0.9998) {
-        p.ver = src.instanceMatrix.version; p.n = src.count; p.at.set(u, v, 0); p.dir.copy(this.dir); p.mesh.matrixWorld.copy(src.matrixWorld);
+      if (p.ver !== src.instanceMatrix.version || p.n !== src.count || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP[i] ** 2 || p.dir.dot(this.dir) < 0.9998) {
+        p.ver = src.instanceMatrix.version; p.n = src.count; p.at.set(u, v, 0); p.dir.copy(this.dir); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
         const a = src.instanceMatrix.array as Float32Array, b = p.mesh.instanceMatrix.array as Float32Array; let k = 0;
         const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!), wide = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), hi = bb.max.y;
         for (let j = 0; j < src.count; j++) {
           const o = j * 16, sx = Math.hypot(a[o], a[o + 1], a[o + 2]), sy = Math.hypot(a[o + 4], a[o + 5], a[o + 6]), h = hi * sy * 0.5, rr = reach + Math.hypot(wide * sx * 1.2, h);
           const x = a[o + 12], y = a[o + 13] + h, z = a[o + 14];
           if (Math.abs(x * X.x + y * X.y + z * X.z - u) > rr || Math.abs(x * Y.x + y * Y.y + z * Y.z - v) > rr) continue;
+          if (!this.shows(x, y, z, Math.hypot(wide * sx * 1.2, h) + STEP[i] + 1)) continue;   // (1: as far as the wind leans it)
           for (let q = 0; q < 16; q++) b[k * 16 + q] = a[o + q]; k++;
         }
         p.mesh.count = k; p.mesh.visible = k > 0; p.mesh.instanceMatrix.clearUpdateRanges(); p.mesh.instanceMatrix.addUpdateRange(0, k * 16); if (k) p.mesh.instanceMatrix.needsUpdate = true;

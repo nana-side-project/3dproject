@@ -8,7 +8,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
 import { SURF_UNIFORMS } from '../render/surface';
 import { AIRLIT } from '../render/airlit';
-import { AIRLIT2, look2Mat } from '../render/light2';
+import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
 import { look2For } from '../render/look';
 import { SEA_REACH } from '../render/sea-reach';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
@@ -129,7 +129,7 @@ vec3 landNormal(vec3 wp, vec3 n){
 }${l2 ? `
 // the dry land's light, look 2: sun and shadow, the sky (less of it under the trees), the wet sand's sheen
 vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
-  float vis = l2Vis(wp, n, 0.0, mix(1.0, dapple(wp, wp.y + 8.0), landCan)), occ = ao * mix(1.0, 0.72, landCan);
+  float vis = l2Vis(wp, n, 0.0, mix(1.0, 0.22 + 0.78 * dapple(wp, wp.y + 8.0), landCan)), occ = ao * mix(1.0, 0.72, landCan);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
   float am = l2Amb; c = l2Sheen(c, n, wp, 0.42, landWet * landWet * 0.8, vis, occ); l2Amb = am;
   return c;
@@ -324,7 +324,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       it.m = m4.clone();   // (kept for trunks() below: no draw of its own)
     });
     if (!mesh) continue;
-    mesh.frustumCulled = false; if (l2) mesh.userData.l2Plant = {};
+    mesh.frustumCulled = false; if (l2) look2Plants.set(mesh, {});
     group.add(mesh); count += list.length;
   }
   // (the beach plants' shapes and how they are drawn, for what grows by the residents' home — the young casuarinas
@@ -353,7 +353,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       for (const kind of [0, 2]) for (const v of [0, 1]) for (const lo of [false, true]) {
         const n = natives.filter((t) => t.kind === kind && t.v === v).length; if (!n) continue;
         const sh = forest.shape(kind, v), mesh = new THREE.InstancedMesh(lo ? sh.lo : sh.geo, sh.mat, n);
-        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) mesh.userData.l2Plant = { lo: sh.lo }; ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh });
+        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) look2Plants.set(mesh, { lo: sh.lo, far: sh.far }); ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh });
       }
     } finally { Math.random = keepM; }
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;
