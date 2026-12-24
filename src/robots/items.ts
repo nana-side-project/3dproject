@@ -4,7 +4,6 @@
 // is gone from where it lay. They are part of the island's state and are saved with it. Coconuts fall at the top of the
 // beach (Lantern takes them to the shelf: the world makes them a lot there — ADR 0006, owner's decision 2026-10-06).
 import * as THREE from 'three';
-import { many } from '../render/models2';
 
 export type ItemKind = 'wood' | 'shell' | 'stone' | 'coconut';
 const KINDS: ItemKind[] = ['wood', 'shell', 'stone', 'coconut'];
@@ -91,7 +90,6 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
   const MAX = 64;
   const mesh = {} as Record<ItemKind, THREE.InstancedMesh>;
   for (const k of KINDS) { const m = new THREE.InstancedMesh(GEO[k], mats[k], MAX); m.count = 0; m.frustumCulled = false; group.add(m); mesh[k] = m; }
-  many(mesh.coconut, { id: 'coconut', state: 'whole' });   // (look 2: the made model — render/models2.ts)
   let list: Item[] = [], next = 1, dirty = true;
   const since: Record<ItemKind, number> = { wood: 0, shell: 0, stone: 0, coconut: 0 };
 
@@ -122,7 +120,7 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
 
   return {
     get list() { return list; },
-    geo: GEO,
+    geo: GEO, meshes: mesh,
     // the nearest one not already spoken for, nor one it could not get to a little while ago
     nearest(kind: ItemKind, x: number, z: number, maxD: number, who: string, now = Date.now()): Item | null {
       let best: Item | null = null, bd = maxD;
