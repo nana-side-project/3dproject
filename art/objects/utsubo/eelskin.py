@@ -39,14 +39,14 @@ def some(part):
         u,v=field('moray'); s=BACKL(u); t=-np.pi/2+v*2*np.pi; x,y=sect('moray',s,t); up=np.sin(t); n=fbm(s*26,v*7,4); m=fbm(s*120+3,v*30,4); B=np.array([.300,.185,.095]); c=one(u)*B*(.72+.55*n+.18*(m-.5))[...,None]; c=mix(c,B*.55,S(.3,1.,up)*.45); c=mix(c,(.46,.33,.19),S(-.35,-1.,up)*.5)
         d=spotmap(x,y,s,s,t,'moray',5200,4,lambda q:.0021+.0030*float(S(.03,.22,q)),1.30); jit=.28*(m-.5); W=np.array([.92,.89,.80]); c=mix(c,B*.42,np.exp(-((d+jit-1.12)/.20)**2)*.62); c=mix(c,W,(1-S(.72,1.0,d+jit))*.95); c=mix(c,W*.92,(1-S(.5,.95,abs(vn(s*330,v*120)-.5)*4+.35))*.0)
         gy=LINE(s); mk=(s<.0865); lp=np.exp(-((y-gy)/.0030)**2)*(1-S(.078,.090,s)); c=mix(c,(.86,.80,.68),lp*.60); c=mix(c,(.10,.06,.05),np.exp(-((y-gy)/.0011)**2)*(1-S(.082,.087,s))*.8); c=mix(c,B*.45,np.exp(-(np.hypot((s-.090)/.006,(y-gy+.001)/.004))**2)*.75)
-        g=np.hypot((s-.128)/.0085,(y+.006)/.0062); c=mix(c,(.045,.030,.025),1-S(.80,1.45,g+.2*(m-.5))); sl=np.hypot((s-.128)/.0050,(y+.006)/.0024)
+        c=mix(c,W,S(.976,.990,s)*.9); g=np.hypot((s-.128)/.0085,(y+.006)/.0062); c=mix(c,(.045,.030,.025),1-S(.80,1.45,g+.2*(m-.5))); sl=np.hypot((s-.128)/.0050,(y+.006)/.0024)
         pores=0*s
         for q in (.006,.013,.022,.032): pores=np.maximum(pores,np.exp(-(np.hypot(s-q,y-gy-.0045)/.0007)**2)); pores=np.maximum(pores,np.exp(-(np.hypot(s-q-.004,y-gy+.0042)/.0007)**2))
         c=mix(c,(.05,.03,.03),pores*.8); no=np.hypot(s-.036,(y-.0205))/.0016; c=mix(c,(.04,.03,.03),np.exp(-no**4)*.9); er=np.hypot(s-.044,y-.0145)/.0066; c=c*(1-.35*np.exp(-((er-1.05)/.18)**2))[...,None]
         fo=np.exp(-((((s*60+.10*np.cos(t))%1)-.5)/.10)**2)*S(.07,.12,s)*(1-S(.17,.24,s)); c=c*(1-.13*fo)[...,None]; h=.0010*(m-.5)+.00035*(fbm(s*420,v*110,3)-.5)-.0011*fo+.0004*np.exp(-d**2)-.0022*np.exp(-sl**2)+.0010*np.exp(-((er-1.2)/.2)**2); put('moray',c,h,1900.)
         u,v=field('mouth'); d=2*np.abs(u-.5); c=mix(one(u)*np.array([.70,.655,.60]),(.62,.44,.41),np.maximum(S(.30,.80,v),S(.55,.05,d)*.55)*.85); c=mix(c,(.22,.10,.09),S(.55,.92,v)*.95); c=c*(1-.10*np.exp(-((u-.5)/.05)**2))[...,None]; put('mouth',c,.8*np.sin(v*70)*S(.2,.6,1-d))
-        u,v=field('tooth'); put('tooth',one(u)*np.array([.97,.96,.92])); u,v=field('tube'); put('tube',mix(one(u)*np.array([.46,.31,.18]),(.86,.80,.66),S(.6,.9,v)))
-        u,v=field('fin'); s=u; n=fbm(s*40,v*3,4); c=one(u)*B*(.62+.6*n)[...,None]; q=spotfin(s,v); c=mix(c,W,q*.9); c=mix(c,(.80,.76,.62),S(.80,.96,v)*.75*(1-S(.94,1,s)*.0)); ry=np.exp(-((((s*190)%1)-.5)/.16)**2); c=c*(1-.13*ry)[...,None]; put('fin',c,1.4*ry)
+        u,v=field('tooth'); put('tooth',one(u)*np.array([.97,.96,.92])); u,v=field('tube'); put('tube',mix(mix(one(u)*np.array([.46,.31,.18]),(.80,.72,.56),S(.4,.8,v)),(.05,.03,.03),S(.90,.96,v)))
+        u,v=field('fin'); s=u; n=fbm(s*40,v*3,4); c=one(u)*B*(.95+.6*n)[...,None]; q=spotfin(s,v); c=mix(c,W,q*.9); c=mix(c,(.80,.76,.62),S(.80,.96,v)*.75*(1-S(.94,1,s)*.0)); ry=np.exp(-((((s*190)%1)-.5)/.16)**2); c=c*(1-.13*ry)[...,None]; c=mix(c,W,S(.972,.988,s)*.9); put('fin',c,1.0*ry)
     for i,k in ((1,'krait'),(2,'krait2')):
         if part!=i: continue
         u,v=field(k); s=BACKL(u); t=-np.pi/2+v*2*np.pi; x,y=sect(k,s,t); up=np.sin(t); n=fbm(s*30,v*5,4); m=fbm(s*160,v*30,3); D=np.array([.040,.040,.052])
@@ -78,7 +78,7 @@ def some(part):
         # the hole: seen straight on; dark inside, worn rock and pink crust round it
         u,v=field('hole'); x,y=(u*2-1)*1.92,(v*2-1)*1.62; r=np.hypot(x/1.2,y); a=np.arctan2(y,x/1.2); wob=.10*(fbm(np.cos(a)*2.2+9,np.sin(a)*2.2,4)-.5)*2+.07*(fbm(x*4,y*4,3)-.5)*2; n=fbm(x*2.2+4,y*2.2,5); m=fbm(x*9,y*9+7,5); f=fbm(x*30,y*30,3); c=one(u)*np.array([.47,.42,.35])*(.62+.55*n+.35*(m-.5)+.18*(f-.5))[...,None]
         c=mix(c,(.56,.34,.40),S(.52,.66,fbm(x*3.1+31,y*3.1,4))*.65); c=mix(c,(.32,.34,.20),S(.55,.70,fbm(x*3.7+61,y*3.7,4))*.55); c=mix(c,(.72,.66,.56),S(.66,.80,m)*.5); c=c*(1-.55*S(.62,.80,vn(x*13,y*13))*S(.4,.7,n))[...,None]
-        q=r+wob*.8; c=c*(1-.55*(1-S(.90,1.18,q)))[...,None]; c=mix(c,(.012,.013,.014),1-S(.70,.98,q)); put('hole',c,.040*(m-.5)*S(.8,1.05,q)+.016*(f-.5)*S(.8,1.05,q)+.02*n,300.)
+        q=r+wob*.8; c=c*(1-.60*(1-S(.50,.92,q)))[...,None]; c=mix(c,(.012,.013,.014),1-S(.36,.66,q)); put('hole',c,.040*(m-.5)*S(.5,.8,q)+.016*(f-.5)*S(.5,.8,q)+.02*n,300.)
     return R
 def spotfin(s,v):
     a,b=s*105,v*2.0; i,j=np.floor(a),np.floor(b); d=9.

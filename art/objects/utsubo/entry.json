@@ -9,16 +9,16 @@
   "krait2",
   "hole"
  ],
- "bytes": 1422020,
- "pictureBytes": 1252032,
+ "bytes": 1458288,
+ "pictureBytes": 1284232,
  "pictures": {
   "utsubo/utsubo_d.png": {
    "px": 2048,
-   "bytes": 381524
+   "bytes": 384740
   },
   "utsubo/utsubo_n.png": {
    "px": 2048,
-   "bytes": 870508
+   "bytes": 899492
   }
  },
  "materials": [
@@ -27,7 +27,7 @@
  "states": {
   "moray": {
    "near": {
-    "triangles": 2040,
+    "triangles": 2248,
     "draws": 1,
     "min": [
      -0.033,
@@ -120,28 +120,28 @@
     "triangles": 624,
     "draws": 1,
     "min": [
-     -1.6939,
-     -1.6242,
+     -1.6414,
+     -1.5046,
      -0.014
     ],
     "max": [
-     2.0911,
-     1.649,
-     0.0204
+     1.89,
+     1.5013,
+     0.0458
     ]
    },
    "mid": {
     "triangles": 112,
     "draws": 1,
     "min": [
-     -1.6464,
-     -1.5735,
+     -1.581,
+     -1.4806,
      -0.014
     ],
     "max": [
-     2.0633,
-     1.6434,
-     0.0202
+     1.87,
+     1.4795,
+     0.0449
     ]
    }
   }

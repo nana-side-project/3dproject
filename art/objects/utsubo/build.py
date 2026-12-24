@@ -19,6 +19,8 @@ def grid(nu,nv,flip,wrap=0):
     return np.array(F)
 ang=lambda t:np.mod(t,2*np.pi)
 def rows(head,n,e=1.12,b=.0): q=np.linspace(0,1,n+1)[1:]**e; return np.concatenate([head,head[-1]+(1-head[-1])*q])
+def tube(m,p0,p1,r,seg,s,a):   # an open little tube: its wall, and the dark inside of its mouth
+    ax=unit(np.array(p1)-p0); e=unit(np.cross(ax,[1,.2,.1])); f=np.cross(ax,e); w=np.arange(seg+1)/seg*2*np.pi; d=np.cos(w)[:,None]*e+np.sin(w)[:,None]*f; P=np.stack([np.array(p0)+d*r*1.25,np.array(p1)+d*r*.92,np.array(p1)-ax*r*.9+d*r*.5]); V=np.repeat([[.1],[.86],[1.]],seg+1,1); m.add(P,uv('tube',np.repeat((w/2/np.pi)[None],3,0),V),grid(3,seg+1,True),s,a,7)
 def cone(m,p0,p1,r,seg,ch,s,a,g):
     ax=unit(np.array(p1)-p0); e=unit(np.cross(ax,[1,.2,.1])); f=np.cross(ax,e); P=[np.array(p0)+(e*np.cos(w)+f*np.sin(w))*r for w in np.arange(seg)/seg*2*np.pi]+[np.array(p1)]; F=[(i,(i+1)%seg,seg) for i in range(seg)]; m.add(P,uv(ch,np.array([.2+.6*(i%2) for i in range(seg)]+[.5]),np.array([.1]*seg+[.95])),F,s,a,g)
 def dome(m,c,n_,R,h,na,nb,ch,s,a,g,oval=1.):
@@ -48,14 +50,14 @@ def moray(l):
         if near:
             for sg in (1,-1):
                 for j,ss in enumerate((.005,.010,.016,.023,.031,.040,.050,.060)):
-                    xe=np.interp(ss,hh,P[:H+1,jr,0]); a_=np.interp(ss,hh,A); L_=a_*(.92 if j<5 else .72); m_=sg*xe*.86; y0=LINE(ss)+up*(a_*.95+.0004); cone(m,[m_,y0,-ss],[m_*.95,LINE(ss)+up*(.0006+a_*.95-L_),-ss-.0016],(.0015 if j<5 else .0011),4,'tooth',ss,0. if sg>0 else np.pi,5)
+                    xe=np.interp(ss,hh,P[:H+1,jr,0]); a_=np.interp(ss,hh,A); L_=a_*(.92 if j<5 else .72); m_=sg*xe*(.78 if j<4 else .86); y0=LINE(ss)+up*(a_*.80+.0002); cone(m,[m_,y0,-ss],[m_*.95,LINE(ss)+up*(.0006+a_*.95-L_),-ss-.0016],(.0019 if j<4 else .0012),4,'tooth',ss,0. if sg>0 else np.pi,5)
     for sg in (1,-1):
-        es=.044; xe=float(sect('moray',np.array(es),np.arcsin((.0145+.0008)/.028))[0]); dome(m,[sg*(xe-.0030),.0145,-es],[sg*1.,.18,.16],.0062,.0050,13 if near else 7,4 if near else 3,'eyeM',es,0. if sg>0 else np.pi,6)
+        es=.044; xe=float(sect('moray',np.array(es),np.arcsin((.0145+.0008)/.028))[0]); dome(m,[sg*(xe-.0030),.0145,-es],[sg*1.,.18,.16],.0060,.0044,19 if near else 7,5 if near else 3,'eyeM',es,0. if sg>0 else np.pi,6)
         if near:
             for s1,t1,ln,wd in ((.0045,.72,.0055,.0013),(.0335,1.12,.0026,.0012)):   # nostrils: a tube each side of the snout, a short one above the eye
-                q=np.array([float(v) for v in sect('moray',np.array(s1),np.array(t1))]); o_=unit(np.array([np.cos(t1),np.sin(t1),1.1 if s1<.01 else .3])); p0=np.array([q[0],q[1],-s1])-o_*.0012; p1=p0+o_*ln; cone(m,p0*[sg,1,1],p1*[sg,1,1],wd,5,'tube',s1,t1 if sg>0 else np.pi-t1,7)
+                q=np.array([float(v) for v in sect('moray',np.array(s1),np.array(t1))]); o_=unit(np.array([np.cos(t1),np.sin(t1),1.1 if s1<.01 else .3])); p0=np.array([q[0],q[1],-s1])-o_*.0012; p1=p0+o_*ln; tube(m,p0*[sg,1,1],p1*[sg,1,1],wd,6,s1,t1 if sg>0 else np.pi-t1)
     for s0,up,a in ((.112,1,7),(.47,-1,8)):   # ribbon fins, joined round the tail's tip; two skins that meet at the rim
-        n1=(46 if up>0 else 28) if near else (13 if up>0 else 8); q=np.linspace(s0,1,n1+1); r=PR['moray'](np.sqrt(q)); base=r[:,0] if up>0 else r[:,1]; hgt=.0150*S(s0,s0+.07,q)*(1-.30*S(.62,1,q))*(1+.07*np.sin(q*95)*near); rake=.004*S(s0,s0+.05,q); wv=.0022*np.sin(q*58+up)*S(s0,.3 if up>0 else .6,q)*near
+        n1=(46 if up>0 else 28) if near else (13 if up>0 else 8); q=np.linspace(s0,1,n1+1); r=PR['moray'](np.sqrt(q)); base=r[:,0] if up>0 else r[:,1]; hgt=.0150*S(s0,s0+.07,q)*(1-.30*S(.62,1,q))*np.sqrt(np.clip((1.0005-q)/.055,0,1))*(1+.07*np.sin(q*95)*near); rake=.004*S(s0,s0+.05,q); wv=.0022*np.sin(q*58+up)*S(s0,.3 if up>0 else .6,q)*near
         th=.0022*(1-.5*S(.6,1,q)); 
         for sg in (1,-1): h=np.array([0,1.]); G=np.stack([sg*th[:,None]*(1-h)+wv[:,None]*h,base[:,None]-up*.0020*(1-h)+up*hgt[:,None]*h,-(np.minimum(q[:,None]+rake[:,None]*h,1.0))],-1); m.add(G,uv('fin',np.repeat(q[:,None],2,1),np.repeat(h[None],n1+1,0)),grid(n1+1,2,(sg*up)>0),np.repeat(q[:,None],2,1),a,8)
     return m
@@ -66,9 +68,10 @@ def krait(k,l):
         es=.0128; xe=float(sect(k,np.array(es),np.arcsin(.0030/.0085))[0]); dome(m,[sg*(xe-.0012),.0030,-es],[sg*1.,.22,.12],.0021,.0021,10 if near else 6,3,'eyeK',es,0. if sg>0 else np.pi,6)
     return m
 def hole(l):
-    near=l=='near'; m=M(); na=48 if near else 16; rr=[.0,.55,.82,.93,1.02,1.14,1.32,1.5] if near else [0,.80,1.02,1.25,1.5]; a=np.arange(na+1)/na*2*np.pi; r,a2=np.meshgrid(rr,a,indexing='ij'); w=1+(.12*np.sin(a2*3+1.7)+.07*np.sin(a2*7+.4))*1.; x=r*np.cos(a2)*w*1.2; y=r*np.sin(a2)*w; lump=fbm(x*1.7+3,y*1.7,4)
-    z=np.interp(r,[0,.55,.82,.93,1.02,1.14,1.32,1.5],[-.002,-.002,0,.008,.016,.013,.004,-.014])*(np.where(r>.85,.45+1.1*lump,1)); z=np.where(r>1.49,-.014,z); ro=S(.75,.95,r)*(1-S(1.3,1.5,r)); x=x*(1+.10*(fbm(np.cos(a2)*3+5,np.sin(a2)*3,3)-.5)*ro); y=y*(1+.10*(fbm(np.cos(a2)*3+25,np.sin(a2)*3,3)-.5)*ro)
-    m.add(np.stack([x,y,z],-1),uv('hole',.5+x/3.84,.5+y/3.24),grid(len(rr),na+1,False),r,0,0); return m
+    near=l=='near'; m=M(); na=48 if near else 16; rr=[.0,.55,.80,.87,.96,1.08,1.28,1.5] if near else [0,.80,.96,1.22,1.5]; a=np.arange(na+1)/na*2*np.pi; r,a2=np.meshgrid(rr,a,indexing='ij'); w=.95+.07*np.sin(a2*3+1.7)+.05*np.sin(a2*7+.4); x=r*np.cos(a2)*w*1.2; y=r*np.sin(a2)*w; lump=fbm(x*1.7+3,y*1.7,4)
+    z=np.interp(r,[0,.55,.80,.87,.96,1.08,1.28,1.5],[-.002,-.002,0,.026,.038,.034,.017,-.014])*(np.where(r>.85,.50+1.0*lump,1)); z=np.where(r>1.49,-.014,z); ro=S(.75,.95,r)*(1-S(1.3,1.5,r)); x=x*(1+.06*(fbm(np.cos(a2)*3+5,np.sin(a2)*3,3)-.5)*ro); y=y*(1+.06*(fbm(np.cos(a2)*3+25,np.sin(a2)*3,3)-.5)*ro)
+    k_=np.interp(r,[0,.55,.80,.87,.96,1.08,1.28,1.5],[0,.26,.36,.56,.76,.95,1.22,1.5])/np.maximum(r,1e-6)   # the picture given out by the way along the lip, not by the view
+    m.add(np.stack([x,y,z],-1),uv('hole',.5+x*k_/3.84,.5+y*k_/3.24),grid(len(rr),na+1,False),r,0,0); return m
 def build(o):
     paint(o); mats.extra('utsubo',d='utsubo/utsubo_d.png',n='utsubo/utsubo_n.png',rough=.34,nstr=1.,spec=.85,px=PX)
     for st,fn in (('moray',moray),('krait',lambda l:krait('krait',l)),('krait2',lambda l:krait('krait2',l)),('hole',hole)):
