@@ -8,12 +8,13 @@ import * as THREE from 'three';
 import { COMMON, mat } from './common';
 import { quietly } from './model-file';
 import { bank, type Model, type Piece } from './models2';
-import { look2Own } from './light2';
+import { AIRLIT } from './airlit';
+import { AIRLIT2, look2Mat, look2Own } from './light2';
 import { eye2, Pool, SCREEN2 } from './pool2';
 
 const LENS = 1 / Math.tan(THREE.MathUtils.degToRad(60) / 2);
 /** The numbers of a vertex, under the names today's shaders know them by. */
-const NAMES: Record<string, string> = { _afin: 'aFin', _ab: 'aB', _aeye: 'aEye', _apart: 'aPart', _aup: 'aUp', _as: 'aS', _aa: 'aA', _aside: 'aSide', _au: 'aU', _av: 'aV', _aceph: 'aCeph' };
+const NAMES: Record<string, string> = { _afin: 'aFin', _ab: 'aB', _aeye: 'aEye', _apart: 'aPart', _aup: 'aUp', _as: 'aS', _aa: 'aA', _aside: 'aSide', _au: 'aU', _av: 'aV', _aceph: 'aCeph', _ak: 'aK', _afold: 'aFold', _aleg: 'aLeg', _aroot: 'aRoot', _at: 'aT', _aarm: 'aArm', _acs: 'aCs' };
 /** What each kind's skin needs: how much it glints, whether a side seen from behind is turned to the eye. */
 export interface Life {
   /** Today's mesh, moved by its owner as ever (instanced, or one animal). */
@@ -25,6 +26,16 @@ export interface Life {
   gloss?: number; flip?: boolean;
   /** The bony fish's breathing follows the new outline (uGill). */
   gill?: boolean;
+  /** Lit by the open air (a bird, a crab on the sand) instead of through the water. */
+  air?: boolean;
+  /** Both faces drawn (a folded wing lies inside out). */
+  both?: boolean;
+  /** Its own colours over the picture: a crab's from one to another, an octopus's of the rock it sits on. */
+  tint?: 'crab' | 'octopus';
+  /** One turning part of a shape (a turtle's flipper), and whether today's is the other side's seen in a mirror. */
+  part?: string; mirror?: boolean;
+  /** Hidden, nothing drawn for it (what the new shape has no place for). */
+  none?: boolean;
   /** Drawn with today's own skin, too (the cocoon's film). */
   asIs?: boolean;
   /** m each way its motion takes it past its shape, a size 1. */
@@ -32,7 +43,19 @@ export interface Life {
 }
 interface Made { life: Life; pools: Pool[]; solo: THREE.Mesh[][]; lv: { value: THREE.Vector2 }[]; tris: number[]; R: number; from: number[] }
 
-const SKIN = /* glsl */ `
+const TINT = /* glsl */ `
+#if TINT == 1
+varying float vTintN; uniform vec3 uBase; uniform vec3 uAlt;
+vec3 tinted(vec3 a){ return a * mix(uBase, uAlt, vTintN) / max(mix(uBase, uAlt, 0.5), vec3(1e-3)); }
+#elif TINT == 2
+// (painted in the sand's and rock's middle colours: turned to those of the rock it sits on; alarmed, a flush of dark red)
+uniform vec3 uCamo; uniform float uAlarm;
+vec3 tinted(vec3 a){ float l = dot(a, vec3(0.3, 0.6, 0.1)); return mix(a * mix(vec3(1.0), uCamo / 0.42, 0.6), vec3(0.62, 0.2, 0.13) * (0.25 + 1.4 * l), uAlarm * 0.85); }
+#else
+vec3 tinted(vec3 a){ return a; }
+#endif
+`;
+const SKIN = TINT + /* glsl */ `
 uniform sampler2D tMap; uniform sampler2D tNor; uniform float uGloss, uFlip;
 varying vec2 vUvN; varying vec4 vAoN; varying vec3 vColN; varying vec3 vWp; varying vec3 vN; varying float vFinN;
 #ifdef INST
@@ -53,10 +76,17 @@ void main(){
   vec3 px = cross(q1, n), py = cross(n, q0), T = px * s0.x + py * s1.x, B = px * s0.y + py * s1.y;
   float d = max(dot(T, T), dot(B, B)), k = d > 0.0 ? inversesqrt(d) : 0.0;
   vec3 mp = texture2D(tNor, vUvN, -0.6).xyz * 2.0 - 1.0;
-  // (painted as light; a fish is lit in the colours it is shown in, as today's is)
-  vec3 alb = pow(max(texture2D(tMap, vUvN, -0.6).rgb * vColN, vec3(0.0)), vec3(0.4545));
+  vec3 alb = max(texture2D(tMap, vUvN, -0.6).rgb * vColN, vec3(0.0));
   if (gone) discard;
   vec3 nm = normalize(T * (mp.x * k) + B * (mp.y * k) + n * mp.z);
+  #ifdef AIR
+  alb = tinted(alb); float vis = l2Vis(vWp, nm, 0.0, 1.0);
+  vec3 col = airLit2(alb, nm, vWp, 0.12, vis, vAoN.w); float am = l2Amb;
+  col = fogIt(l2Sheen(col, nm, vWp, 0.5, uGloss, vis, 1.0), vWp); l2Amb = am;
+  gl_FragColor = vec4(col, l2Alpha());
+  #else
+  // (painted as light; a fish is lit in the colours it is shown in, as today's is)
+  alb = tinted(pow(alb, vec3(0.4545)));
   vec2 cl = caveLight(vWp);
   float fres = pow(1.0 - max(dot(nm, V), 0.0), 3.0) * 0.3 * uAmb, spec = pow(max(dot(reflect(-SUN, nm), V), 0.0), 40.0) * 0.55 * uGloss * uSunI * cl.x;
   vec3 lit = alb * (lightAt(nm, cl) * mix(0.55, 1.0, vAoN.w) + uTint * uAmb * 0.1) * 1.3;
@@ -70,6 +100,7 @@ void main(){
   col += absorb(vec3(0.9, 1.0, 0.9), vWp.y) * caus2(vWp) * max(nm.y, 0.0) * 0.4 * alb;
   col += lamp(alb, vWp, nm) * 1.2;
   gl_FragColor = vec4(fogIt(col, vWp), 1.0);
+  #endif
 }`;
 const HOLE = `void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); mat3 m = mat3(instanceMatrix); vWp = w.xyz; vN = normalize(mat3(modelMatrix) * m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))); gl_Position = projectionMatrix * viewMatrix * w; }`;
 
@@ -81,18 +112,19 @@ function skin(l: Life, p: Piece, g: THREE.BufferGeometry, inst: boolean, lv: { v
   // (today's works the disc out from numbers: the new relief and hooked tips ride on it)
   if (from) vs = vs.replace(from, 'if (part < 0.5) { p += aDP; n = normalize(n + aDN); } ' + from);
   const was = vs; vs = vs.replace(/void main\(\)\s*\{/, `attribute vec4 _ao; attribute vec4 color; varying vec2 vUvN; varying vec4 vAoN; varying vec3 vColN; varying float vFinN;
+${l.tint === 'crab' ? 'varying float vTintN;' : ''}
 ${from ? 'attribute vec3 aDP, aDN;' : ''}
 #ifdef INST
 attribute vec2 aLv; varying vec2 vLvN;
 #endif
-void main(){ vUvN = uv; vAoN = _ao; vColN = color.rgb * 4.0; vFinN = ${g.attributes.aFin ? 'aFin' : '0.0'};
+void main(){ vUvN = uv; vAoN = _ao; vColN = color.rgb * 4.0; vFinN = ${g.attributes.aFin ? 'aFin' : '0.0'};${l.tint === 'crab' ? ' vTintN = aCr2.z;' : ''}
 #ifdef INST
 vLvN = aLv;
 #endif
 `); if (vs === was) throw Error('no main in the vertex shader');
   const d: Record<string, any> = {}; for (const k of ['PAT', 'BONY', 'SILVER', 'SHARK', 'SHARKEYE', 'MZ', 'MK', 'MW']) if (!hole && src.defines && k in src.defines) d[k] = k === 'PAT' || k === 'BONY' ? 1 : src.defines[k];
-  const m = mat('', '', { defines: { ...d, ...(inst ? { INST: 1 } : {}) }, opts: { side: THREE.FrontSide } }); look2Own.add(m);   // (a fin is two skins back to back)
-  m.vertexShader = vs; m.fragmentShader = COMMON + SKIN;
+  const m = mat('', '', { defines: { ...d, TINT: { none: 0, crab: 1, octopus: 2 }[l.tint ?? 'none'], ...(l.air ? { AIR: 1 } : {}), ...(inst ? { INST: 1 } : {}) }, opts: { side: l.both ? THREE.DoubleSide : THREE.FrontSide } }); look2Own.add(m); if (l.air) look2Mat(m);   // (a fin is two skins back to back)
+  m.vertexShader = vs; m.fragmentShader = COMMON + (l.air ? AIRLIT + AIRLIT2 : '') + SKIN;
   m.uniforms = { ...m.uniforms, ...(hole ? {} : src.uniforms), tMap: { value: p.stuff.map }, tNor: { value: p.stuff.nrm }, uGloss: { value: l.gloss ?? 1 }, uFlip: { value: l.flip ? 1 : 0 }, uLv: lv };
   if (l.gill && g.attributes.aB) {   // (how high the gill cover's edge stands: from the shape itself)
     const a = g.attributes; let lo = Infinity, hi = -Infinity; for (let i = 0; i < a.position.count; i++) if (a.aFin.getX(i) < 0.5 && Math.abs(a.aB.getZ(i)) < 0.02) { lo = Math.min(lo, a.position.getY(i)); hi = Math.max(hi, a.position.getY(i)); }
@@ -128,9 +160,9 @@ export class Life2 {
   }
   private make(l: Life, model: Model) { try { const m = this.build(l, model); if (m) this.made.set(l, m); } catch (e) { console.warn(`[look 2] ${l.state}: today's drawing stays`, e); } }
   private build(l: Life, model: Model): Made | null {
-    const st = model.states[l.state]; if (!st) return null;
+    const st = model.states[l.state]; if (!st && !l.none) return null;
     return quietly(() => {
-      const levels = (l.asIs ? ['mid'] : ['near', 'mid', 'far'] as const).map((k) => st[k as 'near']).filter((p) => p.length), inst = !!(l.old as THREE.InstancedMesh).isInstancedMesh, lv: Made['lv'] = [], tris: number[] = []; let R = 0;
+      const levels = (l.asIs ? ['mid'] : ['near', 'mid', 'far'] as const).map((k) => (l.none ? [] : st[k as 'near'].filter((p) => (p.part ?? '') === (l.part ?? '')))).filter((p) => p.length), inst = !!(l.old as THREE.InstancedMesh).isInstancedMesh, lv: Made['lv'] = [], tris: number[] = []; let R = 0;
       const parts = levels.map((ps) => {
         const v = { value: new THREE.Vector2(1, 0) }; lv.push(v); let t = 0;
         const out = ps.map((p) => { const geo = named(p.geo, l.file === 'manta'), b = geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); t += (geo.index?.count ?? geo.attributes.position.count) / 3; return { geo, mat: l.asIs ? l.by : skin(l, p, geo, inst, v) }; });
@@ -150,7 +182,7 @@ export class Life2 {
     for (const m of this.made.values()) {
       const { life: l, R, pools, solo } = m, old = l.old as THREE.InstancedMesh; let up: THREE.Object3D | null = old, seen = true; while (up) { if (!up.visible) { seen = false; break; } up = up.parent; }
       if (!seen || !old.parent) continue;
-      old.visible = false; this.hid.push(old);
+      old.visible = false; this.hid.push(old); if (l.none) continue;
       const from = [...m.from.slice(0, m.tris.length - 1), 1e9], W = old.matrixWorld.elements, inst = pools.length > 0, M = inst ? old.instanceMatrix.array : W, n = inst ? old.count : 1, A = (l.nums ?? []).map(([k]) => old.geometry.attributes[k]?.array);
       const S = E.levels(l, n); if (inst) for (const p of pools) p.begin();
       each: for (let i = 0; i < n; i++) {
@@ -161,7 +193,7 @@ export class Life2 {
         E.each(S, i, d, from, (k, into, out) => {
             this.stats.n[k]++; this.stats.tris += m.tris[k];
             if (inst) { const p = pools[k], at = p.put(M, i, i); if (!l.asIs) { p.X[0][at * 2] = into; p.X[0][at * 2 + 1] = out; for (let q = 0; q < A.length; q++) { const w = l.nums![q][1], src = A[q], to = p.X[q + 1]; for (let j = 0; j < w; j++) to[at * w + j] = src ? src[i * w + j] : 0; } } }
-            else { m.lv[k].value.set(into, out); for (const q of solo[k]) { q.matrixWorld.copy(old.matrixWorld); q.visible = true; this.shown.push(q); } }
+            else { m.lv[k].value.set(into, out); for (const q of solo[k]) { q.matrixWorld.copy(old.matrixWorld); if (l.mirror) q.matrixWorld.multiply(_flip); q.visible = true; this.shown.push(q); } }
         });
       }
       for (const p of pools) { p.end(this.shown, true); if (p.n) this.stats.draws += p.meshes.length; }
@@ -170,10 +202,11 @@ export class Life2 {
   /** The camera has drawn. */
   done() { for (const m of this.shown) m.visible = false; this.shown.length = 0; for (const m of this.hid) m.visible = true; this.hid.length = 0; }
 }
-const _m = new THREE.Matrix4();
+const _m = new THREE.Matrix4(), _flip = new THREE.Matrix4().makeScale(-1, 1, 1);
 
 /* ---------- who is who ---------- */
 export const mantaLife = (old: THREE.Mesh): Life => ({ old, by: old.material as THREE.ShaderMaterial, file: 'manta', state: 'whole', gloss: 0.35, flip: true, slack: 0.6 });
+const BIRDS: Record<string, [string, string]> = { erigure: ['ajisashi', 'whole'], beniajisashi: ['ajisashi', 'roseate'], katsuodori: ['katsuodori', 'whole'] };
 const SMALL = new Set(['ocellaris', 'chromis', 'mitsuji', 'sergeant', 'oyabiccha', 'idol', 'auriga', 'hatatate', 'nokogiri', 'yarai', 'akamatsukasa', 'akahimeji', 'hibudai', 'tatejima']), BIG = new Set(['gomamongara', 'suji-ara', 'onikamasu', 'blacktip']);
 /** All that swims in a sea just built and has a new shape. */
 export function lifeOf(oc: any): Life[] {
@@ -185,6 +218,14 @@ export function lifeOf(oc: any): Life[] {
   oc.critters?.group.traverse((m: any) => { const s = m.userData.life2; if (s) out.push({ old: m, by: as(m), file: 'utsubo', state: s, nums: s === 'hole' ? [] : [['aM', 4]], gloss: s === 'hole' ? 0.1 : 1.4 }); });
   if (oc.eaglerays) out.push({ old: oc.eaglerays.mesh, by: as(oc.eaglerays.mesh), file: 'madara-ei', state: 'whole', nums: [['aRay', 4]], gloss: 0.4, slack: 0.6 });
   for (const m of oc.mantas) out.push(mantaLife(m.mesh));
+  for (const t of oc.turtles) if (oc.loc.animals.turtle.style === 'green') {
+    const by = as(t.group.children[0]), one = (old: THREE.Mesh, more: Partial<Life>) => out.push({ old, by, file: 'umigame', state: 'whole', gloss: 0.4, slack: 0.1, ...more });
+    one(t.group.children[0], {}); one(t.group.children[1], { none: true });   // (its few barnacles sit on today's shell)
+    one(t.fr, { part: 'fr' }); one(t.fl, { part: 'fl', mirror: true }); one(t.br, { part: 'br' }); one(t.bl, { part: 'bl', mirror: true });
+  }
+  for (const o of oc.octopi ?? []) out.push({ old: o.mesh, by: as(o.mesh), file: 'tako', state: 'whole', gloss: 0.5, tint: 'octopus', slack: 0.9 });
+  for (const f of oc.birds?.flocks ?? []) { const s = BIRDS[f.sp.id]; if (s) out.push({ old: f.mesh, by: as(f.mesh), file: s[0], state: s[1], nums: [['aFly', 4], ['aFly2', 4]], air: true, both: true, flip: true, gloss: 0.3, slack: 0.3 }); }
+  oc.group.traverse((m: any) => { if (m.name.startsWith('crab-look/')) out.push({ old: m, by: as(m), file: m.name.endsWith('ghost') ? 'tsunomegani' : 'yashigani', state: 'whole', nums: [['aCr', 4], ['aCr2', 4]], air: true, tint: 'crab', gloss: 1, slack: 0.15 }); });
   return out;
 }
 
