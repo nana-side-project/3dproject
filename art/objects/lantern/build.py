@@ -18,7 +18,7 @@ REST={'Body':MT((0,0,HIP)),'Top':MT((0,0,HIP))}; REST['Dot']=REST['Top']@MT(FACE
 for k in range(3): REST['Leaf'+'ABC'[k]]=MT((0,STOW[1],STOW[2]-.0068*k))
 REST['Hip']=MT((HIPX,-HIPX,HIP))@Rm(rad(45),'Z'); REST['Thigh']=REST['Hip']@Rm(al,'X'); REST['Turn']=REST['Thigh']; REST['Shin']=REST['Thigh']@MT((0,0,-A))@Rm(be,'X'); REST['Foot']=REST['Shin']@MT((0,0,-B))@Rm(-al-be,'X')
 for k in range(3): REST['Toe'+'ABC'[k]]=REST['Foot']@RZ(120*k)@MT(PET)   # A to the front of the leg, B to its left, C to its right
-PIECES=[]; FINE=1.; SMALL=0
+PIECES=[]; TOL=float(os.environ.get('TOL',.0012)); SMALL=0
 def P(part,vfc,m,M=I,uvs=2.2,smooth=38,dust=True,uv=None,ring=0,disc=False,dustm=None):
     """add one piece to a part; dust gathers low down, as on Dot"""
     v,f=vfc[0],vfc[1]; c=vfc[2] if len(vfc)>2 else np.ones((len(v),3)); v=np.asarray(v,float); c=np.array(c,float)*np.ones((len(v),3))
@@ -27,40 +27,57 @@ def P(part,vfc,m,M=I,uvs=2.2,smooth=38,dust=True,uv=None,ring=0,disc=False,dustm
     if SMALL and np.ptp(w,axis=0).max()<SMALL: return
     if dust and part[:4] not in('Tray','Leaf'):
         z=w[:,2]; n=np.array([mn.noise(Vector(p*14)) for p in w]); k=np.clip((.13-z)/.13+n*.35,0,1)*.62+np.clip((.34-z)/.3,0,1)*np.clip(.2+n*.6,0,1)*.35; k=np.clip(k,0,.75)[:,None]; c=c*(1-k)+np.array([[.80,.70,.55]])*k
+    if TOL and smooth==38: smooth=50   # (eight sides still read as round)
     a=PAINT.get(m); mat_='dot' if a else m; c=c*(np.array(lin(a[0])) if a else .62 if m=='solar' else 1); al_=np.ones(len(v)); data=None
     if disc: k=np.clip((.104-np.hypot(v[:,0],v[:,1]))/.012,0,1); al_=1-k*k*(3-2*k)        # what may glow of the dial: 1 less the vertex's alpha
     if m=='glow': x,y=v[:,0],v[:,1]; data={'_RING':np.column_stack([np.arctan2(x,y)/math.pi,y/.107,np.hypot(x,y)/.107,np.full(len(v),float(ring))]) if ring==1 else np.tile([0,0,0,float(ring)],(len(v),1))}
     o=add(f'{part}_{len(PIECES)}',v,f,mat_,uv=boxuv(v,f,uvs) if uv is None else uv,col=np.column_stack([c,al_]),M=M,smooth=smooth,pbr=(a[1]/1.25,a[2],a[3],a[4]) if a else None,data=data); PIECES.append((part,o)); return o
 def ball(r,seg=16,k=8): return lathe([(r*math.sin(t),-r*math.cos(t)) for t in np.linspace(.12,math.pi-.12,k)],seg)
-def bolt(r,h=.006,seg=12): return lathe([(r,0),(r*.98,h*.62),(r*.84,h),(r*.5,h,.9),(r*.44,h*.45,.35),(.0005,h*.45,.35)],seg,False)
-SC=lambda n: max(6,round((n if n>40 else max(8,round(n*.74)))*FINE))
+def bolt(r,h=.006,seg=12):
+    if TOL: return lathe([(r,0),(r*.96,h*.8),(r*.5,h,.9),(r*.42,h*.5,.35),(.0005,h*.5,.35)][:5 if r>.0045 else 2]+([] if r>.0045 else [(.0005,h)]),-8 if r<.010 else -10,False)
+    return lathe([(r,0),(r*.98,h*.62),(r*.84,h),(r*.5,h,.9),(r*.44,h*.45,.35),(.0005,h*.45,.35)],seg,False)
+def SC(n,r=None):   # how many sides: as many as keep a turned part within TOL of round, never more than asked for
+    n=n if n>40 else max(8,round(n*.74)); return n if r is None or not TOL else max(6 if r<.012 else 8,min(n,math.ceil(math.pi*math.sqrt(max(r,1e-4)/(2*TOL)))))
+def slim(p,loop=False):   # the points of a profile that show: the others lie within a share of TOL of the line between their neighbours
+    p=list(p)
+    while TOL and len(p)>3:
+        best=None
+        for i in range(0 if loop else 1,len(p) if loop else len(p)-1):
+            a,b,c=p[i-1],p[i],p[(i+1)%len(p)]; sh=[q[2] if len(q)>2 else 1. for q in(a,b,c)]; A_,B_,C_=(np.array(q[:2],float) for q in(a,b,c)); d=C_-A_; L=np.hypot(*d) or 1e-9; t=float(np.clip(np.dot(B_-A_,d)/L/L,0,1)); e=float(np.hypot(*(B_-A_-d*t)))+.004*abs(sh[1]-(sh[0]*(1-t)+sh[2]*t))
+            if e<TOL*1.35 and (best is None or e<best[0]): best=(e,i)
+        if best is None: break
+        p.pop(best[1])
+    return p
 _lathe=lathe; _rb=rbox
 def lathe(prof,seg=28,c0=True):   # as lib.lathe, but a point is a point, and a hidden bottom can be left open
-    n=SC(seg) if seg>0 else -seg; apex=None
+    n=SC(seg,max(p[0] for p in prof)) if seg>0 else -seg; apex=None; prof=slim(prof) if seg>0 else prof
     if prof[0][0]<=.0006: q=lathe([(p[0],-p[1],*p[2:]) for p in prof[::-1]],-n,c0=True); return q[0]*[1,1,-1],[t[::-1] for t in q[1]],q[2]
     if prof[-1][0]<=.0006: apex=prof[-1]; prof=prof[:-1]
     seg=n; t=np.linspace(0,2*np.pi,seg,endpoint=False); rs=[np.column_stack([p[0]*np.cos(t),p[0]*np.sin(t),np.full(seg,p[1])]) for p in prof]; cs=np.repeat([p[2] if len(p)>2 else 1. for p in prof],seg)
     v,f=loft(rs,cap0=c0,cap1=apex is None)
     if apex: n=len(v); f+=[(n-seg+j,n-seg+(j+1)%seg,n) for j in range(seg)]; v=np.vstack([v,[0,0,apex[1]]]); cs=np.append(cs,apex[2] if len(apex)>2 else 1.)
     return v,f,cs[:,None]*np.ones((1,3))
-def rbox(w,d,h,r,R=None,k=2,ck=2): return _rb(w,d,h,r,R,k,ck)
+def rbox(w,d,h,r,R=None,k=2,ck=2):
+    if TOL: k=1; ck=1 if (R or r)<.0075 else 2
+    return _rb(w,d,h,r,R,k,ck)
 X_=lambda x: frame((x,0,0),(1,0,0))
 def closed(prof,seg):   # a lathed ring: profile goes round and meets itself
-    seg=SC(seg); t=np.linspace(0,2*np.pi,seg,endpoint=False); n=len(prof); v=np.concatenate([np.column_stack([p[0]*np.cos(t),p[0]*np.sin(t),np.full(seg,p[1])]) for p in prof]); c=np.repeat([p[2] if len(p)>2 else 1. for p in prof],seg)[:,None]*np.ones((1,3))
+    prof=slim(prof,True) if seg>0 else prof; seg=SC(seg,max(p[0] for p in prof)) if seg>0 else -seg; t=np.linspace(0,2*np.pi,seg,endpoint=False); n=len(prof); v=np.concatenate([np.column_stack([p[0]*np.cos(t),p[0]*np.sin(t),np.full(seg,p[1])]) for p in prof]); c=np.repeat([p[2] if len(p)>2 else 1. for p in prof],seg)[:,None]*np.ones((1,3))
     f=[(i*seg+j,i*seg+(j+1)%seg,((i+1)%n)*seg+(j+1)%seg,((i+1)%n)*seg+j) for i in range(n) for j in range(seg)]; return v,f,c
 def rod(pts,rs,seg=12,n=12):
-    seg=SC(seg); v,f,uv,c=tube(pts,rs,n,seg); N=seg+1; f=[tuple(q) for q in f]; keep=[i*N+j for i in range(n) for j in range(seg)]; mp={k:i for i,k in enumerate(keep)}; g=lambda k: mp[k] if k in mp else mp[k-seg]
+    seg=SC(seg,max(rs)); n=max(3,round(n*(.7 if TOL else 1))); v,f,uv,c=tube(pts,rs,n,seg); N=seg+1; f=[tuple(q) for q in f]; keep=[i*N+j for i in range(n) for j in range(seg)]; mp={k:i for i,k in enumerate(keep)}; g=lambda k: mp[k] if k in mp else mp[k-seg]
     f=[tuple(g(k) for k in q) for q in f]; f.append(tuple(range(seg-1,-1,-1))); f.append(tuple(range((n-1)*seg,n*seg))); return v[keep],f
 
 def shapes():
+    global TOL
     z0=HIP
     # ================= Top: the box that turns and tips; its pivot is level with the hips
-    EX=4.2; N_=64; ZA=[-.05,-.02,.02,.10,.18,.235]; AA=[.206,.2085,.210,.2105,.209,.206]; a=lambda z:float(np.interp(z,ZA,AA))
+    EX=4.2; N_=44 if TOL else 64; ZA=[-.05,-.02,.02,.10,.18,.235]; AA=[.206,.2085,.210,.2105,.209,.206]; a=lambda z:float(np.interp(z,ZA,AA))
     def lv(z,i=0,sh=1.): return z3(sq(a(z)-i,a(z)-i,EX,N_),z),sh
     R=[(z3(sq(.150,.150,3.2,N_),-.0530),1.),(z3(sq(.166,.166,3.6,N_),-.0525),1.)]
-    for t in np.linspace(.12,1,5): R.append(lv(-.052+.034*math.sin(t*math.pi/2) if 0 else -.052+.034*(1-math.cos(t*math.pi/2)),.034*(1-math.sin(t*math.pi/2))))
-    def seam(z): return [lv(z-.0030,.0004),lv(z-.0018,.0046,.25),lv(z+.0018,.0046,.25),lv(z+.0030,.0004)]
-    R+=seam(-.004)+[lv(z) for z in(.04,.10,.16)]+seam(.214)
+    for t in np.linspace(.12,1,3 if TOL else 5): R.append(lv(-.052+.034*math.sin(t*math.pi/2) if 0 else -.052+.034*(1-math.cos(t*math.pi/2)),.034*(1-math.sin(t*math.pi/2))))
+    def seam(z): return [lv(z-.0030,.0004),lv(z,.0050,.2),lv(z+.0030,.0004)] if TOL else [lv(z-.0030,.0004),lv(z-.0018,.0046,.25),lv(z+.0018,.0046,.25),lv(z+.0030,.0004)]
+    R+=seam(-.004)+[lv(z) for z in((.10,) if TOL else (.04,.10,.16))]+seam(.214)
     for t in np.linspace(0,1,4): R.append(lv(.228+.018*math.sin(t*math.pi/2),.018*(1-math.cos(t*math.pi/2))))
     R.append((z3(sq(.170,.170,4,N_),.2465),1.)); v,f=loft([r[0] for r in R]); P('Top',(v,f,np.repeat([r[1] for r in R],N_)[:,None]*np.ones((1,3))),'shell')
     _q=sq(a(.1),a(.1),EX,N_); _q=_q[_q[:,1]>0]; _q=_q[np.argsort(_q[:,0])]; side=lambda x: float(np.interp(x,_q[:,0],_q[:,1]))
@@ -69,17 +86,18 @@ def shapes():
         for i in range(len(q)): u,v=q[i],q[(i+1)%len(q)]; n=max(1,math.ceil(abs(v[0]-u[0])/.06)); o+=[u+(v-u)*t/n for t in range(n)]
         return np.array(o)
     def patch(face,x0,z0,w,h,r,off,m,bev=.0022,k=5,sh=1.,mid=None):
+        if TOL: k=3 if min(w,h)>.05 else 2 if min(w,h)>.02 else 1
         """a plate bent to the side of the box; face: 0 front, 90 right (+x), 180 back, -90 left"""
-        st=[(0,-.004),(0,off-bev),(bev*.3,off-bev*.3),(bev,off)]; n0=len(rr2(w,h,r,k)); q=[rr2(w-2*i,h-2*i,max(r-i,1e-4),k) for i,_ in st]; q=q if all(len(x)==n0 for x in q) else [q[0]*[1-2*i/w,1-2*i/h] for i,_ in st]; q+=[rr2(w,h,r,k)*s for s in((.66,.33) if w>.1 and h>.02 else ())]; vs=[]
-        for e,o in zip(q,[o for _,o in st]+[off,off][:len(q)-4]): x=e[:,0]+x0; vs.append(np.column_stack([x,[-side(t)-o for t in x],e[:,1]+z0]))
+        st=[(0,-.004),(0,off-bev),(bev,off)] if TOL else [(0,-.004),(0,off-bev),(bev*.3,off-bev*.3),(bev,off)]; n0=len(rr2(w,h,r,k)); q=[rr2(w-2*i,h-2*i,max(r-i,1e-4),k) for i,_ in st]; q=q if all(len(x)==n0 for x in q) else [q[0]*[1-2*i/w,1-2*i/h] for i,_ in st]; q+=[rr2(w,h,r,k)*s for s in((.66,.33) if w>.1 and h>.02 else ())]; vs=[]
+        for e,o in zip(q,[o for _,o in st]+[off,off][:len(q)-len(st)]): x=e[:,0]+x0; vs.append(np.column_stack([x,[-side(t)-o for t in x],e[:,1]+z0]))
         v,f=loft(vs,cap0=False); P('Top',(v,f,np.full((len(v),3),sh)),m,RZ(face))
     def on(face,x,z,off=0): return RZ(face)@frame((x,-side(x)-off,z),(0,-1,0))
     # neck of the cap: a dark throat with an orange gasket, the roof standing clear of the box as on a lamp
-    P('Top',loft([z3(sq(.176,.176,4,56),z) for z in(.244,.266)]),'joint'); 
-    g=[z3(sq(.194-i,.194-i,4.2,64),z) for z,i in((.2465,.004),(.2475,0),(.2525,0),(.2540,.003))]; P('Top',loft(g),'orange')
+    P('Top',loft([z3(sq(.176,.176,4,24 if TOL else 56),z) for z in(.244,.266)]),'joint'); 
+    g=[z3(sq(.194-i,.194-i,4.2,36 if TOL else 64),z) for z,i in(((.2470,0),(.2535,0)) if TOL else ((.2465,.004),(.2475,0),(.2525,0),(.2540,.003)))]; P('Top',loft(g),'orange')
     # roof: a low hipped cap, 0.46 square as before, its flat crown at the old height
     rr=lambda i,z,k=5: z3(rrect(.46-2*i,.46-2*i,max(.050-i*.45,.012),k),z)
-    v,f=loft([rr(.050,.2640),rr(.012,.2600),rr(.004,.2605),rr(.0005,.2630),rr(0,.2660),rr(0,.2700),rr(.0012,.2726),rr(.0045,.2745),rr(.0775,.3035),rr(.0805,.3055),rr(.0850,.3065)]); P('Top',(v,f),'shell')
+    v,f=loft([rr(.050,.2640,3),rr(.010,.2600,3),rr(.0008,.2625,3),rr(0,.2700,3),rr(.0045,.2745,3),rr(.0775,.3035,3),rr(.0830,.3065,3)] if TOL else [rr(.050,.2640),rr(.012,.2600),rr(.004,.2605),rr(.0005,.2630),rr(0,.2660),rr(0,.2700),rr(.0012,.2726),rr(.0045,.2745),rr(.0775,.3035),rr(.0805,.3055),rr(.0850,.3065)]); P('Top',(v,f),'shell')
     def slab(c,m,t,uv=None,**k):   # a thin plate over four corners given counter-clockwise from outside
         c=np.array(c,float); n=unit(np.cross(c[1]-c[0],c[2]-c[0])); mid=c.mean(0); e=.0010; top=c+n*t+(mid-c)/np.linalg.norm(mid-c,axis=1)[:,None]*e
         if m=='solar': P('Top',(top,np.array([[0,1,2,3]])),m,smooth=0,uv=uv,dust=False,**k)
@@ -106,10 +124,10 @@ def shapes():
     for i in range(8): t=2*math.pi*(i+.5)/8; P('Top',bolt(.0040,.0020,10),'steel',F@MT((.1457*math.cos(t),.1457*math.sin(t),.0325)))
     # the ring of light and the point of its eye: pivots at their own centres, so they can breathe and glance
     hot,rim=np.array(lin('c9fbff')),np.array(lin('2fb4cc'))
-    pr=[(.0995,.0),(.0998,.0036),(.1030,.0062),(.1070,.0070),(.1110,.0062),(.1142,.0036),(.1145,.0)]; v,f,c=closed(pr,54); k=np.clip(np.abs(np.hypot(v[:,0],v[:,1])-.107)/.0075,0,1)[:,None]**2
+    pr=[(.0995,.0),(.0998,.0036),(.1030,.0062),(.1070,.0070),(.1110,.0062),(.1142,.0036),(.1145,.0)]; v,f,c=closed(pr[::2] if 0 else [pr[0],pr[2],pr[3],pr[4],pr[6]] if TOL else pr,-48 if TOL else 54); k=np.clip(np.abs(np.hypot(v[:,0],v[:,1])-.107)/.0075,0,1)[:,None]**2
     RING=F0@MT((0,0,.0172)); P('Top',(v,f,hot*(1-k)+rim*k),'glow',RING,dust=False,ring=1)
-    v,f,c=lathe([(.0185,-.0020),(.0185,.0010),(.0165,.0052),(.0120,.0078),(.006,.0092),(.0005,.0096)],28); k=np.clip(np.hypot(v[:,0],v[:,1])/.0185,0,1)[:,None]**2.5; P('Dot',(v,f,hot*(1-k)+rim*k),'glow',FR_,dust=False,ring=2)
-    rs=[(.1362,.0300),(.130,.0322),(.115,.0355),(.09,.0390),(.06,.0415),(.03,.0428),(.006,.0432)]; t=np.linspace(0,2*np.pi,40,endpoint=False); v,f=loft([np.column_stack([r*np.cos(t),r*np.sin(t),np.full(40,z)]) for r,z in rs],cap0=False); P('Top',(v,f),'glass',F,dust=False,smooth=180)
+    v,f,c=lathe([(.0185,-.0020),(.0185,.0010),(.0165,.0052),(.0120,.0078),(.006,.0092),(.0005,.0096)],-20 if TOL else 28); k=np.clip(np.hypot(v[:,0],v[:,1])/.0185,0,1)[:,None]**2.5; P('Dot',(v,f,hot*(1-k)+rim*k),'glow',FR_,dust=False,ring=2)
+    NG=26 if TOL else 40; rs=[(.1362,.0300),(.115,.0355),(.075,.0405),(.02,.0430)] if TOL else [(.1362,.0300),(.130,.0322),(.115,.0355),(.09,.0390),(.06,.0415),(.03,.0428),(.006,.0432)]; t=np.linspace(0,2*np.pi,NG,endpoint=False); v,f=loft([np.column_stack([r*np.cos(t),r*np.sin(t),np.full(NG,z)]) for r,z in rs],cap0=False); P('Top',(v,f),'glass',F,dust=False,smooth=180)
     # right side: louvred panel. left side: charging port and a latch panel. back: panel, badge, grab handle
     patch(90,0,.108,.232,.150,.030,.0010,'joint',bev=.0006); patch(90,0,.108,.224,.142,.026,.0035,'shell')
     for i in range(5): patch(90,0,.070+i*.019,.150,.0075,.0036,.0042,'joint',bev=.0005,k=2)
@@ -143,7 +161,7 @@ def shapes():
         M=RZ(45+90*q)
         v,f=rod([(0,-.146,.3600),(0,-.180,.3440),(0,-.224,.3375),(0,-.276,.3540),(0,-HR,.3960),(0,-HR,.4260)],[.0165,.0150,.0140,.0145,.0165,.0180],15,9); P('Body',(v*[1.12,1,1],f),'shell',M)
         P('Body',lathe([(.0150,.3700),(.0215,.3712),(.0225,.3740),(.0225,.3860),(.0205,.3880)],20) if 0 else lathe([(.0170,.4120),(.0235,.4135),(.0250,.4165),(.0250,.4200),(.0236,.4210,.4),(.0236,.4230,.4),(.0250,.4240),(.0250,.4430),(.0236,.4445),(.0180,.4450)],24),'joint',M@MT((0,-HR,0)))
-        P('Body',bolt(.0125,.0050),'steel',M@MT((0,-HR,.4125))@RX(180)); v,f=rbox(.040,.028,.024,.005,.010); P('Body',(v,f),'joint',M@MT((0,-.158,.3555)))
+        v,f=rbox(.040,.028,.024,.005,.010); P('Body',(v,f),'joint',M@MT((0,-.158,.3555)))
         for s in(-1,1): P('Body',bolt(.0042,.0022,10),'steel',M@frame((s*.0198,-.158,.3555),(s,0,0)))
     for s in(-1,1):
         P('Body',rod([(s*.100,-.122,.3560),(s*.100,-.172,.3530),(s*.100,-.212,.3630),(s*.100,-.234,.3740)],[.0085,.0085,.0078,.0070],9,10),'joint'); P('Body',closed([(.0062,-.011),(.0135,-.011),(.0145,-.010),(.0145,.010),(.0135,.011),(.0062,.011)],18),'joint',MT((s*.100,-.238,.374))@X_(0))
@@ -163,22 +181,23 @@ def shapes():
     v,f=rbox(.120,.012,.0110,.0030,.004); P('LeafA',(v,f),'orange',MT((0,-LD/2-.0045,-.0045)))   # the grip on the front edge
 
     # ================= Seat: a ring under the lamp's cage, to sit on when both front feet are wanted
-    P('Body',closed([(.120+.0065*math.cos(t),.284+.0065*math.sin(t)) for t in np.linspace(0,2*math.pi,9)[:-1]],48),'rubber')
+    P('Body',closed([(.120+.0065*math.cos(t),.284+.0065*math.sin(t)) for t in np.linspace(0,2*math.pi,7 if TOL else 9)[:-1]],-32 if TOL else 48),'rubber')
     for q in range(4): P('Body',rod([(0,-.153,.356),(0,-.152,.330),(0,-.140,.303),(0,-.1215,.286)],[.0058,.0055,.0055,.0050],9,10),'joint',RZ(45+90*q))
 
-    # ================= one leg; all four share it
+    # ================= one leg; all four share it (drawn four times: a little plainer)
+    TOL*=1.5
     P('Hip',lathe([(.0170,-.0350),(.0245,-.0346),(.0262,-.0325),(.0262,-.0275),(.0240,-.0255),(.0170,-.0250)],24),'shell')
     for s in(-1,1):
         P('Hip',lathe([(.0246,-.0035),(.0262,-.0022),(.0262,.0022),(.0246,.0035)],24),'joint',X_(s*.0232)); v,f=rbox(.0070,.040,.030,.0018,.004); P('Hip',(v,f),'joint',MT((s*.0232,0,-.018))); P('Hip',bolt(.0150,.0050,16),'steel',X_(s*.0262)@(I if s>0 else RY(180)))
-    P('Thigh',lathe([(.0190,-.019),(.0225,-.0170),(.0225,-.006),(.0208,-.0050,.5),(.0208,.0050,.5),(.0225,.006),(.0225,.0170),(.0190,.019)],24),'joint',X_(0))
+    P('Thigh',lathe([(.0190,-.019),(.0225,-.0170),(.0214,0,.7),(.0225,.0170),(.0190,.019)],-10) if TOL else lathe([(.0190,-.019),(.0225,-.0170),(.0225,-.006),(.0208,-.0050,.5),(.0208,.0050,.5),(.0225,.006),(.0225,.0170),(.0190,.019)],24),'joint',X_(0))
     D=lambda p:[(q[0],-A*q[1],*q[2:]) for q in p][::-1]
     P('Thigh',lathe(D([(.0150,.06),(.0165,.13),(.0150,.775)]),12),'joint'); P('Turn',lathe(D([(.0150,.76),(.0150,.80),(.0130,.93)]),12),'joint',MT((0,0,0)))
     v,f,c=lathe(D([(.0150,.150),(.0215,.160),(.0238,.185),(.0250,.26),(.0252,.405),(.0225,.410,.3),(.0225,.430,.3),(.0250,.435),(.0245,.55),(.0225,.68),(.0205,.735),(.0175,.75)]),26); P('Thigh',(v*[1.02,1.12,1],f,c),'joint')
     P('Turn',lathe(D([(.0165,.752),(.0212,.756),(.0220,.768),(.0220,.796),(.0212,.808),(.0165,.812)]),24),'orange')
     # a white guard along the top of the thigh, and the damper slung beneath it
     g=[]; 
-    for t in np.linspace(0,1,8):
-        e=math.sin(max(.10,min(1,min(t,1-t)*4.2))*math.pi/2); w=.92*e; rO=.0305; q=[(rO*math.sin(s*w),-rO*math.cos(s*w)*1.02) for s in np.linspace(-1,1,7)]; q+=[((rO-.0045)*math.sin(s*w*.96),-(rO-.0045)*math.cos(s*w*.96)*1.02) for s in np.linspace(1,-1,5)]; g.append(np.array([(x,y,-A*(.175+.545*t)) for x,y in q]))
+    for t in np.linspace(0,1,6 if TOL else 8):
+        e=math.sin(max(.10,min(1,min(t,1-t)*4.2))*math.pi/2); w=.92*e; rO=.0305; q=[(rO*math.sin(s*w),-rO*math.cos(s*w)*1.02) for s in np.linspace(-1,1,5 if TOL else 7)]; q+=[((rO-.0045)*math.sin(s*w*.96),-(rO-.0045)*math.cos(s*w*.96)*1.02) for s in np.linspace(1,-1,3 if TOL else 5)]; g.append(np.array([(x,y,-A*(.175+.545*t)) for x,y in q]))
     P('Thigh',loft(g),'shell'); P('Thigh',bolt(.0050,.0022),'steel',frame((0,-.0308,-A*.27),(0,-1,0))); P('Thigh',bolt(.0050,.0022),'steel',frame((0,-.0308,-A*.62),(0,-1,0)))
     yb=.0345; P('Thigh',lathe([(.0028,-A*.73),(.0040,-A*.725),(.0040,-A*.50)],10),'steel',MT((0,yb-.006,0))); P('Thigh',lathe([(.0045,-A*.56),(.0078,-A*.553),(.0082,-A*.53),(.0082,-A*.24),(.0070,-A*.22),(.0045,-A*.215)],14),'finger',MT((0,yb-.006,0)))
     for z in(.225,.72): v,f=rbox(.012,.024,.012,.003,.004); P('Thigh',(v,f),'joint',MT((0,.0205,-A*z)))
@@ -186,16 +205,17 @@ def shapes():
     for s in(-1,1):
         P('Turn',lathe([(.0232,-.0032),(.0248,-.0020),(.0248,.0020),(.0232,.0032)],24),'joint',MT((0,0,-A))@X_(s*.0205)); v,f=rbox(.0064,.034,.034,.0018,.005); P('Turn',(v,f),'joint',MT((s*.0205,0,-A+.022))); P('Turn',bolt(.0140,.0046,16),'steel',MT((0,0,-A))@X_(s*.0232)@(I if s>0 else RY(180)))
     v,f=rbox(.046,.034,.012,.003,.007); P('Turn',(v,f),'joint',MT((0,0,-A+.040)))
-    P('Shin',lathe([(.017,-.0165),(.0215,-.0155),(.0215,-.0050),(.0198,-.0042,.5),(.0198,.0042,.5),(.0215,.0050),(.0215,.0155),(.017,.0165)],24),'joint',X_(0))
+    P('Shin',lathe([(.017,-.0165),(.0215,-.0155),(.0204,0,.7),(.0215,.0155),(.017,.0165)],-10) if TOL else lathe([(.017,-.0165),(.0215,-.0155),(.0215,-.0050),(.0198,-.0042,.5),(.0198,.0042,.5),(.0215,.0050),(.0215,.0155),(.017,.0165)],24),'joint',X_(0))
     E=lambda p:[(q[0],-B*q[1],*q[2:]) for q in p][::-1]
     P('Shin',lathe(E([(.0125,.60),(.0125,.97)]),11),'joint')
     v,f,c=lathe(E([(.0130,.068),(.0215,.072),(.0245,.084),(.0262,.115),(.0272,.18),(.0270,.247),(.0244,.2505,.25),(.0244,.2595,.25),(.0268,.263),(.0252,.40),(.0212,.665),(.0200,.675),(.0130,.677)]),30); P('Shin',(v,f,c),'shell')
     P('Shin',lathe(E([(.0150,.684),(.0208,.686),(.0214,.694),(.0214,.716),(.0205,.724),(.0150,.726)]),26),'joint')
     be_=[]
-    for i in range(6): z=.735+i*.031; be_+=[(.0135,z,.6),(.0184-.0006*i,z+.0105),(.0184-.0006*i,z+.0205)]
-    P('Shin',lathe(E(be_),16),'rubber'); P('Shin',bolt(.0046,.0022),'steel',frame((0,-.0262,-B*.135),(0,-1,0)))
+    for i in range(5 if TOL else 6): z=.735+i*(.0372 if TOL else .031); be_+=[(.0135,z,.6),(.0186-.0006*i,z+.0186)] if TOL else [(.0135,z,.6),(.0184-.0006*i,z+.0105),(.0184-.0006*i,z+.0205)]
+    P('Shin',lathe(E(be_),-8 if TOL else 16),'rubber'); P('Shin',bolt(.0046,.0022),'steel',frame((0,-.0262,-B*.135),(0,-1,0)))
     P('Shin',lathe(E([(.0120,.925),(.0172,.928),(.0178,.940),(.0170,.955),(.0120,.965)]),20),'steel')
-    P('Foot',ball(.0185,16,5),'joint')
+    TOL/=2
+    P('Foot',ball(.0185,-8 if TOL else 16,4 if TOL else 5),'joint')
     P('Foot',lathe([(.0120,-.0175),(.0215,-.0135),(.0240,-.0085),(.0222,-.0045),(.0225,-.0058,.5)],30),'orange'); P('Foot',lathe([(.0005,-.0275),(.0100,-.0270),(.0135,-.0250),(.0145,-.0130)],16),'steel')
     def sector(prof,half,n):
         """a slice of a turned ring, closed at both ends, its middle towards the front"""
@@ -203,12 +223,12 @@ def shapes():
         f=[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(n) for j in range(m)]; f+=[tuple(range(m)),tuple(range(n*m+m-1,n*m-1,-1))]; return v,f,c
     HALF=rad(59.75)
     for k,part in enumerate(('ToeA','ToeB','ToeC')):   # the sole: closed, it is the cup it always was; open, three petals
-        M=MT(tuple(-x for x in PET)); n=SC(16)
-        P(part,sector([(.0262,-.0062),(.0340,-.0090),(.0405,-.0150),(.0445,-.0215),(.0458,-.0270),(.0452,-.0300),(.0440,-.0326,.4),(.0360,-.0300,.6),(.0300,-.0205,.6),(.0238,-.0130,.6)],HALF,n),'orange',M,dustm=REST['Foot'])
-        P(part,sector([(.0465,-.0315),(.0480,-.0335),(.0480,-.0390),(.0445,-.0420),(.0070,-.0420),(.0045,-.0400),(.0045,-.0372),(.0330,-.0322),(.0435,-.0317)],HALF,n),'rubber',M)
+        M=MT(tuple(-x for x in PET)); n=6 if TOL else 12
+        P(part,sector(slim([(.0262,-.0062),(.0340,-.0090),(.0405,-.0150),(.0445,-.0215),(.0458,-.0270),(.0452,-.0300),(.0440,-.0326,.4),(.0360,-.0300,.6),(.0300,-.0205,.6),(.0238,-.0130,.6)],True),HALF,n),'orange',M,dustm=REST['Foot'])
+        P(part,sector(slim([(.0465,-.0315),(.0480,-.0335),(.0480,-.0390),(.0445,-.0420),(.0070,-.0420),(.0045,-.0400),(.0045,-.0372),(.0330,-.0322),(.0435,-.0317)],True),HALF,n),'rubber',M)
         if k: P(part,bolt(.0050,.0024),'steel',M@RZ(-120*k if k==1 else 120)@frame(((1 if k==1 else -1)*.0425,0,-.0205),((1 if k==1 else -1)*.80,0,.60)))
 
 
 def build(o):
-    global PIECES,FINE,SMALL
+    global PIECES,TOL,SMALL
     o.shape('whole','near'); shapes(); rig.write(o,PIECES,REST,dict(A=A,B=B,ankle=H,hip=HIP,hipx=HIPX,out=OUT_))

@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1905496,
+ "bytes": 1052948,
  "pictureBytes": 301330,
  "pictures": {
   "dot_d.png": {
@@ -68,17 +68,17 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 58542,
+    "triangles": 24996,
     "draws": 5,
     "min": [
-     -0.44602,
+     -0.44599,
      -0.0,
-     -0.44602
+     -0.44599
     ],
     "max": [
-     0.44602,
+     0.44599,
      0.7893,
-     0.44602
+     0.44599
     ]
    }
   }
@@ -87,9 +87,7 @@
   "near": 5,
   "mid": 35
  },
- "over": [
-  "near: 58542 triangles, budget 25000"
- ],
+ "over": [],
  "sources": [
   "shape: own",
   "paint and solar pictures: own (art/kit/tex.py)"
