@@ -7,8 +7,8 @@
   "whole",
   "roseate"
  ],
- "bytes": 308844,
- "pictureBytes": 145876,
+ "bytes": 306868,
+ "pictureBytes": 145640,
  "pictures": {
   "ajisashi_d.png": {
    "px": 1024,
@@ -16,7 +16,7 @@
   },
   "ajisashi_n.png": {
    "px": 1024,
-   "bytes": 89368
+   "bytes": 89132
   }
  },
  "materials": [
@@ -39,7 +39,7 @@
     ]
    },
    "mid": {
-    "triangles": 356,
+    "triangles": 344,
     "draws": 1,
     "min": [
      -0.5,
@@ -97,7 +97,7 @@
     ]
    },
    "mid": {
-    "triangles": 356,
+    "triangles": 344,
     "draws": 1,
     "min": [
      -0.5,
