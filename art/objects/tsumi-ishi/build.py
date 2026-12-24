@@ -11,7 +11,7 @@ def cobble(half,seed,faces=(),holes=(),chips=(),rough=.05,sub=6,power=2.3,lines=
         q=D@unit(V(*d)); c=np.where(q>.05,(h+.03*N(7.,31.))/np.maximum(q,.05),9.); hit=S01(r-c,-.004,.03); r=np.minimum(r,c); tone+=.22*hit
     P=.012*(1-S01(np.array([mn.voronoi(Vector((p*6.5+seed).tolist()))[0][0] for p in D]),.05,.30))*S01(N(1.6,17.),-.05,.25); r-=P; tone-=9.*P   # small pits in patches
     for d,w,dp in holes: a=np.linalg.norm(D-unit(V(*d)),axis=1); k=1-S01(a,w*.45,w); r-=dp*k; tone-=.62*k; tone+=.10*(1-S01(np.abs(a-w*1.15),0,w*.3))
-    p=D*r[:,None]*np.asarray(half); z=np.abs(p[:,2]); L=np.quantile(z,.72); a=L*.93; p[:,2]=np.sign(p[:,2])*np.where(z>a,a+(L-a)*(1-np.exp(-(z-a)/(L-a))),z);   # worn level where they lie
+    p=D*r[:,None]*np.asarray(half); z=np.abs(p[:,2]); L=np.quantile(z,.78); a=L*.84; p[:,2]=np.sign(p[:,2])*np.where(z>a,a+(L-a)*(1-np.exp(-(z-a)/(L-a))),z);   # worn level where they lie
     tone+=.10*N(1.8,41.)+.05*N(8.,43.); warm=S01(N(1.5,51.),-.25,.45)[:,None]
     col=np.clip(tone,.25,1.35)[:,None]*(warm*np.array([1.02,.95,.84])+(1-warm)*np.array([.84,.86,.86]))
     col=col*np.asarray(tint)
@@ -24,6 +24,7 @@ def stone(o,st,lv,**k):
     bpy.data.objects.remove(full); o.fit(st); tuck(o,st)
 LV=(('near',790),('mid',240),('far',40),('shadow',30))
 def build(o):
-    stone(o,'a',LV,half=(.165,.160,.150),seed=2.1,power=2.7,soft=.022,faces=[((0,0,-1),.74),((.05,.02,1),.74),((-1,.35,.1),.84),((.7,-.75,.1),.88),((.5,.9,-.1),.86)],holes=[((-.30,-.92,.30),.13,.09),((-.52,-.80,.02),.08,.06),((-.12,-.95,.52),.06,.045),((.70,.68,-.2),.10,.07)],chips=[((.85,-.30,.62),.90)],tint=(.74,.74,.72))
-    stone(o,'b',LV,half=(.165,.160,.150),seed=9.7,power=3.0,soft=.018,rough=.04,faces=[((0,.02,-1),.72),((-.03,0,1),.72),((.95,.2,.15),.80),((-.6,-.85,.05),.84),((-.75,.6,-.15),.82),((.45,-.9,.2),.90)],chips=[((-.5,-.55,.80),.93)],tint=(.66,.67,.70))
-    stone(o,'c',LV,half=(.165,.160,.150),seed=15.2,power=2.5,soft=.030,faces=[((.03,0,-1),.75),((0,-.04,1),.75),((.3,-1,-.1),.84),((-.9,-.1,.2),.86)],holes=[((.55,-.80,.15),.09,.06)],tint=(.86,.80,.71))
+    # broad and round-shouldered, each thickest in another place; worn hollows, no holes: at this many triangles a hole is a square
+    stone(o,'a',LV,half=(.170,.158,.150),seed=2.1,power=2.05,soft=.045,rough=.045,faces=[((0,0,-1),.70),((.06,.03,1),.70),((-1,.35,.25),.90),((.5,.9,-.3),.92)],chips=[((.80,-.42,.50),.93)],tint=(.74,.74,.72))
+    stone(o,'b',LV,half=(.172,.150,.150),seed=9.7,power=2.0,soft=.040,rough=.055,faces=[((0,.02,-1),.66),((-.05,0,1),.66),((.95,.2,-.45),.90),((-.55,-.8,.45),.88)],chips=[((-.62,.62,.52),.92)],tint=(.62,.63,.66))
+    stone(o,'c',LV,half=(.166,.164,.150),seed=15.2,power=2.1,soft=.055,rough=.035,faces=[((.03,0,-1),.72),((0,-.05,1),.70),((.3,-1,.35),.92)],tint=(.84,.77,.67))
