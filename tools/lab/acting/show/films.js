@@ -5,10 +5,10 @@ const BENCH = { x: -.35, z: .2, ry: -Math.PI / 2 }
 const ev = (kind, at, p, size = 1) => ({ at, e: { kind, size, at: p, who: null } })
 export const FILMS = [
   /* ---------- Dot ---------- */
-  { name: 'dot-log', about: 'ドットが丸太を持ち上げて運ぶ', from: .6, upto: 11,
+  { name: 'dot-log', about: 'ドットが丸太を持ち上げて運ぶ', from: .6, upto: 9.6,
     cast: [S('dot', [-1.7, -.9, 1.1], [{ go: [0, 0], job: 'gather', dur: 3.5, holds: 'wood', data: { item: 0, what: 'wood' } }, { go: [2.6, 1.6] }, { stand: 1 }], { items: [{ x: 0, z: 0, ry: 1.03, kind: 'wood' }] })],
     track: { who: 0, sm: 1.6 }, cam: [{ t: 0, p: [2.1, .85, 3.5], a: [.1, .48, 0], f: 52 }] },
-  { name: 'dot-bench', about: 'ドットが作業台で木を削る', from: 1, upto: 15,
+  { name: 'dot-bench', about: 'ドットが作業台で木を削る', from: 1, upto: 12.4,
     cast: [S('dot', [1.65, .2, -Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [BENCH.x, BENCH.z], job: 'craft', act: 'work', dur: 40, holds: 'piece', data: { place: 'bench', n: 0, what: 'wood' } }, { go: [1.6, 1.8] }, { stand: .5 }], { slots: { bench: [{ at: { x: BENCH.x, y: .495, z: BENCH.z }, q: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } }] } })],
     bench: BENCH, cam: [{ t: 0, p: [-1.5, .95, 3.0], a: [-.02, .47, .2], f: 44 }] },
   { name: 'dot-think', about: 'ドットが考えて、当たっていたことにうなずく', from: .6, upto: 12.4,
@@ -33,10 +33,11 @@ export const FILMS = [
   { name: 'rakko-shell', about: 'ラッコが貝を拾う', from: .5, upto: 8.9,
     cast: [S('rakko', [-1.1, -.6, 1.1], [{ go: [0, .2], job: 'collect', dur: 4.2, holds: 'shell', data: { item: 0, what: 'shell' } }, { stand: 6 }], { items: [{ x: 0, z: .2, ry: .4, kind: 'shell' }] })],
     track: { who: 0, sm: 1.4 }, cam: [{ t: 0, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 4.4, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 7.6, p: [1.15, .62, 2.4], a: [.03, .42, 0], f: 54 }] },
-  { name: 'rakko-give', about: 'ラッコがドットに丸太を手わたす', from: 2.7, upto: 9.4,
+  { name: 'rakko-give', about: 'ラッコがドットに丸太を手わたす',
     cast: [S('rakko', [-1.7, .2, Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [.42, .2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 9, eyes: 'dot' }], { others: { dot: [.42, .201] } }),
       S('dot', [.42, .2, -Math.PI / 2], [{ stand: 60, eyes: 'rakko' }, { stand: 9, eyes: 'rakko' }])],
-    cam: [{ t: 0, p: [-.62, .8, 3.8], a: [-.06, .45, .2], f: 44 }] },
+    talk: [{ at: 7.5, line: { act: 'received', frame: null, age: 0, dur: 2, to: 'rakko', at: null, who: 'dot', conv: 1 } }],
+    shots: [{ from: 2.7, upto: 7.9, cam: [{ t: 0, p: [-1, .8, 3.7], a: [-.06, .45, .2], f: 45 }] }, { from: 7.9, upto: 9.45, cam: [{ t: 0, p: [1.35, .8, 2.9], a: [.02, .51, .2], f: 45 }] }] },
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 9.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],
