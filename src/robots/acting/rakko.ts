@@ -208,7 +208,9 @@ function noseAlong(c: Chan, k: number, u: number) { c[I.low] += 0.50 * k; c[B.ne
 /* ---------- where it is told to look, if no one else sees to it ---------- */
 const lookTo = (at: V3, c: Chan, w: number) => {
   const dx = at.x - gx, dz = at.z - gz, d = Math.hypot(dx, dz), y = wrap(Math.atan2(dx, dz) - head), up = c[I.up], eye = lerp(0.3, 0.85, up), p = -Math.atan2(at.y - gy - eye, Math.max(0.25, d - 0.35)), a = clamp(y, -1.5, 1.5);
-  c[B.headYaw] += clamp(a * 0.62, -0.85, 0.85) * w; c[B.neckYaw] += clamp(a * 0.2, -0.3, 0.3) * w; c[B.chestYaw] += clamp(a * 0.18, -0.3, 0.3) * w; c[B.headPitch] += clamp(p, -0.5, 0.7) * 0.75 * w; c[B.neckPitch] += clamp(p, -0.5, 0.7) * 0.25 * w;
+  // (only what is still missing: the gaze may have turned it there already)
+  const my = (a - c[B.chestYaw] - c[B.neckYaw] - c[B.headYaw]) * w, mp = (clamp(p, -0.5, 0.7) - c[B.neckPitch] - c[B.headPitch]) * w;
+  c[B.headYaw] += clamp(my * 0.62, -0.85, 0.85); c[B.neckYaw] += clamp(my * 0.2, -0.3, 0.3); c[B.chestYaw] += clamp(my * 0.18, -0.3, 0.3); c[B.headPitch] += mp * 0.75; c[B.neckPitch] += mp * 0.25;
 };
 
 /* ---------- the jobs ---------- */
@@ -458,7 +460,7 @@ export const rakko: Character = {
     const f = s.line?.frame as { ok?: boolean; held?: boolean; why?: string } | null | undefined; let name = ALIAS[g.name] ?? g.name;
     if (name === 'ok' && (f?.ok === false || f?.held === false)) name = 'not'; if (g.name === 'handover') name = s.line?.act === 'received' ? 'take' : 'give';
     const why = name === 'no' ? WHY[f?.why ?? ''] : undefined; if (why) { const b = clamp((u - 0.5) / 0.5); if (b > 0) { up(); reason(why, plateau(b, 0, 0.3, 0.75, 1), b, s, c); return; } u = clamp(u * 2 * 0.8); }
-    const out = (i: 0 | 1, q: number) => { q *= dry ? sm(0.35, 0.8, upNow) : 1; if (!full && q > 0) paw(h, i, 'at_hug', i ? -0.075 : 0.075, 0.03, 0.045, q, false, 1, [i ? 0.2 : 0.2, 0.2, 0.96, 0, 0.9, 0.3]); };
+    const wide = name === 'not' || name === 'unknown' ? 1 : 0, out = (i: 0 | 1, q: number) => { q *= dry ? sm(0.35, 0.8, upNow) : 1; if (!full && q > 0) paw(h, i, 'at_hug', (0.075 + 0.045 * wide) * (i ? -1 : 1), 0.03 - 0.02 * wide, 0.045 + 0.02 * wide, q, false, 1, [0.2 + 0.5 * wide, 0.2, 0.96 - 0.3 * wide, 0, 0.9, 0.3]); };
     switch (name) {
       case 'greet': up(); c[B.headPitch] -= 0.14 * k; c[I.whisk] += 0.8 * k; break;
       case 'yes': { const x = Math.min(1, u / Math.max(0.2, m * 2)); if (x < 1) { const q = Math.max(0, Math.sin(x * TAU * 2 - 0.4)); c[B.headPitch] += 0.42 * q; c[B.neckPitch] += 0.1 * q; } break; }
@@ -516,7 +518,7 @@ export const rakko: Character = {
     C[B.bodyPitch] += 0.12 * lo; C[B.bodyZ] += 0.015 * lo; C[B.chestPitch] += 0.10 * lo; C[B.neckPitch] -= 0.16 * lo;
     // a ball
     C[B.bodyPitch] += 0.1 * cu; C[B.chestPitch] += 0.55 * cu; C[B.neckPitch] += 0.35 * cu; C[B.headPitch] += 0.25 * cu;
-    applyBase(C, r); const br = c[I.breath];
+    applyBase(C, r); if (us > 1e-3) upright(C, J, us, c[I.waistPitch] - 0.04 * u + 0.55 * cu); const br = c[I.breath];
     set('JWaist', c[I.waistPitch] - 0.04 * u + 0.55 * cu, c[I.waistYaw], c[I.waistRoll]); { const n = J.JNeck?.rest.p; if (n) nodeOf(J.JNeck).position.set(n.x, n.y, n.z - 0.016 * us); }
     move('JChest', 0, 0, -0.030 * us); move('JHead', 0, -0.006 * us, -0.022 * us); scale('JChest', 1);
     move('JSeat', 0, -0.035 * us, 0.012 * us); scale('JSeat', 1 + 0.24 * us); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
@@ -534,6 +536,19 @@ export const rakko: Character = {
     bed(r, us); hang(r, c); finish(r); drawn(); mine = nodeOf(J0(r)).position.y;
   },
 };
+/** Upright, its spine stands: chest, neck and head turn about the plumb line, not about their own up, which points backward then
+ *  (else a look aside would tip the head over). Each takes its share: chest .30, neck .38, head the rest. */
+const uq1 = new THREE.Quaternion(), uq2 = new THREE.Quaternion(), X_ = new THREE.Vector3(1, 0, 0), Y_ = new THREE.Vector3(0, 1, 0);
+function upright(C: Chan, J: Rig['joints'], us: number, waist: number) {
+  const all = C[B.chestYaw] + C[B.neckYaw] + C[B.headYaw], share = [clamp(all * 0.22, -0.30, 0.30), clamp(all * 0.30, -0.38, 0.38), 0]; share[2] = clamp(all - share[0] - share[1], -0.75, 0.75);
+  let P = C[B.bodyPitch] + waist; const add = [C[B.chestPitch], C[B.neckPitch], C[B.headPitch]], own = [C[B.chestYaw], C[B.neckYaw], C[B.headYaw]], r = [C[B.chestRoll], C[B.neckRoll], C[B.headRoll]];
+  for (let i = 0; i < 3; i++) {
+    const j = J[UP[i]]; if (!j) return; const o = nodeOf(j), q = j.rest.q, k = P * us; P += add[i];
+    uq1.setFromAxisAngle(X_, -k); uq2.setFromAxisAngle(Y_, lerp(own[i], share[i], us)); uq1.multiply(uq2); uq2.setFromAxisAngle(X_, k); uq1.multiply(uq2);
+    o.quaternion.set(q.x, q.y, q.z, q.w).multiply(uq1).multiply(euler(add[i], 0, r[i]));
+  }
+}
+const UP = ['JChest', 'JNeck', 'JHead'] as const;
 const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;
 /** Which way the water lies, if it is near: how far the head turns there. */
