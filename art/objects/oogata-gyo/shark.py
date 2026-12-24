@@ -24,7 +24,7 @@ def sbody(f,m,uvb,C):
     F=np.array(F); W=isl(X); nr=normals(W,F)
     if (nr*(W-W.mean(0))).sum()<0: F=F[:,::-1]; nr=-nr
     m.add(W,nr,uvb('body',UV),F,0,np.zeros((len(X),2)))
-def foil(m,uvb,name,LE,TE,lay,side,nc,ns,thick,fin=2,full=True):
+def foil(m,uvb,name,LE,TE,lay,side,nc,ns,thick,fin=2,under=None):
     """a fin with a section like a wing's: rounded in front, thin behind. LE, TE: [t, a, b] outlines from root to tip in the fin's own plane; lay: plane -> x, y, s"""
     LE,TE=np.array(LE,float),np.array(TE,float); g,h=pchip(LE[:,0],LE[:,1:]),pchip(TE[:,0],TE[:,1:]); t=np.linspace(0,1,ns+1)**.92; c=(1-np.cos(np.linspace(0,1,nc+1)*np.pi*.92))/(1-np.cos(np.pi*.92)); a,b=g(t)[:,None],h(t)[:,None]; Q=a*(1-c[None,:,None])+b*c[None,:,None]
     th=thick*np.sqrt(np.clip(c*2.6,0,1))*np.clip((1-c)*1.35,0,1)**.8; th=th[None]*(1-.72*t[:,None])*(1-t[:,None]**8); P0=lay(Q.reshape(-1,2)); F=[]
@@ -34,8 +34,12 @@ def foil(m,uvb,name,LE,TE,lay,side,nc,ns,thick,fin=2,full=True):
     if (nr@sd).sum()<0: nr=-nr; F=F[:,::-1]
     B=np.stack([np.repeat(c[None],ns+1,0),np.repeat(t[:,None],nc+1,1)],-1).reshape(-1,2)
     if hasattr(uvb,'tri'): uvb.tri(name,Q.reshape(-1,2),F,B)
-    uv=uvb(name,Q.reshape(-1,2)); ld=unit(lay(a[:,0])-lay(b[:,0]))[:,None]*[1,1,-1]; ed=(np.exp(-c/.10)[None,:,None]*ld*1.1).reshape(-1,3)
-    for sg in (1,-1): m.add(W+nr*sg*(th.ravel()*fl.L)[:,None],unit(nr*sg+ed),uv,F if sg>0 else F[:,::-1],fin,np.zeros((len(W),2)))
+    uv=uvb(name,Q.reshape(-1,2)); uv2=uv
+    if under:
+        if hasattr(uvb,'tri'): uvb.tri(under,Q.reshape(-1,2),F,B)
+        uv2=uvb(under,Q.reshape(-1,2))
+    ld=unit(lay(a[:,0])-lay(b[:,0]))[:,None]*[1,1,-1]; ed=(np.exp(-c/.10)[None,:,None]*ld*1.1).reshape(-1,3)
+    for sg in (1,-1): m.add(W+nr*sg*(th.ravel()*fl.L)[:,None],unit(nr*sg+ed),uv if sg>0 else uv2,F if sg>0 else F[:,::-1],fin,np.zeros((len(W),2)))
 def growshark(f,uvb,lv,C=None):
     C=C or BIG[lv]; m=Mesh(); sbody(f,m,uvb,C); eye(f,m,uvb,C); hi=C['fc']==1; q=(9,9) if hi else (4,4) if C['fc']>.4 else (1,2)
     tp=lambda s:f.at(np.clip(s,0,f.end))[0]; bt=lambda s:f.at(np.clip(s,0,f.end))[1]; up=lambda Q:np.column_stack([Q[:,0]*0,tp(Q[:,0])*0+np.interp(Q[:,0],[.28,.36,.45,.60,.72],[float(tp(z)) for z in (.28,.36,.45,.60,.72)])+Q[:,1]-.004,Q[:,0]]); dn=lambda Q:np.column_stack([Q[:,0]*0,np.interp(Q[:,0],[.45,.55,.63,.70],[float(bt(z)) for z in (.45,.55,.63,.70)])-Q[:,1]+.003,Q[:,0]])
@@ -46,20 +50,20 @@ def growshark(f,uvb,lv,C=None):
     h,w,yc=.0585,.0605,.0015; sp=.17
     for sx in (1,-1):
         lay=lambda Q,sx=sx:np.column_stack([sx*(w*.80+Q[:,1]),yc-h*.45-Q[:,1]*.34-.010*np.sin(np.clip(Q[:,1]/sp,0,1)*np.pi)*-1,Q[:,0]]); LE=[[0,.180,-.012],[.25,.206,.036],[.55,.250,.092],[.82,.312,.146],[1,.356,.1703]]; TE=[[0,.262,-.012],[.10,.281,.012],[.24,.283,.034],[.50,.300,.076],[.78,.332,.126],[1,.360,.1700]]
-        foil(m,uvb,'pect',LE,TE,lay,(0,1,0),*((10,11) if hi else (4,5) if C['fc']>.4 else (1,2)),.0075,3)
+        foil(m,uvb,'pect',LE,TE,lay,(0,1,0),*((10,11) if hi else (4,5) if C['fc']>.4 else (1,2)),.0085,3,'pectB')
         h2,w2=.0445,.036; lp=lambda Q,sx=sx:np.column_stack([sx*(w2*.45+Q[:,1]),.003-h2*.74-Q[:,1]*.55,Q[:,0]]); foil(m,uvb,'pelvic',[[0,.498,-.010],[.6,.538,.026],[1,.566,.0355]],[[0,.560,-.010],[.2,.583,.004],[.5,.577,.018],[1,.571,.0345]],lp,(0,1,0),*((5,4) if hi else (2,2) if C['fc']>.4 else (1,1)),.0040)
     r=m.out(); r[0]=r[0]-[0,0,.03]; return r   # (today's shark lies .03 further back than the bony fish)
 def blacktip(p):
     s,y=p['s'],p['y']; part=p['part']; G=A3(.455,.435,.395); W=A3(.90,.90,.875); D=A3(.045,.045,.050); n=fbm(s*9+3,y*12,4); m=fbm(s*46,y*60,3)
     if part!='body':
-        r,o=(p['ray'],out_(p)) if part!='tail' else (p['ray']/20,out_(p)); wb=.03*(n-.5); c=flat(p,G)*(.90+.18*n)[...,None]; g=.0007*(fbm(s*200,y*90,2)-.5)+.0010*np.sin((r*46+o*5)*2)*S(.35,.9,r)*S(.1,.4,o)
+        r,o=(p['ray'],out_(p)) if part!='tail' else (p['ray']/20,out_(p)); wb=.03*(n-.5); c=flat(p,G)*(.90+.18*n)[...,None]; g=.0007*(fbm(s*200,y*90,2)-.5)+.00012*np.sin((r*46+o*5)*2)*S(.55,.95,r)*S(.1,.4,o)
         if part=='tail':
             k=np.maximum(np.maximum(S(.0,.012,-(y+.034)+wb*.3),S(.938,.950,s+.35*(y-.12)+wb*.3)),S(.86,.975,o)*S(-.02,.02,.10-abs(r-.55)*.16)); lo=S(.010,-.03,y)*S(.80,.84,s); c=mix(c,W*.92,lo*.35); c=mix(c,D,np.clip(k,0,1)*.96); c=mix(c,D,S(.94,.99,r)*.55*S(.4,.9,o)); return c,g
-        a={'dorsal0':.62,'dorsal1':.55,'anal0':.52,'pect':.80,'pelvic':.62}[part]; e=o+.10*(r-.5)*(part=='dorsal0')+wb
+        a={'dorsal0':.62,'dorsal1':.55,'anal0':.52,'pect':.80,'pectB':.80,'pelvic':.62}[part]; e=o+.10*(r-.5)*(part=='dorsal0')+wb
         if part=='dorsal0': c=mix(c,W*.93,S(a-.24,a-.05,e)*.80)
-        elif part!='dorsal1': c=mix(c,W*.97,(.55 if part=='pect' else .85)*S(.0,.5,o))
+        elif part!='dorsal1': c=mix(c,W*.97,.18*S(.3,.8,o) if part=='pect' else .85*S(.0,.3,o))
         c=mix(c,D,S(a,a+.035,e)); 
-        if part in('dorsal0','pect'): c=mix(c,D*2.2,S(.955,.99,r)*S(.25,.5,o)*.5)
+        if part in('dorsal0','pect','pectB'): c=mix(c,D*2.2,S(.955,.99,r)*S(.25,.5,o)*.5)
         return c,g
     top,bot,_=p['f'].at(s); up=(y-bot)/(top-bot); xi=np.abs(p['x'])*fl.L; c=flat(p,G)*(.88+.16*n+.10*(m-.5))[...,None]; c=mix(c,G*.72,S(.74,1.,up)*.75)
     ln=np.interp(s,[0,.05,.10,.17,.24,.32,.42,.50,.56,.64,.76],[.36,.38,.42,.40,.36,.47,.53,.50,.42,.40,.42])+.05*(n-.5); c=mix(c,W,S(ln+.045,ln-.045,up))
