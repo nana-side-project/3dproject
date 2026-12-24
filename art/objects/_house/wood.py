@@ -64,7 +64,7 @@ def loops(name,c,D,poles,M,r=.010,turns=2.5,pitch=None,n=14,seg=4,start=0.,tail=
     hit=np.array([q[2] for q in Q]); far=np.array([q[3] for q in Q]); h=np.where(hit>0,hit+(far-hit)*.32,far); K=np.exp(-(np.arange(-7,8)/3.6)**2); h=np.maximum(np.convolve(np.pad(h,7,'edge'),K/K.sum(),'valid'),hit)
     Q=[cc+w*(x+r*.80) for (cc,w,_,_),x in zip(Q,h)]; Q=np.array(Q); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]); L=.5*L/L[-1]+.5*np.linspace(0,1,len(L)); m=max(6,int(turns*n)); s=np.linspace(0,1,m); R=np.stack([np.interp(s,L,Q[:,k]) for k in range(3)],1)
     if tail:
-        d=unit(R[-1]-R[-2]); o=unit(R[-1]-c-D*((R[-1]-c)@D)); R=np.vstack([R,R[-1]+d*r*2.6+o*r*.8,R[-1]+d*r*3.6+o*r*1.2-np.array([0,0,tail*.5]),R[-1]+d*r*3.2+o*r*.9-np.array([0,0,tail])])
+        d=unit(R[-1]-R[-2]); o=unit(R[-1]-c-D*((R[-1]-c)@D)); R=np.vstack([R,R[-1]+d*r*1.5+o*r*.45,R[-1]+d*r*2.1+o*r*.75-np.array([0,0,tail*.5]),R[-1]+d*r*1.9+o*r*.5-np.array([0,0,tail])])
     T_,X,Y=frames(R); th=np.linspace(0,2*math.pi,seg+1); k=len(R); V_=(R[:,None]+r*(np.cos(th)[None,:,None]*X[:,None]+np.sin(th)[None,:,None]*Y[:,None])).reshape(-1,3); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(R,axis=0),axis=1))])
     i,j=np.meshgrid(np.arange(k-1),np.arange(seg),indexing='ij'); g=(i*(seg+1)+j).ravel(); f=np.stack([g,g+1,g+seg+2,g+seg+1],1); q=(k-1)*(seg+1); e=[[q,q+x,q+x+1] for x in range(1,seg-1)]; f=np.concatenate([f[:,[0,1,2]],f[:,[0,2,3]],np.array(e)])
     sh=np.repeat(1+.10*np.array([nz(x*9,seed,1.) for x in L]),seg+1)[:,None]*np.asarray(col); return add(name,V_,f,'rope',uv=np.stack([np.tile(np.linspace(0,1,seg+1),k),np.repeat(L/(r*7),seg+1)],1),col=sh,M=M,smooth=180)

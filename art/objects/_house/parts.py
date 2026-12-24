@@ -33,7 +33,7 @@ def plank(name,L,W,h,nx,m,col,M,seed,live=.05,notch=(),ends=True,k=2,uvs=(.62,1.
         rs.append(np.column_stack([np.full(len(q),x),q[:,0],q[:,1]]))
     v,f=loft(rs,False,False); n=len(rs[0]); u=boxuv(v,f,1.)*list(uvs)+rng.random(2)*4; c=np.array([(1+.13*nz(x*2.5,y*14,seed)-.10*nz(x*7,y*4,seed+5.)) for x,y,_ in v])[:,None]*np.asarray(col); o=add(name,v,f,m,uv=u,col=c,M=M,smooth=50)
     if ends:
-        for q in(0,nx-1): R=rs[q]; add(f'{name}_e{q}',R,np.array([range(n) if q else range(n-1,-1,-1)]),'end',uv=np.column_stack([R[:,1]*.95+.5+.12*(rng.random()-.5),R[:,2]*.95+.62]),col=np.tile(np.asarray(col)*.92,(n,1)),M=M,smooth=30)
+        for q in(0,nx-1): R=rs[q]; add(f'{name}_e{q}',R,np.array([range(n) if q else range(n-1,-1,-1)]),'end',uv=np.column_stack([R[:,1]*.95+.60+.16*(rng.random()-.5),R[:,2]*.95+.13]),col=np.tile(np.asarray(col)*.92,(n,1)),M=M,smooth=30)
     return o
 def coil(name,c,D,poles,M=None,r=.008,turns=2.,n=9,seg=3,seed=0,tail=.05,**k): return loops(name,c,D,poles,M,r=r,turns=turns,n=n,seg=seg,seed=seed,tail=tail,start=seed*1.7,**k)
 class Rod(Pole):

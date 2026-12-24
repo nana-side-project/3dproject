@@ -6,8 +6,9 @@ def off(t,p): return (t-p)/Q,(t+p)/Q      # -> how far in from the eaves line, h
 TOP=.532
 UNDER=[(TOP,.062,.62),(.22,.062,.66)]      # (t, p, shade): seen from inside
 FOOT=[(.112,.089,.45),(.098,.150,.55),(.092,.186,1.0)]      # the foot: cut square to the slope, a crisp lip
-EAVE=[(-.020,-.080,.62),(-.095,-.070,.46),(-.030,.030,.72),(.040,.112,.95),(.085,.148,1.08)]   # the lowest course hangs past the rafters' ends and is trimmed leaning in
-OVER=[(.23,.176,1.04),(.40,.140,.92),(TOP,.100,.66)]
+EAVE=[(-.020,-.080,.62),(-.115,-.050,.46),(-.045,.060,.72),(.028,.120,.95),(.085,.148,1.08)]   # the lowest course hangs past the rafters' ends and is trimmed leaning in
+OVER=[(.23,.176,1.04),(.40,.140,.92),(TOP,.100,.80)]
+CUT=[(TOP+.004,.066,.62)]                  # the upper edge, shut, for when the course above is not there
 SCALE=2.1                                  # pictures of straw a metre
 STRAW=np.array([1.04,1.0,.90])
 def ring(k,D,R,cols):
@@ -28,11 +29,16 @@ def columns(k,width,arc):   # width: how wide a bundle is
 class Band:
     """the band as a grid: G[column, level]; at(j, r) reads it anywhere"""
     def __init__(s,k,cols,seed,prof=None,wob=1.,R0=None):
-        s.k=k; s.cols=cols; s.prof=prof or ((UNDER+EAVE+OVER) if k==0 else UNDER+FOOT+OVER); s.n=len(cols); G=[];L=[]
-        for t,p,_ in s.prof:
+        s.k=k; s.cols=cols; s.prof=prof or ((UNDER+EAVE+OVER) if k==0 else UNDER+FOOT+OVER)+(CUT if k<7 else []); s.n=len(cols); G=[];L=[]
+        for lv,(t,p,_) in enumerate(s.prof):
             D,Y=off(t,p); R=R0 or (.15 if k==0 else .12 if p<.09 and t>0 else .24); xy,l=ring(k,D,R,cols); xy0=xy; z=np.full(s.n,Y0+STEP*k+Y); up=max(0,min(1,(p-.05)/.1))*wob; foot=wob*max(0,1-abs(t-.09)/.12)*(p>.09)
             for i in range(s.n):
                 x,y=xy[i]; e=up*(.010*nz(x*2.1+seed,y*2.1,k)+.007*nz(x*7,y*7,k+seed)); q=max(abs(x),abs(y),.2); xy0[i]=(x-e*.7*(x/q),y-e*.7*(y/q)); z[i]+=e*.7; g=foot*(.013*nz(x*4+seed,y*4,k*3.)+.010*((i*7+k)%3-1)+.012*nz(x*.9,y*.9,k+9.)); m=max(math.hypot(x,y),.1); nx,ny=(math.copysign(1,x),0) if s.cols[i][0] in(0,2) else (0,math.copysign(1,y)) if s.cols[i][0]<4 else (x/m,y/m); xy0[i]=(xy0[i][0]-nx*g*.7,xy0[i][1]-ny*g*.7); z[i]+=g*.7
+            if k==0 and not R0 and t<.10:   # plumper over the hips, whose rafter's foot would come through
+                for i in range(s.n):
+                    c_,q_=cols[i]
+                    if c_<4: f_=.034*max(0,1-(l[i]/.34)**2)*(.6 if t<-.08 else 1); xy0[i]=(xy0[i][0]+(1,0,-1,0)[c_]*f_,xy0[i][1]+(0,1,0,-1)[c_]*f_)
+                    if c_>=4: a_=(c_-4+q_)*math.pi/2; f_=.122*math.sin(q_*math.pi)*(.75 if t<-.08 else 1); xy0[i]=(xy0[i][0]+math.cos(a_)*f_,xy0[i][1]+math.sin(a_)*f_)
             if k==7 and STEP*k+D>=HX-.012: z[:]=np.minimum(z,3.45+p*Q)
             G.append(np.column_stack([xy0,z])); L.append(l)
         s.G=np.array(G).transpose(1,0,2); s.L=np.array(L).T; s.v=np.concatenate([[0],np.cumsum([math.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(s.prof,s.prof[1:])])]); s.cols=cols
@@ -103,7 +109,7 @@ def ridge(rng,det):
     for i in range(n):
         t=1+np.clip(rng.normal(0,.08),-.13,.13); g=np.clip(rng.normal(0,.04),-.07,.07); u0=rng.random(); vs=[pt(q,r) for q in(i,i+1) for r in rho]
         if fine: vs=vs[:nr]+[pt(i,.93,1)]+vs[nr:]+[pt(i+1,.93,1)]
-        sh=np.array(list(1.12-.16*rho)+([.5] if fine else [])); vv=np.array(list(rho*RW*1.3)+([RW*1.3+.06] if fine else [])); w=per[i+1]-per[i]; q=np.arange(m-1)
+        sh=np.array(list((.98 if det=='far' else 1.12)-.16*rho)+([.5] if fine else [])); vv=np.array(list(rho*RW*1.3)+([RW*1.3+.06] if fine else [])); w=per[i+1]-per[i]; q=np.arange(m-1)
         b.add(np.array(vs)-[0,0,.03 if det=='cast' else 0],np.stack([q,q+1,q+m+1,q+m],1),np.stack([np.repeat([u0,u0+w*SCALE],m),np.tile(-vv*SCALE,2)],1),np.tile(sh,2)[:,None]*t*STRAW*np.array([1+g*.2,1,1-g*1.6]))
     ob=b.out('ridgecover','thatch',smooth=180); me=ob.data; K={}
     for p in me.polygons:
@@ -124,19 +130,30 @@ def ridge(rng,det):
                 P=[(s_*x,y+s_*x*.16*z_,capz(x,y)+e) for s_,x,e in((-1,.215,.000),(-1,.182,.026),(-1,.146,.040),(-1,.09,.012),(1,.0,.012),(1,.09,.012),(1,.146,.040),(1,.182,.026),(1,.215,.000))]; rope(f'over{i}{z_}',P,.0088,n=12,seg=4)
 def build(o):
     for k in range(8):
-        rng=np.random.default_rng(100+k); c=clip(k); o.shape(f'k{k}','near'); B=Band(k,columns(k,.25-.013*k,3),k); B.body(f'k{k}n',k); m=len(B.prof); e=m-4   # e: level of the lip
+        rng=np.random.default_rng(100+k); c=clip(k); o.shape(f'k{k}','near'); B=Band(k,columns(k,.25-.013*k,3),k); B.body(f'k{k}n',k); m=len(B.prof); e=m-4-(k<7)   # e: level of the lip
         per=2*(B.G[:,:,0].max()*2+B.G[:,:,1].max()*2)
         blades(f'k{k}lip',B,rng,int(per*(9 if k==0 else 30)),(e+.3,e+1.2),(.000,.030),(.008,.019),rise=(-.012,.006),drop=.015,clip=c,rows=(0,e))
         blades(f'k{k}lie',B,rng,int(per*(5 if k==0 else 7)),(e+1.2,e+2.4),(.10,.19),(.010,.022),rise=(.003,.008))
-        if k==0: blades('k0face',B,rng,int(per*26),(3.4,4.6),(.000,.050),(.008,.019),rise=(-.010,.008),clip=c,tone=(.56,.86),rows=(0,3.0))
+        if k==0: blades('k0face',B,rng,int(per*16),(3.4,4.6),(.000,.050),(.008,.019),rise=(-.010,.008),clip=c,tone=(.56,.86),rows=(0,3.0))
         battens(k,rng,5,8)
         if k==7: ridge(rng,'near')
         o.shape(f'k{k}','mid'); P=[(TOP,.062,.5),(.20,.062,.55)]+([(-.030,-.090,.60),(-.105,-.075,.44),(.075,.148,1.)] if k==0 else [(.10,.10,.45),(.092,.186,1.)])+[(.40,.14,.96),(TOP,.10,.62)]; B=Band(k,columns(k,.55-.03*k,1),k,P); B.body(f'k{k}m',k); e=len(P)-3
         blades(f'k{k}lipm',B,rng,int(per*9),(e+.15,e+.8) if k else (3.3,3.9),(.000,.028),(.02,.045),rise=(-.01,.006),drop=.02,clip=c,rows=(0,e if k else 3))
         wisps(k,rng,8)
         if k==7: ridge(rng,'mid')
-        o.shape(f'k{k}','far'); P=([(TOP,.062,.5)] if k<7 else [])+[(-.142,-.05,.45),(.10,.19,1.),(TOP,.10,.8)]; B=Band(k,columns(k,9,0),k,P,wob=0,R0=.03); B.body(f'k{k}f',k)
+        o.shape(f'k{k}','far'); P=[(TOP,.062,.5),(-.125,-.06,.62),(.07,.150,1.),(TOP,.10,.85)] if k==0 else ([(TOP,.062,.5)] if k<7 else [])+[(.098,.060,.55),(.092,.176,1.),(TOP,.108,.85)]; B=Band(k,columns(k,9,0),k,P,wob=0,R0=.03); B.body(f'k{k}f',k)
+        wisps(k,rng,2)
         if k==7: ridge(rng,'far')
-        o.shape(f'k{k}','shadow'); P=[(-.10,-.05,1),(.13,.165,1),(TOP-.03,.08,1)]; B=Band(k,columns(k,9,0),k,P,wob=0); B.body(f'k{k}s',k)
-        if k==7: ridge(rng,'cast')
-    for k in range(8): o.fit(f'k{k}'); tuck(o,f'k{k}')
+        cast(o,k,rng,0)
+    for k in range(8):
+        o.fit(f'k{k}')   # (fit stretches the shadow shape onto the full box, so it is made once more)
+        if k<7:
+            for q in o.meshes(f'k{k}','shadow'): bpy.data.objects.remove(q)
+            cast(o,k,np.random.default_rng(k),1)
+        tuck(o,f'k{k}')
+        if k==7:
+            for q in o.meshes('k7','shadow'):
+                for v in q.data.vertices: v.co.z=min(v.co.z,3.715)   # under the ridge mat
+def cast(o,k,rng,again):
+    o.shape(f'k{k}','shadow'); B=Band(k,columns(k,9,0),k,[(-.110,-.040,1),(.02,.108,1),(TOP-.03,.08,1)] if k==0 else [(-.10,-.05,1),(.13,.165,1),(TOP-.03,.08,1)],wob=0); B.body(f'k{k}s{again}',k)
+    if k==7: ridge(rng,'cast')
