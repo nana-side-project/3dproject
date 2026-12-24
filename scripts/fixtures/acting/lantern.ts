@@ -8,7 +8,7 @@ const cairn = (n: number, x = 0, z = 3) => ({ slots: { cairn: Array.from({ lengt
 const shelf = { slots: { shelf: [{ at: { x: 0.1, y: 0.42, z: 4.2 } as V3 }] } };
 const seat = (job: string, dur: number, data: Step['data'] = {}, ends: Step['ends'] = 'time'): Step => ({ go: [0, 1.6], job, act: job === 'pit' ? 'dig' as never : 'work' as never, dur, data, ends });
 const stands = (name: string, steps: Step[], more: Partial<Scene> = {}): Scene => ({ name, id, from: [0, 0, 0], steps: [{ stand: 0.6 }, ...steps], ...more });
-const ev = (kind: EvKind, at: V3 | null = null, size: 0 | 1 | 2 = 1): Step => ({ stand: 5, event: { at: 0.5, e: { kind, size, at, who: null } } });
+const ev = (kind: EvKind, at: V3 | null = null, size: 0 | 1 | 2 = 1): Step => ({ stand: 5, event: { at: 1.1, e: { kind, size, at, who: null } } });
 const line = (act: string, at: V3 | null = null, to: Id | null = 'dot', dur = 3): Step => ({ stand: 4.5, line: { act, frame: null, age: 0, dur, to, at, who: id, conv: 1 } });
 const left: V3 = { x: 1.6, y: 0, z: 1.4 }, right: V3 = { x: -1.5, y: 0, z: 1.8 };
 
@@ -39,11 +39,12 @@ export const scenes: (Scene & { built?: number })[] = [
   stands('sign carry @2.2', [{ stand: 0.1, holds: 'stone' }, { go: [0, 4] }]),
   stands('sign looks closely @2.6', [{ go: [0, 0.75], job: 'fetch', dur: 9 }]),
   stands('sign probe @1.5', [{ stand: 3, set: { probe: 0.62 } }]),
-  stands('sign milestone @2.2', [ev('milestone')]), stands('sign gone @2.2', [ev('gone', { x: 0.5, y: 0, z: 0.9 })]), stands('sign alarm @2.4', [ev('alarm', left)]),
-  stands('sign stars @6', [{ job: 'think', act: 'think', dur: 60 }]), stands('sign asleep @6', [{ job: 'sleep', act: 'sleep', dur: 60 }]),
-  stands('sign sits working @8', [{ job: 'tool', dur: 600 }]), stands('sign watches fire @7', [{ job: 'lab', dur: 9000, ends: 'world', data: { op: 'watch' } }]),
+  stands('sign milestone @2.6', [ev('milestone', null, 2)]), stands('sign gone @2.6', [ev('gone', { x: 0.5, y: 0, z: 0.9 }, 2)]), stands('sign alarm @2.6', [ev('alarm', left, 2)]),
+  stands('sign stars @6', [{ job: 'think', act: 'think', dur: 60, cut: 9 }]), stands('sign asleep @6', [{ job: 'sleep', act: 'sleep', dur: 60, cut: 9 }]),
+  stands('sign sits working @8', [{ job: 'tool', dur: 600, cut: 12 }]), stands('sign watches fire @7', [{ job: 'lab', dur: 9000, cut: 9, ends: 'world', data: { op: 'watch' } }]),
   stands('sign low charge @5', [{ stand: 9, set: { charge: 0.08, sunX: -0.7, sunY: 0.6, sunZ: 0.4 } }]), stands('sign storm @4', [{ stand: 9, set: { storm: true, windX: 8, windZ: 6, wind: 16 } }]), stands('sign stuck @4', [{ stand: 9, set: { stuck: true } }]),
   stands('sign asks @1.9', [line('ask-bring', left)]), stands('sign refuses @1.5', [line('refuse', left)]), stands('sign tells where @2', [line('tell-where', right)]), stands('sign greets first @2.3', [{ ...line('greet'), set: { meet: 0 } }]), stands('sign agrees @1.6', [line('agree-do')]), stands('sign does not know @2.3', [line('dont-know')]),
   stands('deed settle', [{ stand: 4, data: { deed: 'settle' } }]), stands('deed cairn', [{ stand: 8, data: { deed: 'cairn', at: true, ax: 1, az: 1.4 } }]),
+  { name: 'probe', id, from: [0, 0, 0], ground: (_x, z) => 0.1 * Math.min(1, Math.max(0, (z - 0.47) / 0.03)), steps: [{ stand: 0.6 }, ...Array.from({ length: 96 }, (_, i): Step => ({ stand: 0.01, set: { probe: i / 96 } })), { stand: 1.5, set: { probe: -1 } }] },
   { name: 'after the walk', id, from: [0, 0, 0], steps: [{ go: [0, 2.4] }, { stand: 2 }, { go: [1, 4] }, { stand: 2 }] },
-];
+].map((s) => /after|pick stone|sign|deed|probe/.test(s.name) ? s : { ...s, steps: [{ stand: 0.4 }, ...s.steps] });

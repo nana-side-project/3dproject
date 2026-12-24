@@ -14,7 +14,13 @@ export class React {
   constructor(readonly ch: Character, readonly gaze: Gaze) {}
   event(e: Ev) { if (e.size === 0 && e.kind !== 'felled' && e.kind !== 'woke' && e.kind !== 'ashore' && e.kind !== 'roof') return; this.list.push({ ...e, at: e.at ? { ...e.at } : null }); if (this.list.length > 6) this.list.shift(); }
   /** How long this one is shown by this character (s). */
-  static long(id: Id, e: Ev) { return e.kind === 'felled' ? 3 : e.kind === 'woke' ? 2.5 : LONG[id][e.size]; }
+static long(id: Id, e: Ev) {
+    const k = e.kind, bad = /^(gone|noway|nowhere|blocked|timeout|unavailable|refuted|failed|not-yet|empty|lost|badnut|fumble)$/.test(k);
+    if (id === 'kame') return k === 'swell' || k === 'stormcall' || k === 'alarm' ? 10 : bad || k === 'ashore' ? 6 : k === 'woke' ? 5 : k === 'accepted' || k === 'refused' ? 4 : e.size < 1 ? 2.8 : 7.4;
+    if (id === 'rakko') return k === 'weak' ? 6 : k === 'gone' || k === 'failed' ? 4.3 : k === 'empty' ? 5 : k === 'woke' ? 3.9 : k === 'swell' || k === 'stormcall' || k === 'alarm' ? 3 : Math.max(2.1, LONG[id][e.size]);
+    if (id === 'lantern') return k === 'swell' || k === 'stormcall' || k === 'alarm' ? 4.5 : Math.max(3, LONG[id][e.size] + 1.2);
+    return k === 'felled' ? 3 : k === 'woke' ? 2.5 : LONG[id][e.size];
+  }
   get now(): Shown | null { return this.cur; }
   /** Before the layers. shut: something of a higher order holds it (a talk), so reactions wait. */
   begin(s: Snap, shut: boolean) {
@@ -28,8 +34,9 @@ export class React {
     const e = this.list[best]; if (e.age < this.ch.timing.delay) return; this.list.splice(best, 1); this.cur = { e: { ...e, age: 0 }, t: 0, dur: React.long(s.id, e) * (1 + 0.3 * (this.ch.timing.delay > 0.5 ? 0 : 0)), u: 0 };
   }
   apply(s: Snap, c: Chan, h: JobHands) {
-    const n = this.cur; if (!n) return; n.e.age = n.t; const at: V3 | null = n.e.at;
+    const n = this.cur; if (!n) return; n.e.age = n.t + (s.id === 'lantern' ? this.ch.timing.delay : 0);   // (Lantern counts from the moment it happened, the others from their answer)
+    const at: V3 | null = n.e.at;
     // (a setback: the fact is looked at first, then outward for what is next. Never down for long)
-    if (at && n.u < (n.e.size === 2 ? 0.7 : 0.55)) this.gaze.look(at, 0.97, 'event'); this.ch.react(n.e, s, c, h);
+    if (at && n.t < Math.min(3, n.dur * 0.6)) this.gaze.look(at, 0.97, 'event'); this.ch.react(n.e, s, c, h);
   }
 }

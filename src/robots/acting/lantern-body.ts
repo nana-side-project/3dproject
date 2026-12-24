@@ -41,7 +41,7 @@ export function trayAt(n: Nodes, out: number, tipX: number, tipZ: number) {
   n.JTray.quaternion.set(...yzx(clamp(tipX, -0.12, 0.12) * free, 0, clamp(tipZ, -0.1, 0.1) * free, q));
 }
 /** The three petals of a fore foot: 0 shut to a flat sole, 1 wide open. */
-export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.1, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
+export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.45, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
 /** Channels to joints. n: joints by name. */
 export function apply(c: Float32Array, n: Readonly<Record<string, NodeLike>>) {
   const by = HIP + c[at.by];
@@ -65,7 +65,8 @@ export function leg(n: Nodes, i: number, fx: number, fy: number, fz: number, pol
   const want = Math.hypot(dx, dy, dz) || 1e-6, full = A + B, soft = 0.03 * full, h = full - soft; let d = want > h ? h + soft * (1 - Math.exp(-(want - h) / soft)) : want; d = clamp(d, B - A + 2e-3, full - 1e-4); R.short = Math.max(0, want - d);
   dx /= want; dy /= want; dz /= want;
   const x = (A * A - B * B + d * d) / (2 * d), r = Math.sqrt(Math.max(0, A * A - x * x));
-  let px = sx * (0.42 + 0.9 * pole), py = 0.6 - 0.25 * pole, pz = sz * 0.42 * (1 - 0.7 * pole); const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const m = Math.hypot(px, py, pz) || 1;
+  // (the higher it reaches, the higher the knee: the shin comes down on what it holds)
+  let px = sx * (0.42 + 0.9 * pole), py = 0.6 - 0.25 * pole + 1.5 * pole * clamp((dy * want + 0.16) / 0.3, 0, 1), pz = sz * 0.42 * (1 - 0.7 * pole); const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const m = Math.hypot(px, py, pz) || 1;
   const kx = (dx * x + px / m * r) / A, ky = (dy * x + py / m * r) / A, kz = (dz * x + pz / m * r) / A;   // the thigh's direction
   let yaw = Math.atan2(kx, kz), pitch = -Math.acos(clamp(-ky, -1, 1));
   if (kx * sx + kz * sz * 0.6 < 0 && Math.hypot(kx, kz) < 0.34) { yaw = Math.atan2(-kx, -kz); pitch = -pitch; }

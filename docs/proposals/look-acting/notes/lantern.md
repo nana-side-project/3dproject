@@ -14,14 +14,17 @@
 
 ## 地面（S-a）への要望
 
-- **腕になる前足の解き方**：`actor.ts` の `solve` は前足の付け根を目標の向きに回すので、仕事中の足が輪の前を横切り、足も常に真下しか向けない。`src/robots/acting/lantern-body.ts` の `leg(n, i, x, y, z, pole, sole)` を使ってほしい（ももの回し `JTurn*` まで使い、`pole` 1 で膝を外へ逃がす。入力は `JBody` の座標での足首と足裏の向き、戻り値は届かなかった長さ）。`pole` は手の目標の `w` × .75。そのまま入れられる形は `art/objects/lantern/act.js` の `Actor.prototype.solve` を参照。棒の体には `JTurn*` がないので、`rig.ts` の行にも足すか、ない時は今のままに。落ちる場面：`pick stone`（足が輪を隠す。`film.mjs "pick stone" --view front`、`?plain` で今の形）。
+- **腕になる前足の解き方**：`actor.ts` の `solve` は前足の付け根を目標の向きに回すので、仕事中の足が輪の前を横切り、足も常に真下しか向けない。`src/robots/acting/lantern-body.ts` の `leg(n, i, x, y, z, pole, sole)` を使ってほしい（ももの回し `JTurn*` まで使い、`pole` 1 で膝を外へ逃がす。入力は `JBody` の座標での足首と足裏の向き、戻り値は届かなかった長さ）。`pole` は手の目標の `w` × .75 を、約 .15 秒の遅れ2段でなめらかにしたもの（そのままだと、放した時にひざが1コマで回る）。足首の向きも同じだけならす。そのまま入れられる形は `art/objects/lantern/reach.js`。棒の体には `JTurn*` がないので、`rig.ts` の行にも足すか、ない時は今のままに。落ちる場面：`pick stone`（足が輪を隠す。`film.mjs "pick stone" --view front`、`?plain` で今の形）。
 - **坂での足裏**：足先を `restEnd` で立てているので、坂でも足裏が水平のまま（10度で縁が 8 mm 浮く・刺さる）。上の `leg` は足裏の向きをそのまま受ける。落ちる場面：`pick nut slope`。
+- **歩き出し**：`Planter.reset` の直後（`idle` が 0）に歩き出すと「setting off」の処理に入らず、残った足が 30 cm 後ろに引かれて体が 23 cm 沈む。`reset` で `idle` を大きな値にすれば直る。場面：`after the walk`（T7、.42 s）。
+- **傾いた体の足裏**：`restEnd` で立てた足は体と一緒に傾くので、体を傾けると足裏が 7 mm 滑る。上の `leg` で直る。場面：`sign stuck`（T3）。
 - **風の日の足幅**：嵐では足を 6 cm 広げたい（設計 2.2）。`Planter` に「立つ時の広がり」がない。いまは姿勢だけで表している。場面：`sign storm`。
 
 ## 仕事と会話（S-b）への要望
 
-- `lantern.ts` の `task` は、渡された `props` に `settle` があれば（いまの `props.ts` の `Props`）`thing(key, shape).lies / .at(...).scaled` で物を置く。なければ何も描かない。`load` には `props` が渡らないので、`task` で受けたものを覚えて使う（鍵は `held`）。形の名前：`stone coconut bamboo blade cord jar wood pole leaf clay pot lantern-slate`。
-- `gesture` の `name` は `Frame.act` そのまま、結果の話は後ろに ` ok` / ` not` を付けてほしい（`tell-result not`）。`react` は遅れ .35 秒を自分で引くので、`age` は起きてからの秒のままで。`deed(name, age, at, ...)` を書き出してある。
+- いまの約束で動いている：`gesture` は行為の名前でも動作の名前でも受ける、`react` の `age` は起きてからの秒、小さなしぐさは `deed(...)`、物は `props.it`。
+- **視線の上下**：`gaze.ts` は下を見る時に `eyeY` を足すが、ドットとランタンの体では `eyeY` は上が +。見る先が低いほど点が上へ動く。`eyeY` の2つの項の符号を逆に。場面：`sign gone`（床の1点を見るのに点が上がる）。
+- **形の登録**：ランタンだけが使う小物は `src/robots/acting/lantern-things.ts` の `THINGS`（名前）と `shape(name)`。島の `useStock` の `names` と `lib.shape` に入れてほしい。石板は `public/models/lantern-slate.glb`（鍵 `lantern-slate`）。星 `s0..s5` と線 `l0..l4` は、番号が `chart.stars`・`chart.lines`（`lantern-jobs.ts`）より小さいものだけ見せる。
 - `Snap.data` にほしい名前：`fetch` は `n`（拾う物の番号）と `kind`、`lab` は `op`（soak / knead / coil / watch）と `share`、`pit` は `share`（`pitDug` の割合）、`stackwood` は `n`。
 
 ## 島の絵（気づいたこと）
