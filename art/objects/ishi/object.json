@@ -1,0 +1,12 @@
+{
+ "id": "ishi", "lane": "B", "name": "石 (loose stone)",
+ "builder": "src/robots/items.ts:57 (stoneGeo); lying :111-119, carried src/robots/residents.ts:4287; the three under the pot :854-858 are plain balls of r .09 today",
+ "note": "Flat side down, long along x; origin 5.8 cm above its underside, where today's has it. For the three stones under the pot: this one at .7, turned by thirds.",
+ "states": { "whole": { "frozen": { "min": [-0.13212, -0.05824, -0.10624], "max": [0.132, 0.08195, 0.11562], "tol": 0.002 } } },
+ "old": { "whole": { "from": "src/robots/items.ts", "get": "stoneGeo()", "tint": "8a8072" } },
+ "triangles": { "near": 2000, "mid": 500, "far": 100, "shadow": 80 }, "upto": { "near": 6, "mid": 20 },
+ "materials": 1, "bytes": 400000,
+ "anchors": { "grip": { "at": [0, 0, 0] } }, "needs": ["grip"],
+ "stage": { "sample": "Rock", "rest": "lie" },
+ "sources": [ "stone pictures: own (art/kit/tex.py)", "shape: own" ]
+}
