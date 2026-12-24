@@ -6,7 +6,7 @@ Files: `src/robots/acting/dot.ts`, `scripts/fixtures/acting/dot.ts`, `art/object
 
 - The tool is always in his left hand (+x), the thing on the ground or bench held by the right. The hands take the handle slanting, as far as a wrist can.
 - His own poses bring the hips along: `reach.low` is 0, the ground layer's help is not used. A tool gives way to what he can reach, and the body goes along by the least effort; the body leads the tool by .17 s.
-- He goes down, kneels or sits only once his feet stand; a hand claims to touch .17 s after it came there.
+- He goes down, kneels or sits only once his feet stand; a hand claims to touch .32 s after it came there.
 - Axe .06 and hoe .15 m longer than first drawn: he reaches the ground with a straight back. His `dot-dogu` differs from the kit of look/b-beach in the naming of hammer and mallet; the one here is final.
 - Hips sit deeper in the pelvis for the length of leg, the antenna is 1 cm shorter; height 1.177 as before.
 - Posts and beams stand to his left, so that his face stays clear.
