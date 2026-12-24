@@ -70,11 +70,12 @@ export class Planter {
       this.phase = Math.max(duty, duty / 2 + 1 / this.groups - 0.1) - g / this.groups + 1; for (const f of F) { f.armed = true; f.first = f.group === g; }   // (they stand under the hips, not half a step ahead: the first step is a short one)
     }
     this.idle = going ? 0 : this.idle + dt;
-    const dp = going ? Math.min(Math.hypot(speed, swing), 1.7 * pace) * dt / len : 0; this.phase = (this.phase + dp) % 1;
+    const goes = Math.min(Math.hypot(speed, swing), 1.7 * pace), dp = going ? goes * dt / len : 0;   // (goes: how fast its steps use up the ground, in a turn too)
+    this.phase = (this.phase + dp) % 1;
     const dir = eased > 1e-3 ? 1 / eased : 0, dx = this.vx * dir, dz = this.vz * dir;
     const busy = (g: number) => F.some((f) => f.group !== g && !f.down);
     // (of the groups that stand too far from where their hips want them, the furthest goes first, when none is up)
-    let worst = -1, by = 1; if (F.every((f) => f.down)) for (const f of F) {
+    let worst = -1, by = 1; if ((!going || this.groups > 1) && F.every((f) => f.down)) for (const f of F) {
       const h = this.home(f, x, z, head, Planter.T), off = Math.hypot(h.x - f.p.x, h.z - f.p.z), q = Math.max(off / (going ? len * duty * 0.5 + 0.35 * f.limb.span * 0.5 : Math.max(0.02, f.limb.span * 0.07)), going ? 0 : Math.abs(wrap(head - f.yaw)) / 0.3); if (q > by) { by = q; worst = f.group; }
     }
     let skip = 0; const lead = F.find((f) => f.first)?.group ?? -1;   // (the first step lands near, and the next follows it at once: the foot left behind is not dragged out)
@@ -90,9 +91,9 @@ export class Planter {
         }
       }
       if (!f.down) {
-        // (on the ground covered while it walks on; on time when it has stopped, or for a step of its own; never in less than .4 of a step's time)
-        const rate = Math.min(dt / (0.4 * T), Math.max(f.timed || !going || speed < 0.35 * pace ? dt / T : 0, f.timed ? dp / up : u >= duty ? (1 - f.v) * dp / Math.max(dp, 1 - u) : dp > 0 ? 1 : 0)); const v0 = f.v; f.v = Math.min(1, f.v + rate);
-        const left = (1 - f.v) * (f.timed || !going ? T : up * len / Math.max(speed, 0.05)), mid = going ? clamp(speed / pace) * duty * (f.first ? 0.32 : 0.5) * len - this.gain * 0.45 * this.k : 0, h1 = head + clamp(this.vt * (left + (f.timed || !going ? 0.5 * T : 0)), -0.9, 0.9), bend = going && !f.timed ? clamp(this.vt * mid / Math.max(speed, 0.05), -0.6, 0.6) : 0;
+        // (on the ground covered while it walks on; on time when it has stopped, or for a step of its own; never in less than .4 of a step's time, and slow while it goes slowly)
+        const rate = Math.min(dt / ((0.75 - 0.35 * clamp(speed / (0.6 * pace))) * T), Math.max(f.timed || !going || speed < 0.35 * pace ? dt / T : 0, f.timed ? dp / up : u >= duty ? (1 - f.v) * dp / Math.max(dp, 1 - u) : dp > 0 ? 1 : 0)); const v0 = f.v; f.v = Math.min(1, f.v + rate);
+        const left = (1 - f.v) * (f.timed || !going ? T : up * len / Math.max(goes, 0.05)), mid = going ? clamp(speed / pace) * duty * (f.first ? 0.32 : 0.5) * len - this.gain * 0.45 * this.k : 0, h1 = head + clamp(this.vt * (left + (f.timed || !going ? 0.5 * T : 0)), -0.9, 0.9), bend = going && !f.timed ? clamp(this.vt * mid / Math.max(speed, 0.05), -0.6, 0.6) : 0;
         const go = going ? eased * left : 0, h = this.home(f, x + dx * go, z + dz * go, h1 + bend * 0.5, Planter.T); h.x += dx * mid * Math.cos(bend * 0.5) + dz * mid * Math.sin(bend * 0.5); h.z += dz * mid * Math.cos(bend * 0.5) - dx * mid * Math.sin(bend * 0.5);
         if (f.v < 0.85) {
           // (the island stops a resident from one update to the next: the place it steps to is led there over a few, or the foot would fly back)

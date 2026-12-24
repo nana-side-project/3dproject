@@ -70,8 +70,8 @@ export class Actor {
     if (fresh || jump || this.asked > 0.5) { this.asked = 0; this.work = ch.work(s, this.host); }
     if (this.turns) for (let i = 0; i < 2; i++) { const o = this.fore[i], to = Math.min(1, this.handWas[i].w), a = jump ? 1 : 1 - Math.exp(-dt / 0.07); o.m += (to - o.m) * a; o.k += (o.m - o.k) * a; o.was.copy(o.q); o.dt = jump ? 9 : dt; o.n = 0; }
     // 1, 2: where it stands, and its feet
-    if (jump) { stance.reset(s); if (this.work) { stance.step({ ...s, dt: 1e-3, jump: false }, this.work, this.host); } planter.reset(stance.x, stance.z, stance.head, this.host.ground); this.ready = true; }
-    const swims = s.wet && s.depth > 0.5 * body.height; this.loaded += ((s.holding ? 1 : 0) - this.loaded) * (1 - Math.exp(-dt / 0.2));
+    if (jump) { stance.reset(s); if (this.work) { stance.step({ ...s, dt: 1e-3, jump: true }, this.work, this.host); } planter.reset(stance.x, stance.z, stance.head, this.host.ground); this.ready = true; }
+    const swims = s.wet && s.depth > (ch.id === 'kame' ? 0.5 : 0.5 * body.height); this.loaded += ((s.holding ? 1 : 0) - this.loaded) * (1 - Math.exp(-dt / 0.2));
     stance.step(s, this.work, this.host);
     if (swims) { planter.reset(stance.x, stance.z, stance.head, this.host.ground); planter.y.x = s.y; }
     else planter.step(dt, stance.x, stance.z, stance.head, stance.vx, stance.vz, stance.turn, this.loaded, this.host.ground);
