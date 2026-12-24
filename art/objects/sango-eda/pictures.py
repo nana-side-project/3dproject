@@ -1,6 +1,7 @@
 """The reef's own pictures, drawn by formula (own work, CC0). art/.venv/bin/python art/objects/sango-eda/pictures.py [names]
-polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark cup that opens towards the tip (up v), on a finely ribbed skeleton. sango-eda, sango-taku, umi-kakera"""
-import sys,os; import numpy as np
+polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark cup that opens towards the tip (up v), on a finely ribbed skeleton. sango-eda, umi-kakera
+nubs : a table coral from above. sango-taku"""
+import sys,os,math; import numpy as np
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__))+'/'
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -26,6 +27,23 @@ def polyp(n=512):
     c=.76+.018*gr+.03*lo+.16*rim*lip+.05*body-.36*cup-.13*(1-body)*ss(1.9,1.05,d/R)-.04*rib*(1-body)
     q=np.clip(c,.12,1.05)[...,None]*np.array([1,1,1.]); q=q*(1-cup[...,None]*np.array([.0,.16,.34]))   # the cup: the polyp's own brown
     save('polyp_d.png',q); normal('polyp_n.png',H,n/512*4.6)
-ALL=dict(polyp=polyp)
+def cones(n,Q):
+    """heights of many small cones on a tile: Q rows of x, y, radius, height, lean x, lean y. Returns the height, how near its own point each texel is (1 at the point), and which cone"""
+    y,x=np.mgrid[0:n,0:n]; x=(x+.5)/n; y=1-(y+.5)/n; H=np.zeros((n,n)); T=H.copy(); K=np.zeros((n,n),int)
+    for i,(px,py,R,h,lx,ly) in enumerate(Q):
+        dx=(x-px+.5)%1-.5; dy=(y-py+.5)%1-.5; u=np.hypot(dx,dy)/R; m=u<1.4; q=np.hypot(dx-lx*R*.5,dy-ly*R*.5)/R; a=np.arctan2(dy,dx); f=np.where(m,h*(1-np.clip(q*(1+.07*np.cos(a*5+i)),0,1.4)**1.5),-9); c=f>H; H=np.where(c,f,H); T=np.where(c,np.clip(1-q,0,1),T); K=np.where(c,i,K)
+    return H,T,K
+def blur(a,s):
+    n=a.shape[0]; f=np.exp(-2*(np.pi*s*np.hypot(np.fft.fftfreq(n)[:,None],np.fft.rfftfreq(n)[None]))**2); return np.fft.irfft2(np.fft.rfft2(a)*f,s=a.shape)
+def nubs(n=512):
+    """the turf of a table coral from above: tufts of short branchlets, the middle one tallest, side ones leaning out, each with a pale end; black depth between"""
+    r=np.random.default_rng(3); Q=[]
+    for x,y in scatter(10,8,.16,21):
+        k=r.uniform(.8,1.15); Q.append((x,y,.034*k,1.*k,0,0)); m=r.integers(5,8); p=r.uniform(0,6.28)
+        for j in range(m): a=p+j*6.283/m+r.normal(0,.2); q=r.uniform(.034,.052)*k; Q.append(((x+q*math.cos(a))%1,(y+q*math.sin(a))%1,.024*r.uniform(.7,1.2),r.uniform(.45,.85),math.cos(a),math.sin(a)))
+    H,T,K=cones(n,Q); gr=noise(n,20,.8,3,120); ao=np.clip(.62+(H-blur(H,11))*1.1,0,1.15); w=r.uniform(.88,1.12,len(Q))[K]; tip=ss(.52,.86,T); eye=ss(.90,.97,T)
+    c=(.44+.28*ao*ss(.0,.5,H+.05))*w+.17*ss(.60,.90,T)*(.6+.4*w)-.10*eye+.03*gr
+    t=np.clip(c,.1,1.0)[...,None]*(1-(1-ss(.1,.5,H))[...,None]*np.array([.0,.08,.22])); save('nubs_d.png',t); normal('nubs_n.png',H+.03*gr,n/512*7.)
+ALL=dict(polyp=polyp,nubs=nubs)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)
