@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { U } from './common';
 import { standOf } from '../ocean/plant-cull';
-import { L2U, land2Sky, look2Far, look2Level, look2Movers, look2Plants, quietIds, setLook2Level, type Cast, type FarPlants } from './light2';
+import { L2U, land2Sky, look2Before, look2Far, look2Gone, look2Level, look2Movers, look2Plants, quietIds, setLook2Level, type Cast, type FarPlants } from './light2';
 
 const LAYER = [6, 7];                 // (casters are also on these layers, one a square; the shadow cameras see only theirs)
 const R = [19, 105];                  // how far about its middle each square reaches (m)
@@ -136,13 +136,13 @@ export class LandShadow {
     // (the light's direction, never flatter than 5 degrees)
     const d = this.want.copy(from); d.y = Math.max(d.y, 0.09); d.normalize();
     if (n < 2 && d.distanceTo(this.dir) > turnOf(d.y)) this.dir.copy(d);
-    if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld(); cam.updateMatrixWorld();
+    if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld(); cam.updateMatrixWorld(); for (const f of look2Before) f();
     // who casts
     const live: THREE.Mesh[] = [], plants: Row[] = [], tiny = n > 1 ? 4 * R[1] / this.size : 0; this.things.length = 0;
     const walk = (o: THREE.Object3D, moves: boolean) => {
       if (!o.visible) return; moves ||= look2Movers.has(o);
       const m = o as THREE.Mesh;
-      if (m.isMesh && !Array.isArray(m.material) && !m.userData.record) {   // (record: an old shape kept for its numbers, drawn by new ones)
+      if (m.isMesh && !Array.isArray(m.material) && !look2Gone.has(m)) {
         const plant = look2Plants.get(m), all = plant && standOf(m), inst = (m as THREE.InstancedMesh).isInstancedMesh;
         if (plant) { if (all?.n) plants.push({ src: m as THREE.InstancedMesh, plant, all }); }
         else if ((m.material as THREE.Material).userData.l2Cast && !(inst && !(m as THREE.InstancedMesh).count)) { m.layers.enable(LAYER[0]); live.push(m); if (n > 1 && !moves && !m.userData.l2Near) this.note(m, inst, tiny, now, fresh); }
@@ -266,7 +266,7 @@ export class LandShadow {
     const P = this.proxies, sc = this.scenes[0], reach = R[0] + STEP, X = this.X, Y = this.Y;
     for (const { src, plant, all } of rows) {
       const key = src.uuid; let p = P.get(key);
-      const cap = src.instanceMatrix.count, geo = plant.lo ?? src.geometry;
+      const cap = Math.max(src.instanceMatrix.count, all.n), geo = plant.lo ?? src.geometry;
       if (p && p.mesh.instanceMatrix.count < all.n) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
       if (!p) {
         const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(plant.mat, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER[0]); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;

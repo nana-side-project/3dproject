@@ -43,7 +43,8 @@ export function frustumOf(cam: THREE.Camera, out = new THREE.Frustum()) {
 /** One shape's plants, all of them, and the meshes they are drawn with: the first its own, the rest its far versions. */
 class Stand {
   n = 0; chunks: Chunk[] = []; ver = 0;   // (ver: how many times it has been filled)
-  mat = new Float32Array(0); private col = new Float32Array(0);
+  mat = new Float32Array(0); col = new Float32Array(0); painted = 0;   // (painted: how many times any was made more or less see-through)
+  idle = false;   // (drawn by others from these lists: render/models2.ts. Nothing is packed here)
   private of = new Int32Array(0); private slot = new Int32Array(0);   // (each plant's chunk; its place as packed: level × 2^24 + index, -1 not drawn)
   private lv = new Int8Array(0); private want = new Int8Array(0); private packed = false;
   constructor(public meshes: THREE.InstancedMesh[], public from: number[]) {
@@ -75,6 +76,7 @@ class Stand {
   }
   /** Draw what these see: `see` for each chunk, `eye` and `zoom` for how far off it looks. */
   pack(see: (b: THREE.Box3) => boolean, eye: THREE.Vector3, zoom: number, lod: boolean) {
+    if (this.idle) return false;
     // (three.js puts the opaque meshes in order by the ball round each, worked out once, from what the mesh holds when it is
     // first drawn: that must be all of its plants, as it was, or the order would hang on where the camera first looked —
     // and with it which of two leaves equally deep is seen)
@@ -109,7 +111,7 @@ class Stand {
   /** Plant i's amount seen through (ocean/ghost.ts), wherever it is drawn. */
   paint(i: number, g: number) {
     if (i >= this.n) return;
-    this.col[i] = g; const s = this.slot[i]; if (s < 0) return;
+    this.col[i] = g; this.painted++; const s = this.slot[i]; if (s < 0) return;
     const c = this.meshes[Math.floor(s / 0x1000000)].instanceColor; if (c) { (c.array as Float32Array)[(s % 0x1000000) * 3] = g; c.needsUpdate = true; }
   }
   private done(l: number, n: number) {   // (only the part in use goes to the GPU)
@@ -118,10 +120,15 @@ class Stand {
   }
 }
 
-const stands = new WeakMap<THREE.Object3D, Stand>();
+export type PlantList = { readonly n: number; readonly mat: Float32Array; readonly ver: number };
+const stands = new WeakMap<THREE.Object3D, Stand>(), others = new WeakMap<THREE.Object3D, PlantList>();
+/** The plants another way of drawing keeps (render/models2.ts), under a mesh that stands for them. */
+export const standAs = (mesh: THREE.Object3D, list: PlantList) => { others.set(mesh, list); };
+/** The stand of a mesh packed here, itself: for who draws its plants instead. */
+export const standFor = (mesh: THREE.Object3D) => stands.get(mesh);
 /** All of a mesh's plants as placed (the first n matrices of mat), whatever it is packed with now; ver goes up when they
  *  change. For a pass that is no view of the island: the shadows of what stands out of the picture (render/land-shadow.ts). */
-export const standOf = (mesh: THREE.Object3D): { readonly n: number; readonly mat: Float32Array; readonly ver: number } | undefined => stands.get(mesh);
+export const standOf = (mesh: THREE.Object3D): PlantList | undefined => stands.get(mesh) ?? others.get(mesh);
 /** Set plant i of the mesh's amount seen through; false: the mesh is not one packed here. */
 export function paintStand(mesh: THREE.InstancedMesh, i: number, g: number) { const s = stands.get(mesh); if (!s) return false; s.paint(i, g); return true; }
 
