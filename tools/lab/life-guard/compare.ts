@@ -1,21 +1,19 @@
 // Does this change of look leave the residents' lives exactly as they were? Lives the same hours on the code as it was
 // (a commit, checked out beside) and on the code as it stands here (uncommitted changes and all), and compares:
+// It builds the island without the app's page: src/main.ts, the drawing and the light are app-check.ts's to look at.
 //   1 a new island's first minute (tools/lab/firewood-fixture.ts, as before)
 //   2 an island well on: house, pots, pier, field, kiln, lamp (fingerprint.ts here)
 // Usage: node --import tsx tools/lab/life-guard/compare.ts [BASE]      (BASE: origin/main)
 //   The base's result is kept in check-results/life-guard/, so only the first comparison lives both.
 // Ends with 1 when they part, and says in which minute and who was where.
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { parting } from './life';
+import { here, root, shaOf, withBase } from './base-tree';
 
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../..'), out = path.join(root, 'check-results/life-guard');
-const git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
-const sha = git('rev-parse', '--verify', `${process.argv[2] ?? 'origin/main'}^{commit}`);
+const out = path.join(root, 'check-results/life-guard'), sha = shaOf(process.argv[2]);
 // (the same measure on both sides: this directory's, copied over the base's)
 const measure = createHash('sha256'); for (const f of ['fingerprint.ts', 'life.ts', 'node-world.ts', 'start.json.gz']) measure.update(fs.readFileSync(path.join(here, f)));
 const key = `${sha.slice(0, 12)}-${measure.digest('hex').slice(0, 8)}-node${process.versions.node}`, kept = path.join(out, `base-${key}`), now = path.join(out, 'now');
@@ -31,13 +29,7 @@ const both = async (cwd: string, to: string) => {
   fs.renameSync(tmp, to);
 };
 if (!fs.existsSync(kept)) {
-  const tree = fs.mkdtempSync(path.join(os.tmpdir(), 'life-guard-')); console.log(`living on ${sha.slice(0, 9)} (kept for next time) …`);
-  try {
-    git('worktree', 'add', '--detach', '--force', tree, sha);
-    fs.cpSync(here, path.join(tree, 'tools/lab/life-guard'), { recursive: true });
-    fs.symlinkSync(fs.realpathSync(path.join(root, 'node_modules')), path.join(tree, 'node_modules'));
-    await both(tree, kept);
-  } finally { git('worktree', 'remove', '--force', tree); }
+  console.log(`living on ${sha.slice(0, 9)} (kept for next time) …`); await withBase(sha, (tree) => both(tree, kept));
 }
 console.log('living on the code as it stands here …');
 await both(root, now);

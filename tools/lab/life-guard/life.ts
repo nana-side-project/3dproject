@@ -54,7 +54,7 @@ export function ownStorage(start: Start): Map<string, string> {
 
 const num = (v: any) => (typeof v === 'number' ? v : v ?? null);
 const taskOf = (t: any) => (t ? [t.kind, t.x, t.z, t.arrived ? 1 : 0, t.t, t.dur, t.opt ?? null] : null);
-const residentOf = (r: any) => [r.id, r.pos.x, r.pos.y, r.pos.z, r.head, r.act, taskOf(r.task), r.holding, num(r.hunger), num(r.sleepy), num(r.battery), r.wet, r.saying, r.walk, r.under, r.went ?? null, r.mo.stride, r.mo.key, r.mo.t, r.mo.look ? [r.mo.look.x, r.mo.look.y, r.mo.look.z] : null, r.stats];
+export const residentOf = (r: any) => [r.id, r.pos.x, r.pos.y, r.pos.z, r.head, r.act, taskOf(r.task), r.holding, num(r.hunger), num(r.sleepy), num(r.battery), r.wet, r.saying, r.walk, r.under, r.went ?? null, r.mo.stride, r.mo.key, r.mo.t, r.mo.look ? [r.mo.look.x, r.mo.look.y, r.mo.look.z] : null, r.stats];
 
 export interface LifeModules {
   buildOcean: (loc: any) => any; loc: any; islandWeather: (ms: number) => any;

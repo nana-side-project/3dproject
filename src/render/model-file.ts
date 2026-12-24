@@ -1,14 +1,15 @@
 // Model files (.glb) for the look, loaded without touching the residents' lives. three.js draws four Math.randoms for the
 // id of every object, geometry, material and texture it makes, and a file arrives whenever the network lets it: loaded
 // plainly, it would take those draws out of the middle of the residents' own and change their days (CLAUDE.md: a change of
-// look never changes who they are or what they do). Checked by tools/lab/life-guard/glb-check.mjs.
+// look never changes who they are or what they do). Checked by tools/lab/life-guard/glb-check.ts.
 //
 // So: the file is fetched and its pictures decoded first (that waits on the network and makes nothing of three's); then
 // the whole of it is built in one go, before any other work of the page can come in, with a stream of chance of its own
 // lent to Math.random and the world's handed back untouched.
 //
-// For files with their pictures inside as PNG, JPEG or WebP and plain or meshopt-packed geometry. One that needs a worker to
-// unpack (Draco, KTX2) cannot be built in one go and is refused, rather than let its draws leak.
+// For files with everything inside: pictures as PNG, JPEG, WebP or AVIF, geometry plain or meshopt-packed. One that needs a
+// worker to unpack (Draco, KTX2), or a file beside it (or written into it as a data: address), cannot be built in one go: it
+// is refused before anything is built, as GLTFLoader once begun goes on by itself and would draw from the world's chance.
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mulberry32 } from '../core/math';
 
@@ -24,7 +25,8 @@ const TURNS = 20000;   // (how many turns of the microtask queue a build may tak
 export async function loadModelFile(url: string): Promise<GLTF> {
   const res = await fetch(url); if (!res.ok) throw Error(`${url}: ${res.status}`);
   const buf = await res.arrayBuffer();
-  const pictures = await picturesOf(buf);
+  const json = contents(buf), why = cannot(json); if (why) throw Error(`${url}: ${why} — it cannot be built in one go (src/render/model-file.ts)`);
+  const pictures = await picturesOf(buf, json);
   const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
   await MeshoptDecoder.ready;
   await new Promise((ok) => setTimeout(ok));   // (a turn of its own: nothing of the world's is waiting in this one)
@@ -35,25 +37,37 @@ export async function loadModelFile(url: string): Promise<GLTF> {
     loader.setMeshoptDecoder(MeshoptDecoder);
     // (first in line: three's own WebP reader would wait for its picture to decode)
     (loader as any).pluginCallbacks.unshift((parser: any) => ({ name: 'pictures-already-decoded', loadTexture: (i: number) => {
-      const t = parser.json.textures[i], s = t.source ?? t.extensions?.EXT_texture_webp?.source;
-      if (s === undefined || !pictures[s]) return null;
-      return parser.loadTextureImage(i, s, { isImageBitmapLoader: true, manager: loader.manager, load: (_: string, onLoad: (b: ImageBitmap) => void) => onLoad(pictures[s]!) });
+      const s = pictureIn(parser.json.textures[i])!;
+      return parser.loadTextureImage(i, s, { isImageBitmapLoader: true, manager: loader.manager, load: (_: string, onLoad: (b: ImageBitmap) => void) => onLoad(pictures[s]) });
     } }));
     loader.parseAsync(buf, '').then((g) => { got = g; }, (e) => { bad = e ?? Error('unreadable'); });
     // (only promises already kept are gone through here: no frame, timer or reply from the network can come between)
     for (let k = 0; k < TURNS && !got && !bad; k++) await null;
+    if (bad) for (let k = 0; k < TURNS; k++) await null;   // (one part of it wrong: the others are still being built)
   } finally { Math.random = keep; }
   if (bad) throw bad;
-  if (!got) throw Error(`${url}: not built in one go (does it need a worker or another file?) — see src/render/model-file.ts`);
+  if (!got) throw Error(`${url}: not built in one go — see src/render/model-file.ts`);
   return got;
 }
 
+const pictureIn = (t: any): number | undefined => t.extensions?.EXT_texture_webp?.source ?? t.extensions?.EXT_texture_avif?.source ?? t.source;
+/** What the .glb says is in it. */
+function contents(buf: ArrayBuffer): any {
+  const v = new DataView(buf); if (buf.byteLength < 20 || v.getUint32(0, true) !== 0x46546c67) throw Error('not a .glb file');
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, v.getUint32(12, true))));
+}
+/** Why a file cannot be built in one go, if it cannot. */
+function cannot(json: any): string | null {
+  if ((json.extensionsUsed ?? []).includes('KHR_draco_mesh_compression')) return 'its geometry is packed with Draco (use meshopt)';
+  if ((json.buffers ?? []).some((b: any) => b.uri !== undefined)) return 'its geometry is not inside the .glb itself';
+  if ((json.images ?? []).some((m: any) => m.bufferView === undefined)) return 'its pictures are not inside the .glb itself';
+  if ((json.images ?? []).some((m: any) => m.mimeType === 'image/ktx2') || (json.textures ?? []).some((t: any) => pictureIn(t) === undefined)) return 'its pictures are of a kind not read here (use PNG, JPEG or WebP)';
+  return null;
+}
 /** The pictures inside a .glb, decoded as GLTFLoader would. */
-async function picturesOf(buf: ArrayBuffer): Promise<(ImageBitmap | undefined)[]> {
-  const v = new DataView(buf); if (v.getUint32(0, true) !== 0x46546c67) throw Error('not a .glb file');
-  const jl = v.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), at = 20 + jl + 8;
-  return Promise.all((json.images ?? []).map(async (im: any) => {
-    if (im.bufferView === undefined || im.mimeType === 'image/ktx2') return undefined;
+function picturesOf(buf: ArrayBuffer, json: any): Promise<ImageBitmap[]> {
+  const at = 20 + new DataView(buf).getUint32(12, true) + 8;
+  return Promise.all((json.images ?? []).map((im: any) => {
     const b = json.bufferViews[im.bufferView];
     return createImageBitmap(new Blob([new Uint8Array(buf, at + (b.byteOffset ?? 0), b.byteLength)], { type: im.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   }));

@@ -1,5 +1,6 @@
-// The page of glb-check.mjs: the island well on in its life lived for a while in a real browser, with no model file
-// (?load=none), with one loaded the app's way in the middle of it (?load=app), or loaded plainly (?load=plain).
+// The page of glb-check.ts: the island well on in its life lived for a while in a real browser, with no model file
+// (?load=none), with one loaded the app's way in the middle of it (?load=app), with one that has to be refused
+// (?load=refused), or loaded plainly (?load=plain).
 // The model is really fetched, decoded, built and drawn (on the canvas), while the residents live on.
 import { seedWorld, ownStorage, live, type Start } from './life';
 
@@ -30,7 +31,7 @@ const done = (v: any) => { (window as any).__life = v; };
   const loads: { from: number; to: number; meshes: number }[] = []; let waiting = 0, n = 0; const bad: string[] = [];
   const bring = () => {
     waiting++; const from = n;
-    (mode === 'app' ? loadModelFile(url) : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).then((g) => {
+    (mode !== 'plain' ? loadModelFile(url) : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).then((g) => {
       const show = () => { const m = g.scene.clone(); let k = 0; m.traverse((o: any) => { if (o.isMesh) k++; }); stage.clear(); stage.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 2.2), sun, m); loads.push({ from, to: n, meshes: k }); };
       // (the first standard material drawn makes three.js a table of its own, ids and all: the drawing is quiet too)
       if (mode === 'app') quietly(() => { show(); gl.render(stage, eye); }); else { show(); gl.render(stage, eye); }

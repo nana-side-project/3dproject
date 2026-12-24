@@ -55,14 +55,15 @@ for (const k of [0, 4, 8]) { dot.stats.built = k; carried(dot, `hut piece ${k}`,
 dot.stats.built = 0;
 for (let k = 0; k < 4; k++) { R.drift.kind = k; carried(dot, `sea find ${k}`, 'drift'); }
 R.drift.kind = -1;
-// what cannot be gone through, over the whole island: how many of each kind and their sizes
+// what cannot be gone through, over the whole island: how many of each kind, their sizes, and the
+// sizes added up (so that one of them moving alone shows)
 { const sum: Record<string, number[]> = {};
-  const seen = new Set<string>();   // (asked tile by tile: one solid may be handed over by two)
+  const seen = new Set<string>();   // (asked in rounds that overlap: one solid is handed over by several)
   const home = dot.sp.home;
-  for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) R.solids.each(home[0] + x * 40, home[1] + z * 40, 20, (s: any) => {
+  for (let x = -15; x <= 15; x++) for (let z = -15; z <= 15; z++) R.solids.each(home[0] + x * 40, home[1] + z * 40, 30, (s: any) => {
     const id = `${s.kind},${s.x},${s.z}`; if (seen.has(id)) return; seen.add(id);
     const a = (sum[s.kind] ??= [0, 0, 0]); a[0]++; a[1] += s.r; a[2] += s.y1 - s.y0; });
-  for (const k of Object.keys(sum).sort()) { put(`solid ${k} count`, sum[k][0]); put(`solid ${k} mean radius`, sum[k][1] / sum[k][0]); put(`solid ${k} mean height`, sum[k][2] / sum[k][0]); }
+  for (const k of Object.keys(sum).sort()) { put(`solid ${k} count`, sum[k][0]); put(`solid ${k} mean radius`, sum[k][1] / sum[k][0]); put(`solid ${k} mean height`, sum[k][2] / sum[k][0]); put(`solid ${k} radii in all`, sum[k][1]); put(`solid ${k} heights in all`, sum[k][2]); }
   let n = 0, h = 0; for (let x = -200; x <= 200; x += 5) for (let z = -200; z <= 200; z += 5) { const v = O.T.vegH(home[0] + x, home[1] + z); if (v > 0) { n++; h += v; } }
   put('growth in the way count', n); put('growth in the way mean height', h / n); }
 // each coral's room: how far it reaches at each height
