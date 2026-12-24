@@ -57,3 +57,7 @@ Nobody was called sad, scared, proud or lonely. Told right in black: 8 of 11 act
 - **Kamemaru**: the coconut should roll off the slope of the shell; from ground to back in one jump (9 to 10.7 s). One shape: 1/3, 2/15, 7/9/10/12/16, 8/13.
 - **Rakko**: stands to the hips out of the water like a post (42 to 44 s), tail and feet still when it dives (54 to 56 s); leans so far forward when it brings the log that it should tip over; the shell cannot be seen while carried. One shape: 7/9/11, 10/15, 1/5/13, 8/19, 16/17.
 - **Jobs (this part)**, done since: thinking no longer stands frozen (eyes and weight go over between the glances); the beam is filmed from the front; nobody walks through his own heap.
+
+## Third judging, small (17:50 UTC): boxes, and the two beams' ends
+
+All four told as boxes (92 to 98%), mostly by outline. The confirmed beam is told from the ordinary one (90%) since Dot looks first and nods then. New for the characters: Lantern's top stone seems to float over the lower one (gap, 10 to 15 s) and a front foot stands in the big rock (7.4 s); Kamemaru's nut sits half sunk behind the head; Dot's squat has the head far in front of the feet (4.7 s), and one forearm sticks out stiff while he walks off. For the ground part: Dot seems to hover while facing the camera, a gap between feet and shadow.
