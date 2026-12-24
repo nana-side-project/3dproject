@@ -1,7 +1,7 @@
 // What the jobs-and-talk part plugs into every actor (DESIGN.md 1.4 layers 5 to 8, 1.6): hands, things, slow state, gaze,
 // talk, reactions, small deeds, and which of them has the word. One sign at a time, in this order: held up or storm; sleep;
 // speaking or listening; outcome; first sight; thinking; small deeds.
-import { CH, type MakeParts, type Parts, type V3 } from './types';
+import { CH, type MakeParts, type Parts, type Snap, type V3 } from './types';
 import type { Body } from './rig';
 import { JobHands } from './hands';
 import { JobProps, agePassing } from './props';
@@ -9,7 +9,11 @@ import { State } from './state';
 import { Gaze } from './gaze';
 import { React } from './react';
 import { Talk } from './talk';
-import { Deeds } from './deeds';
+import { Deeds, deedOf } from './deeds';
+import { rakkoDeed } from './rakko';
+import { deed as lanternDeed } from './lantern';
+import { deed as kameDeed } from './kamemaru';
+import { Holds } from './held';
 import { clamp } from './math';
 
 /** The parts with all their insides, for the film page and the tests. */
@@ -17,6 +21,10 @@ export interface JobParts extends Parts { hands: JobHands; props: JobProps; stat
 export const makeParts: MakeParts = (ch, rig, host): JobParts => {
   const props = new JobProps(rig as Body, host), hands = new JobHands(rig), state = new State(rig), gaze = new Gaze(ch, rig, host, props), react = new React(ch, gaze), talk = new Talk(ch, gaze), deeds = new Deeds(ch, host);
   hands.places = props; const work: V3 = { x: 0, y: 0, z: 0 }; let worked = false;
+  // which of the island's lying things a job is about: told, or the nearest to where the job is; asked once a spell
+  const holds = new Holds(rig as Body); let spell = -1, no = -1;
+  const about = (s: Snap) => { if (s.spell !== spell) { spell = s.spell; no = Number(s.data.item ?? -1); if (no < 0 && s.kind && !s.holding) { let d = 0.6; for (let i = 0; i < 400; i++) { const it = host.item(i); if (!it) break; const e = Math.hypot(it.x - s.tx, it.z - s.tz); if (e < d) { d = e; no = i; } } } } return no; };
+  const draw = props.update.bind(props); props.update = (s?: Snap) => { if (s && !s.hidden && (s.id === 'rakko' || s.id === 'kame')) { const n = about(s), it = n >= 0 ? host.item(n) : null; holds.show(s, hands, props, it, it ? n : -1, s.kind === 'shelve' ? host.slot('shelf', Math.max(0, s.findKind))?.at ?? null : null); } draw(); };
   return {
     hands, props, state, look: gaze, react, talking: talk, deeds,
     begin(s) {
@@ -28,6 +36,8 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
     },
     gaze(s, c, tint) { gaze.apply(s, c, tint); },
     talk(s, c) {
+      // (a small deed is drawn by its owner's own hand)
+      const d = deedOf(s.id); if (d) { if (s.id === 'rakko') rakkoDeed(d.name, d.u, s, c, hands); else if (s.id === 'lantern') lanternDeed(d.name, d.t, d.at, s, c, hands); else if (s.id === 'kame') kameDeed(d.name, d.t, d.at, s, c); }
       const said = talk.apply(s, c, hands); if (!said || react.now && !talk.busy) react.apply(s, c, hands); if (!talk.busy && !react.now) talk.thinking(s, c, hands, worked ? work : null);
       // what the arms fell short of last time, lent by the body (1.4: a goal out of reach moves the body first)
       const a = hands.short, z = clamp(a.z, -0.1, 0.16), y = clamp(a.y, -0.12, 0.05), x = clamp(a.x, -0.06, 0.06);

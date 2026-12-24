@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Ev, type Gesture, type Ground, type HandGoal, type Hands, type Host, type Rig, type Snap, type Tint, type V3, type Work } from './types';
 import { TIMING, GAIT, applyBase } from './plain';
 import { nodeOf } from './rig';
-import { TAU, clamp, euler, hk, lerp, noise, sm, sm5, spring, wrap, type Spring } from './math';
+import { TAU, clamp, euler, frameOf, hk, lerp, noise, sm, sm5, spring, wrap, type Spring } from './math';
 
 /* ---------- its channels ---------- */
 const OWN = [
@@ -58,7 +58,7 @@ function clasp(h: Hands, w = 1, gap = 0, l = 1, r = 1) {
     if (world) {
       const c = Math.cos(head), n = Math.sin(head), dn = heavy > 0.5 ? th * 0.9 : 0; o.p.x = held.p.x + c * wide * s; o.p.y = held.p.y - dn; o.p.z = held.p.z - n * wide * s;
       // toes ahead and down over it, palm toward it
-      o.along.x = n * 0.72; o.along.y = -0.69; o.along.z = c * 0.72; o.out.x = -c * s * 0.8; o.out.y = -0.6; o.out.z = n * s * 0.8;
+      o.along.x = n * 0.93; o.along.y = -0.36; o.along.z = c * 0.93; o.out.x = -c * s * 0.8; o.out.y = -0.6; o.out.z = n * s * 0.8;
     } else {
       // on the chest: a heavy one from below (away from the head), a small one from both sides
       o.p.x = held.p.x + wide * s; o.p.y = held.p.y - (heavy > 0.5 ? th : 0); o.p.z = held.p.z + (heavy > 0.5 ? th * 0.2 : 0);
@@ -92,13 +92,17 @@ function finish(r: Rig) {
     const o = H.goals[i] as HandGoal, S = i ? 'R' : 'L', arm = nodeOf(r.joints['JArm' + S]), on = o.on ? nodeAt(o.on) : null, g = shrug[i]; let gx1 = 0, gy1 = 0, gz1 = 0;
     if (o.w > 0) {
       _t.set(o.p.x, o.p.y, o.p.z); if (on) on.localToWorld(_t); _s.copy(_t); chest.worldToLocal(_s).sub(arm.position); const d = _s.length(), k = clamp((d - ARM) / GIVE) * GIVE * clamp(o.w); _s.normalize(); gx1 = _s.x * k; gy1 = _s.y * k; gz1 = _s.z * k;
-      // toes no further from the line of the arm than a wrist bends
-      arm.getWorldPosition(_u); _u.sub(_t).negate().normalize(); _w.set(o.along.x, o.along.y, o.along.z); if (on) _w.applyQuaternion(on.getWorldQuaternion(_p)); _w.normalize(); const c = _w.dot(_u); if (c < 0.62) { _w.addScaledVector(_u, -c).normalize().multiplyScalar(0.785).addScaledVector(_u, 0.62); if (on) _w.applyQuaternion(_p.invert()); o.along.x = _w.x; o.along.y = _w.y; o.along.z = _w.z; }
+      // toes no further from the line of the arm than a wrist bends; and turned there in its own time, not in one update
+      arm.getWorldPosition(_u); _u.sub(_t).negate().normalize(); _w.set(o.along.x, o.along.y, o.along.z); _v.set(o.out.x, o.out.y, o.out.z); if (on) { on.getWorldQuaternion(_p); _w.applyQuaternion(_p); _v.applyQuaternion(_p); } _w.normalize(); const c = _w.dot(_u); if (c < 0.62) _w.addScaledVector(_u, -c).normalize().multiplyScalar(0.785).addScaledVector(_u, 0.62);
+      root.getWorldQuaternion(_r0).invert(); frameOf(_q1, _w, _v); _q1.premultiply(_r0); const T = turns[i], m = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!, W = there[i]; if (o.w < 0.99 || W.on !== o.on) W.t = 0; else W.t += dt; W.on = o.on; if (jump) W.t = 9; if (W.t < 0.28) o.claims = false; if (o.w < 0.999) { m.getWorldQuaternion(_q2).premultiply(_r0); _q2.slerp(_q1, sm(0, 0.6, o.w)); } else _q2.copy(_q1);
+      if (jump) T.copy(_q2); else { const a = T.angleTo(_q2); if (a > 1e-4) T.slerp(_q2, Math.min(1 - Math.exp(-dt / 0.045), 13 * dt / a)); } o.turn = 1 / Math.max(0.05, o.w); _p.copy(T).premultiply(_r0.invert()); if (on) _p.premultiply(on.getWorldQuaternion(_r0).invert());
+      _w.set(0, 1, 0).applyQuaternion(_p); _v.set(0, 0, 1).applyQuaternion(_p); o.along.x = _w.x; o.along.y = _w.y; o.along.z = _w.z; o.out.x = _v.x; o.out.y = _v.y; o.out.z = _v.z;
+    } else { there[i].t = 0; const m = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!; m.getWorldQuaternion(turns[i]).premultiply(root.getWorldQuaternion(_r0).invert());
     }
     if (jump) { g[0].x = gx1; g[1].x = gy1; g[2].x = gz1; } else { spring(g[0], gx1, 0.05, dt); spring(g[1], gy1, 0.05, dt); spring(g[2], gz1, 0.05, dt); } arm.position.x += g[0].x; arm.position.y += g[1].x; arm.position.z += g[2].x;
   }
 }
-const grips = [false, false];
+const there = [{ on: '', t: 0 }, { on: '', t: 0 }], grips = [false, false], turns = [new THREE.Quaternion(), new THREE.Quaternion()], _v = new THREE.Vector3(), _r0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 
 /* ---------- postures ---------- */
 /** On its back, water at a third of the body: head up along its chest, feet out of the water. h: 0 head laid back .. 1 looking down its chest. */
@@ -112,7 +116,7 @@ function onBack(c: Chan, s: Snap, h = 0.7) {
 const LEGS = [[I.thighL, I.spreadL, I.kneeL, I.footL, I.toesL, 11], [I.thighR, I.spreadR, I.kneeR, I.footR, I.toesR, 17]] as const;
 const rest2 = (c: Chan) => { c[I.pawL] = c[I.pawR] = 0.2; c[I.elbowL] = c[I.elbowR] = -0.7; };
 /** Paws at rest on the fur of its chest. */
-function restPaws(h: Hands, w = 1, spread = 0.050, y = 0.012, off = 0.006) { if (h.free(0)) paw(h, 0, 'at_chest', spread, y, off, w, false, 0.9); if (h.free(1)) paw(h, 1, 'at_chest', -spread, y - 0.004, off, w, false, 0.9); }
+function restPaws(h: Hands, w = 1, spread = 0.052, y = 0.022, off = 0.020) { if (h.free(0)) paw(h, 0, 'at_chest', spread, y, off, w, false, 0.9); if (h.free(1)) paw(h, 1, 'at_chest', -spread, y - 0.004, off, w, false, 0.9); }
 /** Belly down in the water: a wave from the chest to the tail, the hind feet together at the end of it. */
 function swimming(c: Chan, s: Snap, k: number) {
   c[B.bodyY] = -0.27; c[B.feet] = c[B.fore] = 0; const a = s.stride * 4.6 + s.now * 1.3, A = 0.35 + 0.65 * k;
@@ -148,13 +152,13 @@ const lookTo = (at: V3, c: Chan, w: number) => {
 
 /* ---------- the jobs ---------- */
 const TAKE = /^(gather|collect|find|fetch|take|woodtake|wallfetch|haul)$/, PUT = /^(pile|stow|store|shelve|stonedrop|woodstow|stack|base)$/;
-const place: V3 = { x: 0, y: 0, z: 0 }; let work: Work | null = null, hostG: ((x: number, z: number) => number) | null = null;
+const place: V3 = { x: 0, y: 0, z: 0 }; let own = false, work: Work | null = null, hostG: ((x: number, z: number) => number) | null = null;
 const WHAT = (s: Snap): string => s.holding || (s.kind === 'gather' || s.kind === 'woodtake' ? 'wood' : s.kind === 'collect' ? 'shell' : s.kind === 'find' ? 'drift' : s.kind === 'seastone' ? 'stone' : typeof s.data.what === 'string' ? s.data.what as string : 'drift');
 
 function take(s: Snap, c: Chan, h: Hands) {
   // sniff · one paw touches · both close · up before its chest · to the nose, turned once · settled (sheet 4.4)
   const [a, b, g, l] = TIMING.rakko.pick, kind = WHAT(s), heavy = sizeOf(kind)[2], u = s.p, end = g + (l - g) * (1 + 0.4 * heavy), y = place.y + sizeOf(kind)[1] * 1.2;
-  const e = sm5(g + 0.03 * heavy, end - 0.08, u), down = Math.max(1 - sm(0, a, 1 - u) * 0, 0) * (1 - sm(g, lerp(g, end, 0.62), u)), up = sm(g + 0.02, lerp(g, end, 0.85), u);
+  const e = sm5(g + 0.02 * heavy, lerp(g, end, 0.62), u), down = 1 - sm(lerp(g, end, 0.4), lerp(g, end, 0.8), u), up = sm(lerp(g, end, 0.35), end, u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
@@ -171,10 +175,10 @@ function claspEach(h: Hands, l: number, r: number, gl: number, gr: number) { if 
 /** What it holds, before its chest; nose 0..1: lifted toward it; yaw: turned over in the paws. */
 function holdAt(kind: string, nose = 0, yaw = 0) { const [y, z] = HOLD(kind); setHeld(kind, 'at_hug', 0, y + 0.062 * nose, z - 0.004 * nose, -Math.PI / 2, 0, 0); if (yaw) { _q.set(held.q.x, held.q.y, held.q.z, held.q.w).multiply(_r.setFromEuler(_e.set(0, yaw, 0))); held.q.x = _q.x; held.q.y = _q.y; held.q.z = _q.z; held.q.w = _q.w; } }
 
-function put(s: Snap, c: Chan, h: Hands) {
+function put(s: Snap, c: Chan, h: Hands) { own = true;
   // looks · lowers and touches · opens · pushed 3 cm into its true place with one paw · already off
-  const [a, b, o, f] = TIMING.rakko.put, kind = s.holding || WHAT(s), u = s.p, th = sizeOf(kind)[1] * 1.2, e = sm5(a, b, u), off = sm(o, f, u), sh = sizeOf(kind)[2] < 0.5 ? 1 - sm5(f + 0.02, f + 0.12, u) : 0;
-  const down = sm(a * 0.4, b * 0.8, u) * (1 - sm(f + 0.13, 1, u)); c[I.up] += (1 - sm(a, b * 0.7, u)) + 0; c[I.low] += down; c[B.fore] = u < a || u > f + 0.16 ? 1 : 0; if (u < b) c[B.fore] = 0;
+  const [a, b, o, f] = TIMING.rakko.put, kind = s.holding || WHAT(s), u = s.p, th = sizeOf(kind)[1] * 1.2, e = sm5(lerp(a, b, 0.42), b, u), off = sm(o, f, u), sh = sizeOf(kind)[2] < 0.5 ? 1 - sm5(f + 0.02, f + 0.12, u) : 0;
+  const down = sm(a, b * 0.7, u) * (1 - sm(f + 0.13, 1, u)); c[I.up] += 1 - sm(a * 0.6, b * 0.62, u); c[I.low] += down; c[B.fore] = u < a || u > f + 0.16 ? 1 : 0; if (u < b) c[B.fore] = 0;
   c[B.headPitch] += 0.34 * down + 0.3 * plateau(u, 0, a, a + 0.05, b); c[B.neckPitch] += 0.10 * down;
   const p = _b.set(place.x - Math.sin(head) * 0.03 * sh, 0, place.z - Math.cos(head) * 0.03 * sh); PL.x = p.x; PL.y = place.y; PL.z = p.z;
   if (e < 1) { between(kind, PL, th, 1 - e, head); clasp(h); }
@@ -182,7 +186,7 @@ function put(s: Snap, c: Chan, h: Hands) {
     held.kind = kind; held.on = ''; held.p.x = PL.x; held.p.y = PL.y + th; held.p.z = PL.z; const q = euler(0, head, 0); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w;
     if (u < o) clasp(h); else if (off < 1) { clasp(h, 1 - sm(0.3, 1, off), 0.05 * off); }
     if (sh > 0 || u < f + 0.2 && sizeOf(kind)[2] < 0.5) {   // (the nudge)
-      const n = plateau(u, f - 0.05, f + 0.02, f + 0.12, f + 0.2); if (n > 0) { const g = h.goals[0] as HandGoal, d = sizeOf(kind)[0] * 1.2 + 0.012; g.w = n; g.turn = 1; g.on = ''; g.p.x = PL.x - Math.sin(head) * d; g.p.y = PL.y + th; g.p.z = PL.z - Math.cos(head) * d; g.along.x = Math.sin(head) * 0.5; g.along.y = -0.86; g.along.z = Math.cos(head) * 0.5; g.out.x = Math.sin(head); g.out.y = 0; g.out.z = Math.cos(head); g.claims = n > 0.99; }
+      const n = plateau(u, f - 0.05, f + 0.02, f + 0.12, f + 0.2); if (n > 0) { const g = h.goals[0] as HandGoal, d = sizeOf(kind)[0] * 1.2 + 0.012; g.w = n; g.turn = 1; g.on = ''; g.p.x = PL.x - Math.sin(head) * d; g.p.y = PL.y + th; g.p.z = PL.z - Math.cos(head) * d; g.along.x = Math.sin(head) * 0.85; g.along.y = -0.5; g.along.z = Math.cos(head) * 0.85; g.out.x = Math.sin(head); g.out.y = 0; g.out.z = Math.cos(head); g.claims = n > 0.99; }
     }
   }
   // done: lets go, and its head is already on its way elsewhere
@@ -240,7 +244,7 @@ function eat(s: Snap, c: Chan, h: Hands) {
 
 // what it rubs in turn: joint, middle, half stroke along it, toes, palm; how the body bends to it
 const RUBS: readonly { on: string; p: readonly [number, number, number]; d: readonly [number, number, number]; dir: readonly number[]; bend: (c: Chan, w: number) => void }[] = [
-  { on: 'JHead', p: [0.106, -0.015, 0.075], d: [0, 0.03, 0.03], dir: [-0.3, 0.9, 0.3, -0.95, 0, -0.3], bend: (c, w) => { c[B.headPitch] += 0.25 * w; c[I.whisk] -= 0.5 * w; } },
+  { on: 'JHead', p: [0.098, -0.020, 0.100], d: [0, 0.022, 0.024], dir: [-0.3, 0.9, 0.3, -0.95, 0, -0.3], bend: (c, w) => { c[B.neckPitch] += 0.28 * w; c[B.headPitch] += 0.50 * w; c[I.whisk] -= 0.5 * w; } },
   { on: 'at_chest', p: [0.05, 0.02, 0.012], d: [0.01, 0.03, 0], dir: PALM.fur, bend: () => {} },
   { on: 'at_chest', p: [0.075, -0.05, -0.006], d: [0, 0.03, 0], dir: PALM.fur, bend: (c, w) => { c[B.headPitch] += 0.18 * w; c[B.chestPitch] += 0.1 * w; } },
   { on: 'at_belly', p: [0.05, 0.085, 0.0], d: [0.015, 0.03, 0], dir: [0, -0.6, 0.6, 0, 0.2, -0.97], bend: (c, w) => { c[I.waistPitch] += 0.42 * w; c[B.chestPitch] += 0.34 * w; c[B.neckPitch] += 0.2 * w; c[B.headPitch] += 0.15 * w; } },
@@ -256,23 +260,23 @@ function shiver(s: Snap, c: Chan, h: Hands) {   // a turning ball
 function asleep(s: Snap, c: Chan, h: Hands) {
   const doze = s.kind === 'doze', t = s.t, k = doze ? sm(3.4, 5, t) : sm(0.3, 2.6, t), nod = doze ? plateau(t, 0.4, 1.0, 1.1, 1.25) + plateau(t, 1.7, 2.5, 2.7, 2.85) : 0;
   if (wet(s)) {
-    onBack(c, s, 0.55 * (1 - k) + 0.25); c[B.headPitch] -= 0.25 * nod; c[B.neckPitch] += 0.34 * k; c[B.headPitch] += 0.72 * k; for (const L of LEGS) { c[L[0]] += 0.14 * k; c[L[3]] -= 0.15 * k; c[L[4]] = 0.1 - 0.3 * k; c[L[1]] -= 0.12 * k; }
+    onBack(c, s, 0.6 * (1 - k)); c[B.headPitch] -= 0.25 * nod; c[B.neckPitch] += 0.55 * k; c[B.headPitch] += 1.10 * k; c[B.chestPitch] += 0.18 * k; for (const L of LEGS) { c[L[0]] += 0.14 * k; c[L[3]] -= 0.15 * k; c[L[4]] = 0.1 - 0.3 * k; c[L[1]] -= 0.12 * k; }
     // one paw, then the other, over its eyes
-    const a = sm5(0.35, 0.8, k), b = sm5(0.55, 1, k); if (a < 1 || b < 1) restPaws(h); if (a > 0) paw(h, 0, 'JHead', 0.050, 0.030, 0.172, a, a > 0.99, 1, PAWEYE); if (b > 0) paw(h, 1, 'JHead', -0.050, 0.030, 0.172, b, b > 0.99, 1, PAWEYE);
+    const a = sm5(0.35, 0.8, k), b = sm5(0.55, 1, k); if (a < 1 || b < 1) restPaws(h); if (a > 0) paw(h, 0, 'JHead', 0.050, 0.012, 0.168, a, a > 0.99, 1, PAWEYE); if (b > 0) paw(h, 1, 'JHead', -0.050, 0.006, 0.168, b, b > 0.99, 1, PAWEYE);
   } else { curled(c, k); c[B.headPitch] -= 0.0; if (k > 0.3) { /* (on the sand: rolled up, paws under the chin) */ } }
   c[B.lids] = Math.max(c[B.lids], doze ? Math.max(nod, sm(3.0, 3.4, t)) : sm(0.6, 2.2, t)); c[I.lidLow] = c[B.lids] * 0.45; c[I.breath] += 0.4 * k;
 }
 const PAWEYE = [-0.55, 0.75, 0.35, 0, -0.25, -0.97] as const;
 const curled = (c: Chan, k: number) => { c[I.low] += 0.55 * k; c[B.bodyY] -= 0.055 * k; c[I.waistYaw] += 0.42 * k; c[B.chestYaw] += 0.45 * k; c[B.neckYaw] += 0.35 * k; c[B.headYaw] += 0.45 * k; c[B.headPitch] += 0.25 * k; c[I.tailYaw] += 0.7 * k; };
 
-function post(s: Snap, c: Chan, h: Hands) {   // upright in the water, both arms round the post
+function post(s: Snap, c: Chan, h: Hands) { own = true;   // upright in the water, both arms round the post
   const t = s.t, stand = sm5(0.3, 3, t), hits = [3.4, 4.6, 5.8]; let push = 0; for (const x of hits) push = Math.max(push, t < x ? sm(x - 0.55, x - 0.1, t) * -0.5 : 1 - sm(x, x + 0.5, t)); const off = sm(6.5, 7.0, t);
   rise(c, 1); c[B.bodyY] = -0.42 + 0.05 * Math.max(0, -push) * 2 - 0.09 * Math.max(0, push); c[B.bodyZ] += 0.10; c[B.feet] = c[B.fore] = 0; rollTo = 0; for (const L of LEGS) { c[L[0]] = 0.5 + 0.25 * Math.sin(s.now * 5 + L[5]); c[L[2]] = 0.5; }
   c[B.chestPitch] += 0.15 * Math.max(0, push); c[B.headYaw] += 0.4 * (1 - off); c[B.headPitch] -= 0.25 * stand;
   const tilt = (1 - stand) * 1.1; held.kind = 'post'; held.on = ''; held.p.x = place.x; held.p.y = place.y + 0.10 * (1 - stand); held.p.z = place.z; const q = euler(-tilt, head, 0); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w;
   const w = sm(0, 0.4, t), y = gy + 0.10 - 0.05 * Math.max(0, push); for (const i of [0, 1] as const) { const o = h.goals[i] as HandGoal, sn = i ? -1 : 1, cs = Math.cos(head), n = Math.sin(head), top = off * (i ? 0 : 1), k = i ? w * (1 - off) : w; o.w = k; o.turn = 1; o.on = ''; o.p.x = place.x + cs * 0.05 * sn * (1 - top); o.p.y = y + 0.06 * i + 0.1 * top; o.p.z = place.z - n * 0.05 * sn * (1 - top); o.along.x = n; o.along.y = 0.3; o.along.z = cs; o.out.x = -cs * sn; o.out.y = 0; o.out.z = n * sn; o.claims = false; }
 }
-function sink(s: Snap, c: Chan, h: Hands) {   // a stone let down to the bottom: tips over it, seat and feet above water, up at 5 s with a look under
+function sink(s: Snap, c: Chan, h: Hands) { own = true;   // a stone let down to the bottom: tips over it, seat and feet above water, up at 5 s with a look under
   const t = s.t, k = plateau(t, 0.8, 1.7, 4.4, 5.1); if (k < 0.02) { onBack(c, s); if (t < 1) { setHeld('stone', 'at_hug', 0, -0.03, 0, -Math.PI / 2); clasp(h); } else restPaws(h); return; }
   swimming(c, s, 0.3); rollTo = 0; c[B.bodyPitch] += 1.25 * k; c[B.bodyY] -= 0.02; c[B.headPitch] += 0.25 * k; for (const L of LEGS) { c[L[0]] = 1.3 + 0.2 * Math.sin(s.now * 6 + L[5]); }
   if (t < 3) { setHeld('stone', 'at_hug', 0, 0.04, 0.01, -Math.PI / 2); clasp(h); }
@@ -303,14 +307,14 @@ const DEEDS: { name: string; dur: number; outline: boolean; when: (s: Snap, host
 let hands: Hands | null = null;
 /** Sand drawn back under it, `n` strokes over u 0..1, one paw after the other. */
 function digging(c: Chan, u: number, n: number) {
-  if (!hands || u <= 0 || u >= 1) return; const x = u * n, i = (Math.floor(x) % 2) as 0 | 1, f = x - Math.floor(x), sn = i ? -1 : 1, cs = Math.cos(head), sh = Math.sin(head), d = lerp(0.47, 0.27, sm(0.3, 0.9, f)), up = 0.05 * (1 - sm(0.12, 0.28, f)) + 0.05 * sm(0.85, 1, f), o = hands.goals[i] as HandGoal; c[B.fore] = 0;
-  const px = gx + sh * d + cs * 0.07 * sn, pz = gz + cs * d - sh * 0.07 * sn; o.w = plateau(f, 0, 0.2, 0.86, 1); o.turn = 1; o.on = ''; o.p.x = px; o.p.y = (hostG ? hostG(px, pz) : gy) + up - 0.006; o.p.z = pz; o.along.x = sh * 0.6; o.along.y = -0.8; o.along.z = cs * 0.6; o.out.x = -sh * 0.8; o.out.y = -0.6; o.out.z = -cs * 0.8; o.claims = false; c[B.chestRoll] += 0.08 * sn * o.w; c[B.headPitch] += 0.1 * o.w;
+  if (!hands || u <= 0 || u >= 1) return; const x = u * n, i = (Math.floor(x) % 2) as 0 | 1, f = x - Math.floor(x), sn = i ? -1 : 1, cs = Math.cos(head), sh = Math.sin(head), d = lerp(0.40, 0.27, sm(0.3, 0.9, f)), up = 0.05 * (1 - sm(0.12, 0.28, f)) + 0.05 * sm(0.85, 1, f), o = hands.goals[i] as HandGoal; c[B.fore] = 0;
+  const px = gx + sh * d + cs * 0.07 * sn, pz = gz + cs * d - sh * 0.07 * sn; o.w = plateau(f, 0, 0.2, 0.86, 1); o.turn = 1; o.on = ''; o.p.x = px; o.p.y = (hostG ? hostG(px, pz) : gy) + up + 0.004; o.p.z = pz; o.along.x = sh * 0.85; o.along.y = -0.5; o.along.z = cs * 0.85; o.out.x = -sh * 0.8; o.out.y = -0.6; o.out.z = -cs * 0.8; o.claims = false; c[B.chestRoll] += 0.08 * sn * o.w; c[B.headPitch] += 0.1 * o.w;
 }
 
 /* ---------- the character ---------- */
 let since = 99, wasWet = false, dryAge = 99, wetAge = 99, lastDive = 99, lastSpell = -1;
 export const rakko: Character = {
-  id: 'rakko', timing: TIMING.rakko, gait: { ...GAIT.rakko, cycle: 0.22, order: ['fl+hr', 'fr+hl'] }, reach: { stand: { four: 0.46, up: 0.45, shelf: 0.50 }, up: 0.7, forward: 0.3, low: 0, hands: 2, ease: 0.06 }, limits: {},
+  id: 'rakko', timing: TIMING.rakko, gait: { ...GAIT.rakko, cycle: 0.22, order: ['fl+hr', 'fr+hl'] }, reach: { stand: { four: 0.42, up: 0.45, shelf: 0.50 }, up: 0.7, forward: 0.3, low: 0, hands: 2, ease: 0.06 }, limits: {},
   channels: [...BASE, ...OWN],
   signs: [
     { row: 'notices', marker: 'at_look', from: { x: 0, y: 0.30, z: 0.58 }, to: { x: 0, y: 0.80, z: 0.14 }, heldFor: 0.8 },
@@ -325,11 +329,11 @@ export const rakko: Character = {
     hostG = host.ground; if (!(TAKE.test(s.kind) || PUT.test(s.kind) || s.kind === 'post') || wet(s) && s.kind !== 'post') { work = null; return null; }
     const nx = PUT.test(s.kind) ? host.next(s.id) : null, sl = nx ? host.slot(nx.what, nx.n) : null, x = sl?.at.x ?? s.tx, z = sl?.at.z ?? s.tz, y = sl?.at.y ?? host.ground(x, z); place.x = x; place.y = y; place.z = z;
     const c = Math.cos(s.head) * 0.04, n = -Math.sin(s.head) * 0.04, along = { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out = { x: 0, y: -1, z: 0 };
-    return work = { thing: s.kind, at: { x, y, z }, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: { x: x + c, y: y + 0.02, z: z + n }, along, out, r: 0.03, as: 'edge' }, { p: { x: x - c, y: y + 0.02, z: z - n }, along, out, r: 0.03, as: 'edge' }], mark: null, count: 0, tool: null, stand: s.kind === 'post' ? 0.30 : this.reach.stand.four, cap: 0.35, appears: 'now' };
+    return work = { thing: s.kind, at: { x, y, z }, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: { x: x + c, y: y + 0.02, z: z + n }, along, out, r: 0.03, as: 'edge' }, { p: { x: x - c, y: y + 0.02, z: z - n }, along, out, r: 0.03, as: 'edge' }], mark: null, count: 0, tool: null, stand: s.kind === 'post' ? 0.17 : this.reach.stand.four, cap: 0.35, appears: 'now' };
   },
   ground(g: Ground, s: Snap, c: Chan) {
     // its own angles and clocks first: every other layer reads them
-    dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.17; spinHalf = 0.35;
+    dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; own = false; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.17; spinHalf = 0.35;
     if (s.spell !== lastSpell) { lastSpell = s.spell; since = 0; } else since += dt; const w = wet(s); if (w !== wasWet) { if (w) wetAge = 0; else dryAge = 0; wasWet = w; } wetAge += dt; dryAge += dt; if (jump) { wetAge = dryAge = 99; } if (s.kind === 'forage') lastDive = 0; else lastDive += dt; afloat = w ? 1 : clamp((s.wet ? s.depth : 0) / 0.2);
     // (the island sets it on the water's surface at once where it begins to swim; it is let down there over half a second)
     const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt); c[B.bodyY] += seatOff.x;
@@ -362,7 +366,7 @@ export const rakko: Character = {
     if (w && (kind === 'float' || s.act === 'float' || s.act === 'idle' || s.act === 'look' || kind === 'shelter')) { onBack(c, s, s.storm ? 0.25 : 0.6); if (s.storm || s.rough > 0.5) { c[B.bodyPitch] += 0.10 * Math.sin(s.now * 0.9) * s.rough; } restPaws(h); }
   },
   load(s: Snap, c: Chan, h: Hands) {
-    hands = h; if (held.kind || s.p > 0 && s.arrived && (PUT.test(s.kind) || TAKE.test(s.kind))) return; const kind = s.holding, w = wet(s), hv = sizeOf(kind)[2];
+    hands = h; if (own || held.kind || s.p > 0 && s.arrived && (PUT.test(s.kind) || TAKE.test(s.kind))) return; const kind = s.holding, w = wet(s), hv = sizeOf(kind)[2];
     if (w) { if (s.kind !== 'sleep') onBack(c, s, 0.75); setHeld(kind, 'at_hug', 0, hv > 0.5 ? -0.05 : -0.02, -0.02, -Math.PI / 2); clasp(h);
       if (s.speed > 0.05) { const a = s.stride * 6 + s.now * 2; for (const L of LEGS) { const f = Math.sin(a + (L[5] === 11 ? 0 : Math.PI)); c[L[0]] = 1.05 + 0.32 * f; c[L[2]] = 0.25 - 0.25 * f; c[L[3]] = 0.2 + 0.35 * Math.sin(a - 0.9 + (L[5] === 11 ? 0 : Math.PI)); } } return; }
     if (!HEAVY(kind) && s.speed > 0.02) {   // a small thing: in one paw against the chest, on three legs
@@ -428,9 +432,9 @@ export const rakko: Character = {
     rig = r; const C = work_, J = r.joints, set = (n: string, p: number, y: number, z: number) => { const j = J[n]; if (!j) return; const o = nodeOf(j), q = j.rest.q; o.quaternion.set(q.x, q.y, q.z, q.w).multiply(euler(p, y, z)); }, move = (n: string, x: number, y: number, z: number) => { const j = J[n]; if (!j) return; nodeOf(j).position.set(j.rest.p.x + x, j.rest.p.y + y, j.rest.p.z + z); }, scale = (n: string, x: number, y = x, z = x) => { const j = J[n]; if (j) nodeOf(j).scale.set(x, y, z); };
     C.set(c); const u = clamp(c[I.up], 0, 1.1), lo = clamp(c[I.low], 0, 1.2), cu = clamp(c[I.curl]), us = sm(0, 1, u);
     // up on its haunches: back over the hind feet, belly and seat settled, face kept level
-    C[B.bodyPitch] -= 1.15 * u; C[B.bodyZ] -= 0.15 * us; C[B.bodyY] += 0.058 * u * (1 - u) - 0.008 * u; C[B.chestPitch] -= 0.10 * u; C[B.neckPitch] += 0.18 * u; C[B.headPitch] += 1.05 * u;
+    C[B.bodyPitch] -= 1.15 * u; C[B.bodyZ] -= 0.15 * us; C[B.bodyY] += 0.058 * u * (1 - u) + 0.012 * u; C[B.chestPitch] -= 0.10 * u; C[B.neckPitch] += 0.18 * u; C[B.headPitch] += 1.05 * u;
     // forehand down and ahead
-    C[B.bodyPitch] += 0.135 * lo; C[B.bodyZ] += 0.075 * lo; C[B.bodyY] -= 0.012 * lo; C[B.chestPitch] += 0.06 * lo;
+    C[B.bodyPitch] += 0.12 * lo; C[B.bodyZ] += 0.015 * lo; C[B.chestPitch] += 0.10 * lo; C[B.neckPitch] -= 0.16 * lo;
     // a ball
     C[B.bodyPitch] += 0.1 * cu; C[B.chestPitch] += 0.55 * cu; C[B.neckPitch] += 0.35 * cu; C[B.headPitch] += 0.25 * cu;
     applyBase(C, r); const br = c[I.breath];
@@ -441,7 +445,7 @@ export const rakko: Character = {
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
       const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li, 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
       move(`JArm${S}`, 0, 0, -0.045 * us); const legs = LEGS[k]; set(`JThigh${S}`, c[legs[0]] - 0.75 * cu, 0, sn * c[legs[1]]); set(`JKnee${S}`, c[legs[2]] + 0.9 * cu, 0, 0); set(`JFoot${S}`, c[legs[3]], 0, 0); set(`JToes${S}`, c[legs[4]], 0, 0);
-      set(`JArm${S}`, c[k ? I.pawR : I.pawL], 0, sn * 0.06); set(`JElbow${S}`, c[k ? I.elbowR : I.elbowL], 0, 0); set(`JPaw${S}`, 0, 0, 0); set(`JCurl${S}`, clamp(c[k ? B.grip1 : B.grip0]) * 0.8, 0, 0);
+      set(`JArm${S}`, c[k ? I.pawR : I.pawL], 0, sn * 0.06); set(`JElbow${S}`, c[k ? I.elbowR : I.elbowL], 0, 0); set(`JPaw${S}`, 0, 0, 0); set(`JCurl${S}`, (hands && hands.goals[k].w > 0.3 ? 0.35 * hands.goals[k].w : 0), 0, 0);
     }
     // over onto its back and round: about the long middle of the body, never unwinding; turned about on the water
     if (jump) { roll.x = wrap(rollTo); roll.v = 0; spin.x = spinTo; spin.v = 0; } else { const g = roll.x + wrap(rollTo - roll.x); spring(roll, g, rollHalf, dt); if (Math.abs(roll.x) > TAU) roll.x -= TAU * Math.sign(roll.x); spring(spin, spin.x + wrap(spinTo - spin.x), spinHalf, dt); spin.x = wrap(spin.x); }
@@ -461,7 +465,7 @@ const down = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3
 function hang(r: Rig, c: Chan) {
   const top = nodeOf(r.joints.JHip); _q.identity(); for (const n of ['JNeck', 'JChest', 'JWaist']) { if (r.joints[n]) _q.premultiply(nodeOf(r.joints[n]).quaternion); } _q.premultiply(top.quaternion).invert(); down.set(0, -1, 0).applyQuaternion(_q);
   for (let i = 0; i < 2; i++) {
-    const j = r.joints[i ? 'JScarf2' : 'JScarf1']; if (!j) continue; Z.copy(down); Z.z -= afloat * 0.9 + (i ? 0.35 : 0.55); const d = Z.dot(OUT), sw = spring(ends[i], c[I.scarf] + 0.25 * noise(breathe * 0.7 + i, 40), 0.12 + 0.05 * i, dt); Z.addScaledVector(OUT, Math.max(0, 0.16 + i * 0.12 - d)); Z.x += (i ? 0.25 : 0) + sw * 0.35; Z.normalize().negate(); X.crossVectors(OUT, Z).normalize(); Y.crossVectors(Z, X); nodeOf(j).quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z));
+    const j = r.joints[i ? 'JScarf2' : 'JScarf1']; if (!j) continue; Z.copy(down).multiplyScalar(1 + 0.9 * clamp(down.y)); Z.z -= afloat * 0.5 + (i ? 0.35 : 0.55); const d = Z.dot(OUT), sw = spring(ends[i], c[I.scarf] + 0.25 * noise(breathe * 0.7 + i, 40), 0.12 + 0.05 * i, dt); Z.addScaledVector(OUT, Math.max(0, 0.16 + i * 0.12 - d)); Z.x += (i ? 0.25 : 0) + sw * 0.35; Z.normalize().negate(); X.crossVectors(OUT, Z).normalize(); Y.crossVectors(Z, X); nodeOf(j).quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z));
   }
 }
 /** For the parts that play deeds: one of its own by name, u 0..1. */

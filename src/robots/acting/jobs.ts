@@ -5,7 +5,7 @@
 // left at any moment.
 import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Host, type Id, type Quat, type Side, type Snap, type Timing, type V3, type Work } from './types';
-import { hk, noise } from './math';
+import { hk, lerp, noise } from './math';
 import { L, R, inWorld, onThing, type JobHands, type Target } from './hands';
 import { TOOL_EDGE, WEIGHT, forkLength, passOn, passed, spot, taken, type JobProps, type Spot } from './props';
 import { people } from './state';
@@ -175,7 +175,7 @@ export function shove(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Sh
   const side = w.side ?? R, o = strokes(s.t, w.t0, w.t1, w.period, s.spell, [5, 9], 1.1), on = s.t >= w.t0 - 0.5 && s.t < w.t1 + 0.5, u = o.phase === 'wait' ? 0 : pushOf(s, w), at = mix(w.a, w.b, u), q = along(V(), V(0, 1, 0)); _t.set(w.b.x - w.a.x, 0, w.b.z - w.a.z).normalize(); const yaw = Math.atan2(_t.x, _t.z); q.y = Math.sin(yaw / 2); q.w = Math.cos(yaw / 2); q.x = q.z = 0;
   const th = p.it('tool', w.tool), inn = span(s.t, w.t0 - 1.1, w.t0 - 0.1), out = span(s.t, w.t1 + 0.2, w.t1 + 1); th.by = 'hand'; if (s.t < w.t0 - 1.1 || out >= 1) return { u, on: false, o };
   const sp = spot('', at, q); if (inn < 1) th.goes(spot('at_stow'), sp, inn, 0.12); else if (out > 0) th.goes(sp, spot('at_stow'), out, 0.12); else th.at('', at, q);
-  h.to(side, onThing('tool', th.grips[0]), span(s.t, w.t0 - 1.3, w.t0 - 0.7)); if (w.hold && out <= 0) h.to((1 - side) as Side, inWorld('hold', w.hold, 'flat', true, V(0, -1, 0), V(-Math.cos(headOf(p)) * (side ? -1 : 1), 0, Math.sin(headOf(p)) * (side ? -1 : 1))), span(s.t, w.t0 - 1.3, w.t0 - 0.5));
+  h.to(side, onThing('tool', th.grips[0]), span(s.t, w.t0 - 1.3, w.t0 - 0.7)); if (w.hold && out <= 0) h.to((1 - side) as Side, inWorld('hold', w.hold, 'flat', true, V(0, -1, 0), V(Math.cos(headOf(p)) * (side ? -1 : 1), 0, -Math.sin(headOf(p)) * (side ? -1 : 1))), span(s.t, w.t0 - 1.3, w.t0 - 0.5));
   // (the whole body goes with the push: hips first, then the back)
   const v = local(p, at, _w), m = local(p, mix(w.a, w.b, 0.5), _v), lean = m.z > 0 ? (v.x - m.x) : 0; c[CH.bodyX] += lean * 0.35; c[CH.chestPitch] += 0.1; c[CH.bodyPitch] += 0.05; c[CH.chestYaw] += clamp(lean * 1.1, -0.3, 0.3);
   if (on) p.look(at, 0.85, 0.7); if (w.bits !== undefined && u > 0.55 && u < 0.6 + s.dt * 2 && o.phase !== 'rest') p.bits.fly(1, at, V(0, 0.9, 0), V(0.05, 0.004, 0.02), w.bits, at.y - 0.45, s.spell * 100 + Math.floor(s.t / w.period));
@@ -190,7 +190,7 @@ export function press(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: { 
   if (s.t > w.t0 - 0.8 && s.t < w.t1) for (const i of [L, R] as const) {
     const a = (u + i * 0.5) * Math.PI * 2, cx = (i ? -1 : 1) * w.wide * 0.35 + Math.cos(a) * w.wide * 0.16 + noise(u * 0.13, 40 + i) * w.wide * 0.2, cy = Math.sin(a) * w.tall * 0.3 + noise(u * 0.11, 50 + i) * w.tall * 0.3, flat = Math.abs(w.out.y) > 0.7, f = headOf(p);
     const q = V(w.at.x + side.x * cx + (flat ? Math.sin(f) * cy : 0), w.at.y + (flat ? 0 : cy), w.at.z + side.z * cx + (flat ? Math.cos(f) * cy : 0));
-    h.to(i, inWorld('press', q, 'flat', w.claim ?? true, V(-w.out.x, -w.out.y, -w.out.z), flat ? V(side.x * (i ? -1 : 1), 0, side.z * (i ? -1 : 1)) : V(0, 1, 0)), span(s.t, w.t0 - 0.8, w.t0));
+    h.to(i, inWorld('press', q, 'flat', w.claim ?? true, V(-w.out.x, -w.out.y, -w.out.z), V(side.x * (i ? 1 : -1), 0, side.z * (i ? 1 : -1))), span(s.t, w.t0 - 0.8, w.t0));
   }
   const k = plateau(s.t, w.t0, w.t0 + 0.3, w.t1 - 0.2, w.t1); c[CH.bodyPitch] += 0.08 * k + 0.05 * k * Math.sin(u * Math.PI * 4); c[CH.chestPitch] += 0.08 * k; c[CH.chestRoll] += 0.06 * k * Math.sin(u * Math.PI * 2); p.look(w.at, 0.85, 0.7);
 }
@@ -239,7 +239,7 @@ const rodGrip = (y: number, side: Side, fx: number, fz: number, q: Quat): Grip =
  *  the whole leaned in with three pushes; the fork let down and stowed; the rope's end pulled twice; a look along it. */
 export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Raise, ground: number) {
   const u = s.t / s.dur, root = p.root, cr = d.carry('piece', s), T = w.place.p;
-  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.3;
+  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.25;
   const foot = root.localToWorld(_w.set(fx * near, 0, fz * near)), F = V(foot.x, ground, foot.z);
   // the cradle's way: up over the foot, then in over the place, in three pushes
   const topY = T.y - w.half - 0.0, over = topY + 0.05;
@@ -258,10 +258,10 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w
   if (home) th.at('', T, q); else if (take < 1) th.goes(cr.spot, on, take, 0.05); else th.at('', on.p, on.q);
   // hands. While it is still on the shoulder: left on the piece, right for the fork
   const g = cr.grips.length ? cr.grips : th.grips;
-  const hx1 = Math.sin(headOf(p)), hz1 = Math.cos(headOf(p)), lowG = rodGrip(0.44, R, hx1, hz1, rodQ), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
-  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.6 + 0.2 * rise), 0.3, 0.85), L, hx1, hz1, rodQ);
-  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.86) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
-  if (u > 0.03 && away < 0.3) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.03, 0.15));
+  const hx1 = Math.sin(headOf(p)), hz1 = Math.cos(headOf(p)), lowG = rodGrip(lerp(0.12, 0.42, out * (1 - away)), R, hx1, hz1, rodQ), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
+  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.56 + 0.16 * rise), 0.3, 0.8), L, hx1, hz1, rodQ);
+  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.835) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
+  if (u > 0.02 && u < 0.905) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.02, 0.08));
   // the body: to the pack, under the piece, up with the rod, into each push
   const low = plateau(u, 0.12, 0.24, 0.3, 0.42);
   c[CH.bodyY] -= 0.09 * low; c[CH.chestPitch] += 0.22 * low; c[CH.bodyZ] -= 0.03 * low;
