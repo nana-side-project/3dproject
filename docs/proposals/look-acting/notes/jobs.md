@@ -47,3 +47,13 @@ Someone who had not read the design got only pictures: eleven strips in black, t
 
 - For the ground part: `scripts/check-manifest.mjs` lacks `acting-check.ts` and `acting-life-check.ts`, so `npm run check:list` and `check:fast` stop at once ("Invalid check manifest").
 - For the ground part: Rakko's and Kamemaru's things were drawn twice on the island (`Extra` in index.ts and `held.ts`). `Extra` keeps the drawing; `held.ts` only keeps the place for the hand-over and draws in films (`drawHolds`).
+
+## Second judging (2026-12-24, 17:40 UTC): another stranger, the newer state
+
+Nobody was called sad, scared, proud or lonely. Told right in black: 8 of 11 acts (hand-over, circle, picking up and working at a table, coconut, shell, cairn, both thinking films as thinking); wrong: raising the beam read as a failed push, twice. Still seen, by file:
+
+- **Dot**: loads "look weightless", the log lies on the shoulder with no hand on it at some moments (beam films 0.5 to 2.5 s; dot-log 36 s); at the bench the bent pale stick is a straight brown pole between 17.5 and 19.9 s, and twice as long when he leaves; an ordinary and a confirmed beam were told apart only side by side ("it lingers a bit longer"): the nod could be larger or come with a look up along the beam.
+- **Lantern**: the round foot touches the stone only on top, "glued" (4.5, 8.6 s); the stone hangs half off the tray (5.5 to 7.5 s). One shape: 3/14, 8/10/16, 2/13, 4/11.
+- **Kamemaru**: the coconut should roll off the slope of the shell; from ground to back in one jump (9 to 10.7 s). One shape: 1/3, 2/15, 7/9/10/12/16, 8/13.
+- **Rakko**: stands to the hips out of the water like a post (42 to 44 s), tail and feet still when it dives (54 to 56 s); leans so far forward when it brings the log that it should tip over; the shell cannot be seen while carried. One shape: 7/9/11, 10/15, 1/5/13, 8/19, 16/17.
+- **Jobs (this part)**, done since: thinking no longer stands frozen (eyes and weight go over between the glances); the beam is filmed from the front; nobody walks through his own heap.
