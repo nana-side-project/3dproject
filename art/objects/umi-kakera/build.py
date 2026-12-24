@@ -17,15 +17,15 @@ def stick(lod):
     for i,(p,q,e,r0,r1) in enumerate(P[:4 if n else 3]): limb(b,[p,q,e] if n and i<2 else [p,e],[r0,(r0+r1)/2,r1] if n and i<2 else [r0,r1],5 if n else 3,.2,rng,cut=i!=2)
     return b,'rubble'
 def plate(lod):
-    b=Soup(); rng=np.random.default_rng(9); m=16 if lod=='near' else 9; a=np.arange(m)*2*np.pi/m; r=1+.10*np.sin(a*2+1)+rng.uniform(-.13,.13,m); r[[2,3,4]]*=.80 if m==16 else 1; out=np.stack([np.cos(a)*r*.107,np.sin(a)*r*.062],1); z=lambda p:.020+.09*np.abs(p[:,0])*(p[:,0]>0)+.05*p[:,1]+.0035*np.array([nz(*(q*38),3) for q in p])
+    b=Soup(); rng=np.random.default_rng(9); m=16 if lod=='near' else 9; a=np.arange(m)*2*np.pi/m; r=1+.10*np.sin(a*2+1)+rng.uniform(-.13,.13,m); r[[2,3,4,9] if m==16 else [2,5]]*=[.86,.66,.84,.80] if m==16 else [.76,.86]; out=np.stack([np.cos(a)*r*.107,np.sin(a)*r*.062],1); z=lambda p:.020+.09*np.abs(p[:,0])*(p[:,0]>0)+.05*p[:,1]+.0035*np.array([nz(*(q*38),3) for q in p])
     K=(14,9,4) if m==16 else (5,); rs=(.76,.50,.22) if m==16 else (.5,); top=[out]; A=[a]   # rings inside the edge, knuckled where branchlets stood
     for i,(k,g) in enumerate(zip(K,rs)): q=(np.arange(k)+.3+.37*i)*2*np.pi/k; R=np.interp(q%(2*np.pi),np.r_[a,2*np.pi],np.r_[r,r[0]])*g*rng.uniform(.92,1.08,k); A.append(q); top.append(np.stack([np.cos(q)*R*.107,np.sin(q)*R*.062],1))
-    top=np.concatenate(top+[np.zeros((1,2))]); T=np.c_[top,z(top)]; up=rng.uniform(-.2,1,len(T)-m)**2*.0085; T[m:,2]+=up; c=np.array([mix(PALE,WORN,np.clip(.25+.9*nz(*(p*28)),0,.9)) for p in T]); c[m:]*=(.90+up/.0085*.2)[:,None]
+    top=np.concatenate(top+[np.zeros((1,2))]); T=np.c_[top,z(top)]; n_=len(T)-m; up=np.where((np.arange(n_)*7+2)%3==0,rng.uniform(.75,1,n_),rng.uniform(-.25,.12,n_))*(.0125 if m==16 else .009); T[m:,2]+=up; c=np.array([mix(PALE,WORN,np.clip(.25+.9*nz(*(p*28)),0,.9)) for p in T]); c[m:]*=(.80+np.clip(up/.0125,-.3,1)*.42)[:,None]
     f=[]; at=np.cumsum([0,m,*K])
     for i in range(len(K)): f+=zip_([(at[i+1]+q,x) for q,x in enumerate(A[i+1])],[(at[i]+q,x) for q,x in enumerate(A[i])])
     f+=[(at[-2]+q,at[-2]+(q+1)%K[-1],at[-1]) for q in range(K[-1])]; b.add(T,f,top/.085,c,0)
-    Lo=np.c_[out*.90,z(out)-.0125+.004*np.sin(a*3)]; s=np.concatenate([T[:m],T[:1],Lo,Lo[:1]]); u=np.linspace(0,4,m+1); w=m+1; b.add(s,[q for i in range(m) for q in((i,w+i,w+i+1),(i,w+i+1,i+1))],np.concatenate([np.c_[u,np.zeros(w)],np.c_[u,np.full(w,.18)]]),np.concatenate([np.tile(CUT*.95,(w,1)),np.tile(CUT*.62,(w,1))]),0)   # the broken edge, fresh
-    v=np.concatenate([Lo,[[0,0,.004]]]); b.add(v,[((i+1)%m,i,m) for i in range(m)],v[:,:2]/.085,PALE*.6,0)
+    Lo=np.c_[out*1.03,z(out)-.0125+.004*np.sin(a*3)]; s=np.concatenate([T[:m],T[:1],Lo,Lo[:1]]); u=np.linspace(0,4,m+1); w=m+1; b.add(s,[q for i in range(m) for q in((i,w+i,w+i+1),(i,w+i+1,i+1))],np.concatenate([np.c_[u,np.zeros(w)],np.c_[u,np.full(w,.18)]]),np.concatenate([np.tile(CUT*.95,(w,1)),np.tile(CUT*.85,(w,1))]),0)   # the broken edge, fresh
+    v=np.concatenate([Lo,[[0,0,.004]]]); b.add(v,[((i+1)%m,i,m) for i in range(m)],v[:,:2]/.085,PALE*.85,0)
     return b,'rubble'
 def bivalve(lod):
     b=Soup(); n,m=(17,4) if lod=='near' else (9,3); th=np.linspace(-1.42,1.42,n); V=[];U=[];C=[]; um=np.array([0,.0185]); L=.0395*np.cos(th*.62)**.55
