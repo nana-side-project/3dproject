@@ -557,7 +557,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     // what the husk-and-cord work leaves at its worksites, as it looks (robots/coir-look.ts: no world draws). The host
     // lays it out from its WorksiteLook; ?coirlook=wet|dry|bare|both|all|cord lays a test worksite by Dot's home (LAB)
     oc.coirLook = makeCoirLook(group, (x: number, z: number) => loc.f(x, z), T.plantLook?.mat);
-    if (oc.things) dressCoir(oc.things, oc.coirLook);
+    if (oc.things) dressCoir(oc.things, oc.coirLook, (x, z) => (T.drawn ? Math.max(loc.f(x, z), T.drawn(x, z)) : loc.f(x, z)));
     const test = typeof location !== 'undefined' ? coirLookTest(location.search) : null;
     const dh = oc.residents.list.find((r: any) => r.id === 'dot')?.sp.home;
     // (each test site its own spot, in a line along the beach from the first)
