@@ -5,7 +5,7 @@
 //    corners, but both meshes work the shore out from the same smooth heights (sea2-map.ts), so that cut is not seen —
 //    the water ends where the soft curve says, and the last of the water, its foam and the wet sand go on across it.
 //  - The water: what lies below (the copy of the scene, post.ts) through as much water as there is, red going first; the
-//    light the water itself sends back; the sky in it, from a small picture of the sky drawn from skyAir; the sun or the
+//    light the water itself sends back; the sky in it, from a small picture of the sky with its clouds (skyFull); the sun or the
 //    moon on it; foam where the swell feels the bottom, along the beach and, in a wind, on the crests.
 //  - Nothing here moves the water: its height is ocean/air.ts swellAt's, which the residents and the camera ride. The
 //    small waves are slopes for the light only, and the swash is a film drawn on the sand.
@@ -172,7 +172,7 @@ void main(){
   /* the residents' lights and the fire on the water by the shore, and the air between */
   c += l2Lin(lamp(vec3(0.5), vWp, n)) * 0.25 * aw * uNight;
   c *= 1.0 + uFlash * 0.6;
-  vec3 haze = l2Lin(skyAir(normalize(vec3(dir.x, 0.004, dir.z)), -1.0)); float fh = 1.0 - exp(-max(d - 60.0, 0.0) / 5200.0);
+  vec3 haze = l2Lin(skyAir(normalize(vec3(dir.x, 0.004, dir.z)), -1.0)); float fh = 1.0 - exp(-max(d - 60.0, 0.0) / 5200.0 - d / uS2Air.x);   // (and what rain hangs between: render/sky2.ts, as before the land)
   c = mix(c, haze, fh);
   float cover = max(aw, wet);
   #ifdef SHORE
@@ -184,7 +184,7 @@ void main(){
 
 /** The sky drawn small for the sea to mirror. */
 const skyMat = () => mat('varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  'varying vec2 vUv; void main(){ float a = (vUv.x - 0.5) * 6.2831853, y = vUv.y * vUv.y, r = sqrt(max(1.0 - y * y, 0.0)); gl_FragColor = vec4(skyAir(vec3(cos(a) * r, max(y, 0.002), sin(a) * r), 0.0), 1.0); }',
+  'varying vec2 vUv; void main(){ float a = (vUv.x - 0.5) * 6.2831853, y = vUv.y * vUv.y, r = sqrt(max(1.0 - y * y, 0.0)); gl_FragColor = vec4(skyFull(vec3(cos(a) * r, max(y, 0.002), sin(a) * r), 0.0), 1.0); }',
   { opts: { depthTest: false, depthWrite: false } });
 
 const oldMat = seaTop.material as THREE.ShaderMaterial;
