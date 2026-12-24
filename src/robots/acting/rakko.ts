@@ -222,7 +222,7 @@ function take(s: Snap, c: Chan, h: Hands) {
   const e = sm5(g + 0.02 * heavy, lerp(g, end, heavy > 0.5 ? 0.86 : 0.62), u), late = heavy > 0.5 ? 0.22 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
   // (its eyes on the sand just before the thing: that lies right under its chin, and the head would turn round after it)
-  if (things) { const f = 0.16 * (1 - up); _g1.x = place.x + Math.sin(head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(head) * f; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
+  if (things) { const f = 0.34 * (1 - up); _g1.x = place.x + Math.sin(head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(head) * f; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
   if (heavy > 0.5) { c[B.bodyPitch] += 0.10 * plateau(u, g, g + 0.05, g + 0.14, g + 0.26); c[B.chestPitch] += (0.16 + 0.22 * plateau(u, end - 0.04, end + 0.03, end + 0.05, end + 0.16)) * up; c[B.bodyPitch] -= 0.26 * sm(end - 0.02, 0.96, u) * heavy / 0.6 * 0.6; c[B.headPitch] += 0.10 * heavy * sm(end - 0.02, 0.96, u); }
@@ -425,7 +425,7 @@ export const rakko: Character = {
     c[B.bodyY] += 0.006 * Math.cos(2 * a) * k; c[B.chestPitch] += 0.02 * Math.cos(2 * a + 0.8) * k; c[B.headPitch] += -0.03 * k;
     c[B.bodyYaw] += 0; /* (chest and waist do not lead a turn: the forepaws stand, and its arms are short) */ c[B.headYaw] += clamp(s.turn * 0.18, -0.45, 0.45) + (s.bendIn < 0.4 ? clamp(s.bendBy, -0.5, 0.5) * (1 - s.bendIn / 0.4) * 0.6 : 0);
     // in shallow water the seat begins to float while the paws still walk
-    if (s.wet) { const u = sm(0.3, 0.95, afloat); c[B.bodyPitch] += 0.12 * afloat; c[B.chestPitch] -= 0.10 * u; c[B.neckPitch] -= 0.34 * u; c[B.headPitch] -= 0.2 * afloat - 0.12 * u; }
+    if (s.wet) { const u = sm(0.3, 0.95, afloat); c[B.bodyPitch] += 0.12 * afloat - 0.24 * u; c[B.chestPitch] -= 0.10 * u; c[B.neckPitch] -= 0.18 * u; c[B.headPitch] -= 0.2 * afloat - 0.12 * u; }
     if (dryAge < 0.9 + 0.25 && dryAge > 0.25) shake(c, (dryAge - 0.25) / 0.9);
   },
   task(s: Snap, c: Chan, h: Hands, props?: unknown) {
