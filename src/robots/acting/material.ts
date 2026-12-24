@@ -129,9 +129,6 @@ void main(){
     vec3 a = cross(q1, n0), b = cross(n0, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float dt = max(dot(T, T), dot(B, B)), k = dt == 0.0 ? 0.0 : inversesqrt(dt);
     vec3 m = texture2D(uNor, vUv, -0.5).xyz * 2.0 - 1.0; m.xy *= uSurf.w * (gl_FrontFacing ? 1.0 : -1.0); n = normalize(T * (m.x * k) + B * (m.y * k) + n0 * m.z); }
   #endif
-  #ifdef CUT
-  if (alpha < 0.5) discard;
-  #endif
   #ifdef GLOW
   float lit = uShine;
   #ifdef A_RING
@@ -164,6 +161,9 @@ void main(){
   #else
   gl_FragColor = vec4(col, l2Alpha());
   #endif
+  #endif
+  #ifdef CUT
+  if (alpha < 0.5) discard;   // (last: after every picture has been read)
   #endif
 }`;
 

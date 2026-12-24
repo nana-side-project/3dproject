@@ -33,7 +33,7 @@ export class Actor {
   work: Work | null = null; tint: Tint = { slow: 0, low: 0, lids: 0, stiff: 0, light: 0 };
   /** How far each hand stayed from where it was to be, after the reach (m): 0, 1. For the tests and for parts that must not claim a touch. */
   readonly miss = [0, 0];
-  private half: Float32Array; private prev: Chan; private fade: Fade; private spell = NaN; private asked = 0; private ready = false; private restLegs: { L: Limb; endQ: THREE.Quaternion; arm: number; fore: boolean }[]; private armOf: Limb[];
+  private half: Float32Array; private prev: Chan; private fade: Fade; private spell = NaN; private asked = 0; private ready = false; private braced = 0; private restLegs: { L: Limb; endQ: THREE.Quaternion; arm: number; fore: boolean }[]; private armOf: Limb[];
   private loaded = 0; private heave = 0; private assist: { a: number; b: number } | null = null;
   private handWas = [0, 1].map(() => ({ w: 0, on: '', d: V(), t: 9, last: V(), goal: V(), turn: Q(), seen: false })); private topRest: V3;
   constructor(readonly ch: Character, readonly body: Body, readonly host: Host, readonly parts: Parts) {
@@ -125,6 +125,8 @@ export class Actor {
       if (least < 0) { top.position.y -= least * on / sc; top.updateMatrixWorld(true); } else if (most > 0) { top.position.y -= most * on / sc; top.updateMatrixWorld(true); }
     }
     // (a soft back bends into a turn and takes the shoulders with it: the paws go where they are, Rakko)
+    // (in a storm out in the open two of them stand wider: the feet go there by steps, as they go anywhere)
+    if (ch.id === 'dot' || ch.id === 'lantern') { const to = s.storm && !s.roofed && !s.wet ? 1 : 0; this.braced = jump ? to : lerp(this.braced, to, 1 - Math.exp(-s.dt / 0.8)); for (const f of planter.feet) { const h = f.limb.home; f.sx = Math.sign(h.x) * (ch.id === 'dot' ? 0.03 : 0.045) * this.braced; f.sz = ch.id === 'dot' ? 0 : Math.sign(h.z) * 0.045 * this.braced; } }
     if (ch.id === 'rakko') { const k = jump ? 1 : 1 - Math.exp(-s.dt / 0.05), up = clamp(shown[CH.fore]) * on; for (const { L, fore } of this.restLegs) if (fore) { const f = planter.feet.find((q) => q.limb === L)!; root.worldToLocal(L.up.getWorldPosition(A.a)).multiplyScalar(sc); f.sx += (clamp(A.a.x - L.hip.x, -0.16, 0.16) * up - f.sx) * k; f.sz += (clamp(A.a.z - L.hip.z, -0.1, 0.1) * up - f.sz) * k; } }
     this.limbs(s, jump);
   }

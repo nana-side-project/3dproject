@@ -374,12 +374,12 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const ghostM = new THREE.MeshBasicMaterial({ color: 0x8ff6ff, wireframe: true, transparent: true, opacity: 0.35, depthWrite: false });
   const ghost = new THREE.Mesh(new THREE.BufferGeometry(), ghostM); ghost.visible = false; hut.add(ghost);
   const flyer = new THREE.Mesh(new THREE.BufferGeometry(), wood); flyer.visible = false; group.add(flyer);
-  const fly = { t: -1, m: null as THREE.Mesh | null, from: new THREE.Vector3(), fromQ: new THREE.Quaternion() };
+  const fly = { t: -1, still: false, m: null as THREE.Mesh | null, from: new THREE.Vector3(), fromQ: new THREE.Quaternion() };
   // something carried lifts from the hands and swings into its place (the place is the hidden mesh itself)
   function launch(r: Resident, m: THREE.Mesh, fast: boolean) {
     if (fast || !r.model.root.visible) { m.visible = true; return; }
     if (fly.m) { fly.m.visible = true; }
-    acting?.mark(r, 'raised'); if (acting?.ready[r.id as 'dot']) { m.visible = true; return; }   // (look 2: it has been brought to its place by hand)
+    acting?.mark(r, 'raised'); fly.still = !!acting?.ready[r.id as 'dot'];   // (look 2: brought to its place by hand, it is drawn standing there; when it counts as standing stays as it was)
     fly.t = 0; fly.m = m; r.held.getWorldPosition(fly.from); r.held.getWorldQuaternion(fly.fromQ); flyer.geometry = m.geometry; (flyer as THREE.Mesh).material = m.material as THREE.Material;
   }
   const CHIPS = 24, chipsM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.012, 0.018), itemMat.wood, CHIPS); chipsM.count = 0; chipsM.frustumCulled = false; group.add(chipsM);
@@ -2857,7 +2857,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       sun: (o) => { const d = U.uSunDir.value; o.x = d.x; o.y = d.y; o.z = d.z; return o; },
       shiver: (i, a) => { const t = TREES[i]; if (t && t.fallT < 0 && !t.down) t.pivot.rotation.z = a; },
       stage: (a, b) => bonds[pair(a, b)]?.stage ?? -1,
-      items: () => items.list, veil: (id, on) => items.veil(id, on), isItem: (d) => items.list.includes(d as Item), itemNumber: (id) => { let n = num.get(id); if (n === undefined) { n = nextNum++ % 400; for (const [k, v] of num) if (v === n) num.delete(k); num.set(id, n); } return n; },
+      items: () => items.list, veil: (id, on) => items.veil(id, on), isItem: (d) => items.list.includes(d as Item), itemNumber: (id) => { let n = num.get(id); if (n === undefined) { n = nextNum++; if (num.size > 600) { const now = new Set(items.list.map((i) => i.id)); for (const k of num.keys()) if (!now.has(k)) num.delete(k); } num.set(id, n); } return n; },
       drawn: (r) => r.model.root.visible, still: () => still, pace: wearSlow, share: (r, k) => r.task?.kind === 'pit' ? Math.min(1, ((village as any).pitDug ?? 0) / Math.max(1, r.task.dur)) : k,
       facts: (_r, tk, f) => { if (tk.kind === 'stack') f.n = Math.min(3, cairnNow()?.[2] ?? 0); if (tk.kind === 'plant' || tk.kind === 'till' || tk.kind === 'harvest' || tk.kind === 'harvest-early') delete f.n;
         if (tk.kind === 'stackwood') f.n = freeWood().length;
@@ -2866,7 +2866,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       findKind: () => drift.kind, night: () => 1 - dayK(localHour(clockMs)), bedtime: (r) => sleepTime(r, localHour(clockMs)), sheltered: shelterK, roofed: (r) => roofCover(r).roof,
       thinking: (r) => { const t = agentOf(r)?.thinking; return t && !t.done ? Math.max(0, (Date.now() - t.since) / 1000) : -1; },
       light: LIGHT as any, beamGeo: BEAM_GEO as any, shade: shades[list.indexOf(byId.kame)] ?? null,
-      old: (id) => id === 'dot' ? [byId.dot.model.root, flyer, benchLog, benchPiece, chipsM] : [byId[id].model.root],
+      old: (id) => id === 'dot' ? [byId.dot.model.root] : [byId[id].model.root], bench: () => [benchLog, benchPiece, chipsM],
       shapes: { geo: items.geo, mat: itemMat, wood, wood2, grass: grassGeo, grassM, plank: planks[0].geometry, finds: DRIFT, plain: (hex, k = 0.2) => rmat(hex, k) },
     };
   }
@@ -4859,7 +4859,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     // the outline of the next piece in its place while Dot is working toward it
     const working = (dot.holding === 'wood' || dot.holding === 'piece') && next < HUT.length;
-    ghost.visible = working && !(acting?.ready.dot && dot.task?.kind === 'place' && dot.task.arrived);   // (look 2: the piece itself is in its hands there)
+    ghost.visible = working && !(acting?.ready.dot && dot.model.root.visible && dot.task?.kind === 'place' && dot.task.arrived);   // (look 2: the piece itself is in its hands there)
     if (working) { ghost.geometry = HUT[next].geometry; ghost.position.copy(HUT[next].position); ghost.rotation.copy(HUT[next].rotation); ghostM.opacity = 0.22 + 0.12 * Math.sin(performance.now() * 0.004); }
     // chips
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1, 1, 1);
@@ -4874,7 +4874,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // the piece lifts from Dot's hands and swings up into its place
     if (fly.t >= 0) {
       fly.t += dt;
-      const k = Math.min(1, fly.t / 1.4), s = k * k * (3 - 2 * k);
+      const k = Math.min(1, fly.t / 1.4), s = fly.still ? 1 : k * k * (3 - 2 * k);
       fly.m!.updateMatrixWorld(); fly.m!.matrixWorld.decompose(_sw, _sq, _ss); const to = _sw, toQ = _sq;
       flyer.visible = true;
       flyer.position.lerpVectors(fly.from, to, s); flyer.position.y += Math.sin(s * Math.PI) * 0.6;

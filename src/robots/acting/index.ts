@@ -3,20 +3,23 @@
 // nothing is ever written back. The old models stay the bodies of record: posed as ever, unseen (`userData.record`).
 // ?act=dot,rakko : only these get their new body (a look at one part's work, or to leave out one that fails).
 import * as THREE from 'three';
-import { loadModelFile, quietly } from '../../render/model-file';
+import { quietly } from '../../render/model-file';
 import type { ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
-import { loadBody, type Level, type NewBody } from './bodies';
+import { loadBody, loadThings, type Level, type NewBody } from './bodies';
 import { dot, useStage } from './dot';
 import { kame, heldOf, onHim, FIND_R } from './kamemaru';
 import type { Land } from './land';
 import { glow, lantern } from './lantern';
+import { chart } from './lantern-jobs';
+import { THINGS, shape } from './lantern-things';
 import { makeParts, type JobParts } from './parts';
 import { plainTools, useStock, type Library } from './props';
 import { rakko, rakkoHolds } from './rakko';
 import { rigOf, type Body } from './rig';
 import { Snapper, causeOf } from './snapshot';
+import { people } from './state';
 import { CH, type Acting, type Character, type Ev, type EvKind, type Grip, type Host, type Id, type V3 } from './types';
 import { emptyRecord } from './record';
 
@@ -36,7 +39,7 @@ export interface OnIsland extends Acting {
   /** How many triangles and meshes the new bodies and their things draw now. */
   count(): { draws: number; tris: number; shadow: number };
 }
-interface One { id: Id; r: Resident; ch: Character; snap: Snapper; host: Host; body: NewBody; rig: Body; parts: JobParts; actor: Actor; beam: THREE.Mesh; beamAt: THREE.Object3D; record: ReturnType<typeof emptyRecord>; owed: number; turn: number; wet: number; extra: Extra | null; was: { holding: string; wet: boolean; wear: number; roof: boolean; tried: unknown }; late: { e: Ev; at: number }[]; dead: boolean }
+interface One { id: Id; r: Resident; ch: Character; snap: Snapper; host: Host; body: NewBody; rig: Body; parts: JobParts; actor: Actor; beam: THREE.Mesh; beamAt: THREE.Object3D; record: ReturnType<typeof emptyRecord>; owed: number; turn: number; wet: number; extra: Extra | null; was: { holding: string; wet: boolean; wear: number; roof: boolean; tried: unknown }; late: { e: Ev; at: number }[]; dead: boolean; seen: boolean }
 
 export function makeActing(w: Land): OnIsland {
   const ready: Record<Id, boolean> = { dot: false, lantern: false, rakko: false, kame: false }, ones = new Map<Id, One>(), snaps = new Map<Id, Snapper>(), actors = new Map<Id, Actor>(), bodies = new Map<Id, NewBody>();
@@ -49,9 +52,9 @@ export function makeActing(w: Land): OnIsland {
     ground: w.drawnFloor, water: w.water, free: w.free, ahead: (id, m, out) => snaps.get(id)!.ahead(m, out), shown: (id) => !!byId[id] && w.drawn(byId[id]),
     item: (n) => { const it = itemOf(n); if (!it) return null; rec.x = it.x; rec.z = it.z; rec.ry = it.ry; rec.s = it.s; rec.kind = it.kind; rec.by = it.by ?? ''; return { ...rec }; },
     slot: w.slot, next: w.next, sure: w.sure, run: w.run, weather: w.weather, sun: w.sun, thinking: (id) => w.thinking(byId[id]), stage: w.stage,
-    veil: (n, on) => { const it = itemOf(n); if (it) { if (on) veiled.set(n, it.id); w.veil(it.id, on); } else { const id = veiled.get(n); if (id !== undefined) w.veil(id, false); } if (!on) veiled.delete(n); }, shiver: w.shiver,
+    veil: (n, on) => { const it = itemOf(n); if (it) { if (on) veiled.set(n, { id: it.id, by: at }); w.veil(it.id, on); } else { const v = veiled.get(n); if (v) w.veil(v.id, false); } if (!on) veiled.delete(n); }, shiver: w.shiver,
   };
-  const veiled = new Map<number, number>();
+  const broken = new Set<Id>(), veiled = new Map<number, { id: number; by: Id | null }>(); let at: Id | null = null;   // (at: whose turn it is)
   for (const r of w.list) snaps.set(r.id as Id, new Snapper(r, w, host));
 
   /* ---------- what happens to them ---------- */
@@ -70,23 +73,27 @@ export function makeActing(w: Land): OnIsland {
   }
 
   /* ---------- the bodies ---------- */
-  async function come(id: Id) {
+  async function come(id: Id, ishi: Map<string, THREE.Object3D> | null) {
     const r = byId[id]; if (!r || !wanted(id)) return;
     try {
       const body = await loadBody(id);
       quietly(() => {
         const ch = CAST[id], snap = snaps.get(id)!, rig = rigOf(body.root, id), parts = makeParts(ch, rig, host) as JobParts, actor = new Actor(ch, rig, host, parts), L = w.light[id];
         const beam = new THREE.Mesh(w.beamGeo[id], new THREE.MeshBasicMaterial({ color: L.c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.visible = false; beam.raycast = () => {};
-        const beamAt = (rig.marks.at_light?.node ?? rig.marks.at_look.node) as THREE.Object3D, extra = id === 'rakko' || id === 'kame' ? new Extra(id, w) : null;
+        const beamAt = (rig.marks.at_light?.node ?? rig.marks.at_look.node) as THREE.Object3D, extra = id === 'rakko' || id === 'kame' ? new Extra(id, w, ishi) : null;
         body.root.visible = false; parts.props.group.visible = false; group.add(body.root, parts.props.group, beam); if (extra) group.add(extra.group);
-        ones.set(id, { id, r, ch, snap, host, body, rig, parts, actor, beam, beamAt, record: emptyRecord(), owed: 0, turn: 0, wet: 0, extra, was: { holding: r.holding, wet: r.wet, wear: 0, roof: false, tried: r.tried }, late: [], dead: false });
+        ones.set(id, { id, r, ch, snap, host, body, rig, parts, actor, beam, beamAt, record: emptyRecord(), owed: 0, turn: 0, wet: 0, extra, was: { holding: r.holding, wet: r.wet, wear: 0, roof: false, tried: r.tried }, late: [], dead: false, seen: false });
         actors.set(id, actor); bodies.set(id, body);
       });
     } catch (e) { console.warn(`acting: ${id} keeps its old body —`, e); }
   }
   // (asked for at the first update, never while the island is being built: the loader lends chance a stream of its own while it
   // unpacks, and whatever of the building went on in between would draw from that one. scripts/acting-life-check.ts)
-  const load = async () => { const dogu = wanted('dot') ? await loadModelFile(`${import.meta.env?.BASE_URL ?? './'}models/dot-dogu.glb`).then((g) => g.scene, (e) => { console.warn('acting: the plain tools —', e); return null; }) : null; stock(w, dogu); for (const id of IDS) await come(id); };
+  const load = async () => {
+    const own = async (id: Id, file: string) => wanted(id) ? loadThings(file).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
+    const [dogu, slate, ishi] = await Promise.all([own('dot', 'dot-dogu'), own('lantern', 'lantern-slate'), own('rakko', 'rakko-ishi')]);
+    for (const id of IDS) { stock(w, id, id === 'dot' ? dogu : id === 'lantern' ? slate : id === 'rakko' ? ishi : null); await come(id, ishi); }
+  };
   let settled = false, begun: Promise<void> | null = null;
   function draw(o: One, dt: number, d: number) {
     const s = o.snap.s, B = o.body, lv = (d < (B.level === 0 ? NEAR * 1.15 : NEAR) ? 0 : d < (B.level <= 1 ? MID * 1.1 : MID) ? 1 : 2) as Level, every = d < MID ? 1 : d < FAR ? 2 : 4;
@@ -94,25 +101,32 @@ export function makeActing(w: Land): OnIsland {
     s.dt = Math.min(o.owed, 0.25); o.owed = 0; if (lv !== B.level) B.show(lv);
     if (o.id === 'dot') useStage(o.parts.props);
     o.actor.update(s);
+    if (o.id === 'lantern') for (const g of SLATES) for (const q of g.children) { const n = Number(q.name.slice(1)); if (q.name[0] === 's' && q.name !== 'slate') q.visible = n < chart.stars; else if (q.name[0] === 'l') q.visible = n < chart.lines; }
     // its light, its wet coat, its beam
     const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99;
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
     o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); (o.beam.material as THREE.MeshBasicMaterial).opacity = 0.07 * s.lightK; }
     o.extra?.draw(o); return true;
   }
-  function gone(o: One, e: unknown) { console.warn(`acting: ${o.id} goes back to its old body —`, e); o.dead = true; ready[o.id] = false; o.record.give(); hide(o); ones.delete(o.id); actors.delete(o.id); bodies.delete(o.id); }
+  /** Not drawn any more: what it had hidden of the island's lies there again, and the others do not see it where it was. */
+  function away(o: One) { for (const [n, v] of veiled) if (v.by === o.id) { w.veil(v.id, false); veiled.delete(n); } o.parts.props.begin(0); o.parts.props.update(); o.extra?.off(); people.delete(o.id); if (o.id === 'dot') bench.give(); }
+  const bench = emptyRecord();
+  function gone(o: One, e: unknown) { console.warn(`acting: ${o.id} goes back to its old body —`, e); o.dead = true; ready[o.id] = false; o.record.give(); hide(o); try { away(o); } catch { /* the old look shows the rest */ } ones.delete(o.id); actors.delete(o.id); bodies.delete(o.id); }
   const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
 
+  /** The island's calls pass through here: whatever goes wrong with a drawing is said, and does not reach them. */
+  const safe = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { try { f(...a); } catch (e) { console.warn('acting:', e); } };
   return {
     ready, actors, bodies, snaps, get settled() { return settled; },
     update(dt, _ms, eyes) {
       begun ??= load().catch((e) => console.warn('acting:', e)).finally(() => { settled = true; });
-      now += dt; for (const sn of snaps.values()) sn.take(dt, now);
+      now += dt; for (const [id, sn] of snaps) if (!broken.has(id)) try { sn.take(dt, now); } catch (e) { const o = ones.get(id); if (o) gone(o, e); broken.add(id); }   // (this layer only draws: nothing of it may stop the island)
       // (who hears whom: the other of a talk; round the fire, whoever speaks; else what is said to it)
       for (const a of snaps.values()) { let h = null; for (const b of snaps.values()) if (b !== a && b.s.line && (b.s.line.to === a.s.id || a.s.kind === 'fire' && a.s.arrived && b.s.kind === 'fire')) h = b.s.line; a.s.hears = h; }
       for (const o of [...ones.values()]) try {
-        const s = o.snap.s; if (!ready[o.id] && !o.dead) { ready[o.id] = true; o.record.take(w.old(o.id)); s.jump = true; }
+        const s = o.snap.s; at = o.id; if (!ready[o.id] && !o.dead) { ready[o.id] = true; o.record.take(w.old(o.id)); s.jump = true; }
         else o.record.keep();
+        if (o.id === 'dot') { if (s.hidden) bench.give(); else if (!o.seen) bench.take(w.bench()); } if (s.hidden && o.seen) away(o); o.seen = !s.hidden;
         o.body.root.visible = o.parts.props.group.visible = !s.hidden; if (o.extra) o.extra.group.visible = !s.hidden;
         if (s.hidden) { o.beam.visible = false; o.extra?.off(); o.owed = 0; changes(o); if (s.jump) o.actor.update(s); continue; }
         while (o.late.length) { const q = o.late.shift()!; if (now - q.at < 2) { q.e.age = now - q.at; o.actor.event(q.e); } }
@@ -120,26 +134,27 @@ export function makeActing(w: Land): OnIsland {
         draw(o, dt, d);
         if (o.id === 'kame' && w.shade?.visible) { const g = o.actor.ground; w.shade.position.set(g.x, w.h(g.x, g.z) + 0.02, g.z); w.shade.rotation.z = -g.head; }
       } catch (e) { gone(o, e); }
+      at = null;
     },
-    before(r, tk) { before.set(tk, r.holding); },
-    ended(r, tk, outcome, detail) {
+    before: safe((r, tk) => { before.set(tk, r.holding); }),
+    ended: safe((r, tk, outcome, detail) => {
       if (!tk || told.has(tk)) return; told.add(tk); const id = r.id as Id; if (!ones.has(id)) return;
       const had = before.get(tk), has = r.holding, k = tk.kind, at = { x: tk.x, y: w.h(tk.x, tk.z), z: tk.z };
+      if (k === 'voyage' && tk.data?.started && outcome !== 'done') return happen(id, 'turnedback', at);
       if (outcome === 'done') {
         if (TAKES.test(k) && had !== undefined && had === has) return happen(id, 'gone', at);
         if (k === 'forage' && !tk.data?.prey) return happen(id, 'empty', at);
-        if (k === 'voyage' && detail) return happen(id, 'turnedback', at);
         if (k === 'give') { happen(id, 'handed', at, tk.data?.to); if (tk.data?.to) happen(tk.data.to, 'received', at, id); return; }
         if (had !== undefined && had !== has) return happen(id, has ? 'got' : 'laid', at, undefined, has || had);
         return happen(id, k === 'house' || k === 'place' ? 'fitted' : 'done', at);
       }
       if (outcome === 'interrupted' && k === 'sleep') return happen(id, 'woke');
       happen(id, OUT[outcome] ?? outcome as EvKind, at, undefined, detail);
-    },
-    saw(r) { if (r.act !== 'sleep') happen(r.id as Id, 'first'); },
-    cause(r, why) { if (why) snaps.get(r.id as Id)!.cause = causeOf(why); },
-    line(r, f, at, conv) { snaps.get(r.id as Id)!.say(f, at, conv); },
-    mark(r, kind, at, who, data) { happen(r.id as Id, kind, at, who, data); },
+    }),
+    saw: safe((r) => { if (r.act !== 'sleep') happen(r.id as Id, 'first'); }),
+    cause: safe((r, why) => { if (why) snaps.get(r.id as Id)!.cause = causeOf(why); }),
+    line: safe((r, f, at, conv) => { snaps.get(r.id as Id)!.say(f, at, conv); }),
+    mark: safe((r, kind, at, who, data) => { happen(r.id as Id, kind, at, who, data); }),
     drawnHead(id, out) { const o = ones.get(id); if (!o || !ready[id] || o.snap.s.hidden) return false; o.actor.head(out); return true; },
     count() {
       let draws = 0, tris = 0, shadow = 0; group.updateWorldMatrix(true, false);
@@ -153,7 +168,9 @@ export function makeActing(w: Land): OnIsland {
 const side = (y: number, s: number, z = 0): Grip => ({ p: { x: 0, y, z }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: s }, r: 0.045, as: 'bar' });
 const GRIPS: Readonly<Record<string, Grip[]>> = { piece: [side(0.32, -1, -0.045), side(-0.32, -1, -0.045)], post: [side(-0.28, -1, -0.055), side(0.02, -1, -0.055)] };
 const TOOLS = ['hammer', 'mallet', 'axe', 'hoe', 'sickle', 'plane', 'blade'] as const;
-function stock(w: Land, dogu: THREE.Object3D | null) {
+const SLATES: THREE.Object3D[] = [];
+/** What one of the four may have in its hands: the island's shapes, and those of its own. */
+function stock(w: Land, id: Id, mine: Map<string, THREE.Object3D> | null) {
   quietly(() => {
     const S = w.shapes, wood = S.wood, P = (hex: number, k = 0.2) => S.plain(hex, k), iron = P(0x59616a, 0.9), pad = P(0xc26a35), clay = P(0x8f6b4e, 0.1), bamboo = P(0x9aa35a, 0.4), bone = P(0xd8cba8), rope = P(0xb79a62, 0.05), leaf = P(0x5b8a48), slate = P(0x4a4f55, 0.4), bits = P(0xffffff, 0.05);
     const cyl = (a: number, b: number, h: number, n = 10) => new THREE.CylinderGeometry(a, b, h, n), G = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material; grips?: Grip[] }>();
@@ -163,18 +180,26 @@ function stock(w: Land, dogu: THREE.Object3D | null) {
     G.set('plank', { geo: new THREE.BoxGeometry(0.6, 0.05, 0.36), mat: wood }); G.set('grass', { geo: S.grass, mat: S.grassM });
     G.set('bamboo', { geo: cyl(0.032, 0.032, 0.62, 10).rotateZ(Math.PI / 2), mat: bamboo }); G.set('pole', { geo: cyl(0.02, 0.022, 0.9, 8).rotateZ(Math.PI / 2), mat: bamboo }); G.set('jar', { geo: new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.075, 0.05], [0.07, 0.1], [0.045, 0.125], [0.05, 0.14]].map(([x, y]) => new THREE.Vector2(x, y)), 14), mat: P(0xa9683f, 0.1) }); G.set('pot', { geo: new THREE.LatheGeometry([[0.001, 0], [0.08, 0.005], [0.115, 0.07], [0.105, 0.14], [0.115, 0.155]].map(([x, y]) => new THREE.Vector2(x, y)), 16), mat: P(0x6e4a33, 0.1) });
     G.set('clay', { geo: new THREE.SphereGeometry(0.07, 12, 8).scale(1, 0.75, 1), mat: clay }); G.set('cord', { geo: new THREE.TorusGeometry(0.05, 0.012, 6, 16).rotateX(Math.PI / 2), mat: rope }); G.set('leaf', { geo: new THREE.SphereGeometry(0.13, 10, 5).scale(1, 0.06, 0.42), mat: leaf }); G.set('lantern-slate', { geo: new THREE.BoxGeometry(0.16, 0.012, 0.11), mat: slate });
-    const plain = plainTools(S.wood2, iron, pad), own = new Map<string, THREE.Object3D>();
-    // (Dot's own tools: the near shape is enough, a hand's length from a body that is itself near)
-    if (dogu) for (const n of TOOLS) { const g = dogu.getObjectByName(n + '__near'); if (!g) continue; const o = new THREE.Group(); g.updateWorldMatrix(true, true); g.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { const k = new THREE.Mesh(m.geometry, m.name.endsWith('wood') ? S.wood2 : m.name.endsWith('dot') ? pad : iron); m.matrix.decompose(k.position, k.quaternion, k.scale); o.add(k); } }); own.set(n, o); }
-    const lib: Library = { shape: (n) => n === 'blade' ? null : G.get(n) ?? null, tool: (n) => (own.get(n) ?? plain[n])?.clone() ?? null };
-    void bone; useStock({ lib, names: [...G.keys(), 'fork', ...TOOLS], rope, bits });
+    if (id === 'dot') {   // (what he builds with, each with its long side along y, and what he sows, soaks and picks)
+      const husk = P(0x8a6a44, 0.05), seed = P(0xb9a06a, 0.2), fruit = P(0xe08a2e, 0.5); G.delete('pole');
+      G.set('beam', { geo: cyl(0.045, 0.045, 1.9, 10), mat: wood }); G.set('beam-short', { geo: cyl(0.045, 0.045, 1.5, 10), mat: wood }); G.set('board', { geo: new THREE.BoxGeometry(0.17, 2.1, 0.04), mat: wood }); G.set('stake', { geo: cyl(0.037, 0.022, 0.7, 8), mat: wood }); G.set('long-post', { geo: cyl(0.049, 0.054, 2.5, 10), mat: wood }); G.set('cane', { geo: cyl(0.017, 0.019, 1.3, 8), mat: bamboo });
+      G.set('husk', { geo: new THREE.SphereGeometry(0.12, 14, 10).scale(1.15, 0.7, 0.9), mat: husk }); G.set('fruit', { geo: new THREE.SphereGeometry(0.05, 14, 10).scale(1, 0.92, 1), mat: fruit }); G.set('seed', { geo: new THREE.SphereGeometry(0.014, 8, 6).scale(1, 0.7, 1), mat: seed }); G.set('tuft', { geo: S.grass.clone().scale(0.32, 0.42, 0.32), mat: S.grassM });
+    }
+    if (id === 'lantern') for (const n of Object.keys(THINGS)) if (n !== 'blade') G.set(n, shape(n, (q) => P(q.color, q.rough && q.rough < 0.6 ? 0.4 : 0.1))!);
+    const plain = plainTools(S.wood2, iron, pad), own = new Map<string, THREE.Object3D>(), more: string[] = [];
+    if (mine && id === 'dot') for (const n of TOOLS) { const g = mine.get(n); if (g) own.set(n, g); }
+    if (mine && id === 'lantern' && mine.get('slate')) { const g = new THREE.Group(); g.add(...mine.values()); own.set('lantern-slate', g); G.delete('lantern-slate'); more.push('lantern-slate'); }
+    if (mine && id === 'rakko' && mine.get('half')) { own.set('half', mine.get('half')!); more.push('half'); }
+    const tool = (n: string) => { const o = (own.get(n) ?? plain[n])?.clone() ?? null; if (o && n === 'lantern-slate') SLATES.push(o); return o; };
+    const lib: Library = { shape: (n) => TOOLS.includes(n as 'axe') ? null : G.get(n) ?? null, tool };
+    void bone; useStock({ lib, names: [...G.keys(), ...more, ...(id === 'dot' ? ['fork', ...TOOLS] : ['blade'])], rope, bits });
   });
 }
 
 /** What Rakko has between its paws and Kamemaru on its neck: they say where it is (rakko.ts, kamemaru.ts), drawn here. */
 class Extra {
-  readonly group = new THREE.Group(); private things = new Map<string, THREE.Object3D>(); private veil = -1; private host: Host | null = null; private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private a = new THREE.Vector3(); private lie = new THREE.Vector3(); private lies: V3 = { x: 0, y: 0, z: 0 };
-  constructor(readonly id: Id, w: Land) {
+  readonly group = new THREE.Group(); private things = new Map<string, THREE.Object3D>(); private veil = -1; private host: Host | null = null; private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private a = new THREE.Vector3(); private lie = new THREE.Vector3(); private lies: V3 = { x: 0, y: 0, z: 0 }; private halves = false;
+  constructor(readonly id: Id, w: Land, ishi: Map<string, THREE.Object3D> | null) {
     const S = w.shapes, put = (k: string, geo: THREE.BufferGeometry, mat: THREE.Material, size = 1) => { const o = new THREE.Group(), m = new THREE.Mesh(geo, mat); m.scale.setScalar(size); o.add(m); this.things.set(k, o); }, P = S.plain;
     if (id === 'rakko') {
       // (its paws are small: wide things are held at the size its arms go round)
@@ -183,19 +208,21 @@ class Extra {
       const ug = new THREE.IcosahedronGeometry(0.036, 3), a = ug.attributes.position; for (let i = 0; i < a.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(a, i), k = 1 + 0.35 * Math.pow(Math.abs(Math.sin(v.x * 260) * Math.sin(v.y * 260) * Math.sin(v.z * 260)), 0.5); a.setXYZ(i, v.x * k, v.y * 0.7 * k, v.z * k); } ug.computeVertexNormals(); put('urchin', ug, P(0x3b1736, 0.5));
       const crab = new THREE.Group(), cm = P(0xb04a2a, 0.5); crab.add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8).scale(0.034, 0.013, 0.025), cm)); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.0035, 0.026, 3, 5), cm); m.position.set(s * 0.036, -0.004, (k - 1.5) * 0.011); m.rotation.set((k - 1.5) * 0.3, 0, s * (k ? 1.1 : 1.9)); crab.add(m); } this.things.set('crab', crab);
       const clam = new THREE.Group(), lm = P(0xcbbca4, 0.5); for (const s of [1, -1]) { const h = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.034, 0.014, 0.027), lm); m.scale.y = s; m.position.z = 0.024; h.position.z = -0.024; h.name = s > 0 ? 'lid' : 'cup'; h.add(m); clam.add(h); } this.things.set('clam', clam);
+      // (its own stone and what it eats, as they were made for it; an opened clam's halves are with the rest of its things: rakko.ts)
+      if (ishi) { for (const [k, n] of [['own', 'ownstone'], ['urchin', 'urchin'], ['crab', 'crab'], ['clam', 'clam']] as const) { const o = ishi.get(n); if (o) { const g = new THREE.Group(); g.add(o); g.userData.real = true; this.things.set(k, g); } } this.halves = ishi.has('half'); }
     } else w.shapes.finds.forEach((f, i) => put('find' + i, f.geo, f.mat));
     for (const o of this.things.values()) { o.visible = false; o.traverse((m) => { m.raycast = () => {}; m.castShadow = true; }); this.group.add(o); }
   }
   off() { for (const o of this.things.values()) o.visible = false; if (this.veil >= 0) { this.host?.veil(this.veil, false); this.veil = -1; } }
   private set(k: string, on: string, p: V3, q: { x: number; y: number; z: number; w: number }, size: number, rig: Body) {
     const o = this.things.get(k); if (!o) return null; o.visible = true; this.p.set(p.x, p.y, p.z); this.q.set(q.x, q.y, q.z, q.w); const n = on ? rig.node(on) : null; if (n) { n.localToWorld(this.p); this.q.premultiply(n.getWorldQuaternion(new THREE.Quaternion())); }
-    o.position.copy(this.p); o.quaternion.copy(this.q); o.scale.setScalar(rig.scale * (0.45 + 0.55 * size)); return o;
+    o.position.copy(this.p); o.quaternion.copy(this.q); o.scale.setScalar((o.userData.real ? 1 : rig.scale) * (0.45 + 0.55 * size)); return o;
   }
   draw(o: One) {
     for (const x of this.things.values()) x.visible = false; const s = o.snap.s, rig = o.rig; this.host = o.host;
     if (this.id === 'rakko') {
       const h = rakkoHolds.held, st = rakkoHolds.stone, item = !s.holding && s.arrived && typeof s.data.item === 'number' ? s.data.item : -1;
-      if (h.kind) { const m = this.set(h.kind, h.on, h.p, h.q, h.size, rig); if (m && h.kind === 'clam') m.getObjectByName('lid')!.rotation.x = -1.5 * h.open; }
+      if (h.kind && !(this.halves && h.kind === 'clam' && h.open >= 0.05)) { const m = this.set(h.kind, h.on, h.p, h.q, h.size, rig); if (m && h.kind === 'clam') { const l = m.getObjectByName('lid'); if (l) l.rotation.x = -1.5 * h.open; } }
       // (the one on the ground is hidden from the moment its paws have it)
       const v = h.kind && item >= 0 ? item : -1; if (v !== this.veil) { if (this.veil >= 0) o.host.veil(this.veil, false); if (v >= 0) o.host.veil(v, true); this.veil = v; }
       if (st.out > 0.02) this.set('own', 'at_hug', this.lies = { x: 0.05 * (1 - st.out), y: -0.055 - 0.05 * (1 - st.out), z: -0.005 - 0.02 * (1 - st.out) }, FLAT, 1, rig);
