@@ -47,25 +47,19 @@ export class Things2 {
   /** As the geometry it has at the moment (what is held, in flight, on the bench). */
   wearShape(o: THREE.Mesh) { this.wear(o, () => this.fitsOf(o.geometry)); }
   /** Each instance of an instanced mesh as a model; hides: other meshes that are part of the same drawing. */
-  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { this.crowds.push([mesh, o]); this.start(mesh, o, hides); }
-  // (its file at once, its drawing with the first of them: begun with none it would count as ready, and be made ready only as
-  // it is first seen)
-  private start(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[]) {
-    bank(o.id, () => {}); const go = () => { if (!mesh.count) return; const k = this.ticks.indexOf(go); if (k >= 0) this.ticks.splice(k, 1); this.crowd(many(mesh, o), mesh, hides); };
-    this.ticks.push(go); go();
-  }
+  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { this.crowds.push([mesh, o]); this.crowd(many(mesh, o), mesh, hides); }
   // (today's shape is put away while every crowd that stands for some of it is there: the sail lying and the sail stood up are two)
   private crowd(m: Many, own: THREE.InstancedMesh, hides: THREE.Object3D[]) {
     if (!hides.length) return; const of = hides[0]; let l = this.sharing.get(of); if (l) { l.push([m, own]); return; }
     const mine = l = [[m, own]] as [Many, THREE.InstancedMesh][]; this.sharing.set(of, mine);
-    const see = () => { const all = mine.every(([c, o]) => c.shown || !o.count); for (const h of hides) if (all) this.hush(h); else this.back(h); }; this.ticks.push(see); see();
+    const see = () => { const all = mine.every(([c, o]) => c.shown || !o.count) && mine.some(([c]) => c.shown); for (const h of hides) if (all) this.hush(h); else this.back(h); }; this.ticks.push(see); see();
   }
   /** The same, each instance put where `put` says from where it is in today's mesh (null: not one of these). */
   wearMoved(mesh: THREE.InstancedMesh, o: ManyOpts, put: (m: THREE.Matrix4, i: number) => THREE.Matrix4 | null, hides: THREE.Object3D[] = []) {
     // (places of its own, in a mesh nobody draws, filled again whenever today's has changed)
     const own = quietly(() => { const m = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.instanceMatrix.count); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); return m; }), M = new THREE.Matrix4(); let ver = -1, n0 = -1;
     const fill = () => { own.visible = mesh.visible; if (mesh.instanceMatrix.version === ver && mesh.count === n0) return; ver = mesh.instanceMatrix.version; n0 = mesh.count; let n = 0; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, M); const q = put(M, i); if (q) own.setMatrixAt(n++, q); } own.count = n; own.instanceMatrix.needsUpdate = true; };
-    fill(); mesh.parent!.add(own); this.ticks.push(fill); this.crowds.push([own, o]); this.moved.push([o.id, mesh]); this.start(own, o, [mesh, ...hides]);
+    fill(); mesh.parent!.add(own); this.ticks.push(fill); this.crowds.push([own, o]); this.moved.push([o.id, mesh]); this.crowd(many(own, o), own, [mesh, ...hides]);
   }
 
   // (as render/models2.ts puts today's shape away: on no layer, and passed over by the shadows and the soft shade)
