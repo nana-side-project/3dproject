@@ -73,7 +73,7 @@ def skin(part,name,P,ch):
 def rot(x=0,y=0,z=0):
     cx,sx,cy,sy,cz,sz=math.cos(x),math.sin(x),math.cos(y),math.sin(y),math.cos(z),math.sin(z)
     return np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]])@np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])
-STAND={'JFrontL':rot(0,.10,-.375),'JWristL':rot(0,0,.40),'JTipL':rot(0,0,.17),'JBackL':rot(0,.05,-.36),'JTipBackL':rot(0,0,.40)}
+STAND={'JFrontL':rot(0,.10,-.375),'JWristL':rot(0,0,.40),'JTipL':rot(0,0,.17),'JBackL':rot(0,.05,-.62),'JTipBackL':rot(0,0,.60)}
 F=np.diag([-1.,1,1]); STAND.update({k[:-1]+'R':F@v@F for k,v in list(STAND.items())})
 def world(pose):
     """matrices that carry rest to pose, and where the joints then are"""
