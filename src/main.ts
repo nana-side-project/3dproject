@@ -2728,10 +2728,10 @@ const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
 const look2Asked = new WeakSet<object>();
 function look2Load(oc: any) {
   if (!oc.reef2 || look2Asked.has(oc)) return; look2Asked.add(oc);
-  void oc.reef2.load(async (list: THREE.Object3D[]) => {
+  oc.reef2.load(async (list: THREE.Object3D[]) => {
     const by = new Map<THREE.Material, THREE.Object3D>(); for (const o of list as any[]) if (!by.has(o.material)) by.set(o.material, o);
     const tmp = quietIds(() => { const t = new THREE.Scene(); for (const o of by.values()) { const c = o.clone(false); c.visible = true; t.add(c); } return t; });
-    for (const m of by.keys()) for (const u of Object.values((m as any).uniforms ?? {}) as any[]) if (u?.value?.isTexture && u.value.image && u.value.userData.model) { renderer.initTexture(u.value); await nextFrame(); }
+    for (const m of by.keys()) for (const u of Object.values((m as any).uniforms ?? {}) as any[]) if (u?.value?.isTexture && u === (m as any).uniforms.tMap || u === (m as any).uniforms.tNor) { renderer.initTexture(u.value); await nextFrame(); }
     if (renderer.extensions.get('KHR_parallel_shader_compile')) await renderer.compileAsync(tmp, camera); else renderer.compile(tmp, camera);
   });
 }

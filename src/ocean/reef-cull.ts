@@ -193,7 +193,7 @@ export function makeReefCull(o: ReefView) {
         const m = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, up = -m[9] + Math.abs(m[1]) / p[0] + Math.abs(m[5]) / p[5], over = surface.position.y - eye.y;
         if (over > 0.02 && over > 1.1 * up * (cam as THREE.PerspectiveCamera).near) roof = surface.position.y + 0.02;
       } }
-      const air = one && api.far && !surface?.visible && eye.y > o.seaH.value - 1, zoom = one ? cam.projectionMatrix.elements[5] / LENS : 1, up = eye.y - o.seaH.value, dry = o.seaH.value - 0.1;
+      const air = one && api.far && !surface?.visible && eye.y > o.seaH.value - 1, zoom = one ? LENS / cam.projectionMatrix.elements[5] : 1, up = eye.y - o.seaH.value, dry = o.seaH.value - 0.1;
       shown.length = 0;
       const R2 = o.look2?.(), r2 = R2?.on ? R2 : null; r2?.begin();   // (the new look's shapes: render/reef2.ts)
       for (const c of o.cells()) {
