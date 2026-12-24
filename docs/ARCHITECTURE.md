@@ -140,6 +140,27 @@ AI 通信は `robots/mind.ts` の1通信ずつの枠を共有するが、使用�
 | `tools/lab/captext.cjs` → `captext-md.cjs` | 実際に出る説明を全部書き出して一覧にし、はっきりした誤りに印をつける | 成功（2026-10-05：印 0） |
 | `tools/lab/night.cjs`（同上） | 昼・満月・新月の画面の明るさと白飛び | 成功（2026-10-03：海中 満月24%・新月12%、白飛び0%） |
 
+### 見た目を変えるときの検査（住人の暮らしを変えていないか）
+
+見た目だけの変更なら、下の4つがすべて通ること（`check:fast` だけでは足りない）。落ちたら、合わせるのは新しい見た目の側で、記録や基準の側ではない。
+
+| コマンド | 確かめること | 目安 |
+|---|---|---|
+| `npm run check:look`（比べる元は既定で `origin/main`。`npm run check:look -- <コミット>` で指定） | 元のコミットと手元（未コミットの変更も含む）で同じ時間を暮らさせ、行動・世界・保存・乱数の引き方が完全に同じか。始まったばかりの島の60秒（`tools/lab/firewood-fixture.ts`）と、暮らしが進んだ島の5.5時間の両方 | 初回1〜2分、2回目からは約40秒（元の結果を `check-results/life-guard/` に残す） |
+| `npm run check:look:app`（比べる元の指定は同じ。Playwright が要る） | **本番のページ（`index.html`・`src/main.ts`）**をブラウザで開き、暮らしが進んだ島へ潜り、30秒を1コマずつ進めて、乱数・行動・保存が元のコミットと同じか。`check:look` は `main.ts` を通らないので、照明・後処理・描画ループの変更はこちらでしか分からない。`LATER=12` で朝の島（既定は夕方）、`SECONDS`・`QUERY` で長さとページの指定（既定 `live&tier=high`） | 約1〜1.5分、初回はその倍 |
+| `npm run check:look:browser`（Playwright が要る。場所が別なら `NODE_PATH`） | 本物のブラウザで、暮らしの途中に `.glb` を3回読み込んでも、読み込まない場合と暮らしが同じか。読めないファイルを断るときも同じか。`GLB=<ファイル>` で調べたいモデルを渡す。描いた絵が `check-results/life-guard/model-app.png` に残る | 約1分 |
+| `scripts/model-size-check.ts`（`check:fast` に入っている） | 形から測っている数値（住人の体の幅・高さ・またげる高さ、目の位置、持ち物の大きさと持つ位置、通れない物、サンゴの場所の取り方）が、凍結した記録 `scripts/fixtures/model-sizes.json` から 0.5 mm を超えて動いていないか | 約10秒 |
+
+- **暮らしが進んだ島**の始まりは `tools/lab/life-guard/start.json.gz`。`scripts/life-run.ts` で新しい島を約150島日暮らさせた保存で、本物の利用者の保存ではない。小屋・家・桟橋・畑・石の壁・粘土の池・鍋・灯皿・野焼きの場所・木タールを取る壺・灯っている灯りがそろう。夕方から2.5時間、閉じて11.5時間、開いて朝から3時間を暮らす。AI は呼ばず、代役が「まだあまりしていない種類の仕事」から順に選ぶ。
+- 食い違うと、何分目から、何が（行動 `behaviour`・場所 `where`・乱数 `draws` `stream`・世界 `world`・保存）違うかと、そのときの4人の居場所を出す。島を建てた時点で違うなら、部品の数が変わって three.js の id の乱数がずれたことが多い（`sameDraws`・`quietly` で合わせる）。
+- 検査そのものの確認は `scripts/advanced-life-check.ts`（`check:slow`）：2回の結果が一致するか、上の物が残っているか。保存の形式を変えてこの始まりが読めなくなったら、`SNAP`・`SNAPFILE` を付けた `life-run.ts` で作り直し、gzip で置き換える。
+- **`.glb` は `src/render/model-file.ts` の `loadModelFile` で読む。** `GLTFLoader` をそのまま使うと、届いたときに住人と同じ乱数を引き、その後の暮らしが変わる。読んだ後の複製・材質の作成と、**最初の1回の描画**も `quietly` の中で行う（標準材質を初めて描くとき、three.js が中で表を1枚作って乱数を引く）。Draco・KTX2（別スレッドが要る）と、絵や形が `.glb` の外や `data:` にあるファイルは、組み立てを始める前にエラーにする。
+- `main.ts` や `src/render` で three.js の物（`Object3D`・材質・テクスチャ・描画先）を新しく作るときも、`quietly` の中で作る。
+- `model-size-check.ts` が見る「通れない物」は、始まったばかりの島の物だけ。家の柱のように後から建つ物は `check:look` が見る。
+- `model-size-check.ts --write` は記録の取り直し。大きさを変えること自体を決めたときだけ使い、見た目の変更と同じ作業でしない。
+
+まだ見ていないもの：`.glb` の検査は、島と住人だけを動かす専用のページで行う（本番に `.glb` を読む所がまだない。できたら `check:look:app` がそこも通るが、届く時刻のずれは再現しない）。`check:look:app` は途中のコマを実際には塗らず（three.js の仕事はすべて行う）、最後の20コマだけを `check-results/life-guard/app-now.png` に描く（起動時に一度だけ描く物が抜けるので、見た目の判断には使わない。全コマを塗るなら `PAINT=all`）。時計を止めて進めるので、速さは何も測っていない。野焼きと木タールを焼いている最中は、この5.5時間に入っていない。
+
 ブラウザの自動確認には `scripts/shader-check.mjs`（GLSL コンパイル）、`tools/lab/flicker.cjs`（実描画のチラつき）、`tools/layout/overlap.cjs`・`composition.cjs`（レイアウト・構図）などがある。ヘッドレスの生態系検査は GLSL をコンパイルせず、`frame-ms.cjs` などの描画を省いた測定は実際の GPU 性能を測らない。見た目は Playwright + SwiftShader の画像も目で確認し、実機の GPU・Windows ANGLE での描画と性能は別に確かめる。
 生きものやドローンの形は `tools/viewer.html`（開発サーバーでのみ。`?sp=<種のid>` `?turtle=green` `?cr=<ウツボなどのid>` `?drone`、`&close` で寄り）で4方向から確かめられる。
 
