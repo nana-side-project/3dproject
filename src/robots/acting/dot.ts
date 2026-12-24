@@ -105,8 +105,8 @@ function sit(c: Chan, d: number, up = 0) {
 }
 
 /* ---------- things: one narrow door to whatever draws them (props.ts) ---------- */
-interface Shown { at(on: string, p: V3, q: { x: number; y: number; z: number; w: number }): unknown; scaled?(s: number): Shown; mesh?: THREE.Object3D | null }
-const _sq = new THREE.Quaternion(), _sp = v3(), _sq2 = new THREE.Quaternion(), HANDY = /^(hammer|mallet|axe|hoe|sickle|blade|plane|fork)$/, AT_Y = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), ON_Y = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
+interface Shown { at(on: string, p: V3, q: { x: number; y: number; z: number; w: number }): unknown; scaled?(s: number): Shown; coming?(p: THREE.Vector3, q: THREE.Quaternion): boolean; mesh?: THREE.Object3D | null }
+const _comeP = new THREE.Vector3(), _comeQ = new THREE.Quaternion(), _sq = new THREE.Quaternion(), _sp = v3(), _sq2 = new THREE.Quaternion(), HANDY = /^(hammer|mallet|axe|hoe|sickle|blade|plane|fork)$/, AT_Y = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), ON_Y = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
 /** what stands for a shape the island's stock does not have */
 const using: Record<string, string> = {};
 interface Form { as: string; s: readonly [number, number, number]; len?: number; flat?: boolean }
@@ -877,7 +877,7 @@ export const dot: Character = {
     const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h); arrive(h);
   },
   load(s, c, h) {
-    if (busyHands) return;  const R = rideOf(s.holding); burden(c, R); clasp(c, h, R, R.at); if (stage) show(stage, 'held', R.shape, R.at, 1, true); arrive(h);
+    if (busyHands) return;  const R = rideOf(s.holding); burden(c, R); const T = stage ? show(stage, 'held', R.shape, R.at, 1, true) : null; if (T?.coming?.(_comeP, _comeQ)) clasp(c, h, R, poseOfWorld(P3, _comeP, _comeQ), 1, false); else clasp(c, h, R, R.at);   // (just given: his hands go along with it) arrive(h);
   },
   face(s, c, tint: Tint) { state(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,
