@@ -28,6 +28,14 @@ def build(o):
         F=o.frozen(st)
         for lod in('near','mid','far','shadow'):
             o.shape(st,lod)
+            if lod=='far' and st=='porites':   # points on the crests of the two tiers of lobes and in the notch between them, so that the shoulders stay
+                rg=[(6,.62,.5),(7,.93,.1),(10,1.18,0.),(11,np.pi/2,.5)]; T_=[0.];A=[0.];at=[]
+                for n_,t_,o__ in rg: at.append(len(T_)); T_+=[t_]*n_; A+=[(k+o__)/n_*6.283185 for k in range(n_)]
+                T_,A=np.array(T_),np.array(A); D=np.stack([np.sin(T_)*np.cos(A),np.sin(T_)*np.sin(A),np.cos(T_)],1); v=porites(D,T_); v[0]*=.96; v[1:7]*=1.03; v[7:14]*=.94; v[at[2]:at[3]]*=1.04; v,k=inbox(v,F)
+                f=[(0,1+i,1+(i+1)%6) for i in range(6)]
+                for i in range(3): f+=[t[::-1] for t in zip_([(at[i]+k,A[at[i]+k]) for k in range(rg[i][0])],[(at[i+1]+k,A[at[i+1]+k]) for k in range(rg[i+1][0])])]
+                f=np.array(f); g_=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); w_=(g_*v[f].mean(1)).sum(1)<0; f[w_]=f[w_][:,::-1]
+                s=Soup(); c=colour(v,st,top); c[7:14]*=.72; s.add(v,f,np.stack([T_*np.cos(A),T_*np.sin(A)],1)*(.94/tile),c,v[:,2]/top); print(st,lod,s.tris(),'tri'); s.out(f'{st}_{lod}','pits',v); continue
             if lod!='near':   # the lighter levels are the near one with edges collapsed, so that every lobe stays where it is
                 ob=lighter(N,o.spec['states'][st].get('triangles',{}).get(lod,o.spec['triangles'][lod])-1,f'{st}_{lod}',180); o.fit(st,(lod,)); me=ob.data; k=.975 if lod=='shadow' else 1
                 for i,q in enumerate(me.vertices): q.co=q.co*k; me.attributes['_ATIP.0'].data[i].value=min(1,max(0,q.co.z/top))

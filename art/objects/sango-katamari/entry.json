@@ -7,7 +7,7 @@
   "brain",
   "porites"
  ],
- "bytes": 531204,
+ "bytes": 530888,
  "pictureBytes": 387216,
  "pictures": {
   "sango-eda/brain_d.png": {
@@ -120,7 +120,7 @@
     ]
    },
    "far": {
-    "triangles": 59,
+    "triangles": 57,
     "draws": 1,
     "min": [
      -0.8909,
@@ -176,9 +176,9 @@
    0.98
   ],
   "porites/far": [
-   0.99,
-   0.98,
-   0.95
+   1.08,
+   1.07,
+   1.04
   ]
  }
 }
