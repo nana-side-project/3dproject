@@ -1,0 +1,184 @@
+{
+ "id": "takezao",
+ "name": "竹ざお (cut bamboo poles: six by the house, four in the store)",
+ "lane": "G",
+ "file": "models/takezao.glb",
+ "stateNames": [
+  "yard",
+  "store"
+ ],
+ "bytes": 1907728,
+ "pictureBytes": 1706900,
+ "pictures": {
+  "bamboo_d.png": {
+   "px": 1024,
+   "bytes": 153436
+  },
+  "bamboo_n.png": {
+   "px": 1024,
+   "bytes": 609460
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "bamboo",
+  "rope"
+ ],
+ "states": {
+  "yard": {
+   "near": {
+    "triangles": 2364,
+    "draws": 2,
+    "min": [
+     -1.1,
+     0.005,
+     -0.115
+    ],
+    "max": [
+     1.1,
+     0.145,
+     0.115
+    ]
+   },
+   "mid": {
+    "triangles": 532,
+    "draws": 2,
+    "min": [
+     -1.1,
+     0.005,
+     -0.115
+    ],
+    "max": [
+     1.1,
+     0.145,
+     0.115
+    ]
+   },
+   "far": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -1.1,
+     0.0017,
+     -0.1122
+    ],
+    "max": [
+     1.0964,
+     0.1497,
+     0.1156
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -1.1003,
+     0.0017,
+     -0.1122
+    ],
+    "max": [
+     1.0964,
+     0.1497,
+     0.1156
+    ]
+   }
+  },
+  "store": {
+   "near": {
+    "triangles": 2052,
+    "draws": 2,
+    "min": [
+     -0.8,
+     0.005,
+     -0.115
+    ],
+    "max": [
+     0.8,
+     0.135,
+     0.105
+    ]
+   },
+   "mid": {
+    "triangles": 350,
+    "draws": 2,
+    "min": [
+     -0.8,
+     0.005,
+     -0.115
+    ],
+    "max": [
+     0.8,
+     0.135,
+     0.105
+    ]
+   },
+   "far": {
+    "triangles": 32,
+    "draws": 1,
+    "min": [
+     -0.8,
+     0.0086,
+     -0.0991
+    ],
+    "max": [
+     0.7718,
+     0.1351,
+     0.1083
+    ]
+   },
+   "shadow": {
+    "triangles": 32,
+    "draws": 1,
+    "min": [
+     -0.8,
+     0.0078,
+     -0.0998
+    ],
+    "max": [
+     0.7718,
+     0.1351,
+     0.1124
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 7,
+  "mid": 25
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "yard/mid": [
+   1.25,
+   1.25,
+   1.23
+  ],
+  "yard/far": [
+   1.02,
+   1.01,
+   1.01
+  ],
+  "store/mid": [
+   1.23,
+   1.22,
+   1.22
+  ],
+  "store/far": [
+   1.02,
+   0.99,
+   1.01
+  ]
+ }
+}

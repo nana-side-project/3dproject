@@ -107,3 +107,24 @@ def board(name,L,W,h,seed,nx=12,k=2,m='drift',end='end',col=(1,1,1),ends=(1,1,1)
     v,f=loft(rs,False,False); n=len(rs[0]); n1=NZ(v*[1.,3.,3.],5.,seed*1.7); n2=NZ(v*[1.,6.,6.],9.,seed+5.); edge=S(np.abs(v[:,1])/(W/2),.86,1.0); c=(1+.13*n1+.08*n2+.10*edge*(v[:,2]>0)-.22*(v[:,2]<-h*.2))[:,None]*np.asarray(col,float); u=boxuv(v,f,1.)*list(s)+[a,b]; o=[add(name,v,np.array(f),m,uv=u,col=c,M=M,smooth=50)]
     for i in (0,nx-1): q=rs[i]; o.append(add(f'{name}_e{i}',q,np.array([(0,j,j+1) if i else (0,j+1,j) for j in range(1,n-1)]),end,uv=np.column_stack([q[:,1]*1.7+.5+.2*nz(a,1.),q[:,2]*1.7+.80]),col=np.full((n,3),1.)*np.asarray(ends,float),M=M,smooth=30))
     return o
+def bam(name,P,r,seed=0,seg=8,gap=.30,m='bamboo',col=(1,1,1),r1=None,nodes=2,cut='open',wall=.20,uvl=.8,tone=.10):
+    """a bamboo pole through P with few triangles: a ring of swelling at each node (nodes 2: ridge and groove, 1: ridge only, 0: none), hollow ends. nodes at least; seg*2 triangles a ring"""
+    P=np.asarray(P,float); L=np.linalg.norm(np.diff(catmull(P,40),axis=0),axis=1).sum(); rng=np.random.default_rng(seed); r1=r if r1 is None else r1; at=rng.uniform(.25,.75)*gap; z=[];k=[];sh=[]
+    while at<L-.03:
+        g=gap*rng.uniform(.88,1.12); w=r*.13
+        if nodes==2: z+=[at-w,at,at+w*1.1]; k+=[1.0,1.085,.975]; sh+=[1.04,.56,.92]
+        elif nodes==1: z+=[at]; k+=[1.05]; sh+=[.72]
+        at+=g
+    z=np.array([0]+z+[L]); k=np.array([1.]+k+[1.]); sh=np.array([.9]+sh+[.9]); C=np.stack([np.interp(z,np.linspace(0,L,200),q) for q in catmull(P,200).T],1); T_,X,Y=frames(C); T_[0],T_[-1]=unit(C[1]-C[0]),unit(C[-1]-C[-2]); n=len(z); t=np.linspace(0,2*np.pi,seg+1)+rng.uniform(0,6.28); rr=k*(r+(r1-r)*z/L)
+    v=C[:,None]+(np.cos(t)[None,:,None]*X[:,None]+np.sin(t)[None,:,None]*Y[:,None])*rr[:,None,None]; i,j=np.meshgrid(np.arange(n-1),np.arange(seg),indexing='ij'); g=(i*(seg+1)+j).ravel(); f=np.stack([g,g+1,g+seg+2,g+seg+1],1); u0,u1=rng.random(2)
+    uv=np.stack([np.tile(np.arange(seg+1)/seg*max(1,round(r*6.28/.25)),n)+u0,np.repeat(z/uvl+u1,seg+1)],1); base=np.asarray(col,float)*rng.uniform(1-tone,1+tone); mott=1+.24*NZ(v.reshape(-1,3),7.,seed*2.3); mott=mott.reshape(n,seg+1); mott[:,-1]=mott[:,0]; c=(sh[:,None]*mott)[...,None]*base; b=Bag(); b.add(v.reshape(-1,3),f,uv,c.reshape(-1,3))
+    for q,sg in((0,-1),(n-1,1)):   # the cut: pale rim, dark inside, the wall across a little way in
+        R0=rr[q]; F_=np.stack([X[q],Y[q]]); ring=lambda R,h: C[q]+(np.cos(t)[:,None]*F_[0]+np.sin(t)[:,None]*F_[1])*R+T_[q]*sg*h
+        rs=[(R0,0,1.15),(R0*(1-wall),0,1.15),(R0*(1-wall),0,.40),(R0*(1-wall)*.9,-r*1.6,.10)] if cut=='open' else [(R0,0,.9)]
+        V_=[ring(R,h) for R,h,_ in rs]+[np.repeat([C[q]-T_[q]*sg*(r*1.6 if cut=='open' else 0)],seg+1,0)]; cs=[s for *_,s in rs]+[.08 if cut=='open' else .9]; w=np.concatenate(V_); G=[(0,1),(2,3)] if cut=='open' else []; j=np.arange(seg); fs=[np.stack([A*(seg+1)+j,A*(seg+1)+j+1,B*(seg+1)+j+1,B*(seg+1)+j],1) for A,B in G]; fl=[np.concatenate([x[:,[0,1,2]],x[:,[0,2,3]]]) for x in fs]; e=len(V_)-1; fl.append(np.stack([(e-1)*(seg+1)+j,(e-1)*(seg+1)+j+1,e*(seg+1)+j],1) if cut=='open' else np.array([(0,q_,q_+1) for q_ in range(1,seg-1)])); ff=np.concatenate(fl); ff=ff if sg>0 else ff[:,::-1]
+        b.add(w,ff,np.stack([np.tile(np.arange(seg+1)/seg*.3,len(V_)),np.repeat(np.arange(len(V_))*.01,seg+1)],1)+.1,np.repeat(cs,seg+1)[:,None]*np.array([1.1,1.0,.82])*np.asarray(col)**.5)
+    return b.out(name,m,smooth=50)
+def tieround(name,C,R,ax0,ax1,at,r=.005,turns=1.6,per=12,seg=4,seed=0,**k):
+    """rope pulled tight round a bundle: C (n,2) centres and R radii of the poles in the plane of ax0, ax1 through `at`"""
+    ax0,ax1=V(*ax0),V(*ax1); ax=np.cross(ax0,ax1); w=np.linspace(0,2*np.pi,24,endpoint=False); Q=np.vstack([np.column_stack([np.cos(w),np.sin(w)])*(q+r*.8)+c for c,q in zip(np.asarray(C,float),np.broadcast_to(R,len(C)))]); H=[Q[(Q@[math.cos(t),math.sin(t)]).argmax()] for t in np.linspace(0,2*np.pi,200,endpoint=False)]; H=np.array(H+[H[0]]); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1)+1e-9)]); n=int(turns*per)+1; t=np.arange(n)/per+.13*seed; rng=np.random.default_rng(seed); tt=(t%1)*L[-1]
+    P=V(*at)+ax0*np.interp(tt,L,H[:,0])[:,None]+ax1*np.interp(tt,L,H[:,1])[:,None]+ax*((np.arange(n)/per-turns/2)*r*2.1+rng.normal(0,r*.12,n))[:,None]; return cord(name,P,r,n,seg,**k)
