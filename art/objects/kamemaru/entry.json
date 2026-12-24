@@ -81,10 +81,10 @@
   "at_nape",
   "at_nose",
   "at_pack",
-  "at_sole_bl",
-  "at_sole_br",
   "at_sole_fl",
   "at_sole_fr",
+  "at_sole_hl",
+  "at_sole_hr",
   "at_stow"
  ],
  "sway": false,
