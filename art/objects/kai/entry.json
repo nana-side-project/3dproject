@@ -7,7 +7,7 @@
   "top",
   "pile"
  ],
- "bytes": 971980,
+ "bytes": 980580,
  "pictureBytes": 889486,
  "pictures": {
   "shell_d.png": {
@@ -83,7 +83,7 @@
   },
   "pile": {
    "near": {
-    "triangles": 1034,
+    "triangles": 1328,
     "draws": 1,
     "min": [
      -0.05,
@@ -97,7 +97,7 @@
     ]
    },
    "mid": {
-    "triangles": 264,
+    "triangles": 300,
     "draws": 1,
     "min": [
      -0.05,
@@ -175,14 +175,14 @@
    1.25
   ],
   "pile/mid": [
-   1.07,
-   1.14,
-   1.18
+   1.04,
+   1.12,
+   1.15
   ],
   "pile/far": [
    1.6,
-   1.53,
-   1.48
+   1.51,
+   1.47
   ]
  }
 }

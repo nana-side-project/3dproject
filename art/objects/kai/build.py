@@ -39,7 +39,7 @@ def thin(ob,n,keep,name):
 ROLL=-28
 def spire(o,seg,prof,name):
     v,f,c=lathe(prof,seg); dark=((v[:,1]<.012)&(v[:,2]<-.06))[:,None]; add(name,v,f,'shell',uv=v[:,:2]*9,col=c*np.where(dark,CREAM*.10+ROSE*.08,CREAM*.72+RUST*.20),M=RY(90),smooth=180)
-def valve(name,ribs,sub,rows,depth=1.75,L=.0975):
+def valve(name,ribs,sub,rows,depth=1.75,L=.0975,inner=()):
     n=ribs*sub+1; a=np.linspace(-1,1,n); t=a*math.radians(152); ed=np.stack([np.sin(t)*.049*(1+.10*np.cos(t)),-(np.cos(t)*.049-.049*math.cos(math.radians(152)))],1)   # the edge, hinge at the origin, front = -y
     ss=.05*(1/.05)**(np.linspace(0,1,rows)**.72) if np.isscalar(rows) else np.array(rows); V_=[];C_=[];U_=[]; edge=np.clip((1-np.abs(a))*6,0,1)
     for s in ss:
@@ -48,7 +48,13 @@ def valve(name,ribs,sub,rows,depth=1.75,L=.0975):
         q=np.clip(0.22+.70*step*S01(g,-.25,.35)-.25*S01(s,.8,1),0,.7)[:,None]; C_.append((CREAM*(1-q)+np.array(lin('c07a4e'))*q)*tone[:,None]); U_.append(np.stack([a*2.2,np.full(n,s*1.2)],1))
     v=np.concatenate(V_); m=len(ss); i,j=np.meshgrid(np.arange(m-1),np.arange(n-1),indexing='ij'); e=(i*n+j).ravel(); f=np.stack([e,e+n,e+n+1,e+1],1); F=[*map(tuple,f)]
     # under side: the rim, a lip inwards, a shallow hollow; the hinge side closed by the ends of the rows
-    r=(m-1)*n; mid=np.array([0,-.046,0]); lip=(V_[-1]-mid)*[.90,.90,0]+mid+[0,0,.003]; k=len(v); v=np.vstack([v,lip,mid+[0,0,.016]]); F+=[(r+q,k+q,k+q+1,r+q+1) for q in range(n-1)]+[(k+q,k+n,k+q+1) for q in range(n-1)]
+    r=(m-1)*n; mid=np.array([0,-.046,0])
+    if inner:   # hollow: the same shape again, smaller, turned inside out, joined along the rim
+        Q=[(V_[q]-mid)*[.94,.94,.93]+mid-[0,0,0 if q==m-1 else .0006] for q in inner]; k=len(v); v=np.vstack([v,*Q]); w=len(inner); F+=[(r+q,k+q,k+q+1,r+q+1) for q in range(n-1)]+[(k+z*n+q,k+(z+1)*n+q,k+(z+1)*n+q+1,k+z*n+q+1) for z in range(w-1) for q in range(n-1)]
+        F+=[(z*n,z*n+n-1,(z+1)*n+n-1,(z+1)*n) for z in range(m-1)]+[tuple(range(n))]+[(r,r+n-1,k+n-1,k)]+[(k+z*n,k+z*n+n-1,k+(z+1)*n+n-1,k+(z+1)*n) for z in range(w-1)]+[tuple(k+(w-1)*n+q for q in range(n))[::-1]]
+        ci=np.vstack([np.tile(CREAM*(1.12-.45*z/w)*(1-z/w*.3)+ROSE*.3*z/w,(n,1)) for z in range(w)]); q=add(name,v,F,'shell',uv=np.vstack([*U_,*[np.stack([a*.5,np.full(n,.3+z*.05)],1) for z in range(w)]]),col=np.vstack([*C_,ci]),smooth=180); bm=bmesh.new(); bm.from_mesh(q.data); bmesh.ops.triangulate(bm,faces=bm.faces); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+        bm.to_mesh(q.data); bm.free(); return
+    lip=(V_[-1]-mid)*[.90,.90,0]+mid+[0,0,.003]; k=len(v); v=np.vstack([v,lip,mid+[0,0,.016]]); F+=[(r+q,k+q,k+q+1,r+q+1) for q in range(n-1)]+[(k+q,k+n,k+q+1) for q in range(n-1)]
     F+=[(z*n,z*n+n-1,(z+1)*n+n-1,(z+1)*n) for z in range(m-1)]+[tuple(range(n))]+[(r,r+n-1,k+n-1,k),(k,k+n-1,k+n)]
     q=add(name,v,F,'shell',uv=np.vstack([*U_,U_[-1]+[0,.02],[0,1.3]]),col=np.vstack([*C_,np.tile(CREAM*1.12,(n,1)),CREAM[None]*1.0]),smooth=180); bm=bmesh.new(); bm.from_mesh(q.data)
     if bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces); bm.to_mesh(q.data)
@@ -69,6 +75,6 @@ def build(o):
         for w,p in zip(q.data.vertices,X): w.co=I@Vector((p.x+(.010 if p.x<x0+.004 else 0),p.y,p.z))
     tuck(o,'top')
     for l,rb,sub,rw in(('near',18,2,13),('mid',9,2,6),('far',4,1,(.18,.48,1.))):
-        o.shape('pile',l); valve('pile_'+l,rb,sub,rw,dict(far=2.2,shadow=2.6).get(l,1.75))
+        o.shape('pile',l); valve('pile_'+l,rb,sub,rw,dict(far=2.2,shadow=2.6).get(l,1.75),inner=dict(near=(12,10,8,6,4),mid=(5,3)).get(l,()))
     o.fit('pile',lods=('near','mid','far')); a,b=o.bounds('pile','near'); a,b=np.array(a),np.array(b); c,h=(a+b)/2,(b-a)/2; c,h=np.array([c[0],-c[2],c[1]]),h[[0,2,1]]; o.shape('pile','shadow')
     v,f,_=lathe([(.80,-.92),(.86,-.30),(.42,.55)],5); add('pile_shadow',v*h+c,f,'shell',uv=v[:,:2],col=np.ones((len(v),3)),smooth=180)   # a low closed dome inside the valve
