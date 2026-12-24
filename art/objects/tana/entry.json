@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1961656,
+ "bytes": 1960632,
  "pictureBytes": 1877384,
  "pictures": {
   "drift_d.png": {
@@ -42,7 +42,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 1970,
+    "triangles": 1946,
     "draws": 3,
     "min": [
      -0.45,
@@ -161,13 +161,13 @@
  "matched": {
   "whole/mid": [
    1.01,
-   1.01,
-   1.01
+   1.0,
+   1.0
   ],
   "whole/far": [
-   0.88,
    0.87,
-   0.86
+   0.86,
+   0.85
   ]
  }
 }
