@@ -540,8 +540,8 @@ const place: Act = (s, c, h, props, w, m) => {
     const k = Math.min(out, 1 - off), has = t > 0.5 && t < 5.7, e = span(t, 0.0, 0.45, 0.65, 1.0) + span(t, 5.2, 5.6, 5.75, 6.0); if (!has && t < 0.6) clasp(c, h, RIDE.piece, o, 1, false); if (has) forkTo(c, h, props, x * 0.7, lerp(0.27, 0.23, up), top, k, up); if (e > 0) { if (!has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, e); fingers(c, 1, 'open', e); } elbow(c, 1, 0.8, 0.9, 0.35, e); } if (e > 0 || has && k < 1) fetches(c, e, k, has);
     const lay = span(t, 1.3, 1.55, 2.25, 2.45); if (lay > 0) { const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(), q = _c.copy(o.p).addScaledVector(y, lerp(-0.02, -0.1, on)); palm(h, 1, q.x, q.y - 0.045, q.z, -0.7, 0.1, 0.5, 0, 1, -0.1, lay, lay >= 1); fingers(c, 1, 'hook', lay); elbow(c, 1, 0.8, -0.8, -0.2, lay); }
     // (gets under it, knees bent; the legs send it up, arms after them, right up on his toes at each shove)
-    const under = span(t, 1.9, 2.4, 2.5, 3.0), lift = up * (1 - sm(0, 0.35, off)); braced(c, sm(1.4, 2.2, t) * (1 - sm(4.9, 5.6, t)), 0.08, -0.08, 0.105, 0.35 * lift + 0.65 * sh * lift);
-    lean(c, (4 * sh + 2) * lift); hipAt(c, 0, -0.095 * under - 0.1 * lift * (1 - sh) + 0.012 * lift * sh - 0.012 * lift, -0.03 * lift); hips(c, 6 * under + 7 * lift * (1 - sh)); chest(c, 6 * under - 9 * lift - 6 * sh); knock(c, sh > 0.9 ? 0.05 : 9, 0.4); for (const q of BOTH) if (lift > 0) elbow(c, q, 1, 0.35, -0.1, lift);
+    const under = span(t, 1.9, 2.4, 2.5, 3.0), lift = up * (1 - sm(0, 0.35, off)); braced(c, sm(1.7, 2.6, t) * (1 - sm(4.9, 5.6, t)), 0.06, -0.03, 0.105, 0.6 * under * (1 - lift) + 0.75 * lift + 0.25 * sh * lift);
+    lean(c, (4 * sh + 2) * lift); hipAt(c, 0, -0.078 * under - 0.088 * lift * (1 - sh) * (1 - sm(4.5, 4.75, t)) + 0.012 * lift * sh - 0.012 * lift, -0.03 * lift); hips(c, 6 * under + 7 * lift * (1 - sh) * (1 - sm(4.5, 4.75, t))); chest(c, 6 * under - 9 * lift - 6 * sh); knock(c, sh > 0.9 ? 0.05 : 9, 0.4); for (const q of BOTH) if (lift > 0) elbow(c, q, 1, 0.35, -0.1, lift);
     const tie = span(t, 5.85, 6.05, 6.5, 6.75); if (tie > 0) { const p = 0.07 * Math.max(0, Math.sin((t - 6.0) / 0.55 * 2 * Math.PI)); for (const q of BOTH) grip(c, h, q, x * 0.8, 0.72 - p - (q < 0 ? 0.13 : 0), 0.31, 0, 1, 0.05, -q * 0.5, 0, 0.85, tie); rope(props, 0, [[x * 0.8, 0.42 - p, 0.3], [x * 0.8, 0.59 - p, 0.31], [x * 0.8, 0.72 - p, 0.31], [x, slot.p.y, slot.p.z, 0.02]]); lean(c, -(3 + 45 * p) * tie); }
     lookAt(c, x + 0.6 * span(t, 6.55, 6.8, 9, 9.1), lerp(0.7, slot.p.y, Math.max(sm(2, 2.6, t), 0)), slot.p.z + 0.1, sm(0, 0.4, t));
   } else {
@@ -926,7 +926,7 @@ export const dot: Character = {
     for (const q of BOTH) { c[arm(q) + 11] = q * 0.35; c[arm(q) + 12] = -0.35; c[arm(q) + 13] = -0.9; fingers(c, q, 'rest'); }
     const a = Math.PI * 2 * (m.phase - 0.3), k = m.walk, load = s.holding ? 1 : 0, sw = Math.cos(a), stiff = clamp((s.wear - 0.3) / 0.4), low = s.charge >= 0 && s.charge < 0.3 ? 0.55 : 0;
     // he leans into it, hips over the bearing foot, chest turning against them, arms from the shoulder with bent elbows
-    hipAt(c, sw * 0.01 * k, 0.008 * Math.cos(2 * a + 0.6) * k, 0); hips(c, 7 * k, -4 * sw * k, 2 * sw * k); chest(c, 2 * k, 13 * sw * k, -2.5 * sw * k); head(c, -9 * k, -7 * sw * k, 0);
+    hipAt(c, sw * 0.01 * k, 0.008 * Math.cos(2 * a + 0.6) * k, 0); hips(c, 7 * k, -3 * sw * k, 2 * sw * k); chest(c, 2 * k, 13 * sw * k, -2.5 * sw * k); head(c, -9 * k, -7 * sw * k, 0);
     const armK = k * (1 - load) * (1 - low);
     for (const q of BOTH) { const f = -q * sw * 33 * armK * (q < 0 && stiff > 0.7 ? 1.3 : 1); free(c, q, f + 2, 0, 5 + 2 * k, 14 + 42 * armK + 12 * Math.max(0, f / 33) * k); }
     // standing: the weight goes from one foot to the other every ten seconds or so

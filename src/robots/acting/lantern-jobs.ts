@@ -157,7 +157,7 @@ function put(s: Snap, c: Chan, h: Hands) {
   // low down for a low place, tall before a shelf
   const deep = clamp(0.32 - (C.y - me.g.y)) * 0.5; c[CH.bodyY] -= deep * sm5(a, b, u) * (1 - sm5(o, 1, u)); c[CH.bodyY] += overShelf(0.05) * (1 - sm5(o, 1, u));
   const press = bump(u, b, b + 0.05, b + 0.08, o); c[CH.bodyZ] += 0.03 * press; c[CH.bodyPitch] += 0.03 * press - 0.03 * (1 - sm(b, o, u));
-  { const m = massOf(kind, size), on = 1 - sm(b - 0.04, b + 0.06, u), low = bump(u, a, lerp(a, b, 0.4), b - 0.02, b + 0.08), eased = bump(u, o, o + 0.08, o + 0.12, o + 0.3);   // (against its weight all the way down; then the box comes up, lighter)
+  { const m = massOf(kind, size), hi = sm(0.02, 0.2, high), on = 1 - sm(lerp(b - 0.04, a, hi), lerp(b + 0.06, b - 0.05, hi), u), low = (1 - hi) * bump(u, a, lerp(a, b, 0.4), b - 0.02, b + 0.08), eased = bump(u, o, o + 0.08, o + 0.12, o + 0.3);   // (against its weight all the way down; then the box comes up, lighter)
     c[CH.bodyPitch] -= (0.075 * on + 0.06 * low) * m; c[CH.bodyZ] -= (0.035 * on + 0.04 * low) * m; c[CH.bodyY] -= (0.045 * on + 0.03 * low - 0.04 * eased) * m; c[CH.bodyRoll] += (side ? 1 : -1) * 0.08 * low * m; }
   // it is only taken from a thing that will stay: a coconut keeps the petals round it to the end, when the island judges it
   const w = sm5(0.02, 0.06, u) * (nut ? 1 : 1 - sm(0.985, 1, u)), stay = nut ? 1.01 : o - 0.02;
