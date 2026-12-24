@@ -80,7 +80,7 @@ function shoreBreath(s: Snap, c: Chan, lying: boolean) {
 /* ---------- the thing he finds: from the sand over his head to the notch behind it ---------- */
 // The thing is a ball of radius r for this. It lies in the notch between the back of his head and the slope of the shell, and
 // comes there (and leaves again) rolling over the head: always on him, whatever the neck does. q: 0 at the snout, 1 in the notch.
-const NOTCH = { y: 0.15, z: 0.392, ny: 0.8, nz: 0.6 }, HEAD_R = 0.134, FRONT = 1.75;
+const NOTCH = { y: 0.115, z: 0.45, ny: 0.8, nz: 0.6 }, HEAD_R = 0.134, FRONT = 1.75;
 const ROUND: readonly (readonly [string, number])[] = [['JNeckB', 0.07], ['JNeckC', 0.068], ['JHead', HEAD_R - 0.004]];
 /** How big around the thing is that he carries (m), by the island's list of what the sea brings (residents.ts DRIFT). */
 export const FIND_R: readonly number[] = [0.12, 0.085, 0.05, 0.036];
@@ -136,9 +136,11 @@ const blade = (): Blade => ({ x: 0, y: 0, z: 0, o: 0, f: 0, v: 1, down: true, us
 export const planted = [true, true];
 let turnWas = 0, headWas = 0, phWas = 0;
 const within = (o: number, f: number, k: 0 | 1) => { const r = Math.hypot(o, f), q = r > FAR ? FAR / r : r < NEAR ? NEAR / r : 1; return (k ? f : o) * q; };
+let leftTo = 0;   // (how far the shell will still creep up to a shelf while he stands)
 function plant(g: Ground, s: Snap, dt: number) {
+  leftTo = Math.max(0, g.toWork);
   if (s.jump) { headWas = g.head; turnWas = 0; } const d = Math.atan2(Math.sin(g.head - headWas), Math.cos(g.head - headWas)) / dt; headWas = g.head; turnWas += (d - turnWas) * (1 - Math.exp(-dt / 0.1));
-  const cs = Math.cos(g.head), sn = Math.sin(g.head), ph = g.walk.phase, going = s.speed > 0.022, half = 0.5 * DUTY * CYCLE / Math.max(0.05, Math.min(Math.hypot(s.speed, turnWas * WIDE), 0.374)), th = s.head - g.head, shelf = s.kind === 'shelve' && s.arrived && s.t < 6, RO = shelf ? 0.17 : REST.o, RF = shelf ? 0 : REST.f, new_ = ph < phWas; phWas = ph;
+  const cs = Math.cos(g.head), sn = Math.sin(g.head), ph = g.walk.phase, going = s.speed > 0.022, half = 0.5 * DUTY * CYCLE / Math.max(0.05, Math.min(Math.hypot(s.speed, turnWas * WIDE), 0.374)), th = s.head - g.head, shelf = s.kind === 'shelve' && s.arrived && s.t < 6, RO = shelf ? 0.17 : REST.o, RF = shelf ? clamp(leftTo * 0.75, 0, 0.13) : REST.f, new_ = ph < phWas; phWas = ph;
   for (const q of [0, 1]) {
     const m = q ? -1 : 1, F = g.walk.feet.find((i) => i.name === (q ? 'fr' : 'fl')) as { p: V3; to?: V3; n?: V3; down: boolean } | undefined; if (!F) continue; const at = F.down || !F.to ? F.p : F.to;
     const B = BLADES[q], a = M.feet[q], n = M.up[q], bx = m * SHOULDER.x, bz = SHOULDER.z + M.lead, sx = g.x + bx * cs + bz * sn, sz = g.z - bx * sn + bz * cs;
@@ -205,7 +207,7 @@ function graze(s: Snap, c: Chan) {
   // a mouthful: looks to the next tuft, neck down, two to four tugs sideways, head up, swallows with a stretch of the neck
   quietLegs(c); const len = 7.6, q = inSlot(s.t, len), n = q.n, u = q.u, at = (hk(61, n) * 2 - 1) * 0.55, was = (hk(61, n - 1) * 2 - 1) * 0.55, tugs = 2 + Math.floor(hk(62, n) * 3), end = 2.5 + tugs * 0.62, down = swell(u, 0.9, 2.2, end, end + 1), t = u - 2.5, on = t > 0 && t < tugs * 0.62 ? 1 : 0;
   c[N] += lerp(was, at, sm(0, 1.3, u)); c[K.neckDown] += 0.62 * down; c[K.neckUp] += 0.32 * (1 - down); c[HP] += 0.75 * down; c[K.neckOut] += 0.1 * down; c[CH.bodyPitch] += 0.03 + 0.15 * down; c[CH.bodyY] += 0.012 + 0.055 * down;   // (tipped onto his front, the tail end light)
-  if (on) { const w = Math.sin(Math.PI * (t / 0.62 % 1)), d = Math.floor(t / 0.62) % 2 ? 1 : -1; c[N] += 0.24 * w * d; c[HR] += 0.22 * w * d; c[K.neckOut] -= 0.5 * w; }
+  if (on) { const w = Math.sin(Math.PI * (t / 0.62 % 1)), d = Math.floor(t / 0.62) % 2 ? 1 : -1; c[N] += 0.24 * w * d; c[HR] += 0.3 * w * d; c[K.neckOut] -= 0.9 * w; c[HP] -= 0.3 * w; c[CH.bodyPitch] -= 0.03 * w; }
   const sw = swell(u, end + 1, end + 1.6, end + 1.9, end + 2.9); c[K.throat] += sw; c[K.neckOut] += 0.35 * sw; c[HP] -= 0.12 * sw;
   // one flipper steadies him on the bottom, the other sweeps the sand a little
   const f = hk(63, Math.floor(n / 3)) < 0.5 ? 0 : 1; c[K.flBackL + f] -= 0.2; c[K.flUpL + 1 - f] += 0.1 * swell(u, 0.6, 1.6, 3, 4.5); c[K.flBackL + 1 - f] += 0.3 * swell(u, 0.6, 2, 3, 5.5);
@@ -253,13 +255,13 @@ function find(s: Snap, c: Chan) {
   // (its weight comes down on the neck: he gives under it, then takes it)
   const lands = swell(u, 4.35, 4.8, 4.9, 5.7); c[K.neckDown] += 0.42 * lands; c[K.neckUp] *= 1 - 0.8 * lands; c[CH.bodyPitch] += 0.08 * lands + 0.06 * swell(u, 2.2, 2.9, 3, 3.5); c[CH.bodyPitch] -= 0.05 * swell(u, 3.1, 3.7, 4.2, 4.8);
   const sway = u > 4.6 ? Math.sin((u - 4.6) * 7.5) * Math.exp(-(u - 4.6) * 2.2) * sm(4.6, 4.8, u) : 0; c[CH.bodyRoll] += 0.05 * sway; c[HR] += 0.07 * sway;
-  if (u > 4.9) { c[K.neckOut] += 0.7 * sm(4.8, 5.6, u); c[K.neckUp] += 0.04; c[HP] += 0.02; } c[CH.lids] = Math.max(c[CH.lids], blink(u, 4.9));
+  if (u > 4.9) { c[K.neckOut] += 1.15 * sm(4.8, 5.6, u); c[K.neckUp] += 0.04; c[HP] += 0.02; } c[CH.lids] = Math.max(c[CH.lids], blink(u, 4.9));
 }
 function shelve(s: Snap, c: Chan) {
-  const v = s.p * 4, rear = swell(v, 0, 1.15, 3.3, 4.2), nod = swell(v, 0.7, 1.5, 2.2, 2.9), press = swell(v, 2.3, 3.0, 3.15, 3.7);
+  const v = s.p * 4, rear = swell(v, 0.4, 1.3, 3.3, 4.2), nod = swell(v, 0.7, 1.5, 2.2, 2.9), press = swell(v, 2.3, 3.0, 3.15, 3.7);
   // the fore-flippers push the front of him up, till the notch is higher than the board; the neck lies out before it like a bridge, he nods, it rolls
   // over his head onto the board; the snout gives it the last hand's width
-  c[CH.bodyPitch] -= 0.46 * rear; c[CH.bodyY] += 0.115 * rear; c[K.neckUp] += 0.12 * (1 - rear) + 0.75 * swell(v, 3.3, 3.9, 4, 4.7); c[K.neckDown] += 0.62 * nod; c[HP] += -0.1 * rear + 0.55 * nod - 0.1 * press; c[K.neckOut] += -0.5 * (1 - swell(v, 0.9, 1.6, 3.2, 3.6)) - 0.35 * swell(v, 0.9, 1.6, 2.4, 3) + 1.15 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.3));
+  c[K.heaveY] *= 1 - rear; c[K.heavePitch] *= 1 - rear; c[CH.bodyPitch] -= 0.46 * rear; c[CH.bodyY] += 0.112 * rear; c[K.neckUp] += 0.12 * (1 - rear) + 0.75 * swell(v, 3.3, 3.9, 4, 4.7); c[K.neckDown] += 0.62 * nod; c[HP] += -0.1 * rear + 0.55 * nod - 0.1 * press; c[K.neckOut] += -0.5 * (1 - swell(v, 0.9, 1.6, 3.2, 3.6)) - 0.35 * swell(v, 0.9, 1.6, 2.4, 3) + 1.15 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.3));
 }
 
 export const DEEDS: readonly Deed[] = [
@@ -301,7 +303,7 @@ export const kame: Character = {
   work(s: Snap, host: Host): Work | null {
     if (s.kind !== 'find' && s.kind !== 'shelve') return null;
     const y = host.ground(s.tx, s.tz), shelf = s.kind === 'shelve', sl = shelf ? host.slot('shelf', Math.max(0, s.findKind)) : null, at = sl?.at ?? { x: s.tx, y: y + (shelf ? 0.55 : 0.1), z: s.tz };
-    return { thing: s.kind, at, q: sl?.q ?? { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: at, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: FIND_R[s.findKind] ?? 0.1, as: 'under' }], mark: null, count: 0, tool: null, stand: shelf ? 0.81 : STEP + (FIND_R[s.findKind] ?? 0.1), cap: 0.35, appears: 'now' };
+    return { thing: s.kind, at, q: sl?.q ?? { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: at, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: FIND_R[s.findKind] ?? 0.1, as: 'under' }], mark: null, count: 0, tool: null, stand: shelf ? 0.81 : STEP + (FIND_R[s.findKind] ?? 0.1), cap: shelf ? 1.9 : 0.35, appears: 'now' };
   },
 
   ground(g: Ground, s: Snap, c: Chan) {
@@ -345,7 +347,7 @@ export const kame: Character = {
     }
     if ((k === 'watch' || k === 'inspect') && s.arrived) {
       // the long look: the neck as high as it goes, a new direction every 15 to 40 s
-      const q = inSlot(s.t, 34), t0 = 18 * hk(24, q.n), a = hk(25, q.n - 1) * 2 - 1, d = hk(25, q.n) * 2 - 1; c[K.neckUp] += 0.88 + 0.12 * noise(s.now / 23, 7); if (!s.look) c[N] += 0.62 * lerp(a, d, sm(t0, t0 + 3, q.u)); if (k === 'inspect') c[HP] += 0.08; shoreBreath(s, c, false); return;
+      const q = inSlot(s.t, 24), t0 = 12 * hk(24, q.n), a = hk(25, q.n - 1) * 2 - 1, d = hk(25, q.n) * 2 - 1; c[K.neckUp] += 0.88 + 0.12 * noise(s.now / 23, 7); c[N] += 0.13 * noise(s.now / 5, 8); c[HR] += 0.05 * noise(s.now / 9, 9); if (!s.look) c[N] += 0.62 * lerp(a, d, sm(t0, t0 + 3, q.u)); if (k === 'inspect') c[HP] += 0.08; shoreBreath(s, c, false); return;
     }
     stand(s, c); if (s.act === 'sit') { c[K.neckUp] += 0.14; for (const q of [0, 1]) c[K.flBackL + q] += 0; }
     shoreBreath(s, c, false);
@@ -354,7 +356,7 @@ export const kame: Character = {
   load(s: Snap, c: Chan) {
     // the thing lies in the notch behind his head: the neck low and long before it, the shell kept level, nothing quick
     if ((s.kind === 'find' || s.kind === 'shelve') && s.arrived) return;
-    c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 0.55, sm(0.1, 1, s.togo)) : 0.55; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
+    c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 1.1, sm(0.1, 1, s.togo)) : 1.1; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
   },
 
   face(s: Snap, c: Chan, tint: Tint) {
@@ -387,7 +389,7 @@ export const kame: Character = {
     if (/^(accepted|noted)$/.test(e.kind)) return nod(e.age, c);
     if (e.kind === 'refused') { refuses(t, c); return; }
     // it worked: down to the thing, held; then up, long, and one slow blink. An ordinary finish: a small lift, a blink, on he goes
-    if (/^(got|laid|done|handed|received|fitted|raised|confirmed|note|milestone|first|steps-done|helped)$/.test(e.kind)) { if (e.size < 1) { c[K.neckUp] += 0.18 * swell(t, 0.3, 1.8, 2.4, 4); shut(1.6); return; } const a = swell(t, 0, 0.8, 1.5, 2.2), b = swell(t, 1.7, 2.6, 3.7, 4.4); c[K.neckDown] += 0.7 * a; c[HP] += 0.2 * a; c[K.neckUp] *= 1 - a; c[K.neckOut] += 0.7 * a; c[K.neckUp] += 0.85 * b; shut(3.5); return; }
+    if (/^(got|laid|done|handed|received|fitted|raised|confirmed|note|milestone|first|steps-done|helped)$/.test(e.kind)) { if (e.size < 1) { c[K.neckUp] += 0.18 * swell(t, 0.3, 1.8, 2.4, 4); shut(1.6); return; } const a = swell(t, 0, 0.8, 1.5, 2.2) + 0.45 * swell(t, 3.3, 3.8, 3.9, 4.6), b = swell(t, 1.7, 2.5, 3.1, 3.9); c[K.neckDown] += 0.7 * a; c[HP] += 0.2 * a; c[K.neckUp] *= 1 - a; c[K.neckOut] += 0.7 * a; c[K.neckUp] += 0.7 * b; shut(3.5); return; }
     // it did not: he looks at the place without a move, neck long toward it; the neck up; he goes
     if (/^(gone|noway|nowhere|blocked|timeout|unavailable|refuted|failed|not-yet|empty|lost|badnut|fumble|snapped|turnedback|miss|stuck|weak|cold)$/.test(e.kind)) { const a = swell(t, 0, 0.7, 2.4, 3.1), b = swell(t, 2.5, 3.2, 3.6, 4.4); c[K.neckOut] += 0.6 * a - 0.6 * b; c[K.neckDown] += 0.2 * a; c[K.neckUp] += 0.22 * b; return; }
     if (e.kind === 'swell' || e.kind === 'stormcall' || e.kind === 'alarm') { c[K.neckUp] += swell(t, 0, 1, 3.6, 4.4); return; }

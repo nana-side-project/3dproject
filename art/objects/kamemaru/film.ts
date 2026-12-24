@@ -38,7 +38,7 @@ class Play {
     else if (s.wet) { const h = w.ground(s.x, s.z); s.y = placeY(s, h, 0); s.rise = 0; }
     people.delete('dot'); if (s.look && s.look.y > 0.3) people.set('dot', { x: s.look.x, y: s.look.y, z: s.look.z, feet: { x: s.look.x, y: 0, z: s.look.z }, at: s.now, holding: '', act: '', arrived: true, wet: false, speed: 0, head: 0, laid: -99 });   // (the white figure is the one he talks with)
     for (const e of w.events) { this.a.event(e); if (e.kind === 'laid' && e.at) { stone.visible = true; stone.position.set(e.at.x, e.at.y - 0.05, e.at.z); } } this.a.update(s); this.T += dt; body.root.updateMatrixWorld(true);
-    const kd = 1 - Math.exp(-dt / 0.35); if (this.first) { this.cx = s.x; this.cz = s.z; this.cy = s.y; this.first = false; } this.cx += (s.x - this.cx) * kd; this.cz += (s.z - this.cz) * kd; this.cy += (s.y - this.cy) * kd;
+    const kd = 1 - Math.exp(-dt / 0.35); if (this.first) { this.cx = this.a.ground.x; this.cz = this.a.ground.z; this.cy = s.y; this.first = false; } this.cx += (this.a.ground.x - this.cx) * kd; this.cz += (this.a.ground.z - this.cz) * kd; this.cy += (s.y - this.cy) * kd;
   }
   draw(v: View) {
     const s = this.w.snap, W = v.w ?? 640, H = v.h ?? 400, yaw = (v.yaw ?? 40) * Math.PI / 180 + (v.fix ? 0 : s.head), d = v.dist ?? 3.4, hi = (v.high ?? 16) * Math.PI / 180; R.setPixelRatio(1); R.setSize(W, H, false); cam.fov = v.fov ?? 24; cam.aspect = W / H; cam.updateProjectionMatrix();
@@ -59,5 +59,5 @@ const find = (n: string) => { const q = scenes.find((x) => x.name === n); if (!q
 let cur: Play | null = null, curV: View = {};
 (window as any).start = (name: string, v: View) => { cur = new Play(find(name)); curV = v; };
 /** The next pictures of a film, 30 a second. */
-(window as any).next = (n: number) => { const o: string[] = []; for (let i = 0; i < n; i++) { cur!.step(1 / 60); cur!.step(1 / 60); if (cur!.w.done) break; cur!.draw(curV); o.push(R.domElement.toDataURL('image/jpeg', 0.92)); } return o; };
+(window as any).next = (n: number, from = 0) => { const o: string[] = []; for (let i = 0; i < n; i++) { cur!.step(1 / 60); cur!.step(1 / 60); if (cur!.w.done) break; if (cur!.T < from) { o.push(""); continue; } cur!.draw(curV); o.push(R.domElement.toDataURL('image/jpeg', 0.92)); } return o; };
 (window as any).filmReady = true;
