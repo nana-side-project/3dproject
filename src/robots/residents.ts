@@ -374,7 +374,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function launch(r: Resident, m: THREE.Mesh, fast: boolean) {
     if (fast || !r.model.root.visible) { m.visible = true; return; }
     if (fly.m) { fly.m.visible = true; }
-    acting?.mark(r, 'raised');
+    acting?.mark(r, 'raised'); if (acting?.ready[r.id as 'dot']) { m.visible = true; return; }   // (look 2: it has been brought to its place by hand)
     fly.t = 0; fly.m = m; r.held.getWorldPosition(fly.from); r.held.getWorldQuaternion(fly.fromQ); flyer.geometry = m.geometry; (flyer as THREE.Mesh).material = m.material as THREE.Material;
   }
   const CHIPS = 24, chipsM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.012, 0.018), itemMat.wood, CHIPS); chipsM.count = 0; chipsM.frustumCulled = false; group.add(chipsM);
