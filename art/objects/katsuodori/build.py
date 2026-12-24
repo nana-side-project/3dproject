@@ -10,7 +10,7 @@ def p_body(u,v,P,N):
     dk=np.exp(-((np.hypot(y,zz)-1.35)/.32)**2); c=mixc(c,hexc('6b7a72'),.7*dk*bare); return c*(.93+.10*h*(1-bare)+.03*n2)[...,None],(.00012*h+.00005*n2)*(1-bare)-.00012*dk*bare
 def p_wing(S,v,P,N):
     q=B.sec(v); top=ss(q,-.05,.05); p=B.plume(S,q); X=B.vane(p,p,S); u=p['u']; n1=fbm(uvp(S*9,u*3),1,4,5); fl=X['fl']; n=p['n']; j=_h(np.stack([n,n*0,n*0],-1),3)-.5
-    c=mixc(COCO,WARM,(.30+.35*n1)*(1-fl)); c=mixc(c,DARK,fl*(.35+.6*ss(n,16,21))); c=mixc(c,WARM*1.12,.62*X['lip']*(.6+.5*n1)); c=mixc(c,WARM,.45*fl*ss(p['fr'],.80,.96)); c=c*(1-.30*X['edge']+.10*X['shaft']+.035*X['barb']+.10*j*fl)[...,None]
+    c=mixc(COCO,WARM,(.30+.35*n1)*(1-fl)); c=mixc(c,DARK,fl*(.35+.6*ss(n,16,21))); c=mixc(c,WARM*1.12,.62*X['lip']*(.6+.5*n1)); c=mixc(c,WARM,.45*fl*ss(p['fr'],.80,.96)); c=c*(1-.24*X['edge']+.10*X['shaft']-.16*fl*ss(p['fr'],1.,.2)+.035*X['barb']+.10*j*fl)[...,None]
     # beneath: brown along the front, the hind feathers greyer, the hand dark, white between
     mid=ss(u+.02*n1,.13,.20)*ss(S,.80,.60)*ss(u+.03*np.sin(p['fr']*np.pi)-.12*ss(S,.45,.72),.80,.68); b=mixc(COCO,hexc('8b7d6e'),.55*fl+.15*n1); b=mixc(b,hexc('6d6054'),.4*ss(S,.6,.8)); b=mixc(b,WHITE,mid); b=mixc(b,COCO,.55*X['lip']*mid*ss(u,.27,.16)); b=b*(1-(.14+.12*(1-mid))*X['edge']-.05*X['shaft']+.025*X['barb'])[...,None]; return mixc(b,c,top),X['h']*1.2
 def p_tail(top):
