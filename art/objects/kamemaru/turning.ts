@@ -12,5 +12,5 @@ const [name = 'turning', t0 = '0', t1 = '6', every = '0.1'] = process.argv.slice
 while (!w.done && w.snap.now < +t1) {
   w.step(1 / 60); a.update(w.snap); const s = w.snap; if (s.now < next) continue; next += +every; b.root.updateMatrixWorld(true); const h = a.stance.head, c = Math.cos(h), q = Math.sin(h);
   const one = (i: number) => { const f = a.planter.feet[i], P = b.node(i ? 'at_sole_fr' : 'at_sole_fl').getWorldPosition(new THREE.Vector3()), t = i ? 'R' : 'L'; b.node('JFront' + t).getWorldPosition(S); const dx = P.x - S.x, dz = P.z - S.z, y = (n: string) => e.setFromQuaternion(b.node(n).quaternion, 'YXZ').y.toFixed(2); return `${planted[i] ? '_' : f.down ? '~' : '^'}${f.timed ? 't' : ' '} out ${((dx * c - dz * q) * (i ? -1 : 1)).toFixed(2)} fwd ${(dx * q + dz * c).toFixed(2)} sh ${y('JFront' + t)} wr ${y('JWrist' + t)} miss ${(missed[i] * 100).toFixed(1)}`; };
-  console.log(`${s.now.toFixed(2)} v ${s.speed.toFixed(2)} head ${(h - s.head).toFixed(2)} turn ${a.stance.turn.toFixed(2)} ph ${a.planter.phase.toFixed(2)} k ${a.planter.k.toFixed(2)} | ${one(0)} | ${one(1)}`);
+  console.log(`${s.now.toFixed(2)} ${s.arrived ? "at " + s.t.toFixed(2) : "going"} v ${s.speed.toFixed(2)} head ${(h - s.head).toFixed(2)} turn ${a.stance.turn.toFixed(2)} ph ${a.planter.phase.toFixed(2)} k ${a.planter.k.toFixed(2)} | ${one(0)} | ${one(1)}`);
 }

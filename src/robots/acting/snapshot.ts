@@ -78,7 +78,7 @@ export class Snapper {
   private path(walks: boolean, tk: Task | null) {
     const { r, s, way } = this; let n = 0; const add = (x: number, z: number) => { if (n < 126) { const k = n * 2; if (n && Math.hypot(x - way[k - 2], z - way[k - 1]) < 0.02) return; way[k] = x; way[k + 1] = z; n++; } };
     s.goal = null; s.togo = 0; s.bendIn = 99; s.bendBy = 0; add(r.pos.x, r.pos.z); this.ways = 1; if (!walks || !tk) return;
-    const g = r.goal, via = (tk as { via?: [number, number] }).via, tx = via ? via[0] : tk.x, tz = via ? via[1] : tk.z, ok = g && !g.none && Math.hypot(g.tx - tx, g.tz - tz) < 0.3, ex = ok ? g!.x : tx, ez = ok ? g!.z : tz;
+    const g = r.goal, vk = (tk as { via?: string }).via, via = vk ? vk.split(',').map(Number) : null, tx = via ? via[0] : tk.x, tz = via ? via[1] : tk.z, ok = g && !g.none && Math.hypot(g.tx - tx, g.tz - tz) < 0.3, ex = ok ? g!.x : tx, ez = ok ? g!.z : tz;
     if (r.path) for (const q of r.path.pts) add(q[0], q[1]); add(ex, ez); if (via) add(tk.x, tk.z);
     this.ways = n; this.goal.x = ex; this.goal.z = ez; s.goal = this.goal;
     let len = 0, a0 = NaN; for (let i = 1; i < n; i++) { const dx = way[i * 2] - way[i * 2 - 2], dz = way[i * 2 + 1] - way[i * 2 - 1], a = Math.atan2(dx, dz); if (s.bendIn === 99 && i > 1) { const b = turnOf(a - a0); if (Math.abs(b) > 0.15) { s.bendIn = len; s.bendBy = b; } } a0 = a; len += Math.hypot(dx, dz); }
