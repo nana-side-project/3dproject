@@ -17,7 +17,7 @@ geo.setAttribute('aLife', new THREE.BufferAttribute(age, 1).setUsage(THREE.Dynam
 geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
 geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
 geo.setAttribute('aTop', new THREE.BufferAttribute(top, 1));
-const spray = new THREE.Points(geo, mat(
+export const spray = new THREE.Points(geo, mat(
   `attribute float aLife; attribute float aSize; attribute float aKind; attribute float aTop; uniform float uPx; varying float vA; varying float vK; varying vec3 vWp; varying float vPs; varying float vTop;
    void main(){
      vec4 mv = viewMatrix * vec4(position, 1.0); float d = -mv.z;

@@ -46,11 +46,11 @@ const SCENES = {
     for (const name of (E.POSES || 'beach,along,edge,air').split(',')) {
       const q = poses[name]; if (!q) { console.log('no pose', name); continue; }
       const t1 = Date.now(), n = +(E.SEQ || 0);
-      if (name.startsWith('split')) await p.evaluate((q) => { q.pos[1] = window.seaglass.surf?.(q.pos[0], q.pos[2]) ?? q.pos[1]; }, q);
+      if (name.startsWith('split')) await p.evaluate((q) => { q.pos[1] = window.seaglass.swellAt?.(q.pos[0], q.pos[2]) ?? q.pos[1]; }, q);
       await p.evaluate((q) => { const s = window.seaglass; s.aim(q.pos, q.yaw, q.pitch); s.advance(+(window.__N || 2), 0.4); }, q);
       const shot = (file) => p.screenshot({ path: file, ...(file.endsWith('jpg') ? { quality: 88, type: 'jpeg' } : {}) });
       if (!n) await shot(`${OUT}/${TAG}-${sc}-${name}.png`);
-      else for (let i = 0; i < n; i++) { await p.evaluate((st) => window.seaglass.advance(1, st), +(E.STEP || 0.2)); await shot(`${OUT}/${TAG}-${sc}-${name}-${String(i).padStart(3, '0')}.jpg`); }
+      else for (let i = 0; i < n; i++) { await p.evaluate((st) => { const s = window.seaglass; s.sea2Mats()[0].uniforms.uTime.value += st; s.advance(1, 0.03); }, +(E.STEP || 0.2)); await shot(`${OUT}/${TAG}-${sc}-${name}-${String(i).padStart(3, '0')}.jpg`); }
       const info = await p.evaluate(() => window.seaglass.sea2?.() ?? null);
       console.log(' ', name, q.pos.map((v) => v.toFixed(1)).join(','), ((Date.now() - t1) / 1000).toFixed(0), 's', info ? JSON.stringify(info) : '');
     }
