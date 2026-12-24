@@ -1,6 +1,8 @@
 // What Lantern does with its feet (docs/proposals/look-acting/DESIGN.md 4.3). Short jobs: on three legs, the box moved back over them first, one fore
 // foot with its petals open. Jobs of 20 s and more: sat down on the ring, with both fore feet. All of it is a function of the job's own clock,
 // so it is right at any rate, after a gap and after a jump. Things it handles are asked for by name of the shared props (stage below).
+import { driftShape } from './held';
+import { FIND_R } from './kamemaru';
 import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Hands, type Host, type Props, type Snap, type V3, type Work } from './types';
 import { clamp, hk, lerp, sm, sm5, spring, type Spring } from './math';
@@ -11,6 +13,7 @@ import { STAND } from './lantern-body';
 const v = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const PICK = [0.18, 0.36, 0.5, 0.82] as const, PUT = [0.2, 0.58, 0.74, 0.9] as const;
 /** From the middle of a thing to its top and its underside, and how high it lies on the sand (items.ts), all at size 1. */
+/** (what else it may be carrying lies on the tray: load) */
 const FORM: Record<string, { up: number; down: number; lies: number }> = { stone: { up: 0.085, down: 0.056, lies: 0.05 }, coconut: { up: 0.1, down: 0.1, lies: 0.1 } };
 const formOf = (k: string) => FORM[k] ?? FORM.stone;
 
@@ -120,6 +123,8 @@ export function load(s: Snap, c: Chan) {
     c[CH.bodyY] -= (0.045 + 0.022 * w.k * (0.5 - 0.5 * Math.cos(2 * a + 0.6))) * m + 0.03 * dip - 0.012 * up; c[CH.bodyZ] -= 0.035 * m; c[CH.bodyPitch] -= (0.075 + 0.05 * up) * m; c[CH.bodyRoll] += 0.085 * Math.sin(a) * w.k * m; c[CH.bodyX] += 0.02 * Math.sin(a) * w.k * m; c[LC.trayTip] += 0.04 * dip - 0.05 * up;
   } c[LC.trayTip] += 0.03 - 0.02 * w.k * Math.cos(w.phase * Math.PI * 4);
   if (FORM[s.holding]) hang('held', s.holding, 'at_carry', f.down * size, turnOf - me.g.head, size);
+  else if (s.holding === 'wood') hang('held', 'wood', 'at_carry', 0.05, 0.12);   // (given to it, or brought for the pier: across the tray, between the fore legs)
+  else if (s.holding === 'drift') hang('held', driftShape(s), 'at_carry', (FIND_R[Math.max(0, s.findKind)] ?? 0.09) * 0.8);
 }
 /** Trying the footing: weight back, one fore foot out and slowly down on the true ground, pressed; then the box comes over it, or draws away. */
 function probe(s: Snap, c: Chan, h: Hands) {
