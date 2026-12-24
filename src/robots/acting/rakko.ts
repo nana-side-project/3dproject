@@ -302,7 +302,7 @@ function dive(s: Snap, c: Chan, h: Hands) {
 }
 
 function eat(s: Snap, c: Chan, h: Hands) {
-  const food = s.food || 'urchin', p = s.p, t = s.t; onBack(c, s, 0.85); c[B.neckPitch] += 0.10; c[B.headPitch] += 0.12;
+  const food = s.food || 'urchin', p = s.p, t = s.t; onBack(c, s, 0.85); c[B.neckPitch] += 0.21; c[B.headPitch] += 0.38;   // (its head up along its chest, over what it eats: laid back, no one sees its face)
   const done = sm(0.955, 0.965, p); let nose = 0, yaw = 0, open = 0, size = 1, y = 0.012, z = -0.006, tip = 0, bite = 0;
   if (food === 'clam') {
     stone.out = plateau(p, 0.0, 0.03, 0.94, 0.985); const work = 1 - sm(0.58, 0.60, p); open = sm(0.60, 0.63, p);
