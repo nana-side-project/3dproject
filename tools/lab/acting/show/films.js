@@ -18,9 +18,11 @@ export const FILMS = [
   { name: 'lantern-probe', about: 'ランタンが歩いて、足で地面をたしかめる', from: .6, upto: 8.4,
     cast: [S('lantern', [-1.9, -.7, 1.2], [{ go: [.2, .2] }, { stand: .5 }, ...Array.from({ length: 96 }, (_, i) => ({ stand: .01, set: { probe: i / 96 } })), { stand: .6, set: { probe: -1 } }, { go: [2.4, 1.2] }, { stand: 1 }])],
     track: { who: 0, sm: 1.6 }, cam: [{ t: 0, p: [1.7, .6, 3.1], a: [.05, .32, 0], f: 56 }] },
-  { name: 'lantern-cairn', about: 'ランタンが石を拾って積む', from: .5, upto: 13,
+  { name: 'lantern-cairn', about: 'ランタンが石を拾って積む',
     cast: [S('lantern', [1.9, -.5, -1.2], [{ go: [.4, .1], job: 'fetch', dur: 3, holds: 'stone', data: { n: 0, kind: 'stone', item: 0 } }, { go: [-1, .5], job: 'stack', dur: 5, holds: '', data: { place: 'cairn', n: 2 } }, { stand: 2 }], { items: [{ x: .4, z: .1, ry: .4, s: .9, kind: 'stone' }], slots: { cairn: [0, 1, 2, 3].map(k => ({ at: { x: -1.6, y: .1 + .22 * k, z: .7 } })) }, next: { what: 'cairn', n: 2, appears: 'now' }, solid: [{ x: -1.6, z: .7, r: .12 }] })],
-    stand: [['tsumi-ishi/a', -1.6, .1, .7, 0, 1.2], ['tsumi-ishi/b', -1.6, .32, .7, 1, 1]], track: { who: 0, sm: 1.8 }, cam: [{ t: 0, p: [-1.6, .75, 3.5], a: [-.25, .33, 0], f: 52 }] },
+    stand: [['tsumi-ishi/a', -1.6, .1, .7, 0, 1.2], ['tsumi-ishi/b', -1.6, .32, .7, 1, 1]], 
+    shots: [{ from: .5, upto: 10.1, track: { who: 0, sm: 1.8 }, cam: [{ t: 0, p: [-1.6, .75, 3.5], a: [-.25, .33, 0], f: 52 }] },
+      { from: 10.1, upto: 12.7, cam: [{ t: 0, p: [-.6, 1.05, 4.1], a: [-.95, .36, .4], f: 54 }] }] },   // (from the other side: there one sees the foot come down beside the pile, not in it)
   { name: 'lantern-meet', about: 'やって来たドットとランタンがあいさつする', from: 1.3, upto: 8.2,
     cast: [S('lantern', [.5, .1, -.5], [{ stand: 2.4 }, { stand: 12, look: { x: -1.1, y: .7, z: .1 }, eyes: 'dot', set: { meet: 0 } }]),
       S('dot', [-2.5, -.7, 1.2], [{ go: [-.25, .0] }, { stand: 12, eyes: 'lantern', set: { meet: 0 } }])],
@@ -38,7 +40,7 @@ export const FILMS = [
     cast: [S('rakko', [-1.7, .2, Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [.42, .2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 9, eyes: 'dot' }], { others: { dot: [.42, .201] } }),
       S('dot', [.42, .2, -Math.PI / 2], [{ stand: 60, eyes: 'rakko' }, { stand: 9, eyes: 'rakko' }])],
     talk: [{ at: 7.5, line: { act: 'received', frame: null, age: 0, dur: 2, to: 'rakko', at: null, who: 'dot', conv: 1 } }],
-    shots: [{ from: 2.7, upto: 7.9, cam: [{ t: 0, p: [-1, .8, 3.7], a: [-.06, .45, .2], f: 45 }] }, { from: 7.9, upto: 9.45, cam: [{ t: 0, p: [1.35, .8, 2.9], a: [.02, .51, .2], f: 45 }] }] },
+    shots: [{ from: 3.3, upto: 7.9, cam: [{ t: 0, p: [-.6, 1.35, 3.3], a: [-.04, .45, .2], f: 46 }] }, { from: 7.9, upto: 9.45, cam: [{ t: 0, p: [1.35, .8, 2.9], a: [.02, .51, .2], f: 45 }] }] },
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 6.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],

@@ -276,15 +276,15 @@ const PL: V3 = { x: 0, y: 0, z: 0 };
 
 function give(s: Snap, c: Chan, h: Hands) {
   const u = s.p, k = sm5(0.08, 0.38, u); rise(c, 1); c[B.fore] = 0; const kind = s.holding || WHAT(s); if (s.data.shown) { /* (kept: only shown) */ }
-  const [y, z] = HOLD(kind); setHeld(kind, 'at_hug', 0, y + 0.035 * k, z + 0.012 * k, -Math.PI / 2 + 0.3 * k); clasp(h); c[B.chestPitch] += 0.20 * k; c[B.bodyPitch] += 0.10 * k; c[B.headPitch] += 0.30 * plateau(u, 0.05, 0.2, 0.42, 0.55) - 0.18 * sm(0.45, 0.6, u); c[I.whisk] += 0.5 * k;
+  const [y, z] = HOLD(kind); setHeld(kind, 'at_hug', 0, y + 0.035 * k, z + 0.012 * k, -Math.PI / 2 + 0.3 * k); clasp(h); c[B.chestPitch] += 0.20 * k; c[B.bodyPitch] += 0.17 * k; c[B.headPitch] += 0.30 * plateau(u, 0.05, 0.2, 0.42, 0.55) - 0.18 * sm(0.45, 0.6, u); c[I.whisk] += 0.5 * k;
 }
 
 function dive(s: Snap, c: Chan, h: Hands) {
   const k = s.p, t = s.now; rollTo = 0; c[B.bodyY] = -0.216; c[B.feet] = c[B.fore] = 0; swimming(c, s, 0.8); c[B.bodyY] = -0.216; rest2(c);
   // the arch: back, then seat, the feet leave the water last
-  const tip = plateau(k, 0.003, 0.030, 0.072, 0.125), arch = plateau(k, 0.0, 0.016, 0.030, 0.06), rising = plateau(k, 0.845, 0.875, 0.945, 0.985), at = plateau(k, 0.14, 0.18, 0.82, 0.86);
+  const tip = plateau(k, 0.003, 0.030, 0.072, 0.125), arch = plateau(k, 0.0, 0.016, 0.030, 0.06), rising = plateau(k, 0.845, 0.875, 0.925, 0.998), low = plateau(k, 0.845, 0.875, 0.90, 0.955), at = plateau(k, 0.14, 0.18, 0.82, 0.86);
   // (the island lets it down from the first moment: the seat stays up at the surface until it stands on its head)
-  c[B.bodyY] += Math.min(0.42, s.under * s.depth) * (1 - sm(0.036, 0.062, k)); c[B.headPitch] += 0.62 * rising; c[B.bodyY] -= 0.32 * rising * (1 - s.under);   // (it comes up to its chest, not to its hips)
+  c[B.bodyY] += Math.min(0.42, s.under * s.depth) * (1 - sm(0.036, 0.062, k)); c[B.headPitch] += 0.62 * rising; c[B.bodyY] -= 0.32 * low * (1 - s.under);   // (it comes up to its chest, not to its hips; then the chest first, the back after it: level under water, all of it broke the surface at once)
   // (head down it is longer than the island's .18 m over the bottom: it stays clear of the sand till it has levelled out)
   { const over = 0.18 + Math.max(0, s.depth - 0.18) * (1 - s.under), need = 0.18 + 0.07 * at + 0.50 * Math.sin(1.45 * Math.max(tip, 0.6 * rising)); c[B.bodyY] += Math.max(0, need - over); }
   c[B.bodyPitch] += 1.30 * tip - 0.85 * rising + 0.12 * at; c[I.waistPitch] += 0.45 * arch; c[B.chestPitch] += 0.40 * arch; c[B.neckPitch] += 0.3 * arch + 0.10 * at; c[B.headPitch] += 0.2 * tip + 0.35 * at;

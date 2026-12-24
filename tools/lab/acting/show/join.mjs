@@ -9,15 +9,15 @@ const [dir, out = path.join(dir ?? '.', 'all.mp4')] = process.argv.slice(2), fon
 if (!dir) { console.error('join.mjs <folder> [out.mp4]'); process.exit(1) }
 // (film, from, upto: seconds of the film as it is shown)
 const PARTS = [
-  ['ドット', [['dot-log', 1, 6.6], ['dot-bench', 3.2, 7.6], ['dot-think', 7.4, 11.7]]],
-  ['ランタン', [['lantern-probe', .2, 4.2], ['lantern-cairn', 1.2, 4], ['lantern-cairn', 6.6, 10.2], ['lantern-meet', 1.6, 7.4]]],
-  ['ラッコ', [['rakko-shell', .4, 7], ['rakko-sea', 7.5, 11.5], ['rakko-give', 2.4, 6.7]]],
-  ['カメマル', [['kame-crawl', 0, 3], ['kame-coconut', 4.8, 10.4], ['kame-glad', 2, 6.4]]],
+  ['ドット', [['dot-log', .8, 6.4], ['dot-bench', 3.2, 7.6], ['dot-think', 4.2, 8.5]]],
+  ['ランタン', [['lantern-probe', .2, 4.2], ['lantern-cairn', 1.2, 4], ['lantern-cairn', 6.6, 11.2], ['lantern-meet', .8, 6.6]]],
+  ['ラッコ', [['rakko-shell', .6, 5.6], ['rakko-sea', 2.2, 7.2], ['rakko-give', 1.8, 6.1]]],
+  ['カメマル', [['kame-crawl', 0, 3], ['kame-coconut', 3.7, 9.3], ['kame-glad', 1.3, 5.7]]],
 ]
 const FADE = .4, args = ['-y', '-loglevel', 'error'], f = [], ends = []; let n = 0, all = 0
 PARTS.forEach(([name, clips], k) => {
   const len = clips.reduce((s, [, a, b]) => s + b - a, 0), tags = clips.map(([film, a, b]) => { args.push('-i', path.join(dir, film + '.mp4')); f.push(`[${n}:v]trim=${a}:${b},setpts=PTS-STARTPTS[c${n}]`); return `[c${n++}]` }), t = `if(lt(t,.5),0,if(lt(t,1.1),(t-.5)/.6,if(lt(t,3.4),1,max(0,(4-t)/.6))))`
-  f.push(`${tags.join('')}concat=n=${tags.length}:v=1,drawtext=fontfile=${font}:text='${name}':fontsize=46:fontcolor=white:x=64:y=h-th-58:alpha='${t}':shadowcolor=black@.45:shadowx=2:shadowy=2,fade=t=in:d=${FADE}:color=0xf3f1ec,fade=t=out:st=${(len - FADE).toFixed(3)}:d=${FADE}:color=0xf3f1ec[p${k}]`); ends.push(`[p${k}]`); all += len
+  f.push(`${tags.join('')}concat=n=${tags.length}:v=1,drawtext=fontfile=${font}:text='${name}':fontsize=60:fontcolor=0x2e2a26:x=64:y=h-th-56:alpha='${t}':borderw=4:bordercolor=0xfbf8f2@.85,fade=t=in:d=${FADE}:color=0xf3f1ec,fade=t=out:st=${(len - FADE).toFixed(3)}:d=${FADE}:color=0xf3f1ec[p${k}]`); ends.push(`[p${k}]`); all += len
 })
 f.push(`${ends.join('')}concat=n=${ends.length}:v=1[v]`)
 const r = spawnSync('ffmpeg', [...args, '-filter_complex', f.join(';'), '-map', '[v]', '-r', '30', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: 'inherit' }); if (r.status) process.exit(1)
