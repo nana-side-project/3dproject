@@ -18,6 +18,8 @@ import { GHOST_FS, GHOST_VS } from '../ocean/ghost';
 
 
 /** What a piece of a model is made of, as its file says. */
+/** For meshes of one's own drawn by metres (robots/built2.ts, render/reef2.ts): over how much of the distance two levels share the pixels; how much nearer things count through the lens. */
+export const BLEND = 0.16, M2ZOOM = { value: 1 };
 export interface Stuff {
   name: string; map: THREE.Texture | null; nrm: THREE.Texture | null; rmap: THREE.Texture | null; emap: THREE.Texture | null;
   ns: number; rough: number; spec: number; trans: number; tri: number; both: boolean; cut: number;
@@ -43,7 +45,7 @@ vec2 m2Bend(vec2 o, float size, float b){
 const VS = /* glsl */ `
 ${GHOST_VS}
 ${BEND}
-
+uniform float uM2Zoom;
 attribute vec4 color; attribute vec4 _ao;
 #ifdef M_NB
 attribute vec4 _nb; varying vec4 vNB;
@@ -104,7 +106,9 @@ void main(){
   #else
   ghostVs();
   #ifdef USE_INSTANCING_COLOR
-  vLv = instanceColor.gb;
+  // (up to 1: how far in, how far out. More: metres, where it comes in and goes out, over BLEND of them)
+  { float d = distance(uCamPos, o) * uM2Zoom; vec2 b = instanceColor.gb, k = clamp((d / max(b, vec2(1e-3)) - 1.0) / ${BLEND.toFixed(3)}, 0.0, 1.0);
+    vLv = vec2(b.x > 1.5 ? k.x : b.x > 0.0 ? b.x : 1.0, b.y > 1.5 ? k.y : b.y); }
   #endif
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -255,7 +259,7 @@ export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
     on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr);
     on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
-    const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(1, 1, 1) }, ...(use.uniforms ?? {}) };
+    const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(1, 1, 1) }, ...(use.uniforms ?? {}) };
     const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));
     look2Own.add(o); return o;
