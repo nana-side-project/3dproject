@@ -1,15 +1,15 @@
 from helpers import *
 # Shaped fine, then thinned: a foam of lava, the end of a big bone with its other end broken off, a sea bean polished by the water.
 import mats
-PUM=mats.extra('pumice',d='hyochaku/pumice_d.png',n='hyochaku/pumice_n.png',rough=.95,nstr=2.2,spec=.35,px=384,tri=9.,note='foam of lava, own pictures')
+PUM=mats.extra('pumice',d='hyochaku/pumice_d.png',n='hyochaku/pumice_n.png',rough=.95,nstr=2.2,spec=.35,px=352,tri=10.,note='foam of lava, own pictures')
 S01=lambda x,a,b: (lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def ball(sub):
     bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1); D=np.array([q.co[:] for q in bm.verts]); F=np.array([[q.index for q in f.verts] for f in bm.faces]); bm.free(); return D,F
 def pumice(seed=4.):
     D,F=ball(6); rng=np.random.default_rng(11); N=lambda f,o=0.: np.array([nz(*(p*f+seed+o)) for p in D])
     r=(np.abs(D)**2.6).sum(1)**(-1/2.6)*(1+.13*N(1.2)+.07*N(2.7,5.)+.03*N(6.,9.)); tone=np.ones(len(D))
-    for i in range(44):   # bubbles, a few big ones, many small
-        d=unit(rng.normal(0,1,3)); w=.09+.15*rng.random()**2.; e=D-d; a=np.sqrt((e**2).sum(1)*(1+.6*np.sin(np.arctan2(e[:,1],e[:,0])*2+i))); k=1-S01(a,w*.35,w); r-=k*w*.62; tone-=.40*k; tone+=.10*(1-S01(np.abs(a-w*1.12),0,w*.3))
+    for i in range(34):   # bubbles, a few big ones, many small
+        d=unit(rng.normal(0,1,3)); w=.09+.15*rng.random()**2.; e=D-d; a=np.sqrt((e**2).sum(1)*(1+.6*np.sin(np.arctan2(e[:,1],e[:,0])*2+i))); k=1-S01(a,w*.35,w); r-=k*w*.36; tone-=.40*k; tone+=.10*(1-S01(np.abs(a-w*1.12),0,w*.3))
     v=np.array([mn.voronoi(Vector((p*8+seed).tolist()))[0][0] for p in D]); tone+=.09*N(2.,31.)
     c=np.clip(tone,.2,1.4)[:,None]*(np.array([1.02,1.02,1.02])+N(1.4,51.)[:,None]*[.10,.02,-.10]); return D*r[:,None]*.0934,F,c
 def bone():
@@ -42,4 +42,4 @@ def levels(o,st,m,v,f,uv,c,E,D,**k):
     bpy.data.objects.remove(full); o.fit(st); tuck(o,st)
 def build(o):
     v,f,c=pumice(); levels(o,'pumice',PUM,v,f,v[:,:2],c,.3,.5)
-    levels(o,'bone','shell',*bone(),.2,.4); levels(o,'seabean','dot',*bean(),.0,.25,pbr=(.42,0,.12,.6))
+    levels(o,'bone',PUM,*bone(),.2,.4); levels(o,'seabean','dot',*bean(),.0,.25,pbr=(.50,0,.06,1))

@@ -8,24 +8,16 @@
   "bone",
   "seabean"
  ],
- "bytes": 1416580,
- "pictureBytes": 1267150,
+ "bytes": 519684,
+ "pictureBytes": 378744,
  "pictures": {
   "hyochaku/pumice_d.png": {
-   "px": 384,
-   "bytes": 36904
+   "px": 352,
+   "bytes": 39490
   },
   "hyochaku/pumice_n.png": {
-   "px": 384,
-   "bytes": 97756
-  },
-  "shell_d.png": {
-   "px": 1024,
-   "bytes": 191804
-  },
-  "shell_n.png": {
-   "px": 1024,
-   "bytes": 697682
+   "px": 352,
+   "bytes": 96250
   },
   "dot_d.png": {
    "px": 1024,
@@ -38,8 +30,7 @@
  },
  "materials": [
   "dot",
-  "pumice",
-  "shell"
+  "pumice"
  ],
  "states": {
   "pumice": {
@@ -89,14 +80,14 @@
     "triangles": 58,
     "draws": 1,
     "min": [
-     -0.0849,
-     -0.0863,
-     -0.0885
+     -0.0847,
+     -0.0867,
+     -0.0845
     ],
     "max": [
-     0.0851,
-     0.0841,
-     0.0844
+     0.088,
+     0.0854,
+     0.0861
     ]
    }
   },
@@ -249,8 +240,8 @@
   ],
   "pumice/far": [
    0.98,
-   0.98,
-   0.98
+   0.99,
+   0.99
   ],
   "bone/mid": [
    1.0,
