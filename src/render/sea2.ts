@@ -250,7 +250,7 @@ const LIFT = 9; let found: THREE.Object3D[] = [], lifted: THREE.Object3D[] = [],
 const _v = new THREE.Vector3(), _f = new THREE.Frustum();
 function look() {   // (now and then: which there are)
   found = [];
-  oceanScene.traverse((o: any) => { const m = o.material; if (m && !o.children.length && !Array.isArray(m) && m.transparent && !m.depthWrite && (m.isMeshBasicMaterial || m.isSpriteMaterial || o === rain || o === spray)) found.push(o); });
+  oceanScene.traverse((o: any) => { const m = o.material; if (m && !o.children.length && !Array.isArray(m) && m.transparent && !m.depthWrite && (m.isMeshBasicMaterial || m.isSpriteMaterial || m.userData.overSea || o === rain || o === spray)) found.push(o); });
 }
 function takeBack() {   // (also when a draw broke off half way)
   if (lent.length) { const had = new Set(lent); topScene.children = topScene.children.filter((o) => !had.has(o)); lent = []; }
