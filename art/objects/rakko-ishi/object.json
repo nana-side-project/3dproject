@@ -2,7 +2,7 @@
  "id": "rakko-ishi", "lane": "C", "name": "ラッコの石と食べ物 (Rakko's own stone, urchin, crab, clam)",
  "builder": "nothing on the island before: src/robots/creatures.ts drew a plain ball",
  "note": "Held before the chest by src/robots/acting/rakko.ts. In metres as held; +x between the paws, +y up, origin in the middle. An opened clam is two of `half`.",
- "states": { "ishi": {}, "urchin": {}, "crab": {}, "clam": {}, "half": {} },
+ "states": { "ownstone": {}, "urchin": {}, "crab": {}, "clam": {}, "half": {} },
  "materials": 1, "bytes": 200000,
  "sources": [ "shapes and colours: own (../rakko/body.py, geo.py)" ]
 }

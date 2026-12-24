@@ -1,11 +1,11 @@
 # Rakko's own stone and what it eats, in metres as they are held on the island (the body is drawn 1.2 times its file, so are these).
 # The shapes are props() of ../rakko/body.py; no pictures, the colour is in the corners. +x is the thing's width between the paws, +y up.
-# States: ishi (its own stone), urchin, crab, clam (shut), half (one shell of an opened clam, its hollow up).
+# States: ownstone (its own stone), urchin, crab, clam (shut), half (one shell of an opened clam, its hollow up).
 #   python things.py <out.glb> [entry.json]
 import sys,os,json; import numpy as np
 H=os.path.dirname(os.path.abspath(__file__))+'/'; ARGV=sys.argv[1:]; sys.argv=sys.argv[:1]; sys.path.insert(0,H+'../rakko/'); import body
 from geo import lin
-S=1.2; NAME={'stone':'ishi','urchin':'urchin','crab':'crab','clam':'clam'}
+S=1.2; NAME={'stone':'ownstone','urchin':'urchin','crab':'crab','clam':'clam'}
 def mesh(g,name,r,parent,**extras):
     p=(r['p']*S).astype('<f4'); i=r['i']; n4=np.zeros((len(p),4),'<i2'); n4[:,:3]=np.round(body.unit(r['n'])*32767)
     c=np.ones((len(p),4),'<u2'); c[:,:3]=np.clip(r['c'],0,1)*65535; c[:,3]=65535
