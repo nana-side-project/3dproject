@@ -7,8 +7,9 @@
 // cells near the camera are drawn.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { many, type Many, type ManyOpts } from '../render/models2';
 import { mat, COMMON } from '../render/common';
-import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
+import { AIRLIT2, look2Mat, look2Plants, quietIds } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
 import type { PlantCull } from './plant-cull';
@@ -211,7 +212,7 @@ function castGeo(g: THREE.BufferGeometry, n: number) {
 }
 const rr2 = (x: number, z: number, a: number, b: number) => a + (b - a) * hash(x * 1.37 + 11, z * 0.71 - 5);
 
-export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts, l2 = false, cull?: PlantCull) {   // (l2: look 2, render/look.ts)
+export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts, l2 = false, cull?: PlantCull, models = false) {   // (l2: look 2, render/look.ts)
   const treeMat0 = mat(
     GHOST_VS + `attribute vec3 aTint; attribute float aSway; attribute float aLeaf; attribute float aSh; attribute vec3 aMn; varying vec3 vWp; varying vec3 vN; varying vec3 vMn; varying vec3 vCol; varying float vLeaf; varying vec3 vL; varying float vSh;
      void main(){
@@ -319,18 +320,35 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
   const standing = (t: Tree) => !felled.has(tkey(t));
   // one instanced mesh per geometry for the whole forest, refilled from the cells in range when that set changes
   const meshes: (THREE.InstancedMesh | null)[] = new Array(G * 2).fill(null);
+  // (look 2 on the dots' own island: the made models in place of these shapes, once their files are here —
+  // render/models2.ts. Which model goes by the kind, which clump by the place; no draw of the world's dice. A model has
+  // levels of its own by each tree's distance, so from then on all of a kind are in its first mesh, near and far)
+  const bank: (Many | null)[] = new Array(G).fill(null), KIND_ID = ['teriha', 'hau', 'hasunoha', 'gajumaru'];
+  const model = (g: number): ManyOpts => g < YOUNG ? { id: 'ki-' + KIND_ID[g >> 1], state: 'ab'[g & 1], plant: true, near: 14, mid: 55 } : g < SHRUB ? { id: 'wakagi', state: KIND_ID[g - YOUNG], plant: true }
+    : { id: 'shitakusa', state: (_i, x, z) => 'abc'[Math.min(2, Math.floor(hash(x * 6.1 + 2, z * 5.3) * 3))], plant: true, mid: 40, end: 40 };
+  const shownAs = (g: number) => !!bank[g]?.shown;
+  let modelN = 0; const room: number[] = new Array(G * 2).fill(0);
+  const casting = (g: number) => (g < SHRUB && bank[g]?.caster(model(g).state as string)) || { geo: geosCast[g], mat: treeMat };
   const fill = (on: { trees: Tree[]; under: Tree[] }[], hi: boolean[]) => {
     const by: Tree[][] = meshes.map(() => []), ghostList: GhostPlant[] = [];
-    on.forEach((c, i) => { const o = hi[i] ? 0 : G; for (const t of c.trees) if (standing(t)) by[t.g + o].push(t); for (const t of c.under) if (!clears.length || !cleared(t.x, t.z)) by[t.g + o].push(t); });
+    on.forEach((c, i) => { const o = hi[i] ? 0 : G, put = (t: Tree) => by[shownAs(t.g) ? t.g : t.g + o].push(t); for (const t of c.trees) if (standing(t)) put(t); for (const t of c.under) if (!clears.length || !cleared(t.x, t.z)) put(t); });
+    // (three.js draws an id for each mesh from the world's dice: with the models other meshes are made than today, so theirs
+    // come from a stream of their own, and what today's would have drawn is drawn all the same)
+    if (models) {
+      const c = new Array(G * 2).fill(0); on.forEach((q, i) => { const o = hi[i] ? 0 : G; for (const t of q.trees) if (standing(t)) c[t.g + o]++; for (const t of q.under) if (!clears.length || !cleared(t.x, t.z)) c[t.g + o]++; });
+      c.forEach((k, g) => { if (k > room[g]) { room[g] = Math.max(16, Math.ceil(k * 1.4)); THREE.MathUtils.generateUUID(); } });
+    }
     let n = 0;
     by.forEach((list, g) => {
       let m = meshes[g];
-      if (!list.length && !m) return;
+      if (!list.length && !m && !(models && g < G && by[g + G].length)) return;   // (a kind that stands only far off: its model has to be sent for all the same)
       if (!m || m.instanceMatrix.count < list.length) {
         if (m) { cull?.drop(m); group.remove(m); m.dispose(); }
-        m = new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
+        const make = () => new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
+        m = models ? quietIds(make) : make();
         m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
         cull?.track(m);
+        if (models && g < G) { if (bank[g]) bank[g]!.onto(m); else bank[g] = many(m, model(g), () => { key = ''; modelN++; }); }
       }
       const arr = m.instanceMatrix.array as Float32Array;
       list.forEach((t, i) => arr.set(t.m, i * 16));
@@ -354,16 +372,20 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
      *  the beach's trees in Dot's world). The forest's own: not to be disposed of. */
     shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], far: geosCast[i], mat: treeMat, wide: KINDS[k].wide }; },
     get near() { return near; },
-    /** How many times a tree has gone (or come): for what is kept of them elsewhere (the shadows far off). */
-    get changes() { return felledN; },
+    /** How many times a tree has gone (or come) or is drawn as another shape: for what is kept of them elsewhere (the shadows far off). */
+    get changes() { return felledN + modelN; },
+    /** What a tree of a kind casts its shadow with far off now: the made model's own, once that is what is drawn. */
+    casting(kind: number, variant: number) { return casting(kind * 2 + (variant ? 1 : 0)); },
+    /** The made model that is drawn for a kind's grown tree, as render/models2.ts names it. */
+    model(kind: number, variant: number) { return model(Math.max(0, Math.min(3, kind)) * 2 + (variant ? 1 : 0)); },
     /** The trees and saplings standing within r of a place, drawn now or not, in the shapes they cast their shadows with
      *  far off (look 2). Not the clumps on the forest's floor, in the trees' shade. */
     casters(x: number, z: number, r: number, put: (geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial, m: Float32Array, o: number) => void) {
       const lim = (v: number) => Math.max(-Math.ceil(E / CELL), Math.min(Math.ceil(E / CELL), Math.floor(v / CELL)));
       for (let j = lim(z - r); j <= lim(z + r); j++) for (let i = lim(x - r); i <= lim(x + r); i++) {
         const c = cellAt(i, j), near = (t: Tree) => (t.x - x) ** 2 + (t.z - z) ** 2 < r * r;
-        for (const t of c.trees) if (near(t) && standing(t)) put(geosCast[t.g], treeMat, t.m, 0);
-        for (const t of c.under) if (t.g < SHRUB && near(t) && !cleared(t.x, t.z)) put(geosCast[t.g], treeMat, t.m, 0);
+        for (const t of c.trees) if (near(t) && standing(t)) { const c = casting(t.g); put(c.geo, c.mat, t.m, 0); }
+        for (const t of c.under) if (t.g < SHRUB && near(t) && !cleared(t.x, t.z)) { const c = casting(t.g); put(c.geo, c.mat, t.m, 0); }
       }
     },
     // which cells to draw: those reaching within `near` of the camera (the canopy surface fills in beyond)
