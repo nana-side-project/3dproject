@@ -75,13 +75,14 @@ def hasunoha():
     s.dress(X[-3:],.2,.022,'turn',.95,.3,.35,.7); s.ease(BOX['hasunoha'],0.27,0.085); return s.done(A_([.02,.02,.62]),A_([.36,.30,.36])),dict(shape='hern',mat='hau',L=.100,wide=.76,z0=.27,dark=(.78,.44),tint=(.97,1.06,.85),col=[1.20,1.55,2.04],bend=(.05,.22),stalk=.42,droop=.30,second=.15,near=((8,.55),(6,.35),(4,.10)),big=(1.,1.14,1.22),sides=7,into=.2)
 def gajumaru():
     s=Sap(80); X=s.stem([[0,0,-.07],[.006,0,.06],[-.004,.004,.16],[.006,0,.27],[.03,.02,.42],[.02,0,.54],[.034,.02,.64]],[.0235,.0200,.0180,.0165,.0095,.0055,.0016]); C=catmull(X,200)
-    for i,(z,az,L,u,r) in enumerate([(.23,6,.60,34,.0096),(.19,88,.58,38,.0092),(.30,146,.46,40,.0084),(.21,198,.52,40,.0088),(.27,262,.62,34,.0096),(.33,318,.46,40,.0084),(.32,44,.46,58,.0062),(.35,118,.43,62,.0062),(.38,180,.42,60,.0060),(.33,232,.44,60,.0062),(.41,300,.42,58,.0060),(.52,20,.33,56,.0050),(.55,200,.32,58,.0050)]):
+    for i,(z,az,L,u,r) in enumerate([(.23,6,.60,34,.0096),(.19,88,.58,38,.0092),(.30,146,.36,46,.0084),(.21,198,.52,40,.0088),(.27,262,.62,34,.0096),(.33,318,.36,46,.0084),(.30,44,.38,50,.0062),(.35,118,.36,60,.0062),(.36,180,.35,52,.0060),(.31,232,.38,50,.0062),(.40,300,.36,58,.0060),(.47,20,.30,58,.0050),(.50,200,.30,60,.0050)]):
         a=C[np.argmin(np.abs(C[:,2]-z))]; u,w=math.radians(u),math.radians(az); big=i<6; B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],L,r,-.30 if big else -.45,.018,'turn',1.,.26 if big else .2,1,el=.45,flat=.6,crook=.30 if big else .22); D=catmull(B_,41)
         for j,f in enumerate((.30,.48,.66,.84) if big else (.30,.50,.70,.88)):
-            g=1 if j%2 else -1; p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.45+y*.8+UP*s.rng.uniform(.15,.7),max(.13,L*(.42-.22*f))*s.rng.uniform(.8,1.15),.0028,.05,.0125,'turn',.95,.15,el=.45,flat=.65,end=2)
+            g=1 if j%2 else -1; p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.45+y*.8+UP*s.rng.uniform(.15,.7),max(.13,L*(.42-.22*f))*s.rng.uniform(.8,1.15),.0028,-.05,.0110,'turn',1.,.10,el=.45,flat=.65,end=3)
     s.dress(X[-4:],.42,.018,'turn',.95,.05,.45,.6); s.ease(BOX['gajumaru'],0.3,0.055)
-    for i in range(2): D=catmull(s.wood[1+[0,4][i]][0],41)[[19,22][i]]; s.stem([D,[D[0]+.013,D[1]-.004,D[2]*.72],[D[0]-.004,D[1]+.009,D[2]*.42],[D[0]+.009,D[1]+.004,D[2]*.13],[D[0]+.004,D[1]+.008,-.08]],[.0040,.0052,.0038,.0056,.0125],3)
-    return s.done(A_([.06,-.02,.40]),A_([.72,.77,.58])),dict(shape='fig',mat='calo',L=.069,wide=.62,z0=.30,dark=(.74,.44),tint=(1.10,1.05,.80),col=[1.00,1.23,1.56],bend=(.03,.16),stalk=.05,near=((4,.52),(3,.48)),big=(1.,1.42,1.85),sides=8,strand=True)
+    T_=[x[0] for x in s.wood if x[2]==1]
+    for i in range(2): D=catmull(T_[[0,4][i]],41)[[22,17][i]]; s.stem([D,[D[0]+.013,D[1]-.004,D[2]*.72],[D[0]-.004,D[1]+.009,D[2]*.42],[D[0]+.009,D[1]+.004,D[2]*.13],[D[0]+.004,D[1]+.008,-.08]],[.0040,.0052,.0038,.0056,.0125],3)
+    return s.done(A_([.06,-.02,.40]),A_([.72,.77,.58])),dict(shape='fig',mat='calo',L=.073,wide=.62,z0=.30,dark=(.74,.44),tint=(1.10,1.05,.80),col=[1.00,1.23,1.56],bend=(.03,.16),stalk=.05,near=((4,.52),(3,.48)),big=(1.,1.42,1.85),sides=8,strand=True)
 def build(o):
     for g,(st,mk) in enumerate(dict(teriha=teriha,hau=hau,hasunoha=hasunoha,gajumaru=gajumaru).items()):
         s,S=mk(); b=BOX[st]; col=A_(S['col']); u=(.40/M5,)*2; bud={k:o.spec['triangles'][k]-4 for k in LV}; ft=A_([0,0,b[5]]); r0=s.wood[0][1][0]
@@ -100,7 +101,7 @@ def build(o):
                 elif k==2 and q==0: spike(w,P,max(r[0],.0028)*1.1,col*.66)
             if S.get('strand') and q<2:
                 rg=np.random.default_rng(5)
-                for i in range(5): c=catmull(s.wood[1+i%6][0],30)[int(rg.uniform(7,20))]; d=c-[*rg.normal(0,.008,2),rg.uniform(.06,.17)]; cone(w,c,(c+d)/2+[*rg.normal(0,.010,2),0],d,.0026 if q==0 else .0040,[1.0,.88,.78],bend=q==0)
+                for i in range(5): c=catmull([x[0] for x in s.wood if x[2]==1][i%6],30)[int(rg.uniform(7,20))]; d=c-[*rg.normal(0,.008,2),rg.uniform(.06,.17)]; cone(w,c,(c+d)/2+[*rg.normal(0,.010,2),0],d,.0026 if q==0 else .0040,[1.0,.88,.78],bend=q==0)
             left=bud[l]-w.tris(); fl=Bag()
             if S.get('flowers') and q<2:
                 for k in [k for k in range(n) if s.dep[k]>.80 and s.o[k][2]>.0][:S['flowers']]:
