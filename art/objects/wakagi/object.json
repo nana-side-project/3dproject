@@ -11,5 +11,5 @@
  "triangles": { "near": 2000, "mid": 500, "far": 150, "shadow": 100 }, "upto": { "near": 9, "mid": 22 },
  "materials": 4, "sway": "plant", "match": false,
  "stage": { "scale": 2.7, "sample": "Bench" },
- "sources": [ "bark: art/photos (photograph, CC0)", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+ "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
 }

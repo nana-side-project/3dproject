@@ -9,7 +9,7 @@
   "hasunoha",
   "gajumaru"
  ],
- "bytes": 2477872,
+ "bytes": 2540196,
  "pictureBytes": 1949394,
  "pictures": {
   "calo_d.png": {
@@ -46,7 +46,7 @@
  "states": {
   "teriha": {
    "near": {
-    "triangles": 1928,
+    "triangles": 1964,
     "draws": 2,
     "min": [
      -0.5359,
@@ -60,7 +60,7 @@
     ]
    },
    "mid": {
-    "triangles": 408,
+    "triangles": 492,
     "draws": 2,
     "min": [
      -0.5359,
@@ -74,7 +74,7 @@
     ]
    },
    "far": {
-    "triangles": 138,
+    "triangles": 144,
     "draws": 2,
     "min": [
      -0.5359,
@@ -82,7 +82,7 @@
      -0.4324
     ],
     "max": [
-     0.4683,
+     0.468,
      1.0,
      0.4058
     ]
@@ -104,7 +104,7 @@
   },
   "hau": {
    "near": {
-    "triangles": 1992,
+    "triangles": 1962,
     "draws": 3,
     "min": [
      -0.0242,
@@ -118,7 +118,7 @@
     ]
    },
    "mid": {
-    "triangles": 316,
+    "triangles": 436,
     "draws": 2,
     "min": [
      -0.0242,
@@ -132,7 +132,7 @@
     ]
    },
    "far": {
-    "triangles": 146,
+    "triangles": 150,
     "draws": 2,
     "min": [
      -0.0242,
@@ -162,7 +162,7 @@
   },
   "hasunoha": {
    "near": {
-    "triangles": 1795,
+    "triangles": 1969,
     "draws": 2,
     "min": [
      -0.3396,
@@ -176,7 +176,7 @@
     ]
    },
    "mid": {
-    "triangles": 376,
+    "triangles": 448,
     "draws": 2,
     "min": [
      -0.3396,
@@ -186,11 +186,11 @@
     "max": [
      0.4062,
      1.0,
-     0.2725
+     0.2712
     ]
    },
    "far": {
-    "triangles": 150,
+    "triangles": 142,
     "draws": 2,
     "min": [
      -0.3396,
@@ -212,15 +212,15 @@
      -0.3015
     ],
     "max": [
-     0.4336,
-     0.9873,
+     0.394,
+     0.9854,
      0.2632
     ]
    }
   },
   "gajumaru": {
    "near": {
-    "triangles": 1862,
+    "triangles": 1967,
     "draws": 2,
     "min": [
      -0.5962,
@@ -234,7 +234,7 @@
     ]
    },
    "mid": {
-    "triangles": 430,
+    "triangles": 484,
     "draws": 2,
     "min": [
      -0.5962,
@@ -248,12 +248,12 @@
     ]
    },
    "far": {
-    "triangles": 138,
+    "triangles": 142,
     "draws": 2,
     "min": [
      -0.5962,
      -0.0623,
-     -0.7119
+     -0.7058
     ],
     "max": [
      0.7703,
@@ -267,7 +267,7 @@
     "min": [
      -0.5784,
      -0.0703,
-     -0.6855
+     -0.6846
     ],
     "max": [
      0.7473,
@@ -284,7 +284,7 @@
  "anchors": {},
  "sway": true,
  "sources": [
-  "bark: art/photos (photograph, CC0)",
+  "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
   "leaf pictures: own (art/kit/tex.py)",
   "shape: own"
  ],
