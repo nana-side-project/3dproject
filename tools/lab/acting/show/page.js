@@ -9,6 +9,7 @@ import { loadModelFile, quietly } from '../../../../src/render/model-file.ts'
 import { Actor } from '../../../../src/robots/acting/actor.ts'
 import { rigOf, IDS } from '../../../../src/robots/acting/rig.ts'
 import { makeParts } from '../../../../src/robots/acting/parts.ts'
+import { wakeLook } from '../../../../src/robots/acting/wake.ts'
 import { TOOL_GRIPS, gripsOf, plainTools, useStock } from '../../../../src/robots/acting/props.ts'
 import { drawHolds } from '../../../../src/robots/acting/held.ts'
 import { people } from '../../../../src/robots/acting/state.ts'
@@ -48,6 +49,7 @@ function stock() {
   const names = [...Object.keys(HELD), ...Object.keys(THINGS).filter(n => n !== 'blade'), ...TOOLS, 'fork']
   for (const n of Object.keys(HELD)) if (!TOOL_GRIPS[n]) { const b = new THREE.Box3().setFromObject(HELD[n]()), z = b.getSize(V()), c = b.getCenter(V()); TOOL_GRIPS[n] = gripsOf(new THREE.BoxGeometry(z.x, z.y, z.z).translate(c.x, c.y, c.z)) }
   const tool = n => { if (HELD[n]) return HELD[n](); const o = things['dot-dogu/' + n]; if (o && n !== 'fork') return o.children[0].clone(true); return plain[n]?.clone() ?? null }
+  wakeLook.light = 2.4; wakeLook.lift = .03
   useStock({ lib: { shape: n => HELD[n] || TOOLS.includes(n) || n === 'fork' ? null : made[n] ??= { ...small(n), grips: undefined }, tool }, names, rope: M(0xb79a62), bits: new THREE.MeshBasicMaterial({ color: 0xe8dcc6 }) }); drawHolds(true)
 }
 
@@ -103,7 +105,7 @@ async function load(name) {
     cast.push(one); kit.add(one.root, one.parts.props.group)
   }
 }
-const shadowed = g => g.traverse(o => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false } })
+const shadowed = g => g.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && !o.userData.flat) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false } })
 function lastThing(c) { let o = null; c.parts.props.each(t => { if (t.key === 'held' && t.mesh) { o = new THREE.Group(); const m = t.mesh.clone(true); o.add(m); o.position.copy(t.node.position); o.quaternion.copy(t.node.quaternion); o.scale.copy(t.node.scale); shadowed(o) } }); return o }
 function tick(dt) {
   for (const w of film.talk ?? []) { const on = T >= w.at && T < w.at + (w.line.dur ?? 3) + .8; for (const c of cast) { if (w.line.who === c.id) { c.world.snap.line = on ? w.line : null; if (on) w.line.age = T - w.at } else if (w.line.to === c.id) c.world.snap.hears = on ? w.line : null } }

@@ -175,7 +175,8 @@ function drawn() {
 function onBack(c: Chan, s: Snap, h = 0.7) {
   rollTo = Math.PI; c[B.bodyY] = -0.28; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
   const t = s.now, sway = 0.5 + s.rough; c[B.bodyRoll] += 0.13 * noise(t * 0.5, 3) * sway; c[B.bodyPitch] += -0.04 + 0.07 * noise(t * 0.55, 5) * sway; c[B.bodyY] += 0.03 * noise(t * 0.6, 9) * sway;
-  c[B.neckPitch] += 0.05 + 0.33 * h; c[B.headPitch] += 0.05 + 0.50 * h; c[B.chestPitch] += 0.12 * h; c[I.waistPitch] += 0.03; c[I.tailPitch] = -0.12 + 0.06 * noise(t * 0.5, 7); c[I.tailYaw] = 0.18 * noise(t * 0.45, 8);
+  { const over = sm(0.8, 2.7, Math.abs(wrap(roll.x))); h = lerp(-0.35, h, over); } c[B.neckPitch] += 0.05 + 0.33 * h; c[B.headPitch] += 0.05 + 0.50 * h;   // (its head goes round with it and comes up along its chest only then)
+  c[B.chestPitch] += 0.12 * h; c[I.waistPitch] += 0.03; c[I.tailPitch] = -0.12 + 0.06 * noise(t * 0.5, 7); c[I.tailYaw] = 0.18 * noise(t * 0.45, 8);
   for (const [th, sp, kn, ft, to, q] of LEGS) { c[th] = 0.98 + 0.07 * noise(t * 0.6, q); c[sp] = 0.18; c[kn] = 0.18; c[ft] = 0.05 + 0.10 * noise(t * 0.7, q + 4); c[to] = 0.1; }
   rest2(c);
 }
@@ -308,6 +309,13 @@ function dive(s: Snap, c: Chan, h: Hands) {
   void t;
 }
 
+/** What falls as it bites: spines, bits of shell, over the chest into the water. */
+function crumbs(food: string, r: number, x: number) {
+  const P = things, n = nodeOf(rig!.joints.JHead); if (!P || jump || x < 0.31 || x - dt / 2.6 >= 0.31 || afloat < 1) return; n.getWorldPosition(_s); _g1.x = _s.x; _g1.y = _s.y + 0.04; _g1.z = _s.z; _g2.x = -Math.sin(head) * 0.25; _g2.y = 0.55; _g2.z = -Math.cos(head) * 0.25;
+  P.bits.fly(3, _g1, _g2, food === 'urchin' ? SPINE : SHELL, food === 'urchin' ? 0x4a2748 : 0xb98a6a, gy - 0.02, r * 7 + 3, 0.5, true);
+}
+const SPINE = { x: 0.003, y: 0.024, z: 0.003 }, SHELL = { x: 0.012, y: 0.004, z: 0.009 };
+
 function eat(s: Snap, c: Chan, h: Hands) {
   const food = s.food || 'urchin', p = s.p, t = s.t; onBack(c, s, 0.85); c[B.neckPitch] += 0.21; c[B.headPitch] += 0.38;   // (its head up along its chest, over what it eats: laid back, no one sees its face)
   const done = sm(0.955, 0.965, p); let nose = 0, yaw = 0, open = 0, size = 1, y = 0.012, z = -0.006, tip = 0, bite = 0;
@@ -320,12 +328,12 @@ function eat(s: Snap, c: Chan, h: Hands) {
   }
   if (food !== 'clam' || p > 0.6) {
     const q0 = food === 'clam' ? 0.63 : 0.0, u = clamp((p - q0) / (0.95 - q0)), steps = 5, per = food === 'crab' ? 3.1 : 2.6, r = Math.floor(t / per), x = t / per - r;
-    nose = plateau(x, 0.12, 0.30, 0.52, 0.66); bite = plateau(x, 0.26, 0.34, 0.60, 0.98) * Math.max(0, Math.sin(t * 17)); size = 1 - Math.floor(u * steps + 0.001) / steps * 0.8; size = Math.max(0.2, size);
+    nose = plateau(x, 0.12, 0.30, 0.52, 0.66); bite = x < 0.36 ? plateau(x, 0.2, 0.28, 0.31, 0.36) : plateau(x, 0.36, 0.42, 0.85, 0.98) * (0.5 - 0.5 * Math.cos(t * 12.5)) * 0.8; crumbs(food, r, x); size = 1 - Math.floor(u * steps + 0.001) / steps * 0.8; size = Math.max(0.2, size);
     if (food === 'urchin') { yaw = (r + sm5(0.66, 0.98, x)) * 0.9; if (p < 0.1) { bite = Math.max(0, Math.sin(t * 14)); nose = 0.85 + 0.15 * Math.sin(t * 7); size = 1; c[B.headRoll] += 0.18 * Math.sin(t * 5); } }
     if (food === 'crab') { yaw = 0.4 * Math.sin(r * 2.1) + 0.0; c[B.headRoll] += (r % 2 ? 0.2 : -0.2) * nose; z += 0.012 * (1 - nose); }
     if (food === 'clam') { y = -0.02; c[B.headRoll] += 0.12 * Math.sin(r * 2.4) * nose; }
   }
-  held.size = size; held.open = open;
+  held.size = size; held.open = open; c[B.headPitch] += 0.05 * bite * (1 - nose); c[B.headRoll] += 0.05 * Math.sin(t * 6.25) * bite * (1 - nose);   // (one bite as it comes to its mouth, then it chews with the thing lowered: the jaw is seen)
   if (done < 1) { setHeld(food, 'at_hug', 0, y + 0.105 * nose, z + 0.07 * nose, -Math.PI / 2 + tip - 0.5 * nose, 0, 0); if (yaw) { _q.set(held.q.x, held.q.y, held.q.z, held.q.w).multiply(_r.setFromEuler(_e.set(0, yaw, 0))); held.q.x = _q.x; held.q.y = _q.y; held.q.z = _q.z; held.q.w = _q.w; } clasp(h);
     // one paw scoops, every third bite (the other keeps the thing)
     if (food !== 'crab' && Math.floor(t / 2.6) % 3 === 2 && nose > 0.2 && p > 0.1 && !(food === 'clam' && p < 0.63)) { /* both stay: the bite itself reads */ } }
@@ -442,7 +450,7 @@ export const rakko: Character = {
   },
   ground(g: Ground, s: Snap, c: Chan) {
     // its own angles and clocks first: every other layer reads them
-    alive = s.now; dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; own = false; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.17; spinHalf = 0.35;
+    alive = s.now; dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; own = false; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.36; spinHalf = 0.35;
     if (s.spell !== lastSpell) { lastSpell = s.spell; since = 0; } else since += dt; const w = wet(s); if (w !== wasWet) { if (w) wetAge = 0; else dryAge = 0; wasWet = w; } wetAge += dt; dryAge += dt; if (jump) { wetAge = dryAge = 99; } if (s.kind === 'forage') lastDive = 0; else lastDive += dt; afloat = w ? 1 : clamp((s.wet ? s.depth : 0) / FLOATS);
     // (where it begins to swim its ground is the water's top at once; the body goes there from where it was, in half a second: apply() adds this past the springs, which would come too late for a step)
     const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt);
@@ -593,6 +601,7 @@ export const rakko: Character = {
     }
     // over onto its back and round: about the long middle of the body, never unwinding; turned about on the water
     if (jump) { roll.x = wrap(rollTo); roll.v = 0; spin.x = spinTo; spin.v = 0; } else { const g = roll.x + wrap(rollTo - roll.x); spring(roll, g, rollHalf, dt); if (Math.abs(roll.x) > TAU) roll.x -= TAU * Math.sign(roll.x); spring(spin, spin.x + wrap(spinTo - spin.x), spinHalf, dt); spin.x = wrap(spin.x); }
+    { const lead = afloat > 0.5 ? clamp(roll.v * 0.13, -0.5, 0.5) : 0; if (lead) { const n = nodeOf(J.JChest); n.quaternion.multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), lead * 0.6)); nodeOf(J.JHead).quaternion.multiply(_q.setFromAxisAngle(_a, lead)); } }   // (the head first, the chest after it, the seat last)
     const top = nodeOf(J.JHip); if (Math.abs(wrap(roll.x)) > 1e-5 || Math.abs(roll.v) > 1e-4) { const y0 = J.JHip.rest.p.y - 0.02 + C[B.bodyY] / 1.2; _q.setFromAxisAngle(_a.set(0, 0, 1), roll.x); top.position.y -= y0; top.position.applyQuaternion(_q); top.position.y += y0; top.quaternion.premultiply(_q); }
     if (Math.abs(seatOff.x) > 1e-5) top.position.y += seatOff.x / 1.2;
     if (Math.abs(spin.x) > 1e-5) { _q.setFromAxisAngle(_a.set(0, 1, 0), spin.x); top.position.applyQuaternion(_q); top.quaternion.premultiply(_q); }

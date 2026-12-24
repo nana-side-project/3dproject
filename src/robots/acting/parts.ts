@@ -27,7 +27,7 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
   // which of the island's lying things a job is about: told, or the nearest to where the job is; asked once a spell
   const holds = new Holds(rig as Body); let spell = -1, no = -1;
   const about = (s: Snap) => { if (s.spell !== spell) { spell = s.spell; no = Number(s.data.item ?? -1); if (no < 0 && s.kind && !s.holding) { let d = 0.6; for (let i = 0; i < 400; i++) { const it = host.item(i); if (!it) break; const e = Math.hypot(it.x - s.tx, it.z - s.tz); if (e < d) { d = e; no = i; } } } } return no; };
-  const draw = props.update.bind(props); props.update = (s?: Snap) => { if (s && !s.hidden && (s.id === 'rakko' || s.id === 'kame')) { const n = about(s), it = n >= 0 ? host.item(n) : null; holds.show(s, hands, props, it, it ? n : -1, s.kind === 'shelve' ? host.slot('shelf', Math.max(0, s.findKind))?.at ?? null : null); } draw();
+  const draw = props.update.bind(props); props.update = (s?: Snap) => { if (s && !s.hidden && (s.id === 'rakko' || s.id === 'kame')) { const n = about(s), it = n >= 0 ? host.item(n) : null; holds.show(s, hands, props, it, it ? n : -1, s.kind === 'shelve' ? host.slot('shelf', Math.max(0, s.findKind))?.at ?? null : null); } draw(s);
     // (given to another: where it is now is told, so that the other's hands can come to it)
     if (s && !s.hidden && s.kind === 'give' && s.arrived && s.holding && s.data.to) { const t = props.thing(s.id); if (t) passOn(s.data.to as never, { from: s.id, kind: s.holding, shape: props.shapeOf('held') || s.holding, size: 1, p: { ...t.p }, q: { ...t.q }, left: s.leftSeen, ready: s.p > 0.25 ? 1 : 0 }); }
   };

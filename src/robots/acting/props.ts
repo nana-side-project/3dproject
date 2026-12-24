@@ -12,6 +12,7 @@
 //   p.it('held', 'wood').goes(A, B, u, arc)    between two places, u from the job's clock
 // A tool for two hands leads too: place it in the world or at 'root' and put both hands on it. Only what one hand alone holds
 // may be placed at that hand's marker.
+import { Wake } from './wake';
 import * as THREE from 'three';
 import type { Grip, Hands, Host, Id, Props, Quat, Snap, V3 } from './types';
 import type { Body } from './rig';
@@ -148,12 +149,13 @@ const dist = (a: V3, b: V3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 /** Chips, clods, sand, drips: one mesh of 64 for a resident, thrown at a touch, gone within two seconds. */
 export class Bits {
   static readonly N = 64; readonly mesh: THREE.InstancedMesh; private p = new Float32Array(Bits.N * 3); private v = new Float32Array(Bits.N * 3); private t = new Float32Array(Bits.N).fill(9); private s = new Float32Array(Bits.N * 3); private floor = new Float32Array(Bits.N); private seed = new Float32Array(Bits.N); private next = 0; private hue = new THREE.Color();
+  private wet = new Uint8Array(Bits.N);   // (drops: gone where they meet the water)
   constructor(mat: THREE.Material) { this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, Bits.N); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Bits.N * 3).fill(1), 3); }
   /** Throw n bits from p, mostly along dir, falling to the ground at floor. seed: a number that changes with each throw. */
-  fly(n: number, p: V3, dir: V3, size: V3, color: number, floor: number, seed: number, spread = 0.8) {
+  fly(n: number, p: V3, dir: V3, size: V3, color: number, floor: number, seed: number, spread = 0.8, water = false) {
     this.hue.set(color);
     for (let k = 0; k < n; k++) { const i = this.next; this.next = (i + 1) % Bits.N; const a = hk(seed, k * 5), b = hk(seed, k * 5 + 1), c = hk(seed, k * 5 + 2), e = 0.7 + 0.6 * hk(seed, k * 5 + 3);
-      this.t[i] = 0; this.seed[i] = hk(seed, k * 5 + 4) * 6.28; this.floor[i] = floor; this.p[i * 3] = p.x; this.p[i * 3 + 1] = p.y; this.p[i * 3 + 2] = p.z;
+      this.t[i] = 0; this.wet[i] = water ? 1 : 0; this.seed[i] = hk(seed, k * 5 + 4) * 6.28; this.floor[i] = floor; this.p[i * 3] = p.x; this.p[i * 3 + 1] = p.y; this.p[i * 3 + 2] = p.z;
       this.v[i * 3] = dir.x * e + (a - 0.5) * spread; this.v[i * 3 + 1] = dir.y * e + b * spread * 0.7; this.v[i * 3 + 2] = dir.z * e + (c - 0.5) * spread;
       this.s[i * 3] = size.x * e; this.s[i * 3 + 1] = size.y * e; this.s[i * 3 + 2] = size.z * e; this.hue.toArray(this.mesh.instanceColor!.array as Float32Array, i * 3); }
     this.mesh.instanceColor!.needsUpdate = true;
@@ -162,8 +164,8 @@ export class Bits {
     let any = false;
     for (let i = 0; i < Bits.N; i++) {
       const t = this.t[i] += dt, live = t < 1.8; any ||= live; const j = i * 3;
-      if (live) { if (this.p[j + 1] > this.floor[i] + 0.006) { this.v[j + 1] -= 9.8 * dt * 0.8; this.p[j] += this.v[j] * dt; this.p[j + 1] = Math.max(this.floor[i] + 0.005, this.p[j + 1] + this.v[j + 1] * dt); this.p[j + 2] += this.v[j + 2] * dt; this.seed[i] += dt * 9; } }
-      const k = live ? 1 - jerk((t - 1.2) / 0.6) : 0;
+      if (live) { if (this.p[j + 1] > this.floor[i] + 0.006) { this.v[j + 1] -= 9.8 * dt * 0.8; this.p[j] += this.v[j] * dt; this.p[j + 1] = Math.max(this.floor[i] + 0.005, this.p[j + 1] + this.v[j + 1] * dt); this.p[j + 2] += this.v[j + 2] * dt; this.seed[i] += dt * 9; } else if (this.wet[i]) this.t[i] = 9; }
+      const k = live && this.t[i] < 9 ? 1 - jerk((t - 1.2) / 0.6) : 0;
       _m.compose(_v.set(this.p[j], this.p[j + 1], this.p[j + 2]), _q.setFromEuler(_e.set(this.seed[i], this.seed[i] * 1.7, 0)), _s.set(this.s[j] * k, this.s[j + 1] * k, this.s[j + 2] * k)); this.mesh.setMatrixAt(i, _m);
     }
     this.mesh.count = any ? Bits.N : 0; this.mesh.instanceMatrix.needsUpdate = any;
@@ -182,7 +184,7 @@ const BOX: Record<string, V3> = { wood: { x: 0.85, y: 0.12, z: 0.12 }, drift: { 
 const bare = (n: string) => { const b = BOX[n]; return b ? gripsOf(new THREE.BoxGeometry(b.x, b.y, b.z)) : []; };
 
 export class JobProps implements Props, Places {
-  readonly group = new THREE.Group(); private pool: Thing[] = []; readonly ropes: Rope[]; readonly bits: Bits; readonly clock = { dt: 0 };
+  readonly group = new THREE.Group(); private pool: Thing[] = []; readonly ropes: Rope[]; readonly bits: Bits; readonly wake: Wake; readonly clock = { dt: 0 };
   private meshes = new Map<string, THREE.Object3D>(); private grip = new Map<string, Grip[]>(); private veils = new Map<number, boolean>(); private main = '';
   readonly root: THREE.Object3D; private out = { p: { x: 0, y: 0, z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 }, kind: '', by: 'none' as 'hand' | 'world' | 'stand-in' | 'none' };
   /** What is looked at (gaze.ts): said by the job each update, the strongest wins. */
@@ -192,7 +194,7 @@ export class JobProps implements Props, Places {
     const s = stock, plain = s ? null : new THREE.MeshBasicMaterial();
     for (let i = 0; i < slots; i++) { const t = new Thing(body, this.clock); t.node.visible = false; this.pool.push(t); this.group.add(t.node); }
     this.ropes = [new Rope(s?.rope ?? plain!), new Rope(s?.rope ?? plain!)]; for (const r of this.ropes) this.group.add(r.mesh);
-    this.bits = new Bits(s?.bits ?? plain!); this.group.add(this.bits.mesh); this.root = body.root;
+    this.bits = new Bits(s?.bits ?? plain!); this.group.add(this.bits.mesh); this.wake = new Wake(body, host, this.bits); this.group.add(this.wake.mesh); this.root = body.root;
     // (for each shape two copies: a log in the arms and a stand-in of another)
     if (s) for (const n of s.names) for (const c of ['', '#2']) { const g = s.lib.shape(n), o = g ? s.lib.made?.(n) ?? new THREE.Mesh(g.geo, g.mat) : s.lib.tool(n); if (!o) continue; o.traverse((m) => { m.castShadow = true; }); o.visible = false; this.meshes.set(n + c, o); this.group.add(o); this.grip.set(n, g ? g.grips ?? gripsOf(g.geo) : TOOL_GRIPS[n.split(':')[0]] ?? []); }
     else { for (const n of Object.keys(BOX)) this.grip.set(n, bare(n)); for (const n of Object.keys(TOOL_GRIPS)) this.grip.set(n, TOOL_GRIPS[n]); }
@@ -223,7 +225,7 @@ export class JobProps implements Props, Places {
   /** thing(key, shape): the same as `it` (a character's own door to its things). thing(id): what is held now, for the tests. */
   thing(id: string, shape: string): Thing; thing(id: Id): { p: V3; q: Quat; kind: string; by: 'hand' | 'world' | 'stand-in' | 'none' } | null;
   thing(id: string, shape?: string): any { if (shape !== undefined) return this.it(id, shape); for (const t of this.pool) if (t.key === this.main && t.asked) { const o = this.out, n = t.node; o.p.x = n.position.x; o.p.y = n.position.y; o.p.z = n.position.z; o.q.x = n.quaternion.x; o.q.y = n.quaternion.y; o.q.z = n.quaternion.z; o.q.w = n.quaternion.w; o.kind = t.kind; o.by = t.by; return o; } return null; }
-  update(_s?: Snap, _h?: Hands) { for (const t of this.pool) if (t.asked) { t.draw(); if (t.given < GIVEN) leaves(t); } else t.hide(); for (const r of this.ropes) r.draw(); this.bits.step(this.clock.dt); for (const [k, on] of this.veils) if (!on) { this.host.veil(k, false); this.veils.delete(k); } }
+  update(_s?: Snap, _h?: Hands) { for (const t of this.pool) if (t.asked) { t.draw(); if (t.given < GIVEN) leaves(t); } else t.hide(); for (const r of this.ropes) r.draw(); if (_s) this.wake.step(_s, this.clock.dt); this.bits.step(this.clock.dt); for (const [k, on] of this.veils) if (!on) { this.host.veil(k, false); this.veils.delete(k); } }
   /** A thing at its place at once, without its way from where it was shown before. */
   settle(key: string) { for (const t of this.pool) if (t.key === key) t.age = 9; }
   snap() { for (const t of this.pool) t.age = 9; }

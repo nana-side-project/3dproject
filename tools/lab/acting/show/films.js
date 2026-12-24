@@ -30,9 +30,9 @@ export const FILMS = [
     talk: [{ at: 2.9, line: { act: 'greet', frame: null, age: 0, dur: 2.2, to: 'lantern', at: null, who: 'dot', conv: 1 } }, { at: 5.2, line: { act: 'greet', frame: null, age: 0, dur: 2.6, to: 'dot', at: null, who: 'lantern', conv: 2 } }],
     cam: [{ t: 0, p: [-.05, .7, 3.6], a: [-.18, .47, 0], f: 46 }] },
   /* ---------- Rakko ---------- */
-  { name: 'rakko-sea', about: 'ラッコがうにを持って浮かび上がり、あおむけで食べる', from: 31.9, upto: 40,
+  { name: 'rakko-sea', about: 'ラッコがうにを持って浮かび上がり、あおむけで食べる', 
     cast: [S('rakko', [.2, -6, 1.2], [{ job: 'forage', act: 'swim', dur: 36, set: { food: 'urchin', hunger: .5, sleepy: .2 } }, { job: 'eat', act: 'eat', dur: 15, set: { food: 'urchin' } }], { sea: -.3, deep: 3 })],
-    wet: true, track: { who: 0, sm: 1 }, cam: [{ t: 0, p: [.75, .75, 2.5], a: [.05, -.12, 0], f: 46 }] },
+    wet: true, shots: [{ from: 32.3, upto: 38.4, track: { who: 0, sm: 1 }, cam: [{ t: 0, p: [.75, .75, 2.5], a: [.05, -.12, 0], f: 46 }] }, { from: 43.7, upto: 47.0, track: { who: 0, sm: 1 }, cam: [{ t: 0, p: [.95, .62, 1.6], a: [.3, .0, .08], f: 34 }] }] },
   { name: 'rakko-shell', about: 'ラッコが貝を拾う',   // (a cut over the 1.3 s in which he lies still with the shell under his chin)
     cast: [S('rakko', [-1.1, -.6, 1.1], [{ go: [0, .2], job: 'collect', dur: 3.6, holds: 'shell', data: { item: 0, what: 'shell' } }, { stand: 6 }], { items: [{ x: 0, z: .2, ry: .4, kind: 'shell' }] })],
     shots: [{ from: .5, upto: 2.6, track: { who: 0, sm: 1.4 }, cam: [{ t: 0, p: [.4, .3, 2.75], a: [.12, .28, 0], f: 48 }] },
