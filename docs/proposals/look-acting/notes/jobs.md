@@ -24,3 +24,10 @@ Three clamped angles in a row leap by half a turn once a wrist passes 90 degrees
 if (this.ch.id === 'dot') { const q = o.quaternion, m = q.w < 0 ? -1 : 1, n = Math.hypot(q.x, q.y, q.z); if (n < 1e-6) return; const a = 2 * Math.atan2(n, q.w * m) * m / n, vx = q.x * a, vy = q.y * a, vz = q.z * a;
   const x = clamp(vx, l.min.x, l.max.x), y = clamp(vy, l.min.y, l.max.y), z = clamp(vz, l.min.z, l.max.z); if (x === vx && y === vy && z === vz) return; const t = Math.hypot(x, y, z); if (t < 1e-6) { q.set(0, 0, 0, 1); return; } const k = Math.sin(t / 2) / t; q.set(x * k, y * k, z * k, Math.cos(t / 2)); return; }
 ```
+
+## Pairs (3.5): how a thing goes over
+
+Whoever plays `give` with `data.to` need do nothing: where its `held` thing is drawn is told to the other each update (`parts.ts`), and Dot and Rakko, standing with empty hands, reach for it 1.6 s before the change (`receive`). After the change the thing leaves from the giver's paws and comes to where the new owner carries it.
+
+- For Rakko: after `give` it drops to all fours at once, through the legs of the one in front (`film.cjs give-log --strip --at 3 --from 9`, 9.8 to 10.2 s). Wanted: upright until it has turned away or walked .3 m.
+- For Rakko: in black, `ask`, `refuse`, `notices` and `thinking` ashore are one shape (`film.cjs sheet rakko`, 1 5 10 15).

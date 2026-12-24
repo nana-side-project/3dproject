@@ -12,7 +12,7 @@ from paths import KIT,CACHE,OUT,REPO
 C=Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1))); G=lambda m: C@m@C.inverted()   # Blender's frame to the island's
 LEGS=dict(FL=0,FR=-90,HL=90,HR=180)   # turn (degrees, Blender's z) from the front left leg, on which all four are built: +x is the body's left
 r3=lambda v:[round(float(x),5) for x in v]
-LIM=dict(Body=((-.35,-.3,-.35),(.35,.3,.35)),Top=((-.30,-.5,-.28),(.30,.5,.28)),HandleBack=((-.5,0,0),(.6,0,0)),Tray=((-.12,0,-.10),(.12,0,.10)),Hip=((0,-1.9,0),(0,1.9,0)),Thigh=((-3.05,0,0),(.35,0,0)),Turn=((0,-1.7,0),(0,1.7,0)),Shin=((0,0,0),(2.9,0,0)),Foot=((-2.5,-3.15,-1.5),(2.5,3.15,1.5)),Toe=((-1.25,0,0),(.12,0,0)))
+LIM=dict(Body=((-.35,-.3,-.35),(.35,.3,.35)),Top=((-.30,-.5,-.28),(.30,.5,.28)),HandleBack=((-.5,0,0),(.6,0,0)),Tray=((-.12,0,-.10),(.12,0,.10)),Hip=((0,-1.9,0),(0,1.9,0)),Thigh=((-3.05,0,0),(.35,0,0)),Turn=((0,-1.7,0),(0,1.7,0)),Shin=((0,0,0),(2.9,0,0)),Foot=((-2.5,-3.15,-1.5),(2.5,3.15,1.5)),Toe=((-1.25,0,0),(.6,0,0)))
 def table(REST):
     """name -> (part, parent, rest in the world)"""
     J={'JBody':('Body',None,REST['Body']),'JTop':('Top','JBody',REST['Top']),'JDot':('Dot','JTop',REST['Dot']),'JHandleBack':('HandleBack','JTop',REST['HandleBack']),'JTray':('Tray','JBody',REST['Tray'])}

@@ -4,7 +4,7 @@
 import { CH, type MakeParts, type Parts, type Snap, type V3 } from './types';
 import type { Body } from './rig';
 import { JobHands } from './hands';
-import { JobProps, agePassing } from './props';
+import { JobProps, agePassing, passOn, passed } from './props';
 import { State } from './state';
 import { Gaze } from './gaze';
 import { React } from './react';
@@ -14,6 +14,7 @@ import { rakkoDeed } from './rakko';
 import { deed as lanternDeed } from './lantern';
 import { deed as kameDeed } from './kamemaru';
 import { useStage } from './dot';
+import { receive } from './jobs';
 import { Holds } from './held';
 import { clamp } from './math';
 
@@ -26,7 +27,10 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
   // which of the island's lying things a job is about: told, or the nearest to where the job is; asked once a spell
   const holds = new Holds(rig as Body); let spell = -1, no = -1;
   const about = (s: Snap) => { if (s.spell !== spell) { spell = s.spell; no = Number(s.data.item ?? -1); if (no < 0 && s.kind && !s.holding) { let d = 0.6; for (let i = 0; i < 400; i++) { const it = host.item(i); if (!it) break; const e = Math.hypot(it.x - s.tx, it.z - s.tz); if (e < d) { d = e; no = i; } } } } return no; };
-  const draw = props.update.bind(props); props.update = (s?: Snap) => { if (s && !s.hidden && (s.id === 'rakko' || s.id === 'kame')) { const n = about(s), it = n >= 0 ? host.item(n) : null; holds.show(s, hands, props, it, it ? n : -1, s.kind === 'shelve' ? host.slot('shelf', Math.max(0, s.findKind))?.at ?? null : null); } draw(); };
+  const draw = props.update.bind(props); props.update = (s?: Snap) => { if (s && !s.hidden && (s.id === 'rakko' || s.id === 'kame')) { const n = about(s), it = n >= 0 ? host.item(n) : null; holds.show(s, hands, props, it, it ? n : -1, s.kind === 'shelve' ? host.slot('shelf', Math.max(0, s.findKind))?.at ?? null : null); } draw();
+    // (given to another: where it is now is told, so that the other's hands can come to it)
+    if (s && !s.hidden && s.kind === 'give' && s.arrived && s.holding && s.data.to) { const t = props.thing(s.id); if (t) passOn(s.data.to as never, { from: s.id, kind: s.holding, shape: props.shapeOf('held') || s.holding, size: 1, p: { ...t.p }, q: { ...t.q }, left: s.leftSeen, ready: s.p > 0.25 ? 1 : 0 }); }
+  };
   return {
     hands, props, state, look: gaze, react, talking: talk, deeds,
     begin(s) {
@@ -40,6 +44,7 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
     talk(s, c) {
       // (a small deed is drawn by its owner's own hand)
       const d = deedOf(s.id); if (d) { if (s.id === 'rakko') rakkoDeed(d.name, d.u, s, c, hands); else if (s.id === 'lantern') lanternDeed(d.name, d.t, d.at, s, c, hands); else if (s.id === 'kame') kameDeed(d.name, d.t, d.at, s, c); }
+      if (!s.holding && passed(s.id) && (s.id === 'dot' || s.id === 'rakko')) receive({ id: s.id, timing: ch.timing, carry: () => ({ spot: { on: '', p: work, q: { x: 0, y: 0, z: 0, w: 1 } }, grips: [], hands: 2, side: 1, shape: '', size: 1 }) } as never, s, c, hands, props);
       const said = talk.apply(s, c, hands); if (!said || react.now && !talk.busy) react.apply(s, c, hands); if (!talk.busy && !react.now) talk.thinking(s, c, hands, worked ? work : null);
       if (s.id === 'dot') hands.letGo();
       // what the arms fell short of last time, lent by the body (1.4: a goal out of reach moves the body first)

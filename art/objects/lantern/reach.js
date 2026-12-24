@@ -2,7 +2,6 @@
 // clear of the face, and a sole lies as it is told to, on a slope as in the air. For the pictures and for check.ts, until the actor has it.
 import * as THREE from 'three'
 import { leg, LEGS } from '../../../src/robots/acting/lantern-body.ts'
-import { me } from '../../../src/robots/acting/lantern-self.ts'
 import { deed } from '../../../src/robots/acting/lantern.ts'
 export function ownReach(Actor) {
   const plain = Actor.prototype.solve, update = Actor.prototype.update, I = { fl: 0, fr: 1, hl: 2, hr: 3 }, p = new THREE.Vector3(), q = new THREE.Quaternion(), w = new THREE.Quaternion(), Q = [0, 0, 0, 1], out = [0, 0, 0, 0]
@@ -16,5 +15,5 @@ export function ownReach(Actor) {
     q.toArray(Q); out[i] = leg(n, i, p.x, p.y, p.z, o ? o.k * .75 : 0, Q); top.updateMatrixWorld(true); return out[i]
   }
 }
-/** Lantern, with the small deed a scene asks for in place of the ones it would pick. */
-export const playing = ch => ({ ...ch, rest(s, c) { if (s.data.deed && me.hands) deed(s.data.deed, s.t, s.data.at ? { x: s.data.ax, y: 0, z: s.data.az } : null, s, c, me.hands); else ch.rest(s, c) } })
+/** The shared parts, with the small deed a scene asks for besides the ones they pick. */
+export const playing = P => { const talk = P.talk; P.talk = (s, c, t) => { talk(s, c, t); if (s.data.deed) deed(s.data.deed, s.t, s.data.at ? { x: s.data.ax, y: 0, z: s.data.az } : null, s, c, P.hands) }; return P }

@@ -41,7 +41,7 @@ export function trayAt(n: Nodes, out: number, tipX: number, tipZ: number) {
   n.JTray.quaternion.set(...yzx(clamp(tipX, -0.12, 0.12) * free, 0, clamp(tipZ, -0.1, 0.1) * free, q));
 }
 /** The three petals of a fore foot: 0 shut to a flat sole, 1 wide open. */
-export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.1, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
+export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.45, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
 /** Channels to joints. n: joints by name. */
 export function apply(c: Float32Array, n: Readonly<Record<string, NodeLike>>) {
   const by = HIP + c[at.by];

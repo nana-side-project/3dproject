@@ -11,6 +11,7 @@ import { loadModelFile, quietly } from '../../../../src/render/model-file';
 import { World, type Scene } from '../../../../scripts/fixtures/acting/shared';
 import { CAST, OWN_SCENES } from 'virtual:cast';
 import { bindProps, doll, LIFT } from './dolls';
+import { SHEETS } from './sheets';
 import { FILMS, FROM_TESTS, type Film } from './scenes';
 import { NAMES, furniture, geo, lib, matOf, mats, stage } from './world';
 
@@ -23,7 +24,7 @@ let R3: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, st: ReturnType<typeof
 const black = new THREE.MeshBasicMaterial({ color: 0 }), gone: Partial<Record<Id, string>> = {};
 
 /** Dot's own file does not hold these yet: until it does the stand-in plays them (drop this as soon as it does). */
-const wants = (sc: Scene) => sc.steps.some((s: any) => /^(place|house|give|fire)$/.test(s.job ?? '') || s.line || s.hears || s.event || s.set?.thinking !== undefined) || sc.name === 'dot' && sc.steps.some((s) => (s.stand ?? 0) > 8);
+const wants = (sc: Scene) => sc.steps.some((s: any) => /^(place|house|give|fire)$/.test(s.job ?? '') || s.line || s.hears || s.event || s.set?.thinking !== undefined) || false;
 /** The body of a resident: its file, or sticks where there is none (or a joint is missing: said in the report). */
 async function bodyOf(id: Id, o: Opt): Promise<THREE.Object3D> {
   if (!o.stick && !o.grey) try {
@@ -64,6 +65,8 @@ function tick(dt: number) {
     if (w.i !== i0) {
       // (what the island changes when a job ends: the thing taken is gone from the ground, the one laid down stays where it was left)
       const s = w.snap; if (s.holding && !was) { let b = -1, d = 0.8; const st0 = w.sc.steps[i0]; c.items.forEach((m, n) => { const e = Math.hypot(m.position.x - (st0.go?.[0] ?? s.x), m.position.z - (st0.go?.[1] ?? s.z)); if (!m.userData.gone && e < d) { d = e; b = n; } }); if (b >= 0) { c.items[b].userData.gone = true; c.items[b].visible = false; } }
+      // (given: the other has it from the same moment, and stops waiting)
+      const to = w.sc.steps[i0].data?.to, got = to && was && !s.holding ? cast.find((o) => o.id === to) : null; if (got) { const g = got.world as any; g.holding = got.world.snap.holding = was; g.t = 1e9; }
       const shown = (change.after ?? []).filter((a: any) => a.who === i && a.step === i0); for (const a of shown) a.show.visible = true;
       if (was && !s.holding && laid && !shown.length && !w.sc.steps[i0].data?.to) { laid.visible = true; group.add(laid); frozen.push({ one: i, mesh: laid }); }
     }
@@ -109,4 +112,4 @@ async function strip(urls: string[], cols: number, notes: string[], title: strin
 }
 /** What one hand was asked and where it came, at a time: for the maker. */
 function ask(t: number) { return log.length ? cast.map((c, i) => { const r = log.reduce((a, b) => Math.abs(b[i].t - t) < Math.abs(a[i].t - t) ? b : a)[i]; return { id: c.id, t: r.t, kind: r.kind, hands: r.hands, ask: r.ask, root: r.root, ch: r.ch }; }) : null; }
-(window as any).film = { ask, list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };
+(window as any).film = { ask, sheets: SHEETS, list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };

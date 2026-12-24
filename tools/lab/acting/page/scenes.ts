@@ -35,9 +35,9 @@ film({ name: 'rakko-shell', about: 'Rakko gathers a shell and lays it on its hea
 film({ name: 'lantern-cairn', about: 'Lantern fetches a stone and stacks it on its cairn', yaw: 0.8, cast: [S('lantern', [-1.8, 0, 1.4], [{ stand: 0.4 }, { go: [0, 0.3], job: 'fetch', dur: 3, holds: 'stone', data: { n: 0, kind: 'stone', item: 0 } }, { go: [1.5, 1], job: 'stack', dur: 5, holds: '', data: { place: 'cairn', n: 1 } }, { go: [3, 3] }, { stand: 1 }], { items: [{ x: 0, z: 0.3, ry: 0.4, s: 0.9, kind: 'stone' }], slots: { cairn: [0, 1, 2, 3].map((k) => ({ at: { x: 2.2, y: 0.1 + 0.22 * k, z: 1 } })) }, next: { what: 'cairn', n: 1, appears: 'now' }, solid: [{ x: 2.2, z: 1, r: 0.12 }] })],
   set(g) { g.add(cairn(1, 2.2, 0, 1)); } });
 film({ name: 'kame-coconut', about: 'Kamemaru finds a coconut and carries it off', yaw: 0.8, cast: [S('kame', [-1.4, 0, 1.4], [{ stand: 0.4 }, { go: [0.4, 0.2], job: 'find', dur: 6, holds: 'coconut', data: { item: 0, what: 'coconut' } }, { go: [3, 1.6] }, { stand: 1 }], { items: [{ x: 0.4, z: 0.2, ry: 0.4, s: 1, kind: 'coconut' }] })] });
-film({ name: 'give-log', about: 'Rakko hands Dot the log', yaw: 0.2, cast: [
+film({ name: 'give-log', about: 'Rakko hands Dot the log', yaw: 0.2, dur: 14, cast: [
   S('rakko', [-2.6, 0, Math.PI / 2], [{ stand: 0.05, holds: 'wood' }, { go: [0.42, 0], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 0.6 }, { go: [-2, 1.6] }], { others: { dot: [0.42, 0.001] } }),
-  S('dot', [0.42, 0, -Math.PI / 2], [{ stand: 8.75 }, { stand: 0.02, holds: 'wood' }, { stand: 1.6 }, { go: [1.8, 1.8] }])] });
+  S('dot', [0.42, 0, -Math.PI / 2], [{ stand: 60 }, { stand: 1.6 }, { go: [1.8, 1.8] }])] });
 
 const FIRE = { x: 0, y: 0.3, z: 0 }, RING: [Id, number, number][] = ([['dot', 80, 1.35], ['rakko', 145, 1.3], ['kame', 212, 1.55], ['lantern', 282, 1.5]] as [Id, number, number][]).map(([id, a, r]) => [id, r * Math.sin(0.4 + a * Math.PI / 180), r * Math.cos(0.4 + a * Math.PI / 180)] as [Id, number, number]);
 const said = (who: Id, to: Id, act: string, frame: any = null, at: any = null) => ({ act, frame, age: 0, dur: 3.2, to, at, who, conv: 1 }), LINES = [said('lantern', 'dot', 'tell-day', { did: [1, 2] }), said('dot', 'rakko', 'ask-help'), said('rakko', 'dot', 'accept-help'), said('kame', 'lantern', 'tell-guess-status', { held: true })];

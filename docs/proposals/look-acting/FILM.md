@@ -39,3 +39,9 @@ As long as a character has neither signs nor small deeds, the owner's films use 
 - `body`: `ok`, or what is missing in the file. A missing marker is put in for the film and named here.
 
 The drawing is done in software: the tool says nothing about speed on the streaming PC.
+
+## The confusion sheet
+
+`node tools/lab/acting/film.cjs sheet rakko` (or `dot lantern kame`, several at once; about 5 s each) writes `sheet-rakko.jpg`: every state of one resident as a black shape, mixed and numbered, each from two sides, and `sheet-rakko-key.txt`: what each one is. `--n 8` mixes them another way. Which film at which second stands for a state is the table in `tools/lab/acting/page/sheets.ts`: a wrong second there is a line to change. Give the picture, never the key, to someone who has read none of this.
+
+`--grey` draws any film with plain sticks and boxes in one colour ("which of the four is it?").
