@@ -8,9 +8,8 @@ import * as THREE from 'three';
 import { COMMON, mat } from './common';
 import { quietly } from './model-file';
 import { bank, type Model, type Piece } from './models2';
-import { BLEND } from './models2-mat';
 import { look2Own } from './light2';
-import { Pool } from './pool2';
+import { eye2, Pool, SCREEN2 } from './pool2';
 
 const LENS = 1 / Math.tan(THREE.MathUtils.degToRad(60) / 2);
 /** The numbers of a vertex, under the names today's shaders know them by. */
@@ -48,8 +47,7 @@ void main(){
   vec2 lv = uLv;
   #endif
   // (one level gives way to the next pixel by pixel, both by the same fixed screen: render/models2-mat.ts)
-  float scr = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-  bool gone = scr >= lv.x || scr < lv.y;
+  ${SCREEN2}
   vec3 n = normalize(vN), V = normalize(uCamPos - vWp); if (uFlip > 0.5 && dot(n, V) < 0.0) n = -n;
   vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(vUvN), s1 = dFdy(vUvN);
   vec3 px = cross(q1, n), py = cross(n, q0), T = px * s0.x + py * s1.x, B = px * s0.y + py * s1.y;
@@ -148,27 +146,23 @@ export class Life2 {
   /** Before a camera draws: what it sees of each, into its level; today's shapes hidden from it. */
   view(cam: THREE.Camera) {
     this.done(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; if (!this.on || !this.made.size) return;
-    const f = this.f; f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, zoom = (cam as THREE.PerspectiveCamera).isPerspectiveCamera ? Math.max(0.2, LENS / cam.projectionMatrix.elements[5]) : 1, P = f.planes;
+    const f = this.f; f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, zoom = (cam as THREE.PerspectiveCamera).isPerspectiveCamera ? Math.max(0.2, LENS / cam.projectionMatrix.elements[5]) : 1, P = f.planes, E = eye2(this, cam); E.next(e[12], e[13], e[14], zoom);
     for (const m of this.made.values()) {
       const { life: l, R, pools, solo } = m, old = l.old as THREE.InstancedMesh; let up: THREE.Object3D | null = old, seen = true; while (up) { if (!up.visible) { seen = false; break; } up = up.parent; }
       if (!seen || !old.parent) continue;
       old.visible = false; this.hid.push(old);
-      const L = m.tris.length - 1, W = old.matrixWorld.elements, inst = pools.length > 0, M = inst ? old.instanceMatrix.array : W, n = inst ? old.count : 1, A = (l.nums ?? []).map(([k]) => old.geometry.attributes[k]?.array);
-      if (inst) for (const p of pools) p.begin();
+      const from = [...m.from.slice(0, m.tris.length - 1), 1e9], W = old.matrixWorld.elements, inst = pools.length > 0, M = inst ? old.instanceMatrix.array : W, n = inst ? old.count : 1, A = (l.nums ?? []).map(([k]) => old.geometry.attributes[k]?.array);
+      const S = E.levels(l, n); if (inst) for (const p of pools) p.begin();
       each: for (let i = 0; i < n; i++) {
         const o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = Math.sqrt(Math.max(M[o] ** 2 + M[o + 1] ** 2 + M[o + 2] ** 2, M[o + 4] ** 2 + M[o + 5] ** 2 + M[o + 6] ** 2, M[o + 8] ** 2 + M[o + 9] ** 2 + M[o + 10] ** 2)), r = R * s;
         if (!(s > 1e-5)) continue;
         for (let k = 0; k < 6; k++) { const q = P[k].normal; if (q.x * x + q.y * y + q.z * z + P[k].constant < -r) continue each; }
         const d = Math.hypot(x - e[12], y - e[13], z - e[14]) * zoom / this.k;
-        for (let k = 0, a = 0; k <= L; k++) {
-          const b = k < L ? m.from[k] : 1e9, into = a ? Math.min(1, Math.max(0, (d / a - 1) / BLEND)) : 1, out = Math.min(1, Math.max(0, (d / b - 1) / BLEND));
-          if (d >= a && out < 1) {
+        E.each(S, i, d, from, (k, into, out) => {
             this.stats.n[k]++; this.stats.tris += m.tris[k];
             if (inst) { const p = pools[k], at = p.put(M, i, i); if (!l.asIs) { p.X[0][at * 2] = into; p.X[0][at * 2 + 1] = out; for (let q = 0; q < A.length; q++) { const w = l.nums![q][1], src = A[q], to = p.X[q + 1]; for (let j = 0; j < w; j++) to[at * w + j] = src ? src[i * w + j] : 0; } } }
             else { m.lv[k].value.set(into, out); for (const q of solo[k]) { q.matrixWorld.copy(old.matrixWorld); q.visible = true; this.shown.push(q); } }
-          }
-          a = b;
-        }
+        });
       }
       for (const p of pools) { p.end(this.shown, true); if (p.n) this.stats.draws += p.meshes.length; }
     }

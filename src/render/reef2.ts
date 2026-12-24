@@ -15,8 +15,8 @@ import { look2Mat, look2Own } from './light2';
 import { REEF_LIT2 } from './reef-lit';
 import { quietly } from './model-file';
 import { bank, type Model } from './models2';
-import { Pool, type Part } from './pool2';
-import { BLEND, M2ZOOM, type Stuff } from './models2-mat';
+import { eye2, Eye2, Pool, SCREEN2, type Part } from './pool2';
+import { type Stuff } from './models2-mat';
 
 /* ---------- which file, which state ---------- */
 type RGB = number[];
@@ -58,7 +58,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
      #ifdef TINT
      attribute vec3 aFoot; attribute vec3 aEnd;
      #endif
-     attribute vec3 aLv; uniform float uM2Zoom; varying vec2 vLv;   // (its seed; the distances this level comes in and goes out at)
+     attribute vec3 aLv; varying vec2 vLv;   // (its seed; how much of this level is there, how much of it has gone: pool2.ts)
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec2 vUv; varying vec4 vAO; varying vec3 vNB; varying float vLy;
      void main(){
        vec3 p = position; float aTip = _atip;
@@ -79,7 +79,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
          p.x += sin(ph) * 0.035 * aTip * aTip; p.z += cos(ph * 0.83) * 0.035 * aTip * aTip;
          p.xz *= 1.0 + 0.08 * sin(t * 0.45 + seed * 6.283) * aTip;
        #endif
-       { float d = distance(uCamPos, ip) * uM2Zoom; vLv = vec2(aLv.y > 0.0 ? clamp((d / aLv.y - 1.0) / BLEND, 0.0, 1.0) : 1.0, clamp((d / aLv.z - 1.0) / BLEND, 0.0, 1.0)); }
+       vLv = aLv.yz;
        vec4 wp = modelMatrix * instanceMatrix * vec4(p, 1.0);
        vec3 isc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
        #if SWAY > 0
@@ -112,8 +112,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec2 vUv; varying vec4 vAO; varying vec3 vNB; varying float vLy; varying vec2 vLv;
      void main(){
        // (one level gives way to the next pixel by pixel, both by the same fixed screen: render/models2-mat.ts)
-       float scr = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-       bool gone = scr >= vLv.x || scr < vLv.y;
+       vec2 lv = vLv; ${SCREEN2}
        vec3 n = normalize(vN), V = normalize(uCamPos - vWp);
        #ifdef TWO
        if (!gl_FrontFacing) n = -n;
@@ -140,8 +139,8 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        lit += alb * pow(max(dot(-V, SUN), 0.0), 2.0) * uTr * 1.4 * uSunI;
        gl_FragColor = vec4(reefLit(lit, vWp, normalize(mix(n, vAO.xyz, 0.15 * (1.0 - op))), 0.85), 1.0);
      }`,
-    { defines: { SWAY: sway, BLEND: BLEND.toFixed(3), ...(map ? { MAP: 1 } : {}), ...(sway ? { ATIP: 1 } : {}), ...(tint ? { TINT: 1, ATIP: 1 } : {}), ...(m0.both ? { TWO: 1 } : {}) },
-      uniforms: { uM2Zoom: M2ZOOM, uTr: { value: tr }, uToned: { value: new THREE.Vector3(1.12 * (s.gain ?? 1), s.grey ?? 0, s.calm ?? 0) }, uAvg: { value: new THREE.Vector3(...(s.avg ?? [0.5, 0.5, 0.5])) }, ...(map ? { tMap: { value: map }, tNor: { value: nm } } : {}) }, opts: { side: m0.both ? THREE.DoubleSide : THREE.FrontSide } }));
+    { defines: { SWAY: sway, ...(map ? { MAP: 1 } : {}), ...(sway ? { ATIP: 1 } : {}), ...(tint ? { TINT: 1, ATIP: 1 } : {}), ...(m0.both ? { TWO: 1 } : {}) },
+      uniforms: { uTr: { value: tr }, uToned: { value: new THREE.Vector3(1.12 * (s.gain ?? 1), s.grey ?? 0, s.calm ?? 0) }, uAvg: { value: new THREE.Vector3(...(s.avg ?? [0.5, 0.5, 0.5])) }, ...(map ? { tMap: { value: map }, tNor: { value: nm } } : {}) }, opts: { side: m0.both ? THREE.DoubleSide : THREE.FrontSide } }));
   look2Own.add(m);
   return m;
 }
@@ -171,8 +170,9 @@ interface Kind { spec: Spec; pools: Pool[]; tris: number[]; R: number; top: numb
 /** A cell's things of one kind: the cell's own matrices, their colours as this look wants them, how big each is. */
 interface Part2 { id: number; kind: Kind; M: Float32Array; T: Float32Array | null; ids: Int32Array; size: Float32Array }
 
+const pool0 = (k: number) => Math.round(k * 4096);
 function put(q: Pool, c: Part2, i: number, from: number, to: number) {
-  const n = q.put(c.M, i, c.id * 1013 + i + from * 64 + to) * 3, [L, A, B] = q.X, T = c.T;
+  const n = q.put(c.M, i, c.id * 1013 + i + pool0(from) * 7919 + pool0(to) * 104729) * 3, [L, A, B] = q.X, T = c.T;
   L[n] = T ? T[i * 7 + 3] : 0.5; L[n + 1] = from; L[n + 2] = to;
   if (A) for (let k = 0; k < 3; k++) { A[n + k] = T![i * 7 + k]; B[n + k] = T![i * 7 + 4 + k]; }
 }
@@ -233,12 +233,14 @@ export class Reef2 {
       return [{ id: ids++, kind, M, T, ids: ids_, size } as Part2];
     });
   }
-  begin() { for (const k of this.kinds.values()) for (const p of k.pools) p.begin(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; }
+  private eye = new Eye2();
+  /** A camera (its place, how near its lens brings things) is about to be given the reef. */
+  begin(cam: THREE.Camera, zoom: number) { const e = cam.matrixWorld.elements; this.eye = eye2(this, cam); this.eye.next(e[12], e[13], e[14], zoom); for (const k of this.kinds.values()) for (const p of k.pools) p.begin(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; }
   /** The things of a cell this camera sees, each into the pool of its level. */
   put(c: Reef2Cell, v: Reef2View) {
     const { planes, eye, zoom, air, sea } = v, ex = eye.x, ey = eye.y, ez = eye.z; let last = '', lastOk = true;
     for (const p of c.r2!.parts!) {
-      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, end = kind.spec.end ?? 1e8;
+      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], S = this.eye.levels(p, size.length);
       next: for (let q = 0; q < I.length; q++) {
         const i = I[q], o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = size[i], r = kind.R * s + PAD * (kind.spec.sway ? 1 : 0) + 0.02;
         for (let k = 0; k < 6; k++) { const n = planes[k].normal; if (n.x * x + n.y * y + n.z * z + planes[k].constant < -r) continue next; }
@@ -246,7 +248,7 @@ export class Reef2 {
         const d = Math.hypot(x - ex, y - ey, z - ez) * zoom;
         // (from the air what lies under the sea is seen through its ripples: the light level from ever so near)
         const w = this.k * Math.min(1.5, Math.max(0.55, s)) * (air && y + kind.top * s < sea ? 0.3 : 1);
-        for (let l = 0, a = 0; l <= L; l++) { const b = l < L ? from[l] * w : end * w; if (d >= a && d < b * (1 + BLEND)) put(kind.pools[l], p, i, a, b); a = b; }
+        this.eye.each(S, i, d / w, ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
       }
     }
   }

@@ -195,7 +195,7 @@ export function makeReefCull(o: ReefView) {
       } }
       const air = one && api.far && !surface?.visible && eye.y > o.seaH.value - 1, zoom = one ? LENS / cam.projectionMatrix.elements[5] : 1, up = eye.y - o.seaH.value, dry = o.seaH.value - 0.1;
       shown.length = 0;
-      const R2 = o.look2?.(), r2 = R2?.on ? R2 : null; r2?.begin();   // (the new look's shapes: render/reef2.ts)
+      const R2 = o.look2?.(), r2 = R2?.on ? R2 : null; r2?.begin(cam, one ? LENS / cam.projectionMatrix.elements[5] : 1);   // (the new look's shapes: render/reef2.ts)
       for (const c of o.cells()) {
         if (!c.mesh.visible) continue;
         n.cells++; if (c.clump) c.clump.want = (c.clump.at === api.turn ? c.clump.want : 0) + 1, c.clump.at = api.turn;
