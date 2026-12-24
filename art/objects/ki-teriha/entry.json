@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3230192,
+ "bytes": 3256796,
  "pictureBytes": 1445986,
  "pictures": {
   "calo_d.png": {
@@ -50,7 +50,7 @@
     ]
    },
    "mid": {
-    "triangles": 3432,
+    "triangles": 3996,
     "draws": 3,
     "min": [
      -0.5061,
@@ -108,7 +108,7 @@
     ]
    },
    "mid": {
-    "triangles": 3382,
+    "triangles": 3922,
     "draws": 3,
     "min": [
      -0.417,
@@ -140,7 +140,7 @@
     "draws": 1,
     "min": [
      -0.4045,
-     -0.0681,
+     -0.0676,
      -0.4006
     ],
     "max": [
