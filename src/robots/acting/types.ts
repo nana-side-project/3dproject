@@ -1,12 +1,13 @@
-// The contract of the acting layer, word for word from docs/proposals/look-acting/DESIGN.md 1.3.
-// (S-a's file. This copy stands in until the contract push on look/acting-ground: on a merge theirs is the one to keep.)
+// The contract of the acting layer (docs/proposals/look-acting/DESIGN.md 1.3): what every part of it may count on.
+// The island decides; acting only draws. Nothing here is ever written back to a resident, a task, a list or a save, and
+// nothing draws from Math.random. Plain numbers, no three.js. Changed only by the shared part, with a line in
+// docs/proposals/look-acting/notes/ground.md. Below the line "Added": what the first building of it needed besides.
 import type { Act } from '../models';
 import type { Frame } from '../lumau/frames';
-import type { Resident } from '../residents';
 import type { Outcome } from '../agent/types';
-import type { Hands } from './hands';
-import type { Props } from './props';
-type Task = any;
+import type { Resident, Task } from '../residents';
+
+export type { Act, Frame, Outcome };
 
 export type Id = 'dot' | 'lantern' | 'rakko' | 'kame';
 export type V3 = { x: number; y: number; z: number }; export type Quat = V3 & { w: number };   // plain, no three.js
@@ -63,7 +64,7 @@ export interface Work {
 export interface Timing { delay: number; half: { head: number; chest: number; arms: number; body: number }; over: number; hold: number;
   pick: [number, number, number, number]; put: [number, number, number, number];   // ends of look, reach, grip, lift / look, lower, open, off; shares of dur
   deeds: [number, number]; answer: 'line' | 'exchange' }
-export interface Gait { cycle: number; loaded: number; duty: number; lift: number; sway: number; turnRate: number; order: readonly string[] }   // order: which feet together
+export interface Gait { cycle: number; loaded: number; duty: number; lift: number; sway: number; turnRate: number; order: readonly string[]; heave?: number; inset?: number; pace?: number }   // order: which feet together, 'fl+hr'; heave: (added) metres the body runs ahead and behind within a step (Kamemaru .05); inset: how near the feet are drawn in while walking, a share of their way out from the hip; pace: its usual speed (m/s)
 export interface ReachSpec { stand: Record<string, number>; up: number; forward: number; low: number; hands: 1 | 2; ease: number }            // stand: by posture
 export interface Limit { min: V3; max: V3 }
 export interface Tint { slow: number; low: number; lids: number; stiff: number; light: number }   // each 0..1
@@ -84,6 +85,8 @@ export interface Character {
   react(e: Ev, s: Snap, c: Chan, h: Hands): void;
   rest(s: Snap, c: Chan): void;
   apply(c: Chan, rig: Rig): void;     // channels to joints; the only place that sets nodes
+  ground?(g: Ground, s: Snap, c: Chan): void;   // (added) after layers 1 and 2, before the task: the walk's own swing of arms, tail, chest
+  half?(name: string): number;        // (added) the half-life of one of its own channels, if not by its name (actor.ts halfOf)
 }
 export interface Deed { name: string; outline: boolean; dur: number; when(s: Snap, host: Host): V3 | true | null }   // the real cause and place, or null
 
@@ -114,3 +117,65 @@ export interface Acting {                                          // what resid
   mark(r: Resident, kind: EvKind, at?: V3, who?: Id, data?: string): void;
   drawnHead(id: Id, out: V3): boolean;                             // false: not drawn, use the old place
 }
+
+/* ---------- Added: what the design leaves open and the parts have to agree on ---------- */
+// Signs. +x is the body's LEFT, +z ahead, y up. pitch + tips forward / looks down, yaw + turns to its left, roll + lifts its
+// left side. Metres and radians, 0 = the pose of the file.
+/** The channels every resident has, at these places in its list (a character's `channels` begins with them, its own after).
+ *  The shared layers write only these. */
+export const BASE = [
+  'bodyX', 'bodyY', 'bodyZ', 'bodyPitch', 'bodyYaw', 'bodyRoll',      // hips (Kamemaru: the shell; Lantern: the leg cradle). bodyY 0 = standing as in the file
+  'chestPitch', 'chestYaw', 'chestRoll',                               // Dot's and Rakko's chest; Lantern: the box (JTop)
+  'neckPitch', 'neckYaw', 'neckRoll', 'neckSlide', 'headPitch', 'headYaw', 'headRoll',   // (Lantern has neither: left at 0, its look goes to the chest = box)
+  'eyeX', 'eyeY', 'lids', 'light',                                     // where the eyes look (-1..1), lids 0 open 1 shut, brightness of ring / screen / antenna 0..1
+  'feet', 'fore',                                                      // how far the feet are held where they are planted (1) or posed by the character's own channels (0); fore: the fore feet of the three with four
+  'armL', 'armR',                                                      // lean of the shoulder's own help in a reach, 0..1 (1: chest and hips go along)
+  'grip0', 'grip1',                                                    // fingers, petals, toes: 0 open .. 1 closed on what it holds
+] as const;
+export type BaseChan = typeof BASE[number];
+export const CH = Object.fromEntries(BASE.map((n, i) => [n, i])) as Readonly<Record<BaseChan, number>>;
+
+/** Hands: 0 the body's left (+x), 1 its right, 2 the snout (Kamemaru; Rakko's nose). Lantern's are its fore feet. */
+export type Side = 0 | 1 | 2;
+export type Shape = 'open' | 'flat' | 'pinch' | 'round' | 'hook';
+/** Where a hand is to be at the end of this update. Read by the last layer (actor.ts, reach). */
+export interface HandGoal {
+  w: number;                          // 0: the arm as its channels pose it; 1: the hand's marker exactly at p
+  turn: number;                       // the same for the hand's turn (along, out)
+  on: string;                         // '' : p, along, out in the world; else the name of a joint or marker of the own body they are given in (a carry on 'at_chest')
+  p: V3; along: V3; out: V3;          // along: y of the marker, along a held bar toward the thumb; out: z, out of the palm
+  shape: Shape; close: number;        // fingers
+  claims: boolean;                    // says it touches (tests T1 hold it to that); false while it is still on the way
+}
+export interface Hands {
+  readonly goals: readonly [HandGoal, HandGoal, HandGoal];
+  /** To a grip in the world, held `gap` metres off along the grip's `out`; w as in HandGoal. */
+  reach(side: Side, g: Grip, gap: number, w: number): void;
+  /** To a point of the own body (a marker of the rig), for carrying and for hands on the own fur. */
+  body(side: Side, mark: string, off: V3 | null, w: number): void;
+  off(side: Side): void;
+  free(side: Side): boolean;
+  clear(): void;                      // start of an update: all off
+}
+/** Held things, tools, stand-ins, loose bits. All drawing, all made at load. */
+export interface Props {
+  /** The thing it holds or works on, as it is drawn now: its pose in the world (null: nothing). Tests read it. */
+  thing(id: Id): { p: V3; q: Quat; kind: string; by: 'hand' | 'world' | 'stand-in' | 'none' } | null;
+  update(s: Snap, h: Hands): void;    // after the reach: what is held goes with the hands
+  snap(id: Id): void;                 // a jump: everything at its place at once
+}
+/** What the jobs-and-talk part plugs into every actor (parts.ts). One of these a resident. */
+export interface Parts {
+  hands: Hands; props: Props;
+  begin(s: Snap): Tint;               // first of all in an update: events aged, spells noticed; gives the slow body state
+  gaze(s: Snap, c: Chan, tint: Tint): void;                       // layer 5
+  talk(s: Snap, c: Chan, tint: Tint): void;                       // layer 7: one reaction or gesture at a time, by character.gesture / react
+  rest(s: Snap, c: Chan, tint: Tint): void;                       // layer 3 when nothing is being done: small deeds, by character.rest
+  event(e: Ev): void;
+}
+export type MakeParts = (ch: Character, rig: Rig, host: Host) => Parts;
+
+/** The feet as they are planted now (feet.ts), for the character's own use: phase of the walk 0..1, how much it walks 0..1. */
+export interface Walk { phase: number; k: number; feet: readonly { name: string; down: boolean; p: V3; load: number }[] }
+/** What the first two layers have worked out, handed to a character before its task layer. */
+export interface Ground { x: number; y: number; z: number; head: number; pitch: number; roll: number; walk: Walk; atWork: number; toWork: number }   // atWork: 0..1 it stands at the work point; toWork: metres left to it

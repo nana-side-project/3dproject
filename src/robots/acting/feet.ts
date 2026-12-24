@@ -1,0 +1,116 @@
+// Planted feet and flippers (docs/proposals/look-acting/craft.md 5.1): a foot that is down keeps its place in the WORLD; a
+// foot that is up goes from where it left to where its hip will want it. The clock of a walk is the ground covered, so the
+// speed and the place stay the island's; only a step begun before a stop, or taken to set the feet right, runs on time.
+import * as THREE from 'three';
+import type { Gait, Walk } from './types';
+import type { Body, Limb } from './rig';
+import { exact, TAU, clamp, sm, sm5, spring, wrap, type Spring } from './math';
+
+export class Foot {
+  down = true; v = 0; timed = false; group = 0;
+  readonly p = new THREE.Vector3(); readonly from = new THREE.Vector3(); readonly to = new THREE.Vector3();
+  yaw = 0; yaw0 = 0; yaw1 = 0;                         // which way it points, when it left, when it lands
+  readonly n = new THREE.Vector3(0, 1, 0); readonly n0 = new THREE.Vector3(0, 1, 0); readonly n1 = new THREE.Vector3(0, 1, 0);   // the ground's own tilt under it
+  tip = 0;                                             // heel up (+) as it leaves, toe up (-) as it lands
+  load = 1; name: string;
+  constructor(readonly limb: Limb) { this.name = limb.spec.name; }
+}
+type Ground = (x: number, z: number) => number;
+
+export class Planter {
+  readonly feet: Foot[]; readonly walk: Walk & { feet: Foot[] };
+  phase = 0; k = 0; private kk: Spring = { x: 0, v: 0 };
+  y: Spring = { x: 0, v: 0 }; pitch: Spring = { x: 0, v: 0 }; roll: Spring = { x: 0, v: 0 };   // height of the ground it stands on, its slope ahead (up: +) and to the left (up: +), eased
+  private gPitch = 0; private gRoll = 0; private slopeT = 0; private groups: number; private vx = 0; private vz = 0; private vt = 0; private idle = 0;
+  constructor(readonly body: Body, readonly gait: Gait) {
+    this.feet = body.legs.map((l) => new Foot(l)); this.groups = gait.order.length;
+    gait.order.forEach((g, i) => g.split('+').forEach((n) => { const f = this.feet.find((q) => q.name === n); if (f) f.group = i; else throw Error(`${body.id} has no foot ${n}`); }));
+    this.walk = { phase: 0, k: 0, feet: this.feet };
+  }
+  private home(f: Foot, x: number, z: number, head: number, out: THREE.Vector3) {
+    const h = f.limb.home, hip = f.limb.hip, q = 1 + ((this.gait.inset ?? 1) - 1) * this.kk.x, hx = hip.x + (h.x - hip.x) * q, c = Math.cos(head), s = Math.sin(head);
+    return out.set(x + hx * c + h.z * s, 0, z - hx * s + h.z * c);
+  }
+  /** Everything at its place at once. */
+  reset(x: number, z: number, head: number, ground: Ground) {
+    this.kk.x = this.kk.v = 0; this.k = 0; this.vx = this.vz = this.vt = 0; let y = 0;
+    for (const f of this.feet) { this.home(f, x, z, head, f.p); f.p.y = ground(f.p.x, f.p.z); f.down = true; f.v = 0; f.yaw = f.yaw1 = head; f.tip = 0; f.load = 1; this.normal(f.p.x, f.p.z, ground, f.n); f.n1.copy(f.n); y += f.p.y; }
+    this.y.x = y / this.feet.length; this.y.v = 0; this.slope(x, z, head, ground); this.pitch.x = this.gPitch; this.roll.x = this.gRoll; this.pitch.v = this.roll.v = 0;
+  }
+  private normal(x: number, z: number, g: Ground, out: THREE.Vector3) { const e = 0.05; return out.set(g(x - e, z) - g(x + e, z), 2 * e, g(x, z - e) - g(x, z + e)).normalize(); }
+  private slope(x: number, z: number, head: number, g: Ground) {
+    const e = 0.22, s = Math.sin(head) * e, c = Math.cos(head) * e;
+    this.gPitch = clamp(Math.atan2(g(x + s, z + c) - g(x - s, z - c), 2 * e), -0.6, 0.6); this.gRoll = clamp(Math.atan2(g(x + c, z - s) - g(x - c, z + s), 2 * e), -0.6, 0.6);
+  }
+  private lift(f: Foot, timed: boolean) { f.down = false; f.v = 0; f.timed = timed; f.from.copy(f.p); f.to.copy(f.p); f.yaw0 = f.yaw; f.n0.copy(f.n); }
+  private static T = new THREE.Vector3();
+  /** One update: the root as it is drawn now (x, z, head), how fast it goes (vx, vz m/s, turn rad/s). */
+  step(dt: number, x: number, z: number, head: number, vx: number, vz: number, turn: number, loaded: number, ground: Ground) {
+    const G = this.gait, soft = 1 - Math.exp(-dt / 0.05); this.vx += (vx - this.vx) * soft; this.vz += (vz - this.vz) * soft; this.vt += (turn - this.vt) * soft;
+    const speed = Math.hypot(vx, vz), eased = Math.hypot(this.vx, this.vz), pace = G.pace ?? 0.5, len = G.cycle + (G.loaded - G.cycle) * loaded, duty = G.duty, up = 1 - duty;
+    const going = speed > 0.1 * pace, was = this.k;
+    spring(this.kk, going ? clamp(speed / (0.5 * pace)) : 0, 0.12, dt); this.k = clamp(this.kk.x);
+    const T = clamp(0.8 * G.cycle * up / pace, 0.2, 0.9), F = this.feet;
+    // setting off: the clock is put where the group that stands furthest back lifts at once
+    if (going && this.idle > 0.12) {
+      let g = 0, far = -1e9; for (const f of F) { const h = this.home(f, x, z, head, Planter.T), b = (h.x - f.p.x) * vx + (h.z - f.p.z) * vz; if (f.down && b > far + 1e-4) { far = b; g = f.group; } }
+      this.phase = duty - g / this.groups + 1;
+    }
+    this.idle = going ? 0 : this.idle + dt;
+    const dp = going ? (speed * dt + Math.abs(turn) * dt * 0.1) / len : 0; this.phase = (this.phase + dp) % 1;
+    const dir = eased > 1e-3 ? 1 / eased : 0, dx = this.vx * dir, dz = this.vz * dir;
+    const busy = (g: number) => F.some((f) => f.group !== g && !f.down);
+    for (const f of F) {
+      const u = (this.phase + f.group / this.groups) % 1;
+      if (f.down) {
+        if (going && u >= duty && dp > 0) {
+          if (this.groups > 2 || !busy(f.group)) { this.lift(f, false); f.v = Math.min(0.5, (u - duty) / up); }
+        } else {
+          // not where its hip wants it: a step of its own, one group at a time (turning on the spot, after a stop, a hard bend)
+          const h = this.home(f, x, z, head, Planter.T), off = Math.hypot(h.x - f.p.x, h.z - f.p.z), lim = going ? len * duty * 0.5 + 0.35 * f.limb.span * 0.5 : Math.max(0.02, f.limb.span * 0.07);
+          if ((off > lim || (!going && Math.abs(wrap(head - f.yaw)) > 0.3)) && !busy(f.group)) for (const q of F) if (q.group === f.group && q.down) this.lift(q, true);
+        }
+      }
+      if (!f.down) {
+        // (on the ground covered while it walks on; on time when it has stopped, or for a step of its own)
+        const rate = Math.max(f.timed || !going || speed < 0.35 * pace ? dt / T : 0, dp / up); f.v = Math.min(1, f.v + rate);
+        const left = (1 - f.v) * (f.timed || !going ? T : up * len / Math.max(speed, 0.05)), mid = going ? duty * 0.5 * len : 0, h1 = head + clamp(this.vt * left, -0.8, 0.8), bend = going ? clamp(this.vt * mid / Math.max(speed, 0.05), -0.6, 0.6) : 0;
+        const go = going ? eased * left : 0, h = this.home(f, x + dx * go, z + dz * go, h1 + bend * 0.5, Planter.T); h.x += dx * mid * Math.cos(bend * 0.5) + dz * mid * Math.sin(bend * 0.5); h.z += dz * mid * Math.cos(bend * 0.5) - dx * mid * Math.sin(bend * 0.5);
+        if (f.v < 0.85 || f.v === 1) { const q = f.v < 0.02 ? 1 : 1 - Math.exp(-dt / 0.04); if (f.v < 0.85) { f.to.x += (h.x - f.to.x) * q; f.to.z += (h.z - f.to.z) * q; f.yaw1 = h1 + bend * 0.5; f.to.y = ground(f.to.x, f.to.z); } }
+        const e = sm5(0, 1, f.v), a = sm(0, 0.35, f.v) * (1 - sm(0.55, 1, f.v)); f.p.set(f.from.x + (f.to.x - f.from.x) * e, 0, f.from.z + (f.to.z - f.from.z) * e);
+        const far = Math.hypot(f.to.x - f.from.x, f.to.z - f.from.z), high = G.lift * clamp(0.35 + far / (0.6 * G.cycle), 0.35, 1), flat = f.from.y + (f.to.y - f.from.y) * e;
+        f.p.y = Math.max(flat, f.v > 0.1 && f.v < 0.9 ? ground(f.p.x, f.p.z) : flat) + high * 1.9 * sm5(0, 0.5, f.v) * (1 - sm5(0.35, 1, f.v));
+        f.yaw = f.yaw0 + wrap(f.yaw1 - f.yaw0) * e; if (f.v < 0.85) this.normal(f.to.x, f.to.z, ground, f.n1); f.n.copy(f.n0).lerp(f.n1, e).normalize();
+        f.tip = (a * 0.45 * (1 - f.v * 1.6)) * clamp(far / (0.5 * G.cycle)); f.load = 0;
+        if (f.v >= 1) { f.down = true; f.p.copy(f.to); f.yaw = f.yaw1; f.tip = 0; f.n.copy(f.n1); this.slopeT = 0; }
+      } else f.load = Math.min(1, f.load + dt / 0.08);
+    }
+    // the ground it stands on: between its feet, eased; its slope looked at again at each footfall
+    let y = 0; for (const f of F) y += f.down ? f.p.y : f.from.y + (f.to.y - f.from.y) * sm(0, 1, f.v); spring(this.y, y / F.length, 0.06, dt);
+    if ((this.slopeT -= dt) <= 0) { this.slopeT = 0.25; this.slope(x, z, head, ground); }
+    spring(this.pitch, this.gPitch, 0.15, dt); spring(this.roll, this.gRoll, 0.15, dt);
+    this.walk.phase = this.phase; this.walk.k = this.k; void was;
+  }
+  /** How far the hips give while it walks (so that the legs reach at both ends of a step) and how far they lean over the bearing foot. */
+  dip(loaded: number) {
+    const G = this.gait, L = this.feet[0].limb; if (!L.bones || !L.end) return 0;
+    const half = (G.cycle + (G.loaded - G.cycle) * loaded) * G.duty * 0.5, r = exact(L.bones) * this.body.scale, a = L.end, hx = (L.home.x - L.hip.x) * (G.inset ?? 1), rest = L.hip.y - (this.ankleOf(L)); void a;
+    return Math.max(0, rest - Math.sqrt(Math.max(0.0025, r * r - half * half * 0.8 - hx * hx * (L.yaw ? 1 : 0)))) * this.k;
+  }
+  private ankles = new Map<Limb, number>();
+  private ankleOf(L: Limb) { let v = this.ankles.get(L); if (v === undefined) { v = L.home.y + (L.end ? Math.abs(L.markP.y) * this.body.scale : 0); this.ankles.set(L, v); } return v; }
+  /** Metres the body must come down (from standing) for every foot that bears to be reached, its hips at (x, z), head. */
+  need(x: number, z: number, head: number, rootY: number) {
+    let most = -1; const c = Math.cos(head), s = Math.sin(head);
+    for (const f of this.feet) {
+      const L = f.limb; if (!f.down || !L.bones) continue;
+      const hx = x + L.hip.x * c + L.hip.z * s, hz = z - L.hip.x * s + L.hip.z * c, ex = L.markP.x * this.body.scale, ez = L.markP.z * this.body.scale, fc = Math.cos(f.yaw), fs = Math.sin(f.yaw);
+      const px = L.end && !L.yaw ? f.p.x - ex * fc - ez * fs : f.p.x, pz = L.end && !L.yaw ? f.p.z + ex * fs - ez * fc : f.p.z;
+      const r = exact(L.bones) * this.body.scale, h2 = (hx - px) ** 2 + (hz - pz) ** 2, up = Math.sqrt(Math.max(0.0004, r * r - h2));
+      most = Math.max(most, rootY + L.hip.y - (f.p.y + this.ankleOf(L) + up));
+    }
+    return most;
+  }
+  /** -1 .. 1: over its right, over its left foot (two feet; four go straight). */
+  over() { return this.groups === 2 && this.feet.length === 2 ? Math.cos(TAU * (this.phase - this.gait.duty / 2)) * this.k * (this.feet[0].group === 0 ? 1 : -1) : 0; }
+}
