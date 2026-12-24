@@ -64,13 +64,13 @@ class Tree:
             while kid[C[-1]]: ks=sorted(kid[C[-1]],key=lambda k:-w[k]); starts+=[(C[-1],k) for k in ks[1:]]; C.append(ks[0])
             r=R[C]; r[0]=r[1]; out.append((np.array([s.X[c] for c in C]),r,w[i]))
         return sorted(out,key=lambda q:-q[2])
-    def wood(s,bag,keep,trunk=(44,24),limb=(14,12),bough=6,twig=True,disp=None,roots=(),col=(1,1,1),dark=.55,ring=.065,weld=.010,tile=.62,mini=0.,lowest=1):
-        """bark of everything. trunk, limb: rings and sides (0 rings: one at every given point, so that coarse limbs still meet); bough: most sides of a grown branch; twig: single shoots too; mini: nothing thinner than this; roots: caps the trunk swells round, (from, to, radius, radius[, which root]): pieces with one number make one root"""
+    def wood(s,bag,keep,trunk=(44,24),limb=(14,12),bough=6,twig=True,disp=None,roots=(),col=(1,1,1),dark=.55,ring=.065,weld=.010,tile=.62,mini=0.,lowest=1,first=99):
+        """bark of everything. trunk, limb: rings and sides (0 rings: one at every given point, so that coarse limbs still meet); bough: most sides of a grown branch; twig: single shoots too; mini: nothing thinner than this; roots: caps the trunk swells round, (from, to, radius, radius[, which root]): pieces with one number make one root; first: only so many of the given limbs (far levels of small trees)"""
         caps=[]
         for g,(P,r) in enumerate(s.limbs): C=catmull(P,max(6,len(P)*3)); rr=np.interp(np.linspace(0,len(P)-1,len(C)),np.arange(len(P)),r); caps+=[(C[i],C[i+1],rr[i],rr[i+1],g) for i in range(len(C)-1)]
         for g,(a,b,ra,rb,*q) in enumerate(roots): caps.append((np.array(a,float),np.array(b,float),ra,rb,len(s.limbs)+(q[0] if q else g)))
         u=(tile/M5,)*2
-        for g,(P,r) in enumerate(s.limbs):
+        for g,(P,r) in enumerate(s.limbs[:first]):
             n,sg=trunk if g==0 else (trunk[0] and max(3,int(trunk[0]*.72)),max(3,int(trunk[1]*.8))) if g in s.stems else (min(limb[0],max(3,limb[0]-3)),max(3,limb[1]-2)) if g in s.closed else limb; n=n or len(P); v,f,uv,c=tube(P,r,n,sg,caps if weld else None,weld or .01,disp(g) if disp else None,uvs=u,dive=.10 if g==0 else 0 if g in s.closed else .05,dive0=0 if g==0 else .12); bag.add(v,f,uv,c*np.asarray(col)*(1 if g==0 else .92))
         for P,r,w in s.chains(keep):
             if mini>1 or max(r)<mini or (w<=lowest and not twig): continue
