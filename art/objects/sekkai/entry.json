@@ -8,8 +8,8 @@
   "ash",
   "milk"
  ],
- "bytes": 1182348,
- "pictureBytes": 1062204,
+ "bytes": 1373420,
+ "pictureBytes": 1255446,
  "pictures": {
   "rock_d.png": {
    "px": 768,
@@ -19,13 +19,13 @@
    "px": 768,
    "bytes": 444630
   },
-  "hatake/soil_d.png": {
-   "px": 256,
-   "bytes": 14522
+  "kamado/ash_d.png": {
+   "px": 512,
+   "bytes": 83142
   },
-  "hatake/soil_n.png": {
-   "px": 256,
-   "bytes": 45190
+  "kamado/ash_n.png": {
+   "px": 512,
+   "bytes": 169812
   },
   "dot_d.png": {
    "px": 1024,
@@ -53,11 +53,11 @@
  "states": {
   "stone": {
    "near": {
-    "triangles": 1280,
+    "triangles": 1500,
     "draws": 1,
     "min": [
      -0.168,
-     -0.0369,
+     -0.0275,
      -0.168
     ],
     "max": [
@@ -71,7 +71,7 @@
     "draws": 1,
     "min": [
      -0.168,
-     -0.0371,
+     -0.028,
      -0.168
     ],
     "max": [
@@ -84,20 +84,20 @@
     "triangles": 38,
     "draws": 1,
     "min": [
-     -0.1405,
-     -0.0303,
-     -0.1927
+     -0.1625,
+     -0.0113,
+     -0.1632
     ],
     "max": [
-     0.1481,
-     0.2615,
-     0.1311
+     0.1629,
+     0.2856,
+     0.1663
     ]
    }
   },
   "ash": {
    "near": {
-    "triangles": 1388,
+    "triangles": 1154,
     "draws": 1,
     "min": [
      -0.12,
@@ -111,7 +111,7 @@
     ]
    },
    "mid": {
-    "triangles": 280,
+    "triangles": 228,
     "draws": 1,
     "min": [
      -0.12,
@@ -128,20 +128,20 @@
     "triangles": 21,
     "draws": 1,
     "min": [
-     -0.1062,
-     -0.0158,
-     -0.1147
+     -0.1077,
+     -0.0157,
+     -0.1166
     ],
     "max": [
-     0.1195,
-     0.0555,
+     0.1193,
+     0.0554,
      0.114
     ]
    }
   },
   "milk": {
    "near": {
-    "triangles": 1320,
+    "triangles": 1288,
     "draws": 2,
     "min": [
      -0.1,
@@ -155,7 +155,7 @@
     ]
    },
    "mid": {
-    "triangles": 192,
+    "triangles": 264,
     "draws": 2,
     "min": [
      -0.1,
@@ -191,24 +191,24 @@
  "anchors": {},
  "sway": false,
  "sources": [
-  "pictures: the kit's own; the ash uses the own soil picture of hatake (paint.py there)",
+  "pictures: the kit's own; the ash is the own picture of kamado (paint.py there)",
   "shape: own"
  ],
  "matched": {
   "stone/mid": [
-   1.0,
+   1.01,
    1.01,
    1.01
   ],
   "ash/mid": [
-   0.96,
-   0.96,
-   0.95
+   0.99,
+   0.99,
+   0.99
   ],
   "milk/mid": [
-   1.27,
    1.29,
-   1.31
+   1.32,
+   1.34
   ]
  }
 }

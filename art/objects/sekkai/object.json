@@ -11,5 +11,5 @@
  "upto": { "near": 3, "mid": 14 },
  "materials": 4, "bytes": 450000, "anchors": {},
  "stage": { "sample": "Coconut" },
- "sources": [ "pictures: the kit's own; the ash uses the own soil picture of hatake (paint.py there)", "shape: own" ]
+ "sources": [ "pictures: the kit's own; the ash is the own picture of kamado (paint.py there)", "shape: own" ]
 }
