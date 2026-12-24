@@ -11,3 +11,11 @@ What was kept from today's turtle: `docs/proposals/look-acting/cast/kamemaru/FEA
 - `JThroat` slides down up to 1.8 cm for a breath. `JSprout > JStem > JLeafL/R`.
 - The skin follows a field of the place at rest, the same for flank and limb, so the shoulder neither opens nor creases.
 - `_AO`: xyz the open side (turn it with the skin if it is used), w how open. No vertex colours, no morphs.
+
+## Acting: looking and measuring
+
+All run the real `Actor` on the real joints (`skeleton.ts` reads them from the glb without a browser). Drawing is in software: how it looks, never how fast.
+
+- `node art/objects/kamemaru/film.mjs out.jpg '[["crawl",[1,2,3],{"yaw":90}]]'` strips; `out.mp4 find '{"yaw":50}' 12 3` a film (to second 12, from second 3). Shared gaze, talk and reactions are in; `"deed":["rain",null]` plays one small deed.
+- `art/objects/kamemaru/check.sh [scene]` the shared checks with his own flippers (`planted`) in place of the shared feet.
+- `turning.ts scene from to every` where each blade is, moment by moment. `held.ts` the coconut on its way: place, speed, gap to snout and head. `crown.ts` heights of crown, head, belly. `range.ts` joints against their limits. `trace.ts` channels.
