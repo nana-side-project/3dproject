@@ -1,10 +1,14 @@
 // Dot's scenes: one for each row of his act table (docs/proposals/look-acting/DESIGN.md 4.2), and the states of his sheet.
-import type { Scene } from './shared';
+import type { Scene, Step } from './shared';
+import type { EvKind, Id, V3 } from '../../../src/robots/acting/types';
 const q = (x: number, y: number, z: number) => { const c = [x, y, z].map((a) => Math.cos(a / 2)), s = [x, y, z].map((a) => Math.sin(a / 2)); return { x: s[0] * c[1] * c[2] + c[0] * s[1] * s[2], y: c[0] * s[1] * c[2] - s[0] * c[1] * s[2], z: c[0] * c[1] * s[2] + s[0] * s[1] * c[2], w: c[0] * c[1] * c[2] - s[0] * s[1] * s[2] }; };
 const sc = (name: string, steps: Scene['steps'], more: Partial<Scene> = {}): Scene => ({ name, id: 'dot', from: [0, 0, 0], steps, ...more });
 const bench = { bench: [{ at: { x: 0, y: 0.495, z: 3.0 } }] } as unknown as Scene['slots'];
 const many = (n: number, s: unknown) => Array.from({ length: n }, () => s) as never;
 const with_ = (decor: unknown[], more: Partial<Scene> = {}) => ({ ...more, decor }) as Partial<Scene>;   // (decor: only for pictures)
+const OTHERS = { lantern: [0.9, 1.6], kame: [-2.2, 1.8] } as Scene['others'];
+const said = (act: string, frame: Record<string, unknown> = {}, dur = 2.6): Step => ({ stand: dur + 1, line: { act, frame: { act, from: 'kame', did: [1, 2, 3], counts: [1, 2, 3], ...frame } as never, age: 0, dur, to: 'lantern', at: /where|found|warn/.test(act) && act !== 'ask-where' ? { x: -3, y: 0.3, z: 2.5 } : /result/.test(act) ? { x: 0.3, y: 0.2, z: 1 } : null, who: 'dot' as Id, conv: act.length } });
+const happens = (kind: EvKind, size: 1 | 2, at: V3 | null): Step => ({ stand: 3.6, event: { at: 0.1, e: { kind, size, at, who: null } } });
 export const scenes: Scene[] = [
   sc('walk', [{ stand: 1 }, { go: [0, 4] }, { stand: 1.2 }, { go: [2.5, 3] }, { stand: 1 }]),
   sc('gather', [{ stand: 0.3 }, { go: [0, 2], job: 'gather', dur: 3.5, holds: 'wood', data: { item: 0 } }, { go: [1.5, 4] }, { stand: 1.2 }], { items: [{ x: 0, z: 2, ry: 0.35, kind: 'wood' }] }),
@@ -49,5 +53,18 @@ export const scenes: Scene[] = [
   sc('chart', [{ go: [0, 2], job: 'chart', act: 'look', dur: 14, look: { x: 0, y: 1, z: 20 } }, { stand: 0.8 }]),
   sc('find', [{ go: [0, 2], job: 'find', act: 'pick', dur: 8, holds: 'shell', data: { item: 0 } }, { go: [1.5, 3.5] }], { items: [{ x: 0, z: 2, ry: 0.4, kind: 'shell' }] }),
   sc('give', [{ stand: 0.6, holds: 'wood' }, { go: [0, 2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'kame' } }, { stand: 1 }]),
+  // his sheet (2.1): lines, events, states, and the small deeds with their causes
+  ...([['greet-first', 'greet', { meet: 0 }], ['greet', 'greet', { meet: 3 }], ['ask', 'ask-bring', {}], ['accept', 'accept-ask', {}], ['refuse', 'refuse', {}], ['tell-where', 'tell-where', {}], ['ask-where', 'ask-where', {}], ['propose', 'propose', {}], ['tell-progress', 'tell-progress', {}], ['result-ok', 'tell-result', { ok: true }], ['result-not', 'tell-result', { ok: false }], ['dont-know', 'dont-know', {}], ['relay', 'relay', {}], ['chat', 'tell-why', {}]] as const).map(([n, act, x]) =>
+    sc('says-' + n, [{ stand: 0.8 }, { ...said(act, x as Record<string, unknown>), set: 'meet' in x ? { meet: x.meet } : {} }, { stand: 0.8 }], { others: OTHERS })),
+  sc('says-full', [{ stand: 0.6, holds: 'wood' }, said('greet'), said('refuse', { why: 'hands-full' }), { stand: 0.6 }], { others: OTHERS }),
+  sc('hears', [{ stand: 0.8 }, { stand: 3.4, hears: { act: 'order', frame: null, age: 0, dur: 2.6, to: 'dot', at: null, who: 'lantern', conv: 4 } }, { stand: 0.8 }], { others: OTHERS }),
+  ...(['confirmed', 'gone', 'refuted', 'first', 'felled', 'wornclear', 'stormcall', 'stuck'] as const).map((k) => sc('event-' + k, [{ stand: 2.6 }, happens(k, k === 'gone' || k === 'stuck' ? 1 : 2, k === 'first' ? { x: 1.4, y: 0.2, z: 1.6 } : k === 'wornclear' ? null : { x: 0.1, y: 0.1, z: 0.8 })])),
+  sc('thinks', [{ stand: 1 }, { stand: 9, set: { thinking: 0, thinkWhy: 'new' }, look: { x: 0.8, y: 0.2, z: 1.5 } }, { stand: 1, set: { thinking: -1 } }]),
+  sc('low-charge', [{ stand: 2.5, set: { charge: 0.08 } }, { go: [0, 2] }, { stand: 2.5 }]),
+  sc('stuck', [{ stand: 1.5, set: { stuck: true, wear: 0.9 } }, { go: [0, 2] }, { stand: 2 }]),
+  sc('storm', [{ stand: 7, set: { storm: true, wind: 16, windX: 0.9, windZ: -0.5, rain: 0.8 } }, { go: [0, 2] }, { stand: 3 }]),
+  sc('wind', [{ stand: 6, set: { wind: 8, windX: -1, windZ: -0.4 } }]),
+  sc('idle', [{ stand: 24 }], { others: OTHERS }),
+  sc('deed-near', [{ stand: 7 }], { items: [{ x: 0.35, z: 0.95, ry: 0.4, kind: 'shell' }], slots: { hut: [{ at: { x: 0.1, y: 0.85, z: 0.42 } }], stack: many(4, { at: { x: 0.2, y: 0.1, z: 1.2 } }) } }),
 ];
 export { scenes as default };
