@@ -65,7 +65,10 @@ URL のハッシュだけを変更した場合も `hashchange` から世界を�
 - 立っている物の判定は「見えているか」から作られるので、新しい体のために `visible` を早めたり遅らせたりしない（`scripts/acting-launch-check.ts`）。
 - 描いている位置は最大で約1 m、島の位置と違う（手が仕事に届くため）。島の判断は島の位置で行う。
 - 体のどれかが読めない・動かせないときは、その住人だけ古い体に戻る。
-- 確認：`scripts/acting-life-check.ts`（新しい体の有無で乱数・暮らし・保存が同じ）、`scripts/acting-launch-check.ts`、`scripts/acting-check.ts`（手・足・関節の数値。まだ全部は通らない）、`tools/lab/acting-live.mts`（島での連続写真）。
+- 手に持つ物・作業中の物は、モデルバンクの同じモデル（`things2`）か、建てた物の部材（`built2` の `piece()`）で描く。どの名前がどのモデルかは `acting/made.ts` の表だけに書く。手の計算は今の形（大きさの記録）のまま、描く形だけを替える。モデルのない物（果物・種・石板・掘った穴・切った竹1本・蒸留器の細い柱）は acting 自身の形。
+- 道具・胸の石と食べ物・箱は体と同じファイル群（`dot-dogu`・`rakko-ishi`・`rakko-tabemono`・`lantern-slate`）から読む。体と acting だけが使うファイルは `object.json` に `"bank": false` と書き、バンクの一覧（`manifest.json`）に入れない。
+- 光はバンクのモデルと同じ式（夜の色・火・影・まわりからの薄暗さ）。片方を変えたらもう片方も変える（`acting/material.ts` と `render/models2-mat.ts`）。
+- 確認：`scripts/acting-life-check.ts`（新しい体の有無で乱数・暮らし・保存が同じ）、`scripts/acting-launch-check.ts`、`scripts/acting-check.ts`（手・足・関節の数値。まだ全部は通らない）、`tools/lab/acting-live.mts`（島での連続写真）、`tools/lab/join-look.cjs`（島での1枚ずつ。だれが何をどの形で持っているか、古い体が描かれていないか、描画数も出す）。
 
 ## 3. 時間の種類
 

@@ -69,6 +69,7 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 - No mirrored placing (a negative scale): faces turn inside out. The kit has separate states for that (`side_r`).
 - Do not change `old.layers`, and do not read `old.layers` to know if a thing is there.
 - Do not add textures to these shaders without counting (sixteen a shader on Windows): `models2-look.cjs` prints it.
+- A file only the residents' new bodies read (src/robots/acting) says `"bank": false` in its `object.json`: it is left out of `manifest.json`.
 - After adding or remaking a file: `node art/kit/manifest.mjs --manifest`. The bank reads `public/models/manifest.json`. Conflicts in that file: make it again, never merge by hand.
 
 ## Look and check
@@ -79,6 +80,10 @@ NODE_PATH=$(npm root -g) ONLY=home,yard OUT=/tmp/look node tools/lab/models2-loo
 #   AT='bench:61,-143,4,1.6,0.8'   looking at x,z from 4 m back, 1.6 m up, yaw .8     TIME=18:20 WX=rain
 #   EXTRA='&models=0' today's shapes in the same light       EXTRA='&models=iwa,adan' only those files
 ```
+
+The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
+
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel; its shadow stays.
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 
