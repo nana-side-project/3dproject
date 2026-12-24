@@ -87,7 +87,7 @@ def p_fun(u,v,P,N): c,h,b=hide(P,1.3); i=ss(v,.58,.66); c=mixc(mixc(c,BUFF,.35),
 def p_cone(u,v,P,N): n1=fbm(uvp(np.cos(u*T2)*2,v*5+np.sin(u*T2)*2),1,3,3); f1,f2,o=cells(uvp(np.cos(u*T2)*1.5,v*4+np.sin(u*T2)*1.5),1.,4); c=mixc(mixc(MAR,BROWN,ss(n1,-.4,.5)),BUFF,.7*ss(v+.3*n1,.55,1.)); c=mixc(c,NET,.4*ss(f2-f1,.14,.03)); return c,.0004*n1
 C=lambda n:np.linspace(0,1,n+1)
 def build(o):
-    K=Skin('tako',int(os.environ.get('DRAFT',1536)),rough=.42,nstr=1.,spec=.9); A=K.patch('arm',(0,0,.34,1.),straight,p_arm,wrap=True); B_=K.patch('body',(.34,0,.66,.60),body,p_body,wrap=True)
+    K=Skin('tako',int(os.environ.get('DRAFT',1504)),rough=.42,nstr=1.,spec=.9); A=K.patch('arm',(0,0,.34,1.),straight,p_arm,wrap=True); B_=K.patch('body',(.34,0,.66,.60),body,p_body,wrap=True)
     for k,x,a in(('webT',.34,3),('webU',.56,3)): K.patch(k,(x,.60,.22,.17),webf(a),p_web(k[3]),flip=None,e=.12)
     K.patch('eye',(.34,.77,.12,.12),eyef,p_eye,wrap=True); K.patch('lid',(.46,.77,.24,.23),lidf,p_lid,wrap=True); K.patch('fun',(.70,.77,.20,.23),funnel,p_fun,wrap=True); K.patch('cone',(.90,.77,.10,.12),cone(np.zeros(3),[0,1,0],.04,.012),p_cone,wrap=True); P=K.P
     up=lambda p,w:setattr(p,'sg',p.sg*(1 if p.n(np.array([.5]),np.array([.6]))[0,1]*w>0 else -1)); [up(P[k],w) for k,w in(('webT',1),('webU',-1))]

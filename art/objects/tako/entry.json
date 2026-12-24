@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1008668,
- "pictureBytes": 738776,
+ "bytes": 988248,
+ "pictureBytes": 715612,
  "pictures": {
   "tako_d.png": {
-   "px": 1536,
-   "bytes": 282650
+   "px": 1504,
+   "bytes": 277870
   },
   "tako_n.png": {
-   "px": 1536,
-   "bytes": 456126
+   "px": 1504,
+   "bytes": 437742
   }
  },
  "materials": [
