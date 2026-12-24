@@ -15,3 +15,12 @@
 - `index.ts`: call `useStock(...)` before the first actor is made, and add `parts.props.group` to the scene.
 - `Actor.help` leans and lowers Dot for any goal out of reach, also one above him, which takes him further from it. Until it knows, high goals are told in `root`.
 - `kamemaru.glb` has no `at_sole_hl`, `at_sole_hr`; the film tool puts them in from the names' table.
+
+## For the ground part: a clamp that leaps (`actor.ts`, `within`)
+
+Three clamped angles in a row leap by half a turn once a wrist passes 90 degrees; it shows as hand jumps of 10 to 28 cm when Dot folds the fork away or hauls the rope (`film.cjs beam-ordinary rope --trace`). Clamping the turn as one axis times its angle, each of the three parts within its range, takes the frames over 1 cm from 21% to 9% (fork) and from 22% to 14% (rope). For Dot only: Lantern's ankle ranges were tuned to the present clamp (its cairn goes from 0% to 20%, 2 cm at worst).
+
+```ts
+if (this.ch.id === 'dot') { const q = o.quaternion, m = q.w < 0 ? -1 : 1, n = Math.hypot(q.x, q.y, q.z); if (n < 1e-6) return; const a = 2 * Math.atan2(n, q.w * m) * m / n, vx = q.x * a, vy = q.y * a, vz = q.z * a;
+  const x = clamp(vx, l.min.x, l.max.x), y = clamp(vy, l.min.y, l.max.y), z = clamp(vz, l.min.z, l.max.z); if (x === vx && y === vy && z === vz) return; const t = Math.hypot(x, y, z); if (t < 1e-6) { q.set(0, 0, 0, 1); return; } const k = Math.sin(t / 2) / t; q.set(x * k, y * k, z * k, Math.cos(t / 2)); return; }
+```

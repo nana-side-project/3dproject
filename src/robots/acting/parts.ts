@@ -41,6 +41,7 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
       // (a small deed is drawn by its owner's own hand)
       const d = deedOf(s.id); if (d) { if (s.id === 'rakko') rakkoDeed(d.name, d.u, s, c, hands); else if (s.id === 'lantern') lanternDeed(d.name, d.t, d.at, s, c, hands); else if (s.id === 'kame') kameDeed(d.name, d.t, d.at, s, c); }
       const said = talk.apply(s, c, hands); if (!said || react.now && !talk.busy) react.apply(s, c, hands); if (!talk.busy && !react.now) talk.thinking(s, c, hands, worked ? work : null);
+      if (s.id === 'dot') hands.letGo();
       // what the arms fell short of last time, lent by the body (1.4: a goal out of reach moves the body first)
       const a = hands.short, z = clamp(a.z, -0.1, 0.16), y = clamp(a.y, -0.12, 0.05), x = clamp(a.x, -0.06, 0.06);
       c[CH.bodyX] += x; c[CH.bodyY] += y; if (s.id === 'dot') { c[CH.bodyZ] += z * 0.45; c[CH.bodyPitch] += z * 1.3; c[CH.chestPitch] -= Math.min(0, y) * 1.2; } else c[CH.bodyZ] += z;
