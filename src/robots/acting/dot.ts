@@ -200,7 +200,7 @@ const eager = (u: number) => { const x = clamp(u); return sm5(0, 0.72, x) * (1 +
 interface Ride { shape: string; at: Pose; heavy: number; way: 'arms' | 'shoulder' | 'under' | 'hug' | 'belly' | 'hand' | 'two'; r: number; half: number }
 const ride = (shape: string, way: Ride['way'], heavy: number, r: number, half: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): Ride => ({ shape, way, heavy, r, half, at: setPose(pose(), x, y, z, rx, ry, rz) });
 const RIDE: Readonly<Record<string, Ride>> = {
-  wood: ride('wood', 'arms', 0.6, 0.038, 0.13, 0, 0.435, 0.24), piece: ride('piece', 'shoulder', 0.8, 0.05, 0.13, 0.262, 0.70, 0.06, Math.PI / 2 - 0.07, 0, 0), plank: { ...ride('plank', 'under', 0.4, 0.025, 0.15, 0.262, 0.46, 0.05), at: { p: new THREE.Vector3(0.262, 0.46, 0.05), q: new THREE.Quaternion(0.5, -0.5, 0.5, 0.5) } },
+  wood: ride('wood', 'arms', 0.6, 0.038, 0.13, 0, 0.435, 0.24), piece: ride('piece', 'shoulder', 0.8, 0.05, 0.13, 0.262, 0.70, 0.06, Math.PI / 2 - 0.22, 0, 0), plank: { ...ride('plank', 'under', 0.4, 0.025, 0.15, 0.262, 0.46, 0.05), at: { p: new THREE.Vector3(0.262, 0.46, 0.05), q: new THREE.Quaternion(0.5, -0.5, 0.5, 0.5) } },
   grass: ride('grass', 'hug', 0.3, 0.1, 0.1, 0.02, 0.50, 0.255, 0, 0, Math.PI / 2 - 0.12), stone: ride('stone', 'belly', 0.8, 0.12, 0.12, 0, 0.475, 0.275), shell: ride('shell', 'hand', 0, 0.03, 0, 0.2, 0.44, 0.25),
   coconut: ride('coconut', 'two', 0.2, 0.08, 0.08, 0, 0.47, 0.265), drift: ride('drift', 'two', 0.2, 0.06, 0.06, 0, 0.47, 0.265),
 };
@@ -228,10 +228,10 @@ function burden(c: Chan, R: Ride, k = 1) {
   const w = massOf(R) * k, g = mem.g, turn = Math.PI * 2, over = Math.cos((g.phase - 0.11) * turn) * g.walk, late = Math.cos((g.phase - 0.18) * turn) * g.walk, sink = (0.5 + 0.5 * Math.cos((g.phase + 0.05) * turn * 2)) * g.walk;   // (written a fifth of a step ahead: the springs bring it that much later)
   const h = mem.carried % 3.4, dip = k >= 1 ? span(h, 2.5, 2.68, 2.7, 2.84) * w : 0, up = k >= 1 ? span(h, 2.72, 2.88, 2.94, 3.3) * w : 0;   // (the hitch)
   // (on the shoulder: the chest gives under it to the other side, and the free arm stands out against it)
-  if (R.way === 'shoulder' || R.way === 'under') { hips(c, 10 * w); chest(c, 9 * w, 0, -18 * w); head(c, -17 * w, 0, 9 * k * w + 1.5 * k); hipAt(c, -0.028 * w, 0, -0.012 * w); if (k > 0.5 && R.way === 'shoulder') free(c, -1, 6 + 8 * late, 0, 46, 22, sm(0.5, 1, k) * Math.min(1, 1.3 * w)); }
+  if (R.way === 'shoulder' || R.way === 'under') { hips(c, 13 * w); chest(c, 10 * w, 0, -20 * w); head(c, -21 * w, 0, 9 * k * w + 1.5 * k); hipAt(c, -0.028 * w, 0, -0.012 * w); if (k > 0.5 && R.way === 'shoulder') free(c, -1, 6 + 8 * late, 0, 46, 22, sm(0.5, 1, k) * Math.min(1, 1.3 * w)); }
   else { lean(c, -15 * w); chest(c, -18 * w); head(c, 27 * w); }
   if (R.way === 'hug') head(c, 0, -14 * k, 12 * k);
-  hipAt(c, 0.06 * over * w, (R.way === 'shoulder' ? -0.032 - 0.056 * sink : -0.04 - 0.07 * sink) * w, 0); hips(c, 0, 0, (R.way === 'shoulder' ? -5 : -9) * over * w); chest(c, 9 * sink * w, 0, -13 * late * w); head(c, -5 * sink * w, 0, 9 * late * w);
+  hipAt(c, 0.06 * over * w, (R.way === 'shoulder' ? -0.05 - 0.056 * sink : -0.04 - 0.07 * sink) * w, 0); hips(c, 0, 0, (R.way === 'shoulder' ? -5 : -9) * over * w); chest(c, 9 * sink * w, 0, -13 * late * w); head(c, -5 * sink * w, 0, 9 * late * w);
   hipAt(c, 0, -0.035 * dip + 0.03 * up, 0); chest(c, 7 * dip - 8 * up); head(c, -4 * dip + 5 * up);
 }
 
@@ -243,7 +243,7 @@ function pick(s: Snap, c: Chan, h: Hands, props: Props, kind: string, from: Pose
   const R = rideOf(kind), W = massOf(R), [a, b] = dot.timing.pick, d = lerp(0.42, 0.52, W), m = lerp(0.6, 0.72, W), e = lerp(0.78, 0.9, W), u = t / dur, low = from.p.y < 0.3;
   const q = clamp((u - d) / (m - d)), A = q ** lerp(1, 1.6, W) * q * (3 - 2 * q), B = sm5(m - 0.02, e, u), down = eager(clamp(u / b)), legs = down * (1 - 0.75 * A - 0.25 * B), back = down * (1 - 0.15 * A - 0.85 * B);
   const slack = W * span(u, b + 0.02, b + 0.07, d - 0.03, d + 0.02), pull = W * span(u, d - 0.05, d + 0.02, d + 0.07, m), heave = W * span(u, m - 0.02, m + 0.08, e - 0.08, e + 0.03), sinks = W * span(u, e - 0.07, e, e + 0.01, 1.02);
-  if (low) { const k = mem.calm; hipAt(c, 0, -0.15 * legs * k, -0.1 * legs * k); hips(c, 41 * back * k); chest(c, 15 * back * k); } else { lean(c, 5 * back); chest(c, 14 * back); }
+  if (low) { const k = mem.calm; hipAt(c, 0, -0.15 * legs * k, -0.125 * legs * k); hips(c, 41 * back * k); chest(c, 15 * back * k); } else { lean(c, 5 * back); chest(c, 14 * back); }
   burden(c, R, B); hipAt(c, 0, 0.018 * slack - 0.03 * pull - 0.045 * sinks, -0.02 * pull); chest(c, -6 * slack + 6 * pull - 9 * heave + 5 * sinks); lean(c, -6 * heave); head(c, 5 * pull + 6 * heave - 4 * sinks);
   // (at the length of his arms before his knees, then up)
   onChest(P2, R.at); setPose(P4, lerp(from.p.x, P2.p.x, 0.6), low ? lerp(0.32, 0.15, W) : (from.p.y + P2.p.y) / 2 + 0.03, low ? Math.max(0.25, from.p.z - 0.03) : lerp(from.p.z, P2.p.z, 0.75)); mixPose(P3, from, P2, 0.3 * A + 0.7 * B); P3.p.copy(from.p).addScaledVector(_a.copy(P4.p).sub(from.p), A).addScaledVector(_a.copy(P2.p).sub(P4.p), B);
