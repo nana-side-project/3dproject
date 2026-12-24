@@ -192,7 +192,7 @@ export class JobProps implements Props, Places {
   /** The thing by that key, drawn as `shape`. Say where it is on the same line: it('held', 'wood').at('at_carry'). */
   it(key: string, shape: string): Thing {
     let t: Thing | undefined; for (const x of this.pool) if (x.key === key) { t = x; break; }
-    if (!t) { for (const x of this.pool) if (!x.shown && !x.asked) { t = x; break; } t ??= this.pool[0]; t.key = key; t.hide(); }
+    if (!t) { for (const x of this.pool) if (!x.shown && !x.asked) { t = x; t.unseen(false); break; } t ??= this.pool[0]; t.key = key; t.hide(); }
     if (t.kind !== shape) { if (t.mesh) { t.mesh.visible = false; this.group.add(t.mesh); } const m = this.meshes.get(shape), m2 = m?.parent === this.group ? m : this.meshes.get(shape + '#2'); t.mesh = m2 ?? null; if (t.mesh) { t.mesh.position.set(0, 0, 0); t.mesh.quaternion.identity(); t.mesh.visible = true; t.node.add(t.mesh); } t.kind = shape; t.grips = this.grip.get(shape) ?? NONE; }
     if (key === 'held' && !t.shown && !t.asked) { const o = taken(this.body.id); if (o) t.from(o.p, o.q); }   // (what was held out to it is now its own)
     if (!this.main || key === 'held') this.main = key; return t;

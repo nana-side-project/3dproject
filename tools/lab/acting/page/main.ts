@@ -1,5 +1,6 @@
 // The film page: draws one film of tools/lab/acting, a frame at a time, at the command of film.cjs, with the real Actor and,
 // where public/models holds it, the real body. See docs/proposals/look-acting/FILM.md.
+import { drawHolds } from '../../../../src/robots/acting/held';
 import * as THREE from 'three';
 import { CH, type Character, type Host, type Id } from '../../../../src/robots/acting/types';
 import { Actor } from '../../../../src/robots/acting/actor';
@@ -59,6 +60,7 @@ function where() { if (film.look) return new THREE.Vector3(film.look.x, film.loo
 const wp = (o: any) => { const v = new THREE.Vector3(); o.getWorldPosition(v); return [v.x, v.y, v.z]; };
 /** How deep a dive is at a share of it (the island moves it so). */
 const under = (p: number) => { const e = (a: number, b: number) => { const x = Math.min(1, Math.max(0, (p - a) / (b - a))); return x * x * (3 - 2 * x); }; return e(0.06, 0.2) * (1 - e(0.8, 0.9)); };
+drawHolds(true);
 function tick(dt: number) {
   // (a talk: who speaks, who hears, and both look at each other; else at what they were looking at)
   if (film.talk) { const say = film.talk.find((l) => T >= l.at && T < l.at + 3.8); for (const c of cast) { const s = c.world.snap, l = say?.line, st = c.world.sc.steps[c.world.i]; const mine = !!l && l.who === c.id; if (l) l.age = T - say!.at; s.line = mine ? l! : null; s.hears = l && !mine ? l : null; const o = l && cast.find((q) => q.id === (mine ? l.to : l.who)); s.look = o ? { x: o.world.snap.x, y: 0.7, z: o.world.snap.z } : st?.look ?? null; } }
