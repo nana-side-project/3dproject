@@ -4,7 +4,7 @@
 // shader (2026-10-07) reached the site that way.
 // Each sea opens twice: without the screen's finish (?nopost: the materials only) and with it (composite, bloom, AO —
 // the finish the live stream draws with; 2026-10-17, the nature team: it had never been compiled by any check).
-// Usage: node scripts/shader-check.mjs [--all] [--tier low|high|both] [--post off|on|both]
+// Usage: node scripts/shader-check.mjs [--all] [--tier low|high|both] [--post off|on|both] [--look 2]
 //   (default: the island, Kayama and the reef; both tiers; both)
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -17,6 +17,7 @@ const ALL = ['planet', 'pointlobos', 'gbr', 'miyako', 'maldives', 'pacific', 'ka
 const seas = args.includes('--all') ? ALL : ['planet', 'kayama', 'gbr'];
 const tiers = { low: ['low'], high: ['high'], both: ['low', 'high'] }[arg('--tier', 'both')];
 const posts = { off: [false], on: [true], both: [false, true] }[arg('--post', 'both')];
+const look = arg('--look', '');   // (the new light and sky, render/look.ts: ?look=2)
 const port = 5300 + Math.floor(Math.random() * 400);
 // (its own process group: stopping npx alone left vite serving after the check)
 const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -34,7 +35,7 @@ for (const post of posts) for (const tier of tiers) for (const sea of seas) {
   const t0 = Date.now();
   let loaded = true;
   try {
-    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
+    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}${look ? `&look=${look}` : ''}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
     await p.waitForFunction(() => !!window.seaglass?.cur?.loc, null, { timeout: 300000 });
     await p.waitForTimeout(6000);   // (a few frames drawn: what is first drawn compiles then)
   } catch (e) { loaded = false; errs.push('did not load: ' + e.message.split('\n')[0]); }
