@@ -9,7 +9,7 @@ import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
 import { loadBody, loadThings, type Level, type NewBody } from './bodies';
 import { dot, useStage } from './dot';
-import { kame, heldOf, thingAt } from './kamemaru';
+import { kame, heldOf, thingAt, FIND_R } from './kamemaru';
 import type { Land } from './land';
 import { glow, lantern } from './lantern';
 import { chart } from './lantern-jobs';
@@ -109,7 +109,7 @@ export function makeActing(w: Land): OnIsland {
     const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99;
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
     o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); const u = (o.beam.material as THREE.ShaderMaterial).uniforms; u.uBeamK.value = 0.16 * s.lightK; u.uBeamY.value = o.actor.ground.y; }
-    o.extra?.draw(o); o.soles.draw(s, host, o.actor.ground.head); return true;
+    o.extra?.draw(o); if (d < 35) o.soles.draw(s, host, o.actor.ground.head); else o.soles.mesh.visible = false; return true;
   }
   /** Not drawn any more: what it had hidden of the island's lies there again, and the others do not see it where it was. */
   function away(o: One) { for (const [n, v] of veiled) if (v.by === o.id) { w.veil(v.id, false); veiled.delete(n); } o.parts.props.begin(0); o.parts.props.update(); o.extra?.off(); people.delete(o.id); if (o.id === 'dot') bench.give(); }
@@ -117,12 +117,20 @@ export function makeActing(w: Land): OnIsland {
   function gone(o: One, e: unknown) { console.warn(`acting: ${o.id} goes back to its old body —`, e); o.dead = true; ready[o.id] = false; o.record.give(); hide(o); try { away(o); } catch { /* the old look shows the rest */ } ones.delete(o.id); actors.delete(o.id); bodies.delete(o.id); }
   const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = o.soles.mesh.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
 
-  /** The washed-up thing: whoever has it in hand has THIS one, and it does not lie there as well. */
-  const finds = new Set(w.shapes.finds.map((f) => f.geo));
-  const found = () => {
-    const k = w.findKind(), F = w.shapes.finds[k]; let copy = false;
-    if (F) for (const o of ones.values()) { const s = o.snap.s; if (s.hidden || s.kind !== 'find' && s.holding !== 'drift') continue; const look = (m: THREE.Object3D) => { const q = m as THREE.Mesh; if (!q.isMesh || !finds.has(q.geometry)) return; if (q.geometry !== F.geo) { q.geometry = F.geo; q.material = F.mat; } copy = true; }; o.parts.props.group.traverseVisible(look); o.extra?.group.traverseVisible(look); }
-    w.veilFind(copy);
+  /** The washed-up thing: whoever has it in hand has THIS one, taken up as it lay, and it does not lie there as well. A thing
+   *  too wide for hands is drawn in, over the first moment, to what they go round (Kamemaru has it on his back as it is). */
+  const finds = new Set(w.shapes.finds.map((f) => f.geo)), taken = { by: '' as string, age: 9, turn: new THREE.Quaternion() }, tq = new THREE.Quaternion();
+  let copy = false, finder: One | null = null, F = w.shapes.finds[0], step = 0;
+  const look = (m: THREE.Object3D) => {
+    const q = m as THREE.Mesh, o = finder!; if (!q.isMesh || !finds.has(q.geometry)) return; copy = true; if (q.geometry !== F.geo) { q.geometry = F.geo; q.material = F.mat; }
+    if (o.id === 'kame') return; const s = o.snap.s;
+    if (taken.by !== o.id) { taken.by = o.id; taken.age = s.kind === 'find' && !s.jump ? 0 : 9; if (taken.age) taken.turn.identity(); else taken.turn.copy(w.findLies().quaternion).premultiply(q.parent!.getWorldQuaternion(tq).invert()); } else taken.age += step;
+    const fits = Math.min(1, 0.075 / (FIND_R[Math.max(0, w.findKind())] ?? 0.075)); q.quaternion.copy(taken.turn); q.scale.setScalar((1 + (fits - 1) * sm(0, 0.5, taken.age)) / Math.max(0.01, q.parent!.scale.x));
+  };
+  const found = (dt: number) => {
+    copy = false; step = dt; const f = w.shapes.finds[w.findKind()];
+    if (f) { F = f; for (const o of ones.values()) { const s = o.snap.s; if (s.hidden || s.kind !== 'find' && s.holding !== 'drift') continue; finder = o; o.parts.props.group.traverseVisible(look); o.extra?.group.traverseVisible(look); } }
+    if (!copy) taken.by = ''; w.veilFind(copy);
   };
   /** The island's calls pass through here: whatever goes wrong with a drawing is said, and does not reach them. */
   const safe = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { try { f(...a); } catch (e) { console.warn('acting:', e); } };
@@ -144,7 +152,7 @@ export function makeActing(w: Land): OnIsland {
         draw(o, dt, d);
         if (o.id === 'kame' && w.shade?.visible) { const g = o.actor.ground; w.shade.position.set(g.x, w.h(g.x, g.z) + 0.02, g.z); w.shade.rotation.z = -g.head; }
       } catch (e) { gone(o, e); }
-      at = null; found();
+      at = null; try { found(dt); } catch (e) { w.veilFind(false); if (!broken.size) console.warn('acting:', e); }
     },
     before: safe((r, tk) => { before.set(tk, r.holding); }),
     ended: safe((r, tk, outcome, detail) => {
