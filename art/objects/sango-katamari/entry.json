@@ -7,24 +7,24 @@
   "brain",
   "porites"
  ],
- "bytes": 530888,
- "pictureBytes": 387216,
+ "bytes": 492016,
+ "pictureBytes": 346350,
  "pictures": {
   "sango-eda/brain_d.png": {
    "px": 512,
-   "bytes": 75856
+   "bytes": 59068
   },
   "sango-eda/brain_n.png": {
    "px": 512,
-   "bytes": 147474
+   "bytes": 132490
   },
   "sango-eda/pits_d.png": {
    "px": 512,
-   "bytes": 78450
+   "bytes": 72582
   },
   "sango-eda/pits_n.png": {
    "px": 512,
-   "bytes": 85436
+   "bytes": 82210
   }
  },
  "materials": [
@@ -48,7 +48,7 @@
     ]
    },
    "mid": {
-    "triangles": 596,
+    "triangles": 597,
     "draws": 1,
     "min": [
      -1.0201,
@@ -66,7 +66,7 @@
     "draws": 1,
     "min": [
      -1.0201,
-     0.0,
+     -0.0,
      -1.0024
     ],
     "max": [
@@ -85,7 +85,7 @@
     ],
     "max": [
      1.0073,
-     0.7131,
+     0.714,
      1.0141
     ]
    }
@@ -166,19 +166,19 @@
    1.0
   ],
   "brain/far": [
-   1.03,
-   1.03,
+   1.05,
+   1.04,
    1.01
   ],
   "porites/mid": [
-   0.99,
-   0.99,
-   0.98
+   1.02,
+   1.02,
+   1.0
   ],
   "porites/far": [
-   1.08,
    1.07,
-   1.04
+   1.05,
+   1.01
   ]
  }
 }
