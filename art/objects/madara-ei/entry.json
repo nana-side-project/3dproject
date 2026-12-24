@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 816768,
- "pictureBytes": 643306,
+ "bytes": 827028,
+ "pictureBytes": 651764,
  "pictures": {
   "madara-ei/madara_d.png": {
    "px": 2048,
-   "bytes": 97336
+   "bytes": 96580
   },
   "madara-ei/madara_n.png": {
    "px": 2048,
-   "bytes": 545970
+   "bytes": 555184
   }
  },
  "materials": [
@@ -24,7 +24,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 8294,
+    "triangles": 8398,
     "draws": 1,
     "min": [
      -1.0,

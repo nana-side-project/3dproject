@@ -45,20 +45,20 @@ def some(part):
         u,v=field('belly'); x=u; z=ZL+v*(ZH-ZL); a=x; n=fbm(x*6+9,z*6,5); m=fbm(x*24,z*24+3,4); c=one(x)*BELLY*(.93+.09*n+.05*(m-.5))[...,None]; ed=np.clip((LEAD(a)-z)/np.maximum(LEAD(a)-TRAIL(a),1e-3),0,1)
         q=np.maximum(S(.80,.985,a+.05*(n-.5)),S(.82,.985,ed+.07*(n-.5))*S(.16,.45,a)); q=np.maximum(q,.6*S(.09,.0,ed)*S(.22,.5,a)); c=mix(c,DARK*2.2,q*.84); c=mix(c,(.80,.72,.68),.22*S(.55,.8,fbm(x*5+31,z*5,3)))
         g,l=slits(x,z); c=c*(1-.07*np.exp(-((a-.085)/.04)**2)*S(-.01,.03,z)*(1-S(.17,.20,z)))[...,None]; c=c*(1+.05*l)[...,None]; c=mix(c,(.30,.22,.21),g*.9); h=-.0045*g+.003*l
-        dm=(z-MZ(x)); inn=1-S(.066,.076,a); mo=np.exp(-(dm/.0042)**2)*inn; tp=(1-S(.0,.010,abs(dm)-.004))*inn; c=mix(c,(.75,.60,.56),tp*.55); c=mix(c,(.20,.10,.10),mo*.93); h+=-.005*mo+.003*np.exp(-((dm+.013)/.007)**2)*inn     # the mouth, a straight-lipped slot
-        cu=z-(.348-.9*a**2+.0015*np.sin(a*520)); cur=np.exp(-(cu/.0022)**2)*(1-S(.055,.062,a)); c=mix(c,(.45,.38,.37),cur*.7); h-=.002*cur                                                    # fringed flap of the nostrils
-        no=np.hypot((a-.058)/.009,(z-.366)/.0062); c=mix(c,(.10,.07,.07),(1-S(.7,1.05,no))*.95); h-=.004*np.exp(-no**2)
-        gr=z-(.432-1.4*a**2); G=np.exp(-(gr/.005)**2)*(1-S(.085,.10,a)); c=c*(1-.38*G)[...,None]; h-=.004*G; c=mix(c,(.42,.42,.44),S(.475,.55,z+.4*a*a)*.55); c=c*(1-.09*np.exp(-((z+.40+a*.2)/.012)**2)*(1-S(.05,.1,a)))[...,None]
+        dm=(z-MZ(x)); inn=1-S(.066,.076,a); mo=np.exp(-(dm/(.0034+.0012*n))**2)*inn; tp=(1-S(.0,.010,abs(dm)-.004))*inn; c=mix(c,(.75,.60,.56),tp*.55); c=mix(c,(.26,.16,.15),mo*.90); c=c*(1-.20*np.exp(-((dm+.002)/.011)**2)*inn)[...,None]; h+=-.010*mo+.003*np.exp(-((dm+.013)/.007)**2)*inn     # the mouth, a straight-lipped slot
+        cu=z-(.338-.7*a**2+.0011*np.abs(np.sin(a*330+n*2))+.0012*n); fl_=1-S(.050,.066,a); cur=np.exp(-(np.minimum(cu,0)/.0050)**2)*(cu<0)*fl_; c=c*(1-.42*cur)[...,None]; c=mix(c,(.93,.88,.84),np.exp(-((cu-.004)/.005)**2)*(cu>0)*fl_*.5); h+=.0075*S(-.0016,.0010,cu)*(1-S(.008,.026,cu))*fl_                                                    # fringed flap of the nostrils
+        no=np.hypot((a-.056+.35*(z-.352))/.0095,(z-.352)/.0060); c=mix(c,(.10,.07,.07),(1-S(.7,1.05,no))*.95); h-=.004*np.exp(-no**2)
+        gr=z-(.432-1.4*a**2); G=np.exp(-(gr/np.where(gr<0,.013,.004))**2)*(1-S(.070,.105,a)); c=c*(1-.24*G)[...,None]; h+=.008*S(-.004,.003,gr)*(1-S(.01,.05,gr))*(1-S(.070,.105,a)); c=mix(c,(.42,.42,.44),S(.475,.55,z+.4*a*a)*.55); c=c*(1-.09*np.exp(-((z+.40+a*.2)/.012)**2)*(1-S(.05,.1,a)))[...,None]
         c=mix(c,(.36,.30,.29),np.exp(-(np.hypot(x,(z+.425)/1.9)/.011)**2)*.75); put('belly',c,h+.0007*(fbm(x*220,z*220,3)-.5)+.0009*(fbm(x*55,z*55,3)-.5))
     if part==2:
-        u,v=field('tail'); n=fbm(u*50,v*5,3); up=S(.62,.45,v); c=one(u)*mix(one(u)*DARK*.75,(.30,.31,.33),S(.15,1.,u)*.5)*(.78+.42*n)[...,None]; c=mix(c,BELLY*.8,S(.68,.75,v)*S(.95,.88,v)*(1-S(.02,.08,u))); ri=.5+.5*np.cos(u*2*np.pi*70); c=c*(1-.10*ri*S(.1,.2,u))[...,None]; put('tail',c,.0008*(fbm(u*240,v*16,3)-.5)+.0005*ri*S(.1,.2,u))
+        u,v=field('tail'); n=fbm(u*50,v*5,3); up=S(.62,.45,v); c=one(u)*mix(one(u)*DARK*mix(.75,1.05,1-S(.0,.10,u)),(.30,.31,.33),S(.15,1.,u)*.5)*(.78+.42*n)[...,None]; c=mix(c,BELLY*.8,S(.68,.75,v)*S(.95,.88,v)*(1-S(.10,.30,u))); ri=.5+.5*np.cos(u*2*np.pi*70); c=c*(1-.10*ri*S(.1,.2,u))[...,None]; put('tail',c,.0008*(fbm(u*240,v*16,3)-.5)+.0005*ri*S(.1,.2,u))
         u,v=field('pelvic'); n=fbm(u*6,v*5,4); un=u>.5; w=np.where(un,u-.5,u)*2; c0=one(u)*DARK*(.85+.4*n)[...,None]
         for cx,cz,r_ in ((.35,.35,.075),(.62,.62,.07),(.30,.72,.06),(.68,.28,.065),(.50,.90,.04)): c0=mix(c0,WHITE,(1-S(.8,1.1,np.hypot(w-cx,(v-cz)*1.1)/r_))*(~un)*.9)
         c0=mix(c0,mix(one(u)*BELLY*.95,DARK*1.8,S(.72,.98,v)*.8),un*1.); put('pelvic',c0,.0008*np.sin(w*48)*S(.15,.6,v))
         u,v=field('dorsal'); n=fbm(u*5,v*5,4); put('dorsal',mix(one(u)*DARK*(.85+.4*n)[...,None],(.42,.44,.46),S(.8,1,v)*.35),.0008*np.sin(u*40+v*4)*S(.1,.4,v))
         u,v=field('eye'); X,Y=u*2-1,v*2-1; r=np.hypot(X,Y); n=vn(np.arctan2(Y,X)*7+30,r*3); c=one(u)*np.array([.36,.31,.17])*(.7+.55*n)[...,None]; c=mix(c,(.05,.05,.055),S(.72,.95,r)); pu=1-S(.44,.51,np.hypot(X,Y+.20*(1-X*X))); c=mix(c,(.012,.014,.018),pu); put('eye',c)
         u,v=field('mound'); X,Y=u*2-1,v*2-1; r=np.hypot(X,Y); n=fbm(u*7,v*5,4); c=one(u)*DARK*(.85+.35*n)[...,None]
-        for t in range(9): b=t*.698+.2; c=mix(c,WHITE,(1-S(.7,1.1,np.hypot(X-.80*np.cos(b),Y-.80*np.sin(b))/.085))*.85)
+        pass
         c=mix(c,(.36,.37,.38),.6*np.exp(-((r-.56)/.045)**2)); c=c*(1-.65*(1-S(.44,.52,r)))[...,None]; put('mound',c,.0015*np.exp(-((r-.57)/.06)**2))
         u,v=field('spine'); put('spine',one(u)*np.array([.74,.70,.60])*(.8+.3*fbm(u*8,v*4,3))[...,None],.001*np.abs(((u*24)%1)-.5)*2)
     return R
