@@ -11,6 +11,7 @@ import { AIRLIT } from '../render/airlit';
 import { AIRLIT2, look2Mat } from '../render/light2';
 import { look2For } from '../render/look';
 import { SEA_REACH } from '../render/sea-reach';
+import { GROUND2_HEAD, GROUND2_ALBEDO, ground2Uniforms } from '../render/ground2';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
 import { WORLD } from './scenery';
 import { landOf, type Land } from './land';
@@ -24,7 +25,7 @@ export { AIRLIT };
 // the floor shader's view of the land: photo, cover, and how to light what is above the water
 export function landUniforms(L: Land) {
   return { tPhoto: { value: L.near.photo }, tCover: { value: L.near.cover }, uLandHalf: { value: L.near.half },
-    tPhotoF: { value: L.far.photo }, tCoverF: { value: L.far.cover }, uFarHalf: { value: L.far.half } };
+    tPhotoF: { value: L.far.photo }, tCoverF: { value: L.far.cover }, uFarHalf: { value: L.far.half }, ...ground2Uniforms() };
 }
 // the photo and cover at a point: the close-in square's sharper copy where it reaches, else the island's
 const LAND_TEX = /* glsl */ `
@@ -49,7 +50,7 @@ ${SEA_REACH}
 // the trees (leaf litter over dark soil, roots), and grey limestone — each with its own relief.
 float landH;   // (the relief at the last point asked)
 vec4 landW;    // (the cover's weights there: sand, grass, litter, rock — for the relief's slope)
-float landFw;  // (how much ground a pixel covers there, m)${l2 ? '\nfloat landCan, landWet;   // (how far under the trees it lies; how wet the sand is)' : ''}
+float landFw;  // (how much ground a pixel covers there, m)${l2 ? '\nfloat landCan, landWet;   // (how far under the trees it lies; how wet the sand is)' + GROUND2_HEAD : ''}
 // the ground's relief (its height is this × 0.05 m), from the same cover as its colour: sand ripples, grass clumps,
 // the leaves and roots of the forest floor, limestone; detail finer than the pixel left out, as in the colour
 float landRelief(vec2 p){
@@ -70,7 +71,7 @@ vec3 landAlbedo(vec3 wp){
   // twinkles as the view moves (a fragment of shell, a grass blade, a flower, the size of a pixel or less, falls on
   // a pixel in one frame and between pixels in the next). (Taken here, outside any branch.)
   float fw = max(length(fwidth(p)), 1e-5);
-  float aaFrag = 1.0 - smoothstep(0.004, 0.012, fw), aaBlade = 1.0 - smoothstep(0.008, 0.022, fw), aaFlower = 1.0 - smoothstep(0.006, 0.018, fw), aaLeaf = 1.0 - smoothstep(0.02, 0.06, fw);
+${l2 ? '  float pl = dot(ph, vec3(0.333));\n' + GROUND2_ALBEDO : `  float aaFrag = 1.0 - smoothstep(0.004, 0.012, fw), aaBlade = 1.0 - smoothstep(0.008, 0.022, fw), aaFlower = 1.0 - smoothstep(0.006, 0.018, fw), aaLeaf = 1.0 - smoothstep(0.02, 0.06, fw);
   float sandW = smoothstep(0.15, 0.6, cv.g), rockW = smoothstep(0.2, 0.7, cv.b) * (1.0 - sandW * 0.5), canW = smoothstep(0.25, 0.75, cv.r);
   float grassW = max(0.0, 1.0 - sandW - rockW) * (1.0 - canW) * smoothstep(0.45, 1.1, wp.y);   // (by the water it is all beach)
   sandW = max(sandW, 1.0 - smoothstep(0.45, 1.1, wp.y)) * (1.0 - rockW * 0.6);
@@ -101,10 +102,10 @@ vec3 landAlbedo(vec3 wp){
   vec3 rock = mix(vec3(0.62, 0.6, 0.55), rc * 1.3, 0.5) * (0.75 + 0.35 * vn2(p * 2.0));
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   a /= max(sandW + grassW + litterW + rockW, 1e-3);
-  ${l2 ? 'landCan = canW * (1.0 - sandW * 0.8); a = mix(a, vec3(0.38, 0.31, 0.235), litterW * 0.6) * mix(vec3(1.0), vec3(1.15, 1.12, 1.08), litterW) * mix(vec3(1.0), vec3(0.96, 0.915, 0.875), sandW);   // (the old colours were made for the painted shade, and the sand for a duller sun)' : 'a *= mix(1.0, 0.45 + 0.55 * dapple(wp, wp.y + 8.0), canW * (1.0 - sandW * 0.8));   // (in the shade of the trees, flecked with sun)'}
+  a *= mix(1.0, 0.45 + 0.55 * dapple(wp, wp.y + 8.0), canW * (1.0 - sandW * 0.8));   // (in the shade of the trees, flecked with sun)
   float wsum = max(sandW + grassW + litterW + rockW, 1e-3);
   landW = vec4(sandW, grassW, litterW, rockW) / wsum; landFw = fw;
-  landH = sandW * (rip * 0.08 + frag * 0.15) + grassW * (blade * 0.25 + clump * 0.3) + litterW * (mix(0.3, smoothstep(0.45, 0.15, leaf), aaLeaf) * 0.2 + root * 0.35) + rockW * (dot(rc, vec3(0.6)) + vn2(p * 3.0)) * 0.6;
+  landH = sandW * (rip * 0.08 + frag * 0.15) + grassW * (blade * 0.25 + clump * 0.3) + litterW * (mix(0.3, smoothstep(0.45, 0.15, leaf), aaLeaf) * 0.2 + root * 0.35) + rockW * (dot(rc, vec3(0.6)) + vn2(p * 3.0)) * 0.6;`}
   // wet sand by the water: darker, a little glossy (see airLit's caller), then the swash line — the waves running up
   // the sand and back, higher and whiter as they are bigger (in a storm, far up the beach)
   float run = 0.08 + 0.22 * uWave, sph = vn2(wp.xz * 0.15) * 6.2832;
@@ -121,11 +122,11 @@ vec3 landAlbedo(vec3 wp){
 // shared by each 2×2 block of pixels, and as the view moves the blocks slide across the ripples and the shading
 // twinkles — worst with the sun low)
 vec3 landNormal(vec3 wp, vec3 n){
-  float e = clamp(landFw, 0.01, 0.25);
+${l2 ? '  return normalize(n - vec3(g2Slope.x, 0.0, g2Slope.y));' : `  float e = clamp(landFw, 0.01, 0.25);
   vec2 p = wp.xz;
   float h0 = landRelief(p), hx = landRelief(p + vec2(e, 0.0)), hz = landRelief(p + vec2(0.0, e));
   vec2 g = vec2(hx - h0, hz - h0) / e * 0.05;
-  return normalize(n - vec3(g.x, 0.0, g.y));
+  return normalize(n - vec3(g.x, 0.0, g.y));`}
 }${l2 ? `
 // the dry land's light, look 2: sun and shadow, the sky (less of it under the trees), the wet sand's sheen
 vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){

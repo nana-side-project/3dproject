@@ -1,0 +1,115 @@
+// The ground of the residents' island in look 2 (render/look.ts): what it is made of, close to, and how it blends.
+//  - Five textures made for it (art/ground/make.py; no photographs): dry sand; the same sand where it has been walked on;
+//    the forest floor's leaves; its roots and swept patches; turf. Each is one RGBA picture — light, hue, slope x, slope z —
+//    so a material costs one read, or two where it would otherwise be seen to repeat (each patch of ground shifts the
+//    picture by an amount of its own, and neighbours are blended).
+//  - Which is where is the land cover's to say, as before (ocean/shore.ts landAlbedo); here only its edges are given the
+//    shape of what lies there: sand between the leaves, leaves blown over the sand.
+//  - No detail is worked out from noise at the size of a pixel: it is in the pictures, whose smaller copies fade it out
+//    evenly, so nothing twinkles. Every read is outside any branch, with its own slopes given (ANGLE/D3D11).
+// The look only: the land's height, its cover and everything the residents read are untouched.
+import * as THREE from 'three';
+import { quietIds } from './light2';
+import { LOOK2 } from './look';
+import sandU from '../assets/tex/g2_sand.webp';
+import trodU from '../assets/tex/g2_trod.webp';
+import litterU from '../assets/tex/g2_litter.webp';
+import rootsU from '../assets/tex/g2_roots.webp';
+import turfU from '../assets/tex/g2_turf.webp';
+import crownsU from '../assets/tex/g2_crowns.webp';
+import soilU from '../assets/tex/g2_soil.webp';
+
+type Pic = 'tG2Sand' | 'tG2Trod' | 'tG2Litter' | 'tG2Roots' | 'tG2Turf' | 'tG2Crowns' | 'tG2Soil';
+const flat = (l: number, h: number) => { const t = new THREE.DataTexture(new Uint8Array([l * 255, h * 255, 128, 128]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; };
+// (each at its mean until its picture has come)
+const T = quietIds(() => (!LOOK2 ? {} : { tG2Sand: { value: flat(0.736, 0.42) }, tG2Trod: { value: flat(0.5, 0) }, tG2Litter: { value: flat(0.445, 0.45) }, tG2Roots: { value: flat(0.155, 0) }, tG2Turf: { value: flat(0.4, 0.63) }, tG2Crowns: { value: flat(0.56, 0.55) }, tG2Soil: { value: flat(0.48, 0.4) } })) as Record<Pic, { value: THREE.DataTexture }>;
+const FROM: Record<Pic, string> = { tG2Sand: sandU, tG2Trod: trodU, tG2Litter: litterU, tG2Roots: rootsU, tG2Turf: turfU, tG2Crowns: crownsU, tG2Soil: soilU };
+
+// one grey picture of four squares → the four channels of one texture
+async function load(k: Pic) {
+  const bmp = await createImageBitmap(await (await fetch(FROM[k])).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const N = bmp.width >> 1, c = document.createElement('canvas'); c.width = c.height = N * 2;
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(bmp, 0, 0); bmp.close();
+  const s = new Uint32Array(g.getImageData(0, 0, N * 2, N * 2).data.buffer), out = new Uint32Array(N * N), W = N * 2;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const a = j * W + i, b = a + N * W; out[j * N + i] = (s[a] & 255) | ((s[a + N] & 255) << 8) | ((s[b] & 255) << 16) | ((s[b + N] & 255) << 24);
+  }
+  quietIds(() => {
+    const t = new THREE.DataTexture(new Uint8Array(out.buffer), N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    T[k].value.dispose(); T[k].value = t;
+  });
+}
+let asked = false;
+/** The ground's textures as uniforms (their pictures sent for the first time they are wanted, never in a headless run). */
+export function ground2Uniforms() {
+  if (LOOK2 && !asked && typeof document !== 'undefined') { asked = true; for (const k in T) load(k as Pic).catch(() => { asked = false; }); }
+  return T;
+}
+/** How many of the pictures are here (LAB). */
+export const ground2Ready = () => Object.values(T).filter((u) => (u.value.image as { width: number }).width > 1).length;
+
+// one picture read twice, shifted by an amount of each patch's own, so that it is not seen to repeat. K: slowly wandering
+// noise, 0..1; the result into OUT. (A macro: no sampler is handed to a function.)
+export const G2_TWICE = /* glsl */ `
+#ifndef G2_TWICE_DEF
+#define G2_TWICE_DEF
+#define G2TWICE(TEX, P, PX, PY, K, OUT) { float k_ = (K) * 9.0, i_ = floor(k_), f_ = k_ - i_; vec2 o0_ = sin(vec2(3.0, 7.0) * i_) * 0.5, o1_ = sin(vec2(3.0, 7.0) * (i_ + 1.0)) * 0.5; vec4 a_ = textureGrad(TEX, (P) + o0_, PX, PY), b_ = textureGrad(TEX, (P) + o1_, PX, PY); OUT = mix(a_, b_, smoothstep(0.25, 0.75, f_ - 0.35 * (a_.r - b_.r))); }
+#endif
+`;
+export const GROUND2_HEAD = /* glsl */ `
+${G2_TWICE}
+uniform sampler2D tG2Sand; uniform sampler2D tG2Trod; uniform sampler2D tG2Litter; uniform sampler2D tG2Roots; uniform sampler2D tG2Turf;
+vec2 g2Slope;   // (the ground's slope at the last point asked: landNormal)
+`;
+/** In landAlbedo, instead of its own sand, grass, litter and rock: p, wp, ph, cv, fw and pl are given; gives a, landW, landCan,
+ *  sandW and g2Slope. */
+export const GROUND2_ALBEDO = /* glsl */ `
+  vec2 gx = dFdx(p), gy = dFdy(p);
+  float n1 = vn2(p * 0.16), n2 = vn2(p * 0.55 + 9.0), n3 = vn2(p * 2.1 + 5.0);
+  vec4 tS, tT, tL, tG;
+  G2TWICE(tG2Sand, p / 1.2, gx / 1.2, gy / 1.2, n2, tS)
+  G2TWICE(tG2Trod, p / 5.0, gx / 5.0, gy / 5.0, n1, tT)
+  G2TWICE(tG2Litter, p / 1.6, gx / 1.6, gy / 1.6, n2, tL)
+  G2TWICE(tG2Turf, p / 1.5, gx / 1.5, gy / 1.5, n2, tG)
+  mat2 g2r = mat2(0.8, 0.6, -0.6, 0.8);
+  vec2 q5 = g2r * p / 5.3, q5x = g2r * gx / 5.3, q5y = g2r * gy / 5.3, qB = g2r * p / 31.0, qBx = g2r * gx / 31.0, qBy = g2r * gy / 31.0;
+  vec4 tR = textureGrad(tG2Roots, q5, q5x, q5y), tB = textureGrad(tG2Trod, qB, qBx, qBy);   // (tB: the walked sand's shapes once more, six times as large: low heaps and hollows)
+  vec3 rc = texture2D(tRockC, p * 0.4).rgb; vec2 rn = texture2D(tRockN, p * 0.4).xy * 2.0 - 1.0;
+  // whose ground it is: the cover, its edges frayed, and between sand and leaves whichever stands higher there
+  float fray = (n3 - 0.5) * 0.22 + (n2 - 0.5) * 0.16;
+  float sandW = smoothstep(0.15, 0.6, cv.g + fray * 0.6), rockW = smoothstep(0.2, 0.7, cv.b + fray * 0.5) * (1.0 - sandW * 0.5);
+  float canW = smoothstep(0.25, 0.75, cv.r), canE = smoothstep(0.2, 0.62, cv.r + fray);
+  float hi = smoothstep(0.45, 1.1, wp.y + fray);
+  float grassW = max(0.0, 1.0 - sandW - rockW) * (1.0 - canE) * hi;
+  sandW = max(sandW, 1.0 - hi) * (1.0 - rockW * 0.6);
+  float litterW = canE * max(0.0, 1.0 - sandW * 0.7 - rockW);
+  float sl = sandW + litterW, lq = litterW / max(sl, 1e-3);
+  lq = smoothstep(0.0, 1.0, (lq - 0.5) * 1.9 + 0.5 + (tL.r - 0.44) * 1.3 * (1.0 - abs(lq * 2.0 - 1.0)) - (tT.r - 0.5) * 0.5);
+  litterW = sl * lq; sandW = sl - litterW;
+  float gs = grassW + sandW, gq = grassW / max(gs, 1e-3);
+  gq = smoothstep(0.0, 1.0, (gq - 0.5) * 1.7 + 0.5 + (tG.r - 0.4) * 1.6 * (1.0 - abs(gq * 2.0 - 1.0)));
+  grassW = gs * gq; sandW = gs - grassW;
+  float wsum = max(sandW + grassW + litterW + rockW, 1e-3);
+  sandW /= wsum; grassW /= wsum; litterW /= wsum; rockW /= wsum;
+  // sand: warm coral white; walked on in places; by the water smoothed over by it
+  float dryH = smoothstep(0.55, 1.2, wp.y), trod = dryH * mix(0.45, 1.0, smoothstep(0.3, 0.6, n1));
+  vec3 sand = mix(vec3(0.835, 0.745, 0.62), vec3(0.785, 0.735, 0.655), tS.g) * mix(1.0, tS.r / 0.736, 1.15);
+  sand *= (1.0 + (tT.r - 0.5) * 0.62 * trod) * (1.0 + (tB.r - 0.5) * 0.36) * mix(vec3(1.0), ph / max(pl, 0.05), 0.1);
+  sand = mix(sand, vec3(0.93, 0.87, 0.79), tT.g * 0.55 * dryH);
+  // the forest floor: leaves, thinner where it is swept bare, roots across it
+  vec3 litter = tL.r * mix(vec3(0.86, 0.70, 0.55), vec3(1.08, 0.78, 0.47), tL.g) * (0.86 + 0.28 * n1);
+  float bareL = tR.r * (1.0 - smoothstep(0.34, 0.6, tL.r)) * 0.8;
+  litter = mix(litter, vec3(0.3, 0.235, 0.175) * (0.8 + 0.5 * tS.r), bareL);
+  litter = mix(litter, vec3(0.40, 0.325, 0.25) * (0.55 + 0.7 * tL.r), tR.g * 0.85);
+  // turf: green and straw, in broad patches
+  float dryG = smoothstep(0.35, 0.75, vn2(p * 0.09 + 4.0) * 0.65 + n2 * 0.35);
+  vec3 grass = tG.r * mix(vec3(1.14, 0.97, 0.66), mix(vec3(0.82, 1.04, 0.42), vec3(1.0, 1.0, 0.52), dryG), tG.g);
+  grass = mix(grass, ph * 1.15, 0.12) * (0.88 + 0.24 * n3);
+  // limestone: grey, pitted and sharp, stained dark in the hollows
+  vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
+  vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
+  landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
+  vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
+  g2Slope = sandW * (sS * 0.62 * mix(0.35, 1.0, dryH) + sT * 1.5 * trod + sB * 0.8) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
+`;
