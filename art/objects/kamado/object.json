@@ -1,0 +1,15 @@
+{
+ "id": "kamado", "lane": "H", "name": "焚き火の炉 (fire pit: a ring of nine stones, a bed of ash, the sticks)",
+ "builder": "src/robots/residents.ts:431-438 (ring, sticks, flames), src/render/common.ts:200 (the fire's light)",
+ "note": "Origin on the ground in the middle. ring: always there. sticks: hide them while the pot fire (noyaki) is heaped here; under the cooking pot (foot at y .14) they may stay, their heads lie under .13. Today's three sticks all lie along z on top of each other (the turn k * 2.1 is about the stick's own axis), so their box was not kept: .6 and .5 long as before, laid in through the gaps between the stones. The flames, sparks and light are the island's own and stand at `flame`. stills/night.jpg: art/objects/_daily/night.mjs",
+ "states": { "ring": { "frozen": { "min": [-0.5307, null, -0.5402], "max": [0.5528, 0.1679, 0.5489], "tol": 0.012 } }, "sticks": { "frozen": {} } },
+ "old": {
+  "ring": { "from": "art/objects/kamado/old.js", "get": "ring()", "tint": "8a8478" },
+  "sticks": { "from": "art/objects/kamado/old.js", "get": "sticks()", "tint": "6b4e33" }
+ },
+ "triangles": { "near": 4000, "mid": 1000, "far": 120, "shadow": 100 }, "upto": { "near": 8, "mid": 25 },
+ "materials": 3, "bytes": 500000,
+ "anchors": { "flame": { "at": [0, 0.1, 0] } }, "needs": ["flame"],
+ "stage": { "sample": "Rock" },
+ "sources": [ "stone, bark, cut-end pictures: the kit's (own, art/kit/tex.py; bark photograph CC0, see art/kit/mats.py)", "shape: own" ]
+}
