@@ -2656,8 +2656,8 @@ async function gpuTest(loc: Sea) {
   diagLog?.(`T GPU test: ${loc.name}`);
   if (loc.land) await loadLand(loc.id, loc.land.half, loc.land.far);
   const oc = buildOcean(loc);
-  const seen = new Map<THREE.Material, THREE.Object3D>(), own = new Map<THREE.Material, THREE.Object3D>();   // (own: look 2's decoration, made ready apart — nothing of it may draw from the world's random order)
-  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [], to = o.userData.decor ? own : seen; for (const m of ms) if (!to.has(m)) to.set(m, o); });
+  const seen = new Map<THREE.Material, THREE.Object3D>();
+  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (!seen.has(m)) seen.set(m, o); });
   take(oc.group); take(oceanScene); take(topScene);
   const rt = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType });
   const cam = new THREE.PerspectiveCamera(60, 1, 0.08, 460); cam.position.set(0, -3, 8); cam.lookAt(0, -3, 0);
