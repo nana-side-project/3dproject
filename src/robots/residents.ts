@@ -2863,7 +2863,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (tk.kind === 'stackwood') f.n = freeWood().length;
         // (what the hands do at a bench process: only where the process says what that is)
         if (tk.kind === 'lab' && typeof tk.data?.processId === 'string') { const p = tk.data.processId; f.op = p === KNEAD_PROCESS.processId ? 'knead' : p === POT_SHAPE_PROCESS.processId || p === 'p11x_test_tile_shape' ? 'coil' : p === COCONUT_BOIL_PROCESS.processId || p === CHARCOAL_PROCESS.processId || p === PIT_FIRE_PROCESS.processId ? 'watch' : ''; } },
-      findKind: () => drift.kind, night: () => 1 - dayK(localHour(clockMs)), bedtime: (r) => sleepTime(r, localHour(clockMs)), sheltered: shelterK, roofed: (r) => roofCover(r).roof,
+      findKind: () => drift.kind, findLies: () => driftMesh, veilFind: (on) => { if (!!driftMesh.userData.record !== on) { driftMesh.userData.record = on; driftMesh.layers.mask = on ? 0 : 1; } }, night: () => 1 - dayK(localHour(clockMs)), bedtime: (r) => sleepTime(r, localHour(clockMs)), sheltered: shelterK, roofed: (r) => roofCover(r).roof,
       thinking: (r) => { const t = agentOf(r)?.thinking; return t && !t.done ? Math.max(0, (Date.now() - t.since) / 1000) : -1; },
       light: LIGHT as any, beamGeo: BEAM_GEO as any, shade: shades[list.indexOf(byId.kame)] ?? null,
       old: (id) => id === 'dot' ? [byId.dot.model.root] : [byId[id].model.root], bench: () => [benchLog, benchPiece, chipsM],

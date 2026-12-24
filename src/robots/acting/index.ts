@@ -116,6 +116,13 @@ export function makeActing(w: Land): OnIsland {
   function gone(o: One, e: unknown) { console.warn(`acting: ${o.id} goes back to its old body —`, e); o.dead = true; ready[o.id] = false; o.record.give(); hide(o); try { away(o); } catch { /* the old look shows the rest */ } ones.delete(o.id); actors.delete(o.id); bodies.delete(o.id); }
   const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = o.soles.mesh.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
 
+  /** The washed-up thing: whoever has it in hand has THIS one, and it does not lie there as well. */
+  const finds = new Set(w.shapes.finds.map((f) => f.geo));
+  const found = () => {
+    const k = w.findKind(), F = w.shapes.finds[k]; let copy = false;
+    if (F) for (const o of ones.values()) { const s = o.snap.s; if (s.hidden || s.kind !== 'find' && s.holding !== 'drift') continue; const look = (m: THREE.Object3D) => { const q = m as THREE.Mesh; if (!q.isMesh || !finds.has(q.geometry)) return; if (q.geometry !== F.geo) { q.geometry = F.geo; q.material = F.mat; } copy = true; }; o.parts.props.group.traverseVisible(look); o.extra?.group.traverseVisible(look); }
+    w.veilFind(copy);
+  };
   /** The island's calls pass through here: whatever goes wrong with a drawing is said, and does not reach them. */
   const safe = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { try { f(...a); } catch (e) { console.warn('acting:', e); } };
   return {
@@ -136,7 +143,7 @@ export function makeActing(w: Land): OnIsland {
         draw(o, dt, d);
         if (o.id === 'kame' && w.shade?.visible) { const g = o.actor.ground; w.shade.position.set(g.x, w.h(g.x, g.z) + 0.02, g.z); w.shade.rotation.z = -g.head; }
       } catch (e) { gone(o, e); }
-      at = null;
+      at = null; found();
     },
     before: safe((r, tk) => { before.set(tk, r.holding); }),
     ended: safe((r, tk, outcome, detail) => {
@@ -201,7 +208,7 @@ function stock(w: Land, id: Id, mine: Map<string, THREE.Object3D> | null) {
 /** What Rakko has between its paws and Kamemaru on its neck: they say where it is (rakko.ts, kamemaru.ts), drawn here. */
 class Extra {
   readonly group = new THREE.Group(); private things = new Map<string, THREE.Object3D>(); private veil = -1; private host: Host | null = null; private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private a = new THREE.Vector3(); private lie = new THREE.Vector3(); private lies: V3 = { x: 0, y: 0, z: 0 }; private halves = false;
-  constructor(readonly id: Id, w: Land, ishi: Map<string, THREE.Object3D> | null) {
+  constructor(readonly id: Id, private readonly w: Land, ishi: Map<string, THREE.Object3D> | null) {
     const S = w.shapes, put = (k: string, geo: THREE.BufferGeometry, mat: THREE.Material, size = 1) => { const o = new THREE.Group(), m = new THREE.Mesh(geo, mat); m.scale.setScalar(size); o.add(m); this.things.set(k, o); }, P = S.plain;
     if (id === 'rakko') {
       // (its paws are small: wide things are held at the size its arms go round)
@@ -230,9 +237,9 @@ class Extra {
       if (st.out > 0.02) this.set('own', 'at_hug', this.lies = { x: 0.05 * (1 - st.out), y: -0.055 - 0.05 * (1 - st.out), z: -0.005 - 0.02 * (1 - st.out) }, FLAT, 1, rig);
     } else {
       const h = heldOf(s), k = Math.max(0, s.findKind); if (!h || s.holding && s.holding !== 'drift') return; const r = FIND_R[k] ?? 0.1; onHim(rig, h.q, r, this.a);
-      if (h.lies > 0) { const g = o.actor.ground; this.lie.set(s.tx + Math.sin(g.head) * 0.1 * h.push, o.host.ground(s.tx, s.tz) + r, s.tz + Math.cos(g.head) * 0.1 * h.push); this.a.lerp(this.lie, h.lies); }
+      if (h.lies > 0) { const g = o.actor.ground; this.lie.set(s.tx + Math.sin(g.head) * 0.1 * h.push, o.host.ground(s.tx, s.tz) + r, s.tz + Math.cos(g.head) * 0.1 * h.push); if (h.push < 0.01) this.lie.y = this.w.findLies().position.y; this.a.lerp(this.lie, h.lies); }
       if (h.put > 0) { const q = o.host.slot('shelf', k); if (q) this.a.lerp(this.lie.set(q.at.x, q.at.y, q.at.z), h.put); }
-      const n = this.things.get('find' + k); if (n) { n.visible = true; n.position.copy(this.a); n.quaternion.setFromAxisAngle(UP, o.actor.ground.head); if (k === 2) n.rotateZ(Math.PI / 2); }
+      const n = this.things.get('find' + k); if (n) { n.visible = true; n.position.copy(this.a); n.quaternion.setFromAxisAngle(UP, o.actor.ground.head); if (k === 2) n.rotateZ(Math.PI / 2); if (h.lies > 0) n.quaternion.slerp(this.w.findLies().quaternion, h.lies); }   // (as it lay, until he has it on his nose)
     }
   }
 }

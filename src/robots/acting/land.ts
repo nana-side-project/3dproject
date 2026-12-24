@@ -15,7 +15,7 @@ export interface Land {
   stage(a: string, b: string): number;
   items(): readonly Item[]; veil(id: number, on: boolean): void; isItem(d: object): boolean; itemNumber(id: number): number;
   drawn(r: Resident): boolean; still(): boolean;
-  pace(r: Resident): number; share(r: Resident, p: number): number; facts(r: Resident, tk: Task, out: Record<string, string | number | boolean>): void; findKind(): number;
+  pace(r: Resident): number; share(r: Resident, p: number): number; facts(r: Resident, tk: Task, out: Record<string, string | number | boolean>): void; /** (the washed-up thing where it lies: not drawn while somebody has a copy of it in hand) */ veilFind(on: boolean): void; findLies(): Readonly<THREE.Object3D>; findKind(): number;
   night(): number; bedtime(r: Resident): boolean; sheltered(r: Resident): number; roofed(r: Resident): boolean; thinking(r: Resident): number;
   light: Readonly<Record<Id, { c: number; tilt: number }>>; beamGeo: Readonly<Record<Id, THREE.BufferGeometry>>;
   /** The island's own drawing that a new body takes the place of (its model, what it holds, loose pieces). */

@@ -20,8 +20,9 @@ try {
     let off = 0; aim(); for (let i = 0; i < n; i++) { if (i >= n - 2) aim(); window.__paint = ${draw} && i >= n - 2; s.advance(1, 1 / 30); if (o) off = Math.max(off, Math.hypot(o.stance.x - r.pos.x, o.stance.z - r.pos.z)); }
     window.__paint = false; const S = A.snaps.get('${who}').s; return { task: S.kind, act: S.act, t: +S.t.toFixed(1), dur: S.dur > 1e8 ? 'open' : +S.dur.toFixed(1), hold: S.holding, off: +off.toFixed(2), togo: +S.togo.toFixed(1), hidden: S.hidden, miss: o ? o.miss.map((q) => +q.toFixed(3)) : null, count: A.count() }; })()`);
   console.log(await p.evaluate(`(() => { const s = window.seaglass; s.endOpening?.(); s.hold(true); return [...s.cur.residents.acting.actors.keys()].join(); })()`)); await go(0.2, false);
-  if (E.DO) { console.log('DO', await p.evaluate(`(() => { const s = window.seaglass, res = s.cur.residents, r = res.list.find((q) => q.id === '${who}'); ${E.DO}; window.__yaw = undefined; return [r.pos.x, r.pos.z, r.task?.kind]; })()`)); }
-  await go(Number(E.WARM ?? 5), false); await p.evaluate('window.__yaw = undefined');
+  // (THEN: a second thing to do, half the warming up later — once the island has answered the first)
+  const act = async (what: string) => console.log('DO', await p.evaluate(`(() => { const s = window.seaglass, res = s.cur.residents, r = res.list.find((q) => q.id === '${who}'); ${what}; window.__yaw = undefined; return [r.pos.x, r.pos.z, r.task?.kind]; })()`));
+  if (E.DO) await act(E.DO); await go(Number(E.WARM ?? 5) / 2, false); if (E.THEN) await act(E.THEN); await go(Number(E.WARM ?? 5) / 2, false); await p.evaluate('window.__yaw = undefined');
   for (let i = 0; i < N; i++) { const q = await go(step, true); const f = path.join(out, `${who}-${String(i).padStart(3, '0')}.png`); await p.screenshot({ path: f }); shots.push(f); console.log(i, JSON.stringify(q)); }
   console.log('time', Math.round(performance.now() / 1000));
   await ctx.close();
