@@ -86,26 +86,28 @@ def cone(bag,a,m,b,r,col,bend=False):
 def pick(sh,n): return np.nonzero(sh['rank']<n/len(sh['rank'])-1e-9)[0]
 def shoot_axis(sh,up=.5,wob=.16,seed=0,way=.35,flat=.8): rng=np.random.default_rng(seed); n=len(sh['pos']); sh['axis']=unit(sh['out']*[1,1,flat]+sh['way']*way+[0,0,up]+rng.normal(0,wob,(n,3))); return sh
 # leaves of few triangles that still read as leaves: a true oval outline, no straight-sided diamond. The rib is in the picture; the fold is in the normals.
-# stations (v along, u half width): 4 triangles base-2-2-tip, 3 triangles base-2-blunt tip, 2 a kite, 6 base-2-2-2-tip
-OUT=dict(calo={6:[(.13,.34),(.45,.50),(.83,.37)],4:[(.25,.47),(.74,.46)],3:[(.34,.50),(.88,.30)],2:[(.50,.58)]},
- hau={6:[(-.05,.27),(.24,.53),(.62,.42)],4:[(.02,.42),(.44,.54)],3:[(.12,.52),(.70,.36)],2:[(.34,.60)]},
- hern={6:[(.03,.30),(.34,.52),(.72,.38)],4:[(.10,.44),(.56,.48)],3:[(.16,.50),(.78,.32)],2:[(.38,.60)]},
- fig={6:[(.15,.32),(.45,.47),(.80,.32)],4:[(.27,.45),(.70,.42)],3:[(.40,.50),(.86,.22)],2:[(.48,.55)]})
+# stations (v along, u half width): 4 triangles base-2-2-tip, 3 triangles base-2-blunt tip, 2 a kite, 6 base-2-2-2-tip, 8 base-2-2-2-2-tip, 1 a pointed triangle (far levels: twice the leaves at the same cost)
+# where the first station lies behind the foot (v<0) the leaf is a heart: the foot becomes the notch, at no extra cost
+OUT=dict(calo={1:[(.12,.62)],8:[(.09,.29),(.32,.485),(.64,.475),(.89,.29)],6:[(.13,.34),(.45,.50),(.83,.37)],4:[(.25,.47),(.74,.46)],3:[(.34,.50),(.88,.30)],2:[(.50,.58)]},
+ hau={1:[(.02,.64)],8:[(-.12,.27),(.10,.50),(.40,.51),(.72,.29)],6:[(-.12,.31),(.21,.54),(.62,.38)],4:[(-.09,.38),(.38,.53)],3:[(.12,.52),(.70,.36)],2:[(.34,.60)]},
+ hern={1:[(.06,.64)],8:[(.02,.27),(.20,.48),(.48,.50),(.77,.32)],6:[(.03,.30),(.34,.52),(.72,.38)],4:[(.10,.44),(.56,.48)],3:[(.16,.50),(.78,.32)],2:[(.38,.60)]},
+ fig={1:[(.12,.60)],8:[(.10,.27),(.33,.45),(.62,.44),(.87,.24)],6:[(.15,.32),(.45,.47),(.80,.32)],4:[(.27,.45),(.70,.42)],3:[(.40,.50),(.86,.22)],2:[(.48,.55)]})
 def blades(bag,P,Dr,Up,L,W,bend,fold,colm,tint,shape='calo',soft=None,detail=4,rank=None,lean=.45,plain=False):
     P,Dr,Up,L,W,bend,fold,colm,tint=[np.asarray(q,float) for q in(P,Dr,Up,L,W,bend,fold,colm,tint)]; n=len(P)
     if n==0: return
     S_=OUT[shape][detail]; u=[0.];v=[0.]
     for a,b in S_: u+=[-b,b]; v+=[a,a]
-    k=len(S_); f=[[0,2,1]]
-    for i in range(k-1): a=1+2*i; f+=[[a,a+1,a+3],[a,a+3,a+2]] if i%2 else [[a,a+1,a+2],[a+1,a+3,a+2]]
-    if detail!=3: u.append(0.);v.append(1.); a=2*k-1; f.append([a,a+1,a+2])
+    k=len(S_); hrt=S_[0][0]<0; f=[[0,3,1],[0,2,4],[0,4,3]] if hrt else [[0,2,1]] if detail!=1 else []
+    if detail==1: u,v=u[1:],v[1:]
+    for i in range(1 if hrt else 0,k-1): a=1+2*i; f+=[[a,a+1,a+3],[a,a+3,a+2]] if i%2 else [[a,a+1,a+2],[a+1,a+3,a+2]]
+    if detail!=3: u.append(0.);v.append(1.); a=2*k-1 if detail!=1 else 0; f.append([a,a+1,a+2])
     u,v,f=np.array(u),np.array(v),np.array(f)[:,::-1]; f=f[:,[0,2,1]]; m=len(u); Dr=unit(Dr); Up=unit(Up-Dr*(Up*Dr).sum(1,keepdims=True)); S=np.cross(Dr,Up)
     hz=-bend[:,None]*v[None]**2+fold[:,None]*np.abs(u)[None]*2; vs=P[:,None]+Dr[:,None]*(v[None]*L[:,None])[...,None]+S[:,None]*(u[None]*W[:,None])[...,None]+Up[:,None]*(hz*L[:,None])[...,None]
     nr=unit(Up[:,None]+Dr[:,None]*(2*bend[:,None]*v[None])[...,None]-S[:,None]*(np.sign(u)[None]*fold[:,None]*L[:,None]/np.maximum(W[:,None],1e-6)*1.6)[...,None])
     if soft is not None: nr=unit(nr*(1-lean)+unit(soft)[:,None]*lean)
     uv=np.stack([(colm[:,None]+(.28+u[None]*.10 if plain else .5+u[None]*.80))/4,np.repeat(np.clip(v,0,1)[None],n,0)*(.12 if plain else .98)+(.4 if plain else .01)],-1); g=(np.arange(n)[:,None,None]*m+f[None]).reshape(-1,3); at=(np.arange(n)+bag.n)*.6180339%1; R=at if rank is None else np.asarray(rank,float)
     sw=np.stack([np.repeat(np.clip(v,0,1)[None],n,0),np.repeat(at[:,None],m,1),np.zeros((n,m)),np.repeat(R[:,None],m,1)],-1); bag.add(vs.reshape(-1,3),g,uv.reshape(-1,2),np.repeat(tint,m,0),nr.reshape(-1,3),sw.reshape(-1,4))
-def foliage(bag,sh,keep,leaf,per,shape,seed=0,wide=.5,detail=(4,4,2),pairs=False,back=.35,stalk=.10,el=(-.15,1.1),droop=.12,bend=(.05,.24),fold=(.04,.10),size=(1.,.45),young=.72,old=.04,dark=(.72,.30),tint=(1,1,.95),second=.45,soft=1.1,heart=None,jit=.25,lean=.28,filler=2,plain=False,fresh=0.):
+def foliage(bag,sh,keep,leaf,per,shape,seed=0,wide=.5,detail=(4,4,2),pairs=False,back=.35,stalk=.10,el=(-.15,1.1),droop=.12,bend=(.05,.24),fold=(.04,.10),size=(1.,.45),young=.72,old=.04,dark=(.72,.30),tint=(1,1,.95),second=.45,soft=1.1,heart=None,jit=.25,lean=.28,filler=2,plain=False,fresh=0.,petiole=0.):
     """leaves at the shoots `keep`: per a shoot, in pairs crosswise or in a spiral, the lower ones further down the twig (back, in leaf lengths), on stalks.
     size: largest and smallest (the top ones); heart: (share, factor): shoots inside the crown get so much fewer and so much larger, darker leaves"""
     rng=np.random.default_rng(seed); P,A,O,dep,lum=[sh[k][keep] for k in('pos','axis','out','dep','lum')]; n=len(keep); rk=sh['rank'][keep]; t1=unit(np.cross(A,rng.normal(0,1,(n,3)))); t2=np.cross(A,t1)
@@ -115,7 +117,10 @@ def foliage(bag,sh,keep,leaf,per,shape,seed=0,wide=.5,detail=(4,4,2),pairs=False
         q=(dark[0]+dark[1]*np.clip(O[:,2]*.5+.5,0,1))*(.55+.45*dep)*rng.uniform(.86,1.12,n)*lum; D=detail[0] if k<.4 else detail[1] if k<.75 else detail[2]; m=np.ones(n,bool)
         inn=np.zeros(n,bool)
         if heart: inn=dep<.82; m=~inn|(rng.random(n)<heart[0]); s=np.where(inn,s*heart[1],s); q=np.where(inn,q*.8,q)
-        base=P-A*(back*leaf*(1-k))[:,None] if np.ndim(k) else P-A*back*leaf*(1-k); base=base+unit(d)*stalk*leaf
+        root=P-(sh['way'][keep] if petiole else A)*back*leaf*(1-k); base=root+unit(d)*stalk*leaf
+        if petiole:   # the stalk from the twig to the blade: one thin triangle, on the outer leaves
+            K=np.nonzero(m&~inn)[0]; x=unit(np.cross(d[K],[.2,.1,1.]))*petiole; a0=root[K]-unit(d[K])*petiole; v=np.stack([a0-x,a0+x,base[K]+unit(d[K])*.04*leaf],1); z=np.zeros((len(K),3)); at=np.arange(len(K))*.618%1
+            bag.add(v.reshape(-1,3),np.arange(len(K)*3).reshape(-1,3),np.tile([[2.5/4,.3],[2.5/4,.3],[2.5/4,.5]],(len(K),1)),np.repeat((q[K,None]*np.asarray(tint)*[1.0,.9,.8]),3,0),np.repeat(unit(O[K]+[0,0,.3]),3,0),np.stack([z+[0,0,.02],np.repeat(at[:,None],3,1),z,np.repeat(rk[K][:,None],3,1)],-1).reshape(-1,4))
         w=s*wide*rng.uniform(.9,1.1,n); bd=rng.uniform(*bend,n); fo=rng.uniform(*fold,n); tn=np.stack([q*tint[0]*rng.uniform(.93,1.08,n),q*tint[1],q*tint[2]],1); so=O*[1,1,soft]+[0,0,.15]; rr=(rk+j*.0137)%1
         for M_,D_ in((m&~inn,D),(m&inn,filler)): blades(bag,base[M_],d[M_],up[M_],s[M_],w[M_],bd[M_],fo[M_],c[M_],np.round(tn[M_]*64)/64,shape,so[M_],D_,rr[M_],lean,plain)
 def barkskin(A,F,deep=1.,**k):
@@ -129,10 +134,12 @@ def roots(base,r,n,seed,reach=2.6,drop=.045,h=.05,size=.62):
     for i in range(n): a=i/n*6.283+rng.uniform(-.35,.35); q=reach*rng.uniform(.75,1.2)*r; u=np.array([math.cos(a),math.sin(a),0]); o.append((b+[0,0,-b[2]+h*rng.uniform(.8,1.3)]+u*r*.35,[*(b[:2]+u[:2]*q),-drop],r*size,r*size*.5))
     return o
 def settle(o,state,box,z0,foot,at,lods=('near','mid','far','shadow'),again=0):
-    """the finished shape's crown eased onto the box (x0,x1,y0,y1,top), its foot cut level at `foot`; the shadow a hair inside. again: ease it so many times more (needed where the crown hangs low, near z0)"""
+    """the finished shape's crown eased onto the box (x0,x1,y0,y1,top), its foot cut level at `foot`; the shadow a hair inside. The shadow is kept inside the near shape's own reach. again: ease it so many times more (needed where the crown hangs low, near z0)"""
     for l in lods:
         ms=o.meshes(state,l); P=[np.array([v.co[:] for v in q.data.vertices]) for q in ms]; A=np.concatenate(P); b=box if l!='shadow' else (box[0]*.97,box[1]*.97,box[2]*.97,box[3]*.97,z0+(box[4]-z0)*.98); B=stretch(A,b,z0,at)
         for _ in range(again): B=stretch(B,b,z0,at)
+        if l=='near': W=B[B[:,2]>z0-.12]; reach=W.min(0)*.97,W.max(0)*.97
+        if l=='shadow': h=B[:,2]>z0-.12; B[h,:2]=np.clip(B[h,:2],reach[0][:2],reach[1][:2])
         f=B[:,2]<foot+.004
         if f.any() and l!='shadow': B[:,2]=np.maximum(B[:,2],foot); B[np.argmin(A[:,2]),2]=foot
         B=np.round(B*4096)/4096
