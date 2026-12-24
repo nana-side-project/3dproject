@@ -1,0 +1,101 @@
+{
+ "id": "nendo-ike",
+ "name": "粘土の池 (clay pit: a tub dug in the sand and lined with trodden clay)",
+ "lane": "H",
+ "file": "models/nendo-ike.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 523844,
+ "pictureBytes": 467070,
+ "pictures": {
+  "tsuchi/clay_d.png": {
+   "px": 512,
+   "bytes": 74432
+  },
+  "tsuchi/clay_n.png": {
+   "px": 512,
+   "bytes": 149634
+  },
+  "dot_d.png": {
+   "px": 1024,
+   "bytes": 22686
+  },
+  "dot_r.png": {
+   "px": 1024,
+   "bytes": 220318
+  }
+ },
+ "materials": [
+  "dot",
+  "dugclay"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1832,
+    "draws": 2,
+    "min": [
+     -0.31,
+     -0.012,
+     -0.31
+    ],
+    "max": [
+     0.31,
+     0.09,
+     0.31
+    ]
+   },
+   "mid": {
+    "triangles": 308,
+    "draws": 2,
+    "min": [
+     -0.31,
+     -0.012,
+     -0.31
+    ],
+    "max": [
+     0.31,
+     0.09,
+     0.31
+    ]
+   },
+   "far": {
+    "triangles": 48,
+    "draws": 2,
+    "min": [
+     -0.3115,
+     -0.012,
+     -0.3109
+    ],
+    "max": [
+     0.3066,
+     0.092,
+     0.3096
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 18
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "clay picture: own (art/objects/tsuchi/paint.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.98,
+   0.98,
+   0.99
+  ],
+  "whole/far": [
+   0.97,
+   0.97,
+   0.97
+  ]
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "id": "nendo-ike", "lane": "H", "name": "粘土の池 (clay pit: a tub dug in the sand and lined with trodden clay)",
+ "builder": "src/robots/residents.ts:2282-2292 (drawPit)",
+ "note": "On the ground, at the planned 50 cm: scale x and z by diameterCm / 50. The ground is not dug: the inside goes down only as far as y .004, so the pit stays shallow above the sand; for a real hollow the terrain would have to be cut. `water` is a part of its own (muddy water, y .012 where today it is .010, or the floor would show through), so the island can hide or raise it; without it the trodden floor shows.",
+ "states": { "whole": { "frozen": { "min": [-0.31, null, -0.31], "max": [0.31, 0.09, 0.31], "tol": 0.012 }, "without": ["shadow"] } },
+ "old": { "whole": { "from": "art/objects/nendo-ike/old.js", "get": "pit()", "tint": "8a6a4c" } },
+ "triangles": { "near": 2000, "mid": 400, "far": 60 },
+ "upto": { "near": 5, "mid": 18 },
+ "materials": 2, "bytes": 450000, "anchors": {},
+ "stage": { "sample": "Coconut" },
+ "sources": [ "clay picture: own (art/objects/tsuchi/paint.py)", "shape: own" ]
+}
