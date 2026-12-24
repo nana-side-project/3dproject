@@ -17,7 +17,7 @@ def bed(name,nx,ny,st,l):
     i,j=np.meshgrid(np.arange(nx-1),np.arange(ny-1),indexing='ij'); g=(i*ny+j).ravel(); alt=((i+j)%2).ravel(); A,B,C,D=g,g+ny,g+ny+1,g+1; F=np.concatenate([np.where(alt[:,None],np.stack([A,B,C],1),np.stack([A,B,D],1)),np.where(alt[:,None],np.stack([A,C,D],1),np.stack([B,C,D],1))])
     dry=np.clip(.55*c+.35*n1+.20*n3-.05,0,1)[:,None]; col=np.array([.42,.49,.56])*(1-dry)+np.array([.88,1.05,1.22])*dry
     if st=='sown': col=col*(.95-.58*S(d+.012*n2,.115,.07))[:,None]
-    sand=S(k+.07*n2+.05*n3,.93,1.03)[:,None]; col=col*(1-sand)+np.array([1.7,2.1,2.5])*sand; V_=np.column_stack([P,h])
+    sand=S(k+.07*n2+.05*n3,.93,1.03)[:,None]; col=col*(1-sand)+np.array([1.7,2.1,2.5])*sand; h=h-(.08*(k>.99) if l=='far' else 0); V_=np.column_stack([P,h])
     # the edge goes on down into the ground, so a slope shows no gap
     ed=[iy for iy in range(ny)]+[ix*ny+ny-1 for ix in range(1,nx)]+[(nx-1)*ny+iy for iy in range(ny-2,-1,-1)]+[ix*ny for ix in range(nx-2,0,-1)]; E=len(V_); m=len(ed); lo=V_[ed]*[1.0,1.0,0]+[0,0,-.10]; j=np.arange(m); jn=(j+1)%m; ed=np.array(ed); V_=np.vstack([V_,lo]); F=np.vstack([F,np.stack([ed[j],ed[jn],E+jn],1),np.stack([ed[j],E+jn,E+j],1)]) if l!='far' else F; V_=V_ if l!='far' else V_[:E]; col=np.vstack([col,col[ed]]) if l!='far' else col
     F=F if np.cross(V_[F[0,1]]-V_[F[0,0]],V_[F[0,2]]-V_[F[0,0]])[2]>0 else F[:,::-1]; add(name,V_,F,MAT,uv=V_[:,:2],col=col,smooth=180)

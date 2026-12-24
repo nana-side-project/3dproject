@@ -40,5 +40,5 @@ def build(o):
         else:
             n=9 if l=='far' else 8; t=np.arange(n)/n*6.2832; k=.985 if l=='far' else .93; P=np.vstack([np.column_stack([np.cos(t)*R0*k,np.sin(t)*R0*k,np.full(n,1.110 if l=='far' else 1.08)]),[[0,0,.785]]]); F=np.array([(j,n,(j+1)%n) for j in range(n)]); 
             if l=='shadow': F=np.vstack([F,F[:,::-1]])
-            add('fun_'+l,P,F,'pand',uv=np.vstack([np.column_stack([np.full(n,.125)+.06*np.cos(t*3),np.full(n,.9)]),[[.125,.05]]]),col=np.full((n+1,3),1.)*np.array([.95,1.05,.9]),smooth=180)
+            add('fun_'+l,P,F,'pand',uv=np.vstack([np.column_stack([np.full(n,.125)+.06*np.cos(t*3),np.full(n,.9)]),[[.125,.05]]]),col=np.vstack([np.where((np.arange(n)%4==1)[:,None],[[.62,.50,.34]],np.array([[.55,.66,.46]])*(1+.25*np.cos(np.arange(n)*2.6))[:,None]),[[.35,.40,.28]]]),smooth=20)
     o.fit('whole',('near','mid')); tuck(o,'whole',most=.03)

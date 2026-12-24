@@ -10,9 +10,9 @@ def lump(seed,size,at,rx,ry,rz,sub=3,wet=0.,facets=6):
     p,F,c=pebble(seed,size,sub,facets=facets,soft=.05,lump=.09,fine=.04,pits=0,cut=(.45,.82)); p,F,_=seat(p,F,c,at,rx,ry,rz); return p,F,tint(p,F,seed,wet)*np.clip(c.mean(1),.6,1.2)[:,None]
 def heap():
     rng=np.random.default_rng(4); D,F=ico(4); P=D*[.36,.36,.115]; P*=(1+.16*NZ(D,2.6,3.)+.08*NZ(D,6.,1.))[:,None]; L=[(P,F)]
-    for k,(r,a,z,s) in enumerate([(.06,.3,.095,.120),(.13,2.4,.085,.105),(.15,4.3,.080,.115),(.17,5.6,.062,.100),(.23,.9,.035,.110),(.24,1.9,.030,.095),(.26,3.1,.025,.110),(.25,3.9,.032,.088),(.27,5.0,.020,.105),(.28,6.1,.020,.100),(.33,1.4,-.005,.075),(.34,2.5,-.005,.080),(.33,4.5,-.008,.072),(.35,5.5,-.008,.062),(.33,4.9,-.005,.066),(.34,.4,-.008,.070),(.33,3.4,-.008,.074)]):
+    for k,(r,a,z,s) in enumerate([(.06,.3,.095,.120),(.13,2.4,.085,.105),(.15,4.3,.080,.115),(.17,5.6,.062,.100),(.23,.9,.035,.110),(.24,1.9,.030,.095),(.26,3.1,.025,.110),(.25,3.9,.032,.088),(.27,5.0,.020,.105),(.28,6.1,.020,.100),(.300,1.4,-.012,.100),(.305,2.5,-.012,.104),(.300,4.45,-.014,.100),(.305,5.65,-.014,.098),(.31,.35,-.014,.096),(.300,3.4,-.014,.100)]):
         L.append(lump(50+k,(s*1.15,s*.98,s*.82),(r*math.cos(a),r*math.sin(a),z),rng.uniform(-16,16),rng.uniform(5,22),math.degrees(a)+rng.uniform(-40,40)))
-    p,F=fuse(L,.0105,5,-.046); n=NZ(p,11.,4.); m=NZ(p,30.,2.); q=p.copy(); q[:,2]+=(.006*n+.0028*m)*S(p[:,2],-.03,.02); r=np.hypot(q[:,0],q[:,1]); ed=S(q[:,2],.03,-.02); q[:,:2]*=(1+.05*ed*(1+NZ(p,7.,8.)))[:,None]
+    p,F=fuse(L,.0105,5,-.075); n=NZ(p,11.,4.); m=NZ(p,30.,2.); q=p.copy(); q[:,2]+=(.006*n+.0028*m)*S(p[:,2],-.03,.02); r=np.hypot(q[:,0],q[:,1]); ed=S(q[:,2],.03,-.02); q[:,:2]*=(1+.05*ed*(1+NZ(p,7.,8.)))[:,None]
     # the creases between the spadefuls keep their damp: dark where the skin lies lower than its neighbourhood
     z=around(p,p[:,2],.045); low=S(z-p[:,2],.001,.016); c=tint(q,F,1,.05)*(1-.42*low)[:,None]*(1+.16*S(p[:,2]-z,.002,.014))[:,None]
     L=[(q,F,c)]
@@ -31,7 +31,7 @@ def one():
 def build(o):
     H=heap()
     for l,T in (('near',[1270]+[18]*12),('mid',[390])): put(o,'heap_'+l,H[:len(T)],MAT,{('heap',l):T})
-    for l,n,R in(('far',10,[(.44,-.10),(.435,-.02),(.27,.115)]),('shadow',8,[(.41,-.09),(.40,-.02),(.20,.065)])):
-        o.shape('heap',l); t=np.arange(n)/n*6.2832; P=np.vstack([np.column_stack([r*np.cos(t)*(1+.05*np.sin(5*t+z*20)),r*np.sin(t)*(1+.05*np.sin(5*t+z*20)),z+.02*np.sin(3*t+z*30)]) for r,z in R]+[[[0,0,.172 if l=='far' else .134]]]); j=np.arange(n); k=(j+1)%n; F=np.concatenate([np.concatenate([np.stack([i*n+j,i*n+k,(i+1)*n+k],1),np.stack([i*n+j,(i+1)*n+k,(i+1)*n+j],1)]) for i in(0,1)]+[np.stack([2*n+j,2*n+k,0*j+3*n],1)]); add('h_'+l,P,F,MAT,uv=P[:,:2],col=tint(P,F,1,.05),smooth=180)
+    for l,n,R in(('far',10,[(.44,-.10),(.435,-.02),(.25,.105)]),('shadow',8,[(.41,-.09),(.40,-.02),(.20,.065)])):
+        o.shape('heap',l); t=np.arange(n)/n*6.2832; P=np.vstack([np.column_stack([r*np.cos(t)*(1+.05*np.sin(5*t+z*20)),r*np.sin(t)*(1+.07*np.sin(5*t+1)),z+(.022 if r<.3 else 0)*np.sin(3*t+.6)]) for r,z in R]+[[[0,0,.160 if l=='far' else .155]]]); j=np.arange(n); k=(j+1)%n; F=np.concatenate([np.concatenate([np.stack([i*n+j,i*n+k,(i+1)*n+k],1),np.stack([i*n+j,(i+1)*n+k,(i+1)*n+j],1)]) for i in(0,1)]+[np.stack([2*n+j,2*n+k,0*j+3*n],1)]); add('h_'+l,P,F,MAT,uv=P[:,:2],col=tint(P,F,1,.05),smooth=180)
     L=one(); put(o,'lump_n',L,MAT,{('lump','near'):[1370,44,44,30]}); put(o,'lump_m',L[:1],MAT,{('lump','mid'):[340]}); put(o,'lump_f',L[:1],MAT,{('lump','far'):[54]}); put(o,'lump_s',L[:1],MAT,{('lump','shadow'):[38]})
     for s in('heap','lump'): o.fit(s); tuck(o,s,most=.05)
