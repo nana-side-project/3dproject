@@ -2656,8 +2656,8 @@ async function gpuTest(loc: Sea) {
   diagLog?.(`T GPU test: ${loc.name}`);
   if (loc.land) await loadLand(loc.id, loc.land.half, loc.land.far);
   const oc = buildOcean(loc);
-  const seen = new Map<THREE.Material, THREE.Object3D>();
-  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (!seen.has(m)) seen.set(m, o); });
+  const seen = new Map<THREE.Material, THREE.Object3D>(), own = new Map<THREE.Material, THREE.Object3D>();   // (own: look 2's decoration, made ready apart — nothing of it may draw from the world's random order)
+  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [], to = o.userData.decor ? own : seen; for (const m of ms) if (!to.has(m)) to.set(m, o); });
   take(oc.group); take(oceanScene); take(topScene);
   const rt = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType });
   const cam = new THREE.PerspectiveCamera(60, 1, 0.08, 460); cam.position.set(0, -3, 8); cam.lookAt(0, -3, 0);
@@ -2714,13 +2714,14 @@ if (live) {
 const SEA_TEST = (() => { const m = /[?&]sealevel=(-?\d+(?:\.\d+)?)/.exec(location.search); return m ? Math.max(-3, Math.min(3, +m[1])) : null; })();
 const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
 async function prepareShaders(oc: Ocean) {
-  const seen = new Map<THREE.Material, THREE.Object3D>();
-  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (!seen.has(m)) seen.set(m, o); });
+  const seen = new Map<THREE.Material, THREE.Object3D>(), own = new Map<THREE.Material, THREE.Object3D>();   // (own: look 2's decoration, made ready apart — nothing of it may draw from the world's random order)
+  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [], to = o.userData.decor ? own : seen; for (const m of ms) if (!to.has(m)) to.set(m, o); });
   take(oc.group); take(oceanScene); take(topScene);
   const par = !!renderer.extensions.get('KHR_parallel_shader_compile');
   let i = 0; const total = seen.size;
   if (dbg) console.log(`[load] ${total} materials, parallel ${par}`);
   const scene = (list: THREE.Object3D[]) => { const tmp = new THREE.Scene(); for (const o of list) { const c = o.clone(false); c.visible = true; tmp.add(c); } return tmp; };
+  if (own.size) { const tmp = quietIds(() => scene([...own.values()])); try { if (par) await renderer.compileAsync(tmp, camera); else renderer.compile(tmp, camera); } catch (e) { /* it will compile when first drawn */ } if (renderer.getContext().isContextLost()) return; }
   if (par && !diagLog && SAFE === 0) {
     // the browser compiles on its own threads: hand over a batch at a time and let them work side by side
     const all = [...seen.values()];
@@ -2729,7 +2730,7 @@ async function prepareShaders(oc: Ocean) {
       if (renderer.getContext().isContextLost()) return;
     }
     // (look 2: its shaders as the other tiers have them, too, while the tier may still change by itself: render/light2.ts)
-    if (landShadow && autoQ && look2For(oc.loc)) { const more = look2Others(seen); for (let k = 0; k < more.length; k += 12) { try { const tmp = quietIds(() => new THREE.Scene()); for (const o of more.slice(k, k + 12)) tmp.add(o); look2Kept.push(tmp); await renderer.compileAsync(tmp, camera); } catch (e) { /* when first drawn */ } } }
+    if (landShadow && autoQ && look2For(oc.loc)) { const more = look2Others(own.size ? new Map([...seen, ...own]) : seen); for (let k = 0; k < more.length; k += 12) { try { const tmp = quietIds(() => new THREE.Scene()); for (const o of more.slice(k, k + 12)) tmp.add(o); look2Kept.push(tmp); await renderer.compileAsync(tmp, camera); } catch (e) { /* when first drawn */ } } }
     return;
   }
   let t0 = performance.now();
