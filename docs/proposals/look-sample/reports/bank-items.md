@@ -48,9 +48,29 @@ Draw calls and triangles of a whole frame, high tier, 640x360, noon, view at res
 
 | Place | Without these models | With them | Difference |
 |---|---|---|---|
-| by the house | 1,172 / 2,186,650 | 1,049 / 2,211,987 | -123 draws, +25,337 triangles |
-| on the beach | 693 / 3,470,459 | 728 / 3,495,515 | +35 draws, +25,056 triangles |
-| by the house, first frame after a cut | 1,381 / 2,173,951 | 1,246 / 2,195,331 | -135 draws, +21,380 triangles |
+| by the house | 778 / 2,051,739 | 710 / 2,050,247 | -68 draws, -1,492 triangles |
+| on the beach | 202 / 1,659,230 | 215 / 1,662,156 | +13 draws, +2,926 triangles |
+| by the house, first frame after a cut | 859 / 2,300,548 | 757 / 2,300,262 | -102 draws, -286 triangles |
+| on the beach, first frame after a cut | 324 / 2,016,143 | 303 / 2,020,455 | -21 draws, +4,312 triangles |
 
-Taken before the last fixes and before the house's and the reef's models were merged. The stones and food in the sea's light are a material more, so a few draws more where they are in view. The pictures' memory was not measured.
+The layer's own work: about .06 ms a frame with 111 things (measured in the software-drawn page). The pictures' memory was not measured.
 
+## Tried by an independent agent
+
+It found three faults, all put right: things made anew (wall, boards, logs) stood in today's shape for one frame; the sail was drawn by nobody for a frame as the mast was first stepped; stones under the sea were lit as if dry. After the change the first shows none in five frames each of `woodtake`, `take`, `stow`, `stonedrop`, and the third is in the picture above.
+
+**The second is not wholly gone.** In one timing of the lab's trial the sail is still missing for a single frame, the first time only; in another it is not. Its model is ready and has its place then, and the bank's test of what the camera sees passes over it. The cause was not found.
+
+What held: files refused (`maruta`, `ishigaki`, `ho`, `tana`): today's shapes stay, none doubled, none missing; the layer's lists do not grow over 20 to 30 rebuildings.
+
+## Checked
+
+CHECKS
+
+Seen by eye on the island, near: every model in the table above except hyochaku in the hand, tsubo `green` and `dry`, sekkai `stone`, tsuchi `lump`, ashi `reed` close by, the hung fibre, nawa `fuzzy`, `smooth`, `frayed`, `broken`, and the shavings in flight. From about 9 m: the yard, the beach, the pile.
+
+Not done or not known:
+
+- Not tried on a real graphics card, nor with the new bodies holding things.
+- A plank changing hands may show today's plank for one frame: this layer lets go of the mesh only after the house's drawing has looked. By reasoning, not seen.
+- What a day's play does beyond the 30 s and the 5.5 h of the checks was not watched.
