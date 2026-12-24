@@ -18,6 +18,7 @@ export class Foot {
   constructor(readonly limb: Limb) { this.name = limb.spec.name; }
 }
 type Ground = (x: number, z: number) => number;
+const AIM = 0.05;   // (s)
 
 export class Planter {
   readonly feet: Foot[]; readonly walk: Walk & { feet: Foot[] };
@@ -26,10 +27,10 @@ export class Planter {
   private gPitch = 0; private gRoll = 0; private slopeT = 0; private groups: number; private vx = 0; private vz = 0; private vt = 0; private idle = 0; private wide: number;   // (wide: how far out its feet stand)
   /** Two feet with toes (Dot): how far the heel comes up behind (rad), the ball of the foot ahead of the middle of its sole and the
    *  ankle over it (m), what that adds to the reach behind, and the longest step its legs make without a crouch. */
-  private four: Foot[] | null = null;
+  private four: Foot[] | null = null; private led: boolean;   // (led: Dot and Lantern; the animals' feet are as quick as they are)
   readonly heel: number = 0; readonly ball: number = 0; private gain = 0; private longest = 9;
   constructor(readonly body: Body, readonly gait: Gait) {
-    this.feet = body.legs.map((l) => new Foot(l)); this.groups = gait.order.length; this.wide = this.feet.reduce((m, f) => m + Math.hypot(f.limb.home.x, f.limb.home.z), 0) / this.feet.length;
+    this.led = body.id === 'dot' || body.id === 'lantern'; this.feet = body.legs.map((l) => new Foot(l)); this.groups = gait.order.length; this.wide = this.feet.reduce((m, f) => m + Math.hypot(f.limb.home.x, f.limb.home.z), 0) / this.feet.length;
     gait.order.forEach((g, i) => g.split('+').forEach((n) => { const f = this.feet.find((q) => q.name === n); if (f) f.group = i; else throw Error(`${body.id} has no foot ${n}`); }));
     this.walk = { phase: 0, k: 0, feet: this.feet };
     if (this.feet.length === 4 && body.id !== 'kame') this.four = ['fl', 'fr', 'hl', 'hr'].map((n) => this.feet.find((f) => f.name === n)!);
@@ -94,6 +95,8 @@ export class Planter {
         const left = (1 - f.v) * (f.timed || !going ? T : up * len / Math.max(speed, 0.05)), mid = going ? clamp(speed / pace) * duty * (f.first ? 0.32 : 0.5) * len - this.gain * 0.45 * this.k : 0, h1 = head + clamp(this.vt * (left + (f.timed || !going ? 0.5 * T : 0)), -0.9, 0.9), bend = going && !f.timed ? clamp(this.vt * mid / Math.max(speed, 0.05), -0.6, 0.6) : 0;
         const go = going ? eased * left : 0, h = this.home(f, x + dx * go, z + dz * go, h1 + bend * 0.5, Planter.T); h.x += dx * mid * Math.cos(bend * 0.5) + dz * mid * Math.sin(bend * 0.5); h.z += dz * mid * Math.cos(bend * 0.5) - dx * mid * Math.sin(bend * 0.5);
         if (f.v < 0.85) {
+          // (the island stops a resident from one update to the next: the place it steps to is led there over a few, or the foot would fly back)
+          if (this.led && v0 > 0 && f.v < 1) { const k = 1 - Math.exp(-dt / AIM); h.x = f.to.x + (h.x - f.to.x) * k; h.z = f.to.z + (h.z - f.to.z) * k; }
           // (wanted elsewhere now, for a stop or a bend: it goes on from where it is, the rest of its way bent to there)
           if (v0 > 0 && f.v < 1) { const e0 = sm(0, 1, v0), k = 1 / Math.max(0.05, 1 - e0); f.from.x = (f.p.x - h.x * e0) * k; f.from.z = (f.p.z - h.z * e0) * k; }
           f.to.x = h.x; f.to.z = h.z; f.yaw1 = h1 + bend * 0.5; f.to.y = ground(f.to.x, f.to.z);
