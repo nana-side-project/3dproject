@@ -714,7 +714,7 @@ function state(s: Snap, c: Chan) {
   }
   const idle = !busyHands && !s.holding, stand = (1 - mem.g.walk) * (self.sat ? 0 : 1);
   // low charge: hands on the thighs, bent at the hips, the head level
-  const low = s.charge >= 0 ? sm(0.31, 0.27, s.charge) : 0; if (low > 0 && idle && stand > 0 && !sits) { const k = low * stand; hipAt(c, 0, -0.03 * k, -0.02 * k); hips(c, 15 * k); chest(c, 5 * k); head(c, -27 * k); for (const q of BOTH) { free(c, q, 23, -6, 5, 20, k); fingers(c, q, 'flat', k); } }
+  const low = s.charge >= 0 ? sm(0.31, 0.27, s.charge) : 0; if (low > 0 && idle && stand > 0 && !sits) { const k = low * stand; hipAt(c, 0, -0.055 * k, -0.03 * k); hips(c, 20 * k); chest(c, 5 * k); head(c, -30 * k); for (const q of BOTH) { free(c, q, 23, -6, 5, 20, k); fingers(c, q, 'flat', k); } }
   // the wind: leaned into it, face to it; in a gust, for less than a second, an arm before the screen
   const blow = sm(9, 13, s.wind) * (s.roofed ? 0 : 1); if (s.wind > 3) {
     const l = Math.hypot(s.windX, s.windZ) || 1; turnBack(_z, s.windX / l, s.windZ / l); const wx = _z.x, wz = _z.z, k = clamp(s.wind / 14); c[F.antX] += wz * 0.5 * k * (1 + 0.25 * noise(s.now * 3, 41)); c[F.antZ] -= wx * 0.5 * k * (1 + 0.25 * noise(s.now * 3, 42));
@@ -767,7 +767,7 @@ function gestureOf(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
     }
     case 'ok': nod(c, once(age - 0.5, 0.2, 0.5, 0.9)); return;
     case 'not': { const k = once(age, 0.4, Math.min(1.5, g.dur - 0.4), Math.min(2, g.dur)); head(c, 6 * k, -z * 8 * k); if (lone) air(c, z, 0.2 + 0.07 * sm(0.4, 1.1, age), 0.45, 0.28, 0.2, 0, 1, 0, -1, 0, k, 'flat'); return; }
-    case 'unknown': { const k = once(age, 0.3, Math.min(1.5, g.dur - 0.4), Math.min(2, g.dur)); head(c, 0, 0, z * 14 * k); chest(c, -3 * k); if (lone) for (const q of BOTH) air(c, q, 0.4, 0.44, 0.14, 0.75, 0, 0.6, 0, 1, 0.1, k, 'open'); return; }
+    case 'unknown': { const k = once(age, 0.3, Math.min(1.5, g.dur - 0.4), Math.min(2, g.dur)); head(c, 0, 0, z * 14 * k); chest(c, -3 * k); if (lone) for (const q of BOTH) air(c, q, 0.42, 0.5, 0.13, 0.8, 0.1, 0.55, 0, 1, 0.1, k, 'open'); return; }
     case 'give': case 'take': if (s.holding || busyHands) { chest(c, 6 * on); return; } { const k = once(age, 0.35, 1.2, 1.7); chest(c, 5 * k); for (const q of BOTH) air(c, q, 0.11, 0.47, 0.3, -0.05, 0.1, 1, -0.25, 1, 0, k, 'open'); } return;
     case 'relay': { const f = l?.frame as { from?: Id } | null, p = f?.from ? people.get(f.from) : null; if (p) head(c, 0, clamp(bear(p), -1.2, 1.2) / D * 0.8 * once(age, 0.3, 0.9, 1.4)); return; }
     case 'think': {
@@ -787,7 +787,7 @@ function reactOf(e: Ev, s: Snap, c: Chan, h: Hands) {
       const stop = once(t, 0.12, D_ * 0.42, D_ * 0.62), out = sm(D_ * 0.5, D_ * 0.68, t) * end; c[F.wide] = once(t, 0.05, 0.3, 0.45); chest(c, -3 * out); head(c, -10 * out, z * 40 * (e.size === 2 ? Math.sin(clamp((t - D_ * 0.5) / (D_ * 0.5)) * Math.PI * 2) : sm(D_ * 0.55, D_ * 0.8, t)) * out);
       if (lone) for (const q of BOTH) air(c, q, 0.2, 0.47, 0.24, 0, 0.2, 1, -0.7, -0.4, 0, stop, 'open'); return;
     }
-    case 'first': { const a = clamp(bear(e.at), -1.2, 1.2), k = sm(0.5, 0.8, t) * end; c[F.wide] = 1 * end; chest(c, 9 * k, a / D * 0.4 * k); hipAt(c, 0, -0.01 * k, 0.03 * k); for (const q of BOTH) if (lone) free(c, q, 10, 0, 9, 24, k); return; }
+    case 'first': { const a = clamp(bear(e.at), -1.2, 1.2), k = sm(0.5, 0.8, t) * end; c[F.wide] = 1 * end; hips(c, 9 * k); chest(c, 9 * k, a / D * 0.4 * k); head(c, -9 * k); hipAt(c, 0, 0.008 * k, 0.02 * k); for (const q of BOTH) if (lone) free(c, q, -34, 0, 12, 14, k); return; }   // (all of him toward it, arms kept back)
     case 'felled': { const k = once(t, 0.4, 2.3, 3); chest(c, -8 * k); hipAt(c, 0, 0, -0.025 * k); head(c, -6 * k); return; }
     case 'wornclear': { const k = once(t, 0.45, D_ - 0.5, D_); chest(c, -9 * k); head(c, -8 * k); if (lone) for (const q of BOTH) { air(c, q, 0.55, 0.66, -0.06, 1, 0.15, -0.1, 0, 0, 1, k, 'open'); } return; }
     case 'stormcall': { const k = once(t, 0.3, D_ - 0.4, D_); head(c, -18 * k); chest(c, -6 * k); return; }
