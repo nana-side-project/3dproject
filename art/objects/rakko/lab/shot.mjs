@@ -11,7 +11,7 @@ export const br = await pw.chromium.launch({ executablePath: fs.readFileSync(pat
 const p = await br.newPage({ viewport: { width: 1200, height: 750 } }); p.setDefaultTimeout(400000); let bad = 0; p.on('pageerror', e => { bad++; console.log('PAGE', e.message.slice(0, 900)) }); p.on('console', m => { if (m.type() === 'error') { bad++; console.log('PAGE', m.text().slice(0, 1800)) } else if (m.text().startsWith('>')) console.log(m.text()) })
 const job = JSON.parse(fs.readFileSync(process.argv[2])), out = process.argv[3], t0 = Date.now()
 try {
-  await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.labReady && window.ready, null, { timeout: 120000 })
+  await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.labReady && window.ready && window.stocked !== false, null, { timeout: 120000 })
   for (const [n, f] of Object.entries(job.bodies ?? {})) await p.evaluate(([n, f]) => addBody(n, f), [n, f])
   if (job.old) await p.evaluate(() => addOld('/docs/proposals/look-acting/cast/rakko/rakko.glb'))
   if (job.numbers) { await p.evaluate(n => numbers(n), job.numbers); for (const f of job.frames ?? []) await p.evaluate(f => frames(...f), f) } else {

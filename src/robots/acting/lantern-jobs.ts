@@ -9,7 +9,7 @@ import { LC, bump, foot, footOut, local, me, tip, turnTo, world } from './lanter
 import { STAND } from './lantern-body';
 
 const v = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
-const PICK = [0.18, 0.4, 0.48, 0.78] as const, PUT = [0.2, 0.58, 0.74, 0.9] as const;
+const PICK = [0.18, 0.36, 0.5, 0.82] as const, PUT = [0.2, 0.58, 0.74, 0.9] as const;
 /** From the middle of a thing to its top and its underside, and how high it lies on the sand (items.ts), all at size 1. */
 const FORM: Record<string, { up: number; down: number; lies: number }> = { stone: { up: 0.085, down: 0.056, lies: 0.05 }, coconut: { up: 0.1, down: 0.1, lies: 0.1 } };
 const formOf = (k: string) => FORM[k] ?? FORM.stone;
@@ -116,8 +116,8 @@ export function load(s: Snap, c: Chan) {
 }
 /** Trying the footing: weight back, one fore foot out and slowly down on the true ground, pressed; then the box comes over it, or draws away. */
 function probe(s: Snap, c: Chan, h: Hands) {
-  const p = s.probe, k = bump(p, 0.02, 0.24, 0.72, 0.98), out = sm5(0.14, 0.5, p) * (1 - sm5(0.78, 1, p)), up = bump(p, 0.12, 0.26, 0.36, 0.56) + bump(p, 0.78, 0.88, 0.9, 1), press = bump(p, 0.56, 0.62, 0.72, 0.78);
-  me.busy = true; c[CH.bodyZ] -= 0.08 * k - 0.05 * press; c[CH.bodyX] += 0.035 * k; c[CH.eyeY] -= 0.9 * bump(p, 0, 0.1, 0.85, 1); c[CH.eyeX] -= 0.4 * k; tip(c, 0.3 * bump(p, 0.05, 0.25, 0.75, 0.98)); c[CH.chestYaw] -= 0.15 * k; c[CH.bodyPitch] += 0.03 * press; c[CH.bodyY] -= 0.02 * k;
+  const p = s.probe, k = bump(p, 0.02, 0.24, 0.72, 0.98), out = sm5(0.14, 0.5, p) * (1 - sm5(0.78, 1, p)), up = bump(p, 0.12, 0.26, 0.36, 0.56) + bump(p, 0.78, 0.88, 0.9, 1), press = bump(p, 0.53, 0.6, 0.72, 0.8);
+  me.busy = true; c[CH.bodyZ] -= 0.08 * k - 0.13 * press; c[CH.bodyX] += 0.035 * k; c[CH.eyeY] -= 0.9 * bump(p, 0, 0.1, 0.85, 1); c[CH.eyeX] -= 0.4 * k; tip(c, 0.3 * bump(p, 0.05, 0.25, 0.75, 0.98)); c[CH.chestYaw] -= 0.15 * k; c[CH.bodyPitch] += 0.09 * press; c[CH.bodyRoll] += 0.05 * press; c[CH.bodyY] -= 0.02 * k + 0.04 * press;
   // (from where it stands to the true ground ahead, whatever step lies between: straight, and lifted)
   home(1, A); world(-STAND + 0.04, 0, STAND + 0.17, Bp); G.x = lerp(A.x, Bp.x, out); G.z = lerp(A.z, Bp.z, out); G.y = lerp(A.y, Bp.y, out) + 0.085 * up + 0.05 * bump(out, 0, 0.5, 0.5, 1); foot(h, 1, G, sm(0.1, 0.16, p) * (1 - sm(0.97, 1, p)));
 }
@@ -127,14 +127,14 @@ function fetch(s: Snap, c: Chan, h: Hands) {
   see(s, c, at, sm(0, 0.06, u) * (1 - sm(0.6, 0.8, u)), 0.8 * sm(0.03, a, u) * (1 - sm(g, l, u)));
   three(c, side, sm5(0.02, a, u) * (1 - sm5(l + 0.02, 1, u))); c[LC.tray] = sm(0, 0.3, u);
   // the weight comes onto it as the stone leaves the ground, then onto the tray
-  const lifts = sm5(g, g + 0.08, u); c[CH.bodyY] -= 0.03 * lifts + 0.02 * bump(u, g, g + 0.05, g + 0.08, l); c[CH.bodyPitch] -= 0.035 * lifts; c[LC.trayTip] += 0.05 * bump(u, l - 0.02, l + 0.02, l + 0.03, l + 0.12) + 0.03 * sm(l - 0.02, l + 0.05, u);
+  const lifts = sm5(g, g + 0.08, u), hang1 = bump(u, g - 0.03, g + 0.07, l - 0.06, l + 0.03), bite = bump(u, b, b + 0.05, g - 0.06, g); c[CH.bodyY] -= 0.03 * lifts + 0.035 * hang1 + 0.025 * bite; c[CH.bodyRoll] += (side ? -1 : 1) * -0.09 * hang1; c[CH.bodyPitch] += 0.05 * hang1 + 0.04 * bite; c[CH.bodyPitch] -= 0.035 * lifts; c[LC.trayTip] += 0.05 * bump(u, l - 0.02, l + 0.02, l + 0.03, l + 0.12) + 0.03 * sm(l - 0.02, l + 0.05, u);
   // it goes down to the stone, the tray's lip tipped to it: a short way through the air; and stands up under the load
   const down = sm5(0.04, b, u) * (1 - sm5(l - 0.14, 1, u)); c[CH.bodyY] -= 0.15 * down; c[LC.trayTip] += 0.1 * bump(u, 0.2, b, l - 0.1, l + 0.04); c[CH.bodyZ] -= 0.03 * down;
   const w = sm5(0.06, 0.1, u) * (1 - sm(0.985, 1, u));
   // over it half open, waiting a moment; then down; shut; up and over onto the tray; open; home
   if (u < b) { const e = clamp((u - 0.1) / (b - 0.1)); foot(h, side, way(A, C, e, 0.2), w); open(c, side, 0.45 * sm(0.1, 0.2, u) + 0.55 * sm(0.24, 0.32, u)); }
   else if (u < g) { foot(h, side, C, w, true); hug(c, side, kind, sm(b, g - 0.01, u)); }
-  else if (u < l) { const e = (u - g) / (l - g); way(C, Bp, sm(0.12, 1, e), 0.12); G.y += 0.03 * sm(0, 0.2, e) * (1 - sm(0.7, 1, e)); foot(h, side, G, w, true); hug(c, side, kind, 1); }
+  else if (u < l) { const e = (u - g) / (l - g); way(C, Bp, sm(0.16, 1, e), 0.07); G.y += 0.025 * sm(0, 0.25, e) * (1 - sm(0.7, 1, e)); foot(h, side, G, w, true); hug(c, side, kind, 1); }
   else { const e = (u - l) / (1 - l); foot(h, side, way(Bp, A, sm(0.12, 0.98, e), 0.08), w, false); if (e < 0.3) hug(c, side, kind, 1 - sm(0, 0.15, e)); else open(c, side, 1 - sm(0.4, 0.9, e)); }
   const yaw = turnOf - me.g.head; const it = Number(s.data.n ?? -1); if (it >= 0) me.host?.veil(it, u >= b);   // (from the touch on it is the copy that is drawn)
   if (u < b) { if (it < 0) lay('held', kind, at, turnOf, size); } else if (u < g) lay('held', kind, at, turnOf, size); else if (u < l) hang('held', kind, side ? 'at_foot_fr' : 'at_foot_fl', -top, yaw + (side ? 1 : -1) * Math.PI / 4, size); else hang('held', kind, 'at_carry', f.down * size, yaw, size);
