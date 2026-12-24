@@ -91,3 +91,9 @@ def dome(counts,end=np.pi/2,first=None):
     f=[(0,I[0][j][0],I[0][(j+1)%counts[0]][0]) for j in range(counts[0])]
     for a,b in zip(I,I[1:]): f+=zip_(a,b)
     T_=np.array(T_); A=np.array(A); return np.stack([np.sin(T_)*np.cos(A),np.sin(T_)*np.sin(A),np.cos(T_)],1),T_,A,np.array(f)
+def three(q,seed,k=.92):
+    """the picture laid on from three sides, each face from the side it looks to most"""
+    me=q.data; vn=np.array([v.normal[:] for v in me.vertices]); co=np.array([v.co[:] for v in me.vertices]); uv=me.uv_layers[0].data
+    for t in me.polygons:
+        n=np.abs(vn[list(t.vertices)].mean(0)+np.array(t.normal[:])*.5)*[1,1,1.25]; a=int(n.argmax()); i,j=[(1,2),(0,2),(0,1)][a]
+        for l,vi in zip(t.loop_indices,t.vertices): uv[l].uv=(co[vi][i]*k+a*.37+seed*.13,co[vi][j]*k+a*.21)

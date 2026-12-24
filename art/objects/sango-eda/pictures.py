@@ -3,6 +3,7 @@ polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark c
 nubs : a table coral from above. sango-taku
 brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari
 crust : reef rock with what grows on it. umi-iwa, umi-kakera
+mantle : the lip of a clam. shako
 soft, twig : open polyps on flesh, a strand of a sea fan. sango-yawaraka"""
 import sys,os,math; import numpy as np
 from PIL import Image
@@ -83,6 +84,12 @@ def crust(n=512):
                 for dx in range(-3,4): Y,X=int(y+dy)%n,int(x+dx)%n; tube[Y,X]=max(tube[Y,X],1-math.hypot(x-int(x)-dx,y-int(y)-dy)/2.6)
     t=np.clip(tube,0,1); c=m(c,C(.90,.87,.80),ss(.05,.5,t)*.85); H=H+1.0*t
     save('crust_d.png',c); normal('crust_n.png',blur(H,.7),n/512*1.7)
+def mantle(n=256):
+    """the lip of a small giant clam: a maze of bright iridescent bands and spots on dark velvet. Neutral, so that the vertex colour gives each clam its own"""
+    k0=13.; f=np.hypot(np.fft.fftfreq(n,1/n)[:,None],np.fft.rfftfreq(n,1/n)[None]); band=np.exp(-((f-k0)/3.8)**2); a=noise(n,5,.4,71,18)
+    for i in range(3): a=np.fft.irfft2(np.fft.rfft2(np.tanh(a*1.8+.25))*band,s=(n,n)); a/=a.std()
+    P=scatter(20,18,.35,73); _,_,d,_,k=near(n,P); r=np.random.default_rng(74); dot=(1-ss(.35,1.0,d/(.006+.011*r.random(len(P)))[k])); gr=noise(n,20,.6,75,110); lo=noise(n,2,1.3,76,9); m=ss(-.35,.75,a)
+    c=.36+.36*m+.24*dot*(1-m)+.10*dot*m+.05*gr+.06*lo; q=np.clip(c,.08,1)[...,None]*(1+ (m-.5)[...,None]*np.array([-.10,.10,.02])+dot[...,None]*np.array([.12,.08,-.05])); save('mantle_d.png',q); normal('mantle_n.png',blur(.6*m+.4*dot+.05*gr,1.),n/512*2.)
 def soft(n=512):
     """the skin of a leather coral: smooth flesh set with open polyps, each a little star of eight feathery arms round a dark mouth"""
     P=scatter(18,16,.20,17); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(11); q=r.uniform(.7,1.15,len(P))[k]; op=(r.random(len(P))<.86)[k]; R=.0285*q; u=d/R; ph=r.uniform(0,6.28,len(P))[k]; th=np.arctan2(vy,vx)+ph
@@ -97,6 +104,6 @@ def twig(n=256):
         for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
     gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
     H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
-ALL=dict(crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
+ALL=dict(mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)

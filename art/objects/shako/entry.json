@@ -1,0 +1,322 @@
+{
+ "id": "shako",
+ "name": "シャコガイ (small giant clam, set in rock)",
+ "lane": "J",
+ "file": "models/shako.glb",
+ "stateNames": [
+  "whole",
+  "whole-teal",
+  "whole-violet",
+  "whole-green"
+ ],
+ "bytes": 253944,
+ "pictureBytes": 105896,
+ "pictures": {
+  "sango-eda/mantle_d.png": {
+   "px": 256,
+   "bytes": 27978
+  },
+  "sango-eda/mantle_n.png": {
+   "px": 256,
+   "bytes": 14294
+  },
+  "sango-eda/crust_d.png": {
+   "px": 256,
+   "bytes": 24924
+  },
+  "sango-eda/crust_n.png": {
+   "px": 256,
+   "bytes": 38700
+  }
+ },
+ "materials": [
+  "mantle",
+  "reefrock"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 490,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 188,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4685,
+     -0.0887,
+     -0.2821
+    ],
+    "max": [
+     0.4659,
+     0.2023,
+     0.2688
+    ]
+   }
+  },
+  "whole-teal": {
+   "near": {
+    "triangles": 490,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 188,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4685,
+     -0.0887,
+     -0.2821
+    ],
+    "max": [
+     0.4659,
+     0.2023,
+     0.2688
+    ]
+   }
+  },
+  "whole-violet": {
+   "near": {
+    "triangles": 490,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 188,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4685,
+     -0.0887,
+     -0.2821
+    ],
+    "max": [
+     0.4659,
+     0.2023,
+     0.2688
+    ]
+   }
+  },
+  "whole-green": {
+   "near": {
+    "triangles": 490,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 188,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4685,
+     -0.0887,
+     -0.2821
+    ],
+    "max": [
+     0.4659,
+     0.2023,
+     0.2688
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "crust and mantle pictures: own (sango-eda/pictures.py)",
+  "shape: own, after Tridacna maxima and crocea"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.9,
+   0.99,
+   1.04
+  ],
+  "whole/far": [
+   0.75,
+   0.83,
+   0.89
+  ],
+  "whole-teal/mid": [
+   0.92,
+   1.03,
+   1.03
+  ],
+  "whole-teal/far": [
+   0.77,
+   0.87,
+   0.88
+  ],
+  "whole-violet/mid": [
+   0.98,
+   0.97,
+   1.04
+  ],
+  "whole-violet/far": [
+   0.83,
+   0.81,
+   0.89
+  ],
+  "whole-green/mid": [
+   0.98,
+   1.02,
+   0.98
+  ],
+  "whole-green/far": [
+   0.83,
+   0.86,
+   0.82
+  ]
+ }
+}
