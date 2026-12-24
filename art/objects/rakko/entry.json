@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1539328,
+ "bytes": 1521884,
  "materials": [
   "rakko_fur",
   "rakko_kelp",
@@ -15,16 +15,16 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 24978,
+    "triangles": 24958,
     "draws": 3,
     "min": [
      -0.276,
-     -0.0237,
-     -0.8018
+     -0.0229,
+     -0.796
     ],
     "max": [
      0.276,
-     0.4144,
+     0.4143,
      0.6192
     ]
    },

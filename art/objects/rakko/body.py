@@ -168,14 +168,14 @@ def shapes(Q):
     # eyes: near-black, a warm brown low in them, a glint up and to one side; each its own node so it can close
     for i,sx in enumerate((-1,1)):
         r=A(.0205,.0166,.0130)*HS; U=Union([((0,0,0),r)]); S=star(U,(0,0,0),(0,0,1),(0,1,0),10,22,0,1.9,fine=.9); q=S['p']/r; k=sm(.95,.35,np.hypot(q[:,0]*.95,(q[:,1]+.32)*1.05))*.85; m=M('eye'+'RL'[i],'wet'); put(m,S,mix(np.broadcast_to(lin('0b0807'),(len(q),3)),np.broadcast_to(lin('34190c'),(len(q),3)),k*.7))
-        for c,s in(((.26,.42),.25),((-.34,-.36),.10)): z=math.sqrt(max(0,1-c[0]**2-c[1]**2)); o=A(c[0],c[1],z)*r; S=star(Union([(o,A(s,s*1.05,s*.35)*r)]),o,(0,0,1),(0,1,0),4,12,0,1.7); put(m,S,A(1.,1.,1.))
+        for c,s in(((.26,.42),.25),((-.34,-.36),.10)): z=math.sqrt(max(0,1-c[0]**2-c[1]**2)); o=A(c[0],c[1],z)*r; S=star(Union([(o,A(s,s*1.05,s*.35)*r)]),o,(0,0,1),(0,1,0),4,12,0,1.6,fine=.9); S['n']=unit(S['p']/r)/r; S['p']=unit(S['p']/r)*1.022*r; S['n']=unit(S['n']); put(m,S,A(1.,1.,1.))
     # upper lids: a soft fold over each eye, lower at the outer corner (its gentle, drooping look)
     for i,sx in enumerate((-1,1)):
         e_=EYEN[i]; Re=rot('y',math.atan2(e_[0],e_[2])*.85)@rot('x',-math.asin(e_[1])*.8)@rot('z',-sx*.30); r=A(.0205,.0166,.0130)*HS*A(1.05,1.07,1.10); S=star(Union([((0,0,0),r)]),(0,0,0),(sx*.22,1,-.05),(0,0,1),8,22,0,.86); c=EYE[i]-EYEN[i]*.0098; q=S['p']; S['p']=q@Re.T+c; S['n']=S['n']@Re.T; put(M('head','fur'),S,np.outer(.78-.42*sm(.66,.86,S['ph']),FUR))
     # the lids that move: half shells over each eye, tucked under the fold at rest; paler at the rim, so a shut eye reads
     for d in 'RL':
         for nm,r,up,a in(('lid',1.045,1,-1.02),('low',1.030,-1,.98)):
-            S=star(Union([((0,0,0),(r,r,r))]),(0,0,0),(0,up,0),(0,0,1),7,22,0,math.pi/2,rmax=3,tile=.12/.02); Ra=rot('x',a); S['p']=S['p']@Ra.T; S['n']=S['n']@Ra.T; put(M(nm+d,'fur'),S,np.outer(.72+.75*sm(1.30,1.5,S['ph']),FUR))
+            S=star(Union([((0,0,0),(r,r,r))]),(0,0,0),(0,up,0),(0,0,1),7,22,0,math.pi/2,rmax=3,tile=.12/.02,dens=([0,.5,.75,.88,1],[0,.55,.86,.955,1]),fine=.9); Ra=rot('x',a); S['p']=S['p']@Ra.T; S['n']=S['n']@Ra.T; put(M(nm+d,'fur'),S,np.outer((1.05+.55*sm(.5,1.2,S['ph']))*(1-.88*sm(1.42,1.55,S['ph'])),FUR))   # (and dark along the very edge: the line of a shut eye)
     # ---- the kelp round its neck
     m=M('scarf','kelp'); a=np.linspace(0,2*np.pi,ring); D0=np.stack([np.sin(a),np.cos(a),0*a],1); lo=np.zeros(ring); hi=np.full(ring,.3); zc=.232
     def neck(z):
@@ -350,7 +350,7 @@ MARKS={'at_look':('JHead',HO+A(0,.052,.178),None,{}),'at_nose':('JHead',HO+A(0,.
 for sx,d in((1,'L'),(-1,'R')):
     l=d.lower(); pr=np.stack([A(0,0,sx),A(-sx,0,0),A(0,-1,0)],1); MARKS['at_paw_'+l]=('JPaw'+d,WR(sx)+A(0,-.0185,.018),pr,{}); MARKS['at_sole_f'+l]=('JPaw'+d,(sx*.074,GROUND,WR(sx)[2]+.016),None,dict(len=.030,wid=.024))
     MARKS['at_sole_h'+l]=('JFoot'+d,tuple(AN(sx)*A(1,0,1)+A(0,GROUND,0)+rot('y',sx*TOEOUT)@A(0,0,.080)),None,dict(len=.090,wid=.050))
-LEVEL=dict(full=dict(g=1,c=1,w=1,fine=1),near=dict(g=.72,c=.77,w=1.12,t=.75,kite=1,fine=1),mid=dict(g=.46,c=.17,w=2.0,t=.5,kite=1,puff=.003,lift=1.12,fine=0,skip='lid|low'),far=dict(g=.29,c=0,w=1,t=.33,puff=.006,lift=1.2,fine=0,skip='lid|low|jaw|foot.fur'),shadow=dict(g=.20,c=0,w=1,t=.2,puff=.006,lift=1,fine=0,skip='lid|low|jaw|foot.fur|eye|.*nose|scarfEnd'))
+LEVEL=dict(full=dict(g=1,c=1,w=1,fine=1),near=dict(g=.72,c=.74,w=1.12,t=.75,kite=1,fine=1),mid=dict(g=.46,c=.17,w=2.0,t=.5,kite=1,puff=.003,lift=1.12,fine=0,skip='lid|low'),far=dict(g=.29,c=0,w=1,t=.33,puff=.006,lift=1.2,fine=0,skip='lid|low|jaw|foot.fur'),shadow=dict(g=.20,c=0,w=1,t=.2,puff=.006,lift=1,fine=0,skip='lid|low|jaw|foot.fur|eye|.*nose|scarfEnd'))
 if __name__=='__main__':
     TOT={}; want=(sys.argv[2] if len(sys.argv)>2 else 'full').split(','); out=sys.argv[3] if len(sys.argv)>3 else TMP+'rakko.glb'
     if not os.path.exists(TMP+'fur_d.png') or os.path.getmtime(TMP+'fur_d.png')<os.path.getmtime(HERE+'tex.py'): subprocess.run([sys.executable,HERE+'tex.py',TMP],check=True)
