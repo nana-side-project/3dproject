@@ -5,7 +5,7 @@
 // Each sea opens twice: without the screen's finish (?nopost: the materials only) and with it (composite, bloom, AO —
 // the finish the live stream draws with; 2026-10-17, the nature team: it had never been compiled by any check).
 // Usage: node scripts/shader-check.mjs [--all] [--tier low|high|both] [--post off|on|both]
-//   (default: the island, Kayama and the reef; both tiers; both)
+//   (default: the island, Kayama and the reef; both tiers; both)   EXTRA='&look=2': more of the page's address, the new look
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -34,7 +34,7 @@ for (const post of posts) for (const tier of tiers) for (const sea of seas) {
   const t0 = Date.now();
   let loaded = true;
   try {
-    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
+    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}${process.env.EXTRA ?? ''}&nopip&tier=${tier}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
     await p.waitForFunction(() => !!window.seaglass?.cur?.loc, null, { timeout: 300000 });
     await p.waitForTimeout(6000);   // (a few frames drawn: what is first drawn compiles then)
   } catch (e) { loaded = false; errs.push('did not load: ' + e.message.split('\n')[0]); }
