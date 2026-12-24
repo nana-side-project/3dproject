@@ -89,8 +89,8 @@ def crust(n=512):
     lob=noise(n,12,.9,58,70); crk=noise(n,4,1.25,61,70); crack=np.exp(-(crk/.035)**2)*ss(.1,.9,noise(n,3,1.3,62,14))*(1-.5*turf); hole=np.maximum(hole*.75,crack)   # winding cracks here and there, not rows of holes
     H=blur(.34*mid,1.6)+.02*gr+.55*pink*(1+.25*lob)+.20*rim+turf*(.25+.07*gr)-1.7*hole+.3*lip
     C=lambda *a: np.array(a); m=lambda a,b,t:a*(1-t[...,None])+b*t[...,None]
-    c=C(.735,.69,.585)+(.035*mid+.03*gr+.04*lo)[...,None]*C(1,1,1.05); c=m(c,C(.535,.52,.375)+(.075*gr+.04*mid)[...,None]*C(1,1,.8),turf*.60); c=m(c,C(.715,.61,.585)+(.045*lob+.02*gr)[...,None],pink*.70); c=m(c,C(.88,.81,.77),rim*.3)
-    c=c*(1-hole*.50+.10*lip)[...,None]; tube=np.zeros((n,n))
+    c=C(.735,.69,.585)+(.035*mid+.03*gr+.04*lo)[...,None]*C(1,1,1.05); c=m(c,C(.44,.45,.24)+(.085*gr+.05*mid)[...,None]*C(1,1,.7),turf*.72); c=m(c,C(.70,.54,.60)+(.055*lob+.02*gr)[...,None],pink*.72); c=m(c,C(.88,.81,.77),rim*.55)
+    c=c*(1-hole*.68+.14*lip)[...,None]; tube=np.zeros((n,n))
     for i in range(4):   # worm tubes: small white curls
         x,y=r.random(2)*n; a=r.uniform(0,6.28); q=r.uniform(-.09,.09)
         for j in range(r.integers(22,46)):
@@ -98,7 +98,7 @@ def crust(n=512):
             for dy in range(-3,4):
                 for dx in range(-3,4): Y,X=int(y+dy)%n,int(x+dx)%n; tube[Y,X]=max(tube[Y,X],1-math.hypot(x-int(x)-dx,y-int(y)-dy)/2.6)
     t=np.clip(tube,0,1); c=m(c,C(.90,.87,.80),ss(.05,.5,t)*.85); H=H+1.0*t
-    save('crust_d.png',c); normal('crust_n.png',blur(H,.7),n/512*1.7)
+    save('crust_d.png',c); normal('crust_n.png',blur(H,.7),n/512*2.3)
 def mantle(n=256):
     """the lip of a small giant clam: a maze of bright iridescent bands and spots on dark velvet. Neutral, so that the vertex colour gives each clam its own"""
     k0=13.; f=np.hypot(np.fft.fftfreq(n,1/n)[:,None],np.fft.rfftfreq(n,1/n)[None]); band=np.exp(-((f-k0)/3.8)**2); a=noise(n,5,.4,71,18)
