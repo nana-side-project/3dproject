@@ -15,7 +15,7 @@ export const TIMING: Record<Id, Timing> = {
 export const GAIT: Record<Id, Gait> = {
   dot: { cycle: 0.6, loaded: 0.48, duty: 0.6, lift: 0.045, sway: 0.015, turnRate: 3, order: ['l', 'r'], pace: 0.6 },
   lantern: { cycle: 0.6, loaded: 0.5, duty: 0.54, lift: 0.06, sway: 0, turnRate: 1.6, order: ['fl+hr', 'fr+hl'], inset: 0.8, pace: 0.8 },
-  rakko: { cycle: 0.26, loaded: 0.2, duty: 0.55, lift: 0.018, sway: 0, turnRate: 2.2, order: ['fl+hr', 'fr+hl'], pace: 0.35 },
+  rakko: { cycle: 0.26, loaded: 0.2, duty: 0.55, lift: 0.018, sway: 0, turnRate: 1.5, order: ['fl+hr', 'fr+hl'], pace: 0.35 },
   kame: { cycle: 0.46, loaded: 0.46, duty: 0.6, lift: 0.05, sway: 0, turnRate: 0.8, order: ['fl+fr', 'hl', 'hr'], heave: 0.05, inset: 0.62, pace: 0.22 },
 };
 export const REACH: Record<Id, ReachSpec> = {

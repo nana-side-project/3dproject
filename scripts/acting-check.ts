@@ -22,6 +22,9 @@ const args = process.argv.slice(2), loud = args.includes('-v'), who = args.find(
 const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), TRACE = process.env.TRACE?.split('-').map(Number), ALL = !!process.env.ALL; let fast = '';   // (ALL=1: every failure, not the first of each test in a scene; TRACE=0.5-2: every frame of those seconds, the feet as seen from the body in cm, the fastest joint)
 interface Bad { test: string; scene: string; what: string }
 const bad: Bad[] = []; let ran = 0;
+// (T7 for limbs that walk, from the real bodies' lengths and the island's speeds: Dot's legs are .26 m and he goes .6 m/s, 2.6 steps a second;
+// Rakko's are .15 m at .35 m/s; Kamemaru's flippers row 1.5 rad in the .8 s his pace leaves. Everything else keeps the design's ceiling.)
+const LEGS_SPIN: Partial<Record<Id, RegExp>> = { dot: /Thigh|Shin|Foot|Toe/, rakko: /Arm|Elbow|Paw|Thigh|Knee|Foot/, kame: /Front|Wrist|Back/ }, LEGS_FAST: Partial<Record<Id, number>> = { dot: 18, rakko: 22, kame: 5.5 };
 const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, sole: 0.01, spin: { dot: 14, lantern: 14, rakko: 14, kame: 3 } as Record<Id, number>, jerk: 0.025, sameRate: 0.015 };
 
 export function makeActor(id: Id, host: Host) { return quietly(() => { const body = rigOf(jointsOf(id), id); return { body, actor: new Actor(CAST[id], body, host, makeParts(CAST[id], body, host)) }; }); }
@@ -65,7 +68,7 @@ function run(sc: Scene, rate: number, gaps = false) {
       // T7
       if (s.jump) { at.forEach((a, i) => { watch[i].getWorldPosition(a[0]).applyMatrix4(inv); a[1].copy(a[0]); a[2].copy(a[0]); }); joints.forEach((j, i) => q[i].copy(j.n.quaternion)); still = 0; }
       else {
-        fast = ''; let vm = 0; const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > vm) { vm = v; fast = `${j.name} ${v.toFixed(1)}`; } if (v > LIMIT.spin[id] && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
+        fast = ''; let vm = 0; const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > vm) { vm = v; fast = `${j.name} ${v.toFixed(1)}`; } if (v > (LEGS_SPIN[id]?.test(j.name) && !(id === 'rakko' && (actor.busy(0) || actor.busy(1))) ? LEGS_FAST[id]! : LIMIT.spin[id]) && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
         if (rate === 60 && !gaps) at.forEach((a, i) => { const n = a[2]; watch[i].getWorldPosition(p).applyMatrix4(inv); const d2 = r.copy(p).addScaledVector(a[0], -2).add(a[1]).length(); if (d2 * k > LIMIT.jerk && still > 2) note('T7', `${watch[i].name} jerks ${(d2 * 100).toFixed(1)} cm at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); n.copy(a[1]); a[1].copy(a[0]); a[0].copy(p); });
       }
       if (TRACE && rate === 60 && !gaps && s.now >= TRACE[0] && s.now <= TRACE[1]) console.log(T, s.act, 'go', s.speed.toFixed(2), 'v', Math.hypot(st.vx, st.vz).toFixed(2), 'turn', st.turn.toFixed(1), 'k', actor.planter.k.toFixed(2), 'top', p.setFromMatrixPosition(body.top.matrixWorld).y.toFixed(3), actor.planter.feet.map((f) => { const l = p.set(f.p.x - st.x, f.p.y, f.p.z - st.z).applyAxisAngle(UP, -st.head); return `${f.name}${f.down ? '_' : '^'}${f.timed ? 't' : ''}${f.v.toFixed(2)} ${(l.x * 100).toFixed(0)},${(l.y * 100).toFixed(0)},${(l.z * 100).toFixed(0)}`; }).join(' | '), fast);
