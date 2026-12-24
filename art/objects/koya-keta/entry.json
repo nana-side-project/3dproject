@@ -1,0 +1,206 @@
+{
+ "id": "koya-keta",
+ "name": "小屋の桁4本（the four beams of the hut）",
+ "lane": "G",
+ "file": "models/koya-keta.glb",
+ "stateNames": [
+  "long",
+  "short"
+ ],
+ "bytes": 1962420,
+ "pictureBytes": 1878476,
+ "pictures": {
+  "wood_d.png": {
+   "px": 1024,
+   "bytes": 38870
+  },
+  "wood_n.png": {
+   "px": 1024,
+   "bytes": 228126
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "end",
+  "rope",
+  "wood"
+ ],
+ "states": {
+  "long": {
+   "near": {
+    "triangles": 700,
+    "draws": 3,
+    "min": [
+     -0.1229,
+     -0.95,
+     -0.0631
+    ],
+    "max": [
+     0.0565,
+     0.95,
+     0.0731
+    ]
+   },
+   "mid": {
+    "triangles": 122,
+    "draws": 3,
+    "min": [
+     -0.0578,
+     -0.95,
+     -0.0545
+    ],
+    "max": [
+     0.0553,
+     0.95,
+     0.0573
+    ]
+   },
+   "far": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.0364,
+     -0.95,
+     -0.0428
+    ],
+    "max": [
+     0.045,
+     0.95,
+     0.0428
+    ]
+   },
+   "shadow": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.0339,
+     -0.95,
+     -0.0398
+    ],
+    "max": [
+     0.0419,
+     0.95,
+     0.0398
+    ]
+   }
+  },
+  "short": {
+   "near": {
+    "triangles": 700,
+    "draws": 3,
+    "min": [
+     -0.0861,
+     -0.75,
+     -0.078
+    ],
+    "max": [
+     0.0561,
+     0.75,
+     0.0783
+    ]
+   },
+   "mid": {
+    "triangles": 122,
+    "draws": 3,
+    "min": [
+     -0.0567,
+     -0.75,
+     -0.0522
+    ],
+    "max": [
+     0.0553,
+     0.75,
+     0.0575
+    ]
+   },
+   "far": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.0364,
+     -0.75,
+     -0.0428
+    ],
+    "max": [
+     0.045,
+     0.75,
+     0.0428
+    ]
+   },
+   "shadow": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.0339,
+     -0.75,
+     -0.0398
+    ],
+    "max": [
+     0.0419,
+     0.75,
+     0.0398
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "long/mid": [
+   1.01,
+   1.01,
+   1.0
+  ],
+  "long/far": [
+   0.94,
+   0.99,
+   1.03
+  ],
+  "short/mid": [
+   1.01,
+   1.01,
+   1.0
+  ],
+  "short/far": [
+   0.95,
+   0.99,
+   1.03
+  ]
+ }
+}
