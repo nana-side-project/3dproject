@@ -7,16 +7,16 @@
   "whole",
   "roseate"
  ],
- "bytes": 306868,
- "pictureBytes": 145640,
+ "bytes": 311640,
+ "pictureBytes": 146346,
  "pictures": {
   "ajisashi_d.png": {
    "px": 1024,
-   "bytes": 56508
+   "bytes": 56776
   },
   "ajisashi_n.png": {
    "px": 1024,
-   "bytes": 89132
+   "bytes": 89570
   }
  },
  "materials": [
@@ -25,7 +25,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 1932,
+    "triangles": 2008,
     "draws": 1,
     "min": [
      -0.5,
@@ -39,7 +39,7 @@
     ]
    },
    "mid": {
-    "triangles": 344,
+    "triangles": 358,
     "draws": 1,
     "min": [
      -0.5,
@@ -83,7 +83,7 @@
   },
   "roseate": {
    "near": {
-    "triangles": 1932,
+    "triangles": 2008,
     "draws": 1,
     "min": [
      -0.5,
@@ -97,7 +97,7 @@
     ]
    },
    "mid": {
-    "triangles": 344,
+    "triangles": 358,
     "draws": 1,
     "min": [
      -0.5,
