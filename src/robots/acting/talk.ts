@@ -5,7 +5,8 @@
 //   greet  ask  yes  no  point  look-round  parts  count  ok  not  unknown  give  take  relay  beats  still
 //   hungry  sleepy  full-hands  not-seen  busy      (reasons, after a no)
 //   think                                        (while it waits for its own answer; age = seconds of it, at = the cause)
-import type { Chan, Character, Gesture, Id, Line, Snap, V3 } from './types';
+import { CH, type Chan } from './types';
+import type { Character, Gesture, Id, Line, Snap, V3 } from './types';
 import type { JobHands } from './hands';
 import type { Gaze } from './gaze';
 import { eyesOf, people } from './state';
@@ -44,7 +45,7 @@ export function spoken(id: Id, name: string, act: string): string {
 
 export class Talk {
   private act = '';
-  private g: Gesture = { name: 'still', main: 0.3, dur: 1, beats: 1, at: null, carry: false }; private why: Gesture = { name: '', main: 0.4, dur: 1, beats: 1, at: null, carry: false }; private last: Line | null = null; private role: 'say' | 'hear' | '' = ''; private start = 0; private t = 0; private answers = false; private conv = -1; private on = false; private causeAt: V3 | null = null; private cause: V3 = { x: 0, y: 0, z: 0 }; private think: Gesture = { name: 'think', main: 0, dur: 99, beats: 0, at: null, carry: true };
+  private g: Gesture = { name: 'still', main: 0.3, dur: 1, beats: 1, at: null, carry: false }; private why: Gesture = { name: '', main: 0.4, dur: 1, beats: 1, at: null, carry: false }; private last: Line | null = null; private role: 'say' | 'hear' | '' = ''; private start = 0; private t = 0; private answers = false; private conv = -1; private on = false; private causeAt: V3 | null = null; private into: V3 = { x: 0, y: 0, z: 0 }; private cause: V3 = { x: 0, y: 0, z: 0 }; private think: Gesture = { name: 'think', main: 0, dur: 99, beats: 0, at: null, carry: true };
   /** It speaks or listens (so smaller things wait). */
   busy = false;
   constructor(readonly ch: Character, readonly gaze: Gaze) {}
@@ -77,6 +78,8 @@ export class Talk {
     if (!this.causeAt) { const w = s.thinkWhy, p = w === 'heard' || w === 'asked' ? this.nearest(s) : w === 'storm' ? { x: s.x + s.windX * 5 + 2, y: s.y + 6, z: s.z + s.windZ * 5 + 2 } : w === 'none' ? null : s.look ?? lastWork; if (p) { this.cause.x = p.x; this.cause.y = p.y; this.cause.z = p.z; this.causeAt = this.cause; } }
     const t = s.thinking, seed = s.spell * 7 + 3; let at = 1, n = 0; while (at < t) { at += 4 + 3 * hk(seed, n++); } const since = t - (at - (4 + 3 * hk(seed, Math.max(0, n - 1))));
     const glance = t < 1.1 || (n > 1 && since < 0.9); if (glance && this.causeAt) this.gaze.look(this.causeAt, 0.98, 'cause');
+    // (between the glances at nothing outside: a spot on the ground a step ahead, now to this side, now to that; the weight goes over with it)
+    else if (t > 1.1) { const k = Math.floor(t / 2.3), f = Math.min(1, (t - k * 2.3) / 0.9), sd = (i: number) => (i % 2 ? 1 : -1) * (0.25 + 0.3 * hk(seed, 40 + i)), e = f * f * (3 - 2 * f), a = s.head + sd(k), v = sd(k - 1) + (sd(k) - sd(k - 1)) * e; this.into.x = s.x + Math.sin(a) * 1.3; this.into.z = s.z + Math.cos(a) * 1.3; this.into.y = s.y + 0.12 + 0.5 * hk(seed, 60 + k); this.gaze.look(this.into, 0.97, 'thought' + (k % 2)); c[CH.bodyX] += 0.022 * v; c[CH.chestRoll] -= 0.05 * v; c[CH.headRoll] += 0.16 * v; }
     this.think.at = this.causeAt; this.think.beats = n; if (t > 0.9 && s.id === 'dot') this.ch.gesture(this.think, t - 0.9, s, c, h); return true;
   }
   private nearest(s: Snap): V3 | null { let b: V3 | null = null, d = 8; for (const [id, p] of people) { if (id === s.id) continue; const e = Math.hypot(p.x - s.x, p.z - s.z); if (e < d) { d = e; b = p; } } return b; }
