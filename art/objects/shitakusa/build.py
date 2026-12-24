@@ -3,7 +3,7 @@ from helpers import *
 def frond(b,o,az,L,el,droop,pairs,wid,rng,col,tint,rank,roll=0.):
     """a feather of triangles on an arching rib"""
     n=pairs+1; t=np.linspace(0,1,n); C=[np.array(o,float)]; e=el
-    for k in range(pairs): e-=droop/pairs*(.4+1.2*k/pairs); C.append(C[-1]+L/pairs*V(math.cos(az)*math.cos(e),math.sin(az)*math.cos(e),math.sin(e)))
+    for k in range(pairs): m=(k+.5)/pairs; e=el-droop*(.4*m+.6*m*m); C.append(C[-1]+L/pairs*V(math.cos(az)*math.cos(e),math.sin(az)*math.cos(e),math.sin(e)))
     C=np.array(C); C[:,2]=np.maximum(C[:,2],.012); D=unit(np.gradient(C,axis=0)); S=unit(np.cross(D,[0,0,1.])); U=np.cross(S,D); ph=rng.random(); u0=(col+.5)/4
     if pairs<8: # farther off: one lance-shaped band
         w=wid*L*np.interp(t,[0,.15,.42,.78,1],[.20,.40,.46,.30,.02]); P=np.concatenate([C-S*w[:,None]-U*w[:,None]*.2,C+S*w[:,None]-U*w[:,None]*.2]); P[:,2]=np.maximum(P[:,2],.004); q=np.interp(t,[0,.25,1],[.55,.9,1.1])[:,None]*tint; F=[[i,i+n,i+n+1] for i in range(pairs)]+[[i,i+n+1,i+1] for i in range(pairs-1)]
@@ -11,11 +11,13 @@ def frond(b,o,az,L,el,droop,pairs,wid,rng,col,tint,rank,roll=0.):
     for k in range(pairs):
         m=(k+.5)/pairs; w=wid*L*np.interp(m,[0,.12,.38,.75,1],[.45,.80,1.,.66,.22])*rng.uniform(.9,1.1)
         for s in(-1,1):
-            a,c=C[k],C[k+1]; T=(a+c)/2+D[k]*w*.30+S[k]*s*w-U[k]*w*(.22+roll*s)+U[k]*.004; T[2]=max(T[2],.004); q=tint*np.interp(m,[0,.2,1],[.62,.92,1.12])*rng.uniform(.9,1.1); N=unit(U[k]*1.+S[k]*s*.35+[0,0,.35]); f=[0,1,2] if s>0 else [1,0,2]
+            a,c=C[k],C[k+1]; a=a*.90+c*.10; T=(a+c)/2+D[k]*w*.18+S[k]*s*w-U[k]*w*(.22+roll*s)+U[k]*.004; T[2]=max(T[2],.004); q=tint*np.interp(m,[0,.2,1],[.62,.92,1.12])*rng.uniform(.9,1.1); N=unit(U[k]*1.+S[k]*s*.35+[0,0,.35]); f=[0,1,2] if s>0 else [1,0,2]
             if np.dot(np.cross(c-a,T-a) if s>0 else np.cross(a-c,T-c),N)<0: f=f[::-1]
             b.add([a,c,T],[f],[[u0-.015*s,.12],[u0+.10*s,.30],[u0+.02*s,.97]],np.outer([.78,.85,1.1],q),np.tile(N,(3,1)),np.array([[m*.6,ph,0,rank],[m*.7,ph,0,rank],[m*.7+.3,ph,0,rank]]))
 def fern(b,rng,n,pairs,L,wid,at=(0,0),col=(0,0,1,2),spread=(.75,1.50),turn=0.):
+    seed=int(rng.integers(1<<30))
     for i in range(n):
+        rng=np.random.default_rng(seed+i)   # each frond its own dice, so that near and mid grow the same ones
         f=(i+.5)/n; az=i*2.39996+turn+rng.normal(0,.12); el=np.interp(f,[0,1],spread)+rng.normal(0,.05); l=L*np.interp(f,[0,.5,1],[.92,1.05,.80])*rng.uniform(.9,1.08); c=int(rng.choice(col)); c=2 if f>.86 else c
         frond(b,V(*at,.0)+V(math.cos(az),math.sin(az),0)*.02,az,l,el,np.interp(f,[0,1],[1.45,1.15])*rng.uniform(.85,1.15),pairs,wid,rng,c,np.array([.92,1.,.80])*rng.uniform(.85,1.1),(i*.618)%1,rng.normal(0,.12))
 def taro(b,o,az,H,R,rng,near,col,tint,rank):
@@ -49,11 +51,11 @@ def seedlings(b,rng,near):
             Q=np.array([q(*e) for e in E]); g=np.cross(Q[2]-Q[0],Q[1]-Q[0]); F=F if np.dot(g,u)>0 else [f[::-1] for f in F]; b.add(Q,F,[[(K[k]+.5+x*.9)/4,v*.96+.01] for x,v in E],np.tile(T_[k],(len(E),1))*np.array([[.85 if v<.1 else 1.] for x,v in E]),unit(np.array([u*.8+so[k]*.4-sd*x*.7+d*v*.3 for x,v in E])),np.array([[.4+.5*v,ph,0,i/7] for x,v in E]))
 def build(o):
     for lod,near in(('near',True),('mid',False)):
-        o.shape('a',lod); b=Bag(); rng=np.random.default_rng(3); fern(b,rng,9 if near else 13,16 if near else 3,.82,.19 if near else .20); b.out('fern_'+lod,'hau',smooth=180)
+        o.shape('a',lod); b=Bag(); rng=np.random.default_rng(3); fern(b,rng,7,21 if near else 5,.86,.195 if near else .165,(0,0),(0,0,1),(.62,1.42)); b.out('fern_'+lod,'hau',smooth=180)
         o.shape('b',lod); b=Bag(); seedlings(b,np.random.default_rng(5),near); b.out('seedlings_'+lod,'calo',smooth=180)
         o.shape('c',lod); b=Bag(); rng=np.random.default_rng(8)
         for i,(az,H,R) in enumerate([(.3,.60,.30),(1.75,.47,.27),(2.9,.56,.28),(4.15,.42,.26),(5.3,.50,.29)]+([(3.6,.20,.13)] if near else [])): taro(b,(.03*math.cos(az),.03*math.sin(az)),az,H,R,rng,near,2 if i==5 else i%2,np.array([.86,.98,.74])*(1.05-.04*i),i/6)
-        for k,(x,y) in enumerate([(.30,.24),(-.32,-.20)]): fern(b,rng,3,8 if near else 3,.38,.21 if near else .27,(x,y),spread=(.5,.9),turn=k*2.)
+        for k,(x,y) in enumerate([(.30,.24),(-.32,-.20)]): fern(b,rng,3,8 if near else 3,.38,.21 if near else .19,(x,y),spread=(.5,.9),turn=k*2.)
         b.out('taro_'+lod,'hau',smooth=180)
 
     for s in 'abc': o.fit(s,('near','mid'))
