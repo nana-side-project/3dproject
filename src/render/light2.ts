@@ -27,6 +27,7 @@ export const L2U = {
   // the shadow maps: world → each cascade's square, the light they are drawn from (w: 1 the moon, 0 the sun), and
   // x, y: a texel's width in each cascade (m); z: how strongly they are used (0: not drawn); w: a texel of the atlas
   uL2M: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uL2Dir: { value: new THREE.Vector4(0, 1, 0, 0) }, uL2T: { value: new THREE.Vector4(0.02, 0.1, 0, 1 / 2048) },
+  uL2Far: { value: 1 },   // (which part of the map, in thirds, holds the far square: 1 or 2)
   uL2Map: { value: null as THREE.Texture | null },
 };
 
@@ -111,7 +112,7 @@ export const AIRLIT2 = /* glsl */ `
 // a warmer brown)
 const vec3 L2_LEAF = vec3(0.93, 1.0, 0.8), L2_BARK = vec3(1.18, 1.08, 1.0);
 uniform vec3 uL2Sun; uniform vec3 uL2Moon; uniform vec3 uL2Gnd; uniform vec3 uL2Fill; uniform vec3 uL2SH[9];
-uniform mat4 uL2M[2]; uniform vec4 uL2Dir; uniform vec4 uL2T;
+uniform mat4 uL2M[2]; uniform vec4 uL2Dir; uniform vec4 uL2T; uniform float uL2Far;
 #if L2_SH > 0
 uniform highp sampler2DShadow uL2Map;
 #endif
@@ -136,8 +137,8 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   vec3 p1 = wp + n * uL2T.y * (0.4 + 1.2 * side) + uL2Dir.xyz * (uL2T.y * 1.2 + soft);
   vec3 b = (uL2M[1] * vec4(p1, 1.0)).xyz;
   vec2 eb = abs(b.xy * 2.0 - 1.0); float wb = 1.0 - smoothstep(0.86, 0.97, max(eb.x, eb.y));
-  a.x = clamp(a.x, 0.0, 1.0) * 0.5; b.x = clamp(b.x, 0.0, 1.0) * 0.5 + 0.5;   // (side by side in one map)
-  vec2 ta = vec2(t * 0.5, t);
+  a.x = clamp(a.x, 0.0, 1.0) / 3.0; b.x = (clamp(b.x, 0.0, 1.0) + uL2Far) / 3.0;   // (side by side in one map: near, far, and the next far one being drawn)
+  vec2 ta = vec2(t / 3.0, t);
   #else
   vec2 ta = vec2(t);
   #endif
@@ -194,9 +195,17 @@ float l2Alpha(){ return 1.0 - 0.96 * clamp(l2Amb, 0.0, 1.0); }   // (read by the
 
 /* ---------- the materials it is on ---------- */
 /** The plants (instanced, by the thousand) that the shadow maps gather for themselves — all of them, whichever a camera
- *  sees: ocean/plant-cull.ts standOf —, the material they cast by, and the coarser shapes they cast with, if there are any:
- *  lo close by, far in the wide square. (Not in userData: three.js writes that out as text whenever a mesh is copied.) */
-export const look2Plants = new WeakMap<THREE.Object3D, { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry }>();
+ *  sees: ocean/plant-cull.ts standOf —, the material they cast by, and the coarser shapes they cast with close by, if there
+ *  is one. (Not in userData: three.js writes that out as text whenever a mesh is copied.) */
+export const look2Plants = new WeakMap<THREE.Object3D, { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry }>();
+/** A sea's plants for the shadows far off, whatever is drawn of them now: each about a place, its shape for that, its
+ *  material and where it stands (m, from o on); ver goes up when one is felled, or grows. By the sea's group. */
+export interface FarPlants { ver: number; each(x: number, z: number, r: number, put: (geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial, m: ArrayLike<number>, o: number) => void): void }
+export const look2Far = new WeakMap<THREE.Object3D, FarPlants>();
+/** Materials that only the new look has (main.ts prepareShaders makes their stand-ins without the world's chance). */
+export const look2Own = new WeakSet<THREE.Material>();
+/** What goes about, with all it carries: the residents. Not in the shadows that are kept. */
+export const look2Movers = new WeakSet<THREE.Object3D>();
 export type Cast = { frag?: string; shared?: boolean };
 const all = new Set<THREE.ShaderMaterial>(); let level = 0;
 /** Puts the new light's uniforms on a material (whose shader takes AIRLIT2 in), and how it casts its shadow: `cast`

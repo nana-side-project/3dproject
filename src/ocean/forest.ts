@@ -329,7 +329,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       if (!m || m.instanceMatrix.count < list.length) {
         if (m) { cull?.drop(m); group.remove(m); m.dispose(); }
         m = new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
-        m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G], far: geosCast[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
+        m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
         cull?.track(m);
       }
       const arr = m.instanceMatrix.array as Float32Array;
@@ -342,7 +342,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     count = n;
     if (ghosts) ghosts.setMoving(ghostList);
   };
-  let count = 0, key = '';
+  let count = 0, key = '', felledN = 0;
   let near = 85;
   return {
     get count() { return count; },
@@ -354,6 +354,18 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
      *  the beach's trees in Dot's world). The forest's own: not to be disposed of. */
     shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], far: geosCast[i], mat: treeMat, wide: KINDS[k].wide }; },
     get near() { return near; },
+    /** How many times a tree has gone (or come): for what is kept of them elsewhere (the shadows far off). */
+    get changes() { return felledN; },
+    /** The trees and saplings standing within r of a place, drawn now or not, in the shapes they cast their shadows with
+     *  far off (look 2). Not the clumps on the forest's floor, in the trees' shade. */
+    casters(x: number, z: number, r: number, put: (geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial, m: Float32Array, o: number) => void) {
+      const lim = (v: number) => Math.max(-Math.ceil(E / CELL), Math.min(Math.ceil(E / CELL), Math.floor(v / CELL)));
+      for (let j = lim(z - r); j <= lim(z + r); j++) for (let i = lim(x - r); i <= lim(x + r); i++) {
+        const c = cellAt(i, j), near = (t: Tree) => (t.x - x) ** 2 + (t.z - z) ** 2 < r * r;
+        for (const t of c.trees) if (near(t) && standing(t)) put(geosCast[t.g], treeMat, t.m, 0);
+        for (const t of c.under) if (t.g < SHRUB && near(t) && !cleared(t.x, t.z)) put(geosCast[t.g], treeMat, t.m, 0);
+      }
+    },
     // which cells to draw: those reaching within `near` of the camera (the canopy surface fills in beyond)
     update(cam: THREE.Vector3, r: number) {
       near = r;
@@ -388,7 +400,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       this.trunks(x, z, 0.5, (t) => { const tt = t as Tree; if (!hit && (tt.x - x) ** 2 + (tt.z - z) ** 2 < 0.25) hit = tt; });
       if (!hit) return null;
       const t = hit as Tree;
-      felled.add(tkey(t)); clears.push({ x: t.x, z: t.z, r: Math.max(1.6, t.h * 0.22) }); key = '';   // (drawn again without it)
+      felled.add(tkey(t)); clears.push({ x: t.x, z: t.z, r: Math.max(1.6, t.h * 0.22) }); key = ''; felledN++;   // (drawn again without it)
       return { x: t.x, z: t.z, y: t.y, h: t.h, kind: t.g >> 1, clear: clears[clears.length - 1] };
     },
     cleared,

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
-import { AIRLIT2, look2Mat } from '../render/light2';
+import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
 import { LOOK2 } from '../render/look';
 import { findPath as findPathRaw } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
@@ -1292,7 +1292,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const list: Resident[] = SPECS.map((sp) => {
     const model = ((sp.living ? ckit : kit) as any)[sp.make]() as Robot;
     model.root.scale.setScalar(sp.scale);
-    group.add(model.root);
+    group.add(model.root); look2Movers.add(model.root);
     const r: Resident = {
       id: sp.id, v: VOICES[sp.id], sp: { ...sp, home: [...sp.home] as [number, number] }, model,   // (its own copy: where it lives may change)
       pos: new THREE.Vector3(sp.home[0], L.h(sp.home[0], sp.home[1]), sp.home[1]), head: Math.random() * 6.28, mo: { stride: 0, px: NaN, pz: 0, ph: 0, gait: 0, key: 0, t: 0, act: '', task: null, look: null, why: '', hold: 0, glance: 8 + Math.random() * 17, probe: -1, since: 0, fails: 0, bad: [], recheck: 0 }, battery: sp.living ? 1 : 0.8, hunger: 0.4, sleepy: 0.2, meal: {}, under: 0, body: sp.living ? bodyState(sp.id) : undefined,

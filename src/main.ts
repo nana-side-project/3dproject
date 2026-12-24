@@ -24,7 +24,7 @@ import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss,
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
 import { LOOK2, look2For } from './render/look';
-import { land2Sky, look2Others, quietIds } from './render/light2';
+import { land2Sky, look2Others, look2Own, quietIds } from './render/light2';
 import { LandShadow } from './render/land-shadow';
 import { SplitView, SPLIT_BAND } from './render/split';
 const split = new SplitView(), _sz = new THREE.Vector2();
@@ -2716,13 +2716,13 @@ if (live) {
 const SEA_TEST = (() => { const m = /[?&]sealevel=(-?\d+(?:\.\d+)?)/.exec(location.search); return m ? Math.max(-3, Math.min(3, +m[1])) : null; })();
 const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
 async function prepareShaders(oc: Ocean) {
-  const seen = new Map<THREE.Material, THREE.Object3D>();
-  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (!seen.has(m)) seen.set(m, o); });
+  const seen = new Map<THREE.Material, THREE.Object3D>(), own = new Map<THREE.Material, THREE.Object3D>(); let left = own;   // (own: the new look's alone, look2Own; their stand-ins below draw no ids from the world's chance)
+  const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { const to = look2Own.has(m) ? own : seen; if (!to.has(m)) to.set(m, o); } });
   take(oc.group); take(oceanScene); take(topScene);
   const par = !!renderer.extensions.get('KHR_parallel_shader_compile');
   let i = 0; const total = seen.size;
   if (dbg) console.log(`[load] ${total} materials, parallel ${par}`);
-  const scene = (list: THREE.Object3D[]) => { const tmp = new THREE.Scene(); for (const o of list) { const c = o.clone(false); c.visible = true; tmp.add(c); } return tmp; };
+  const scene = (list: THREE.Object3D[]) => { const tmp = new THREE.Scene(); for (const o of list) { const c = o.clone(false); c.visible = true; tmp.add(c); } if (left.size) { quietIds(() => { for (const o of left.values()) { const c = o.clone(false); c.visible = true; tmp.add(c); } }); left = new Map(); } return tmp; };
   if (par && !diagLog && SAFE === 0) {
     // the browser compiles on its own threads: hand over a batch at a time and let them work side by side
     const all = [...seen.values()];
@@ -2731,7 +2731,7 @@ async function prepareShaders(oc: Ocean) {
       if (renderer.getContext().isContextLost()) return;
     }
     // (look 2: its shaders as the other tiers have them, too, while the tier may still change by itself: render/light2.ts)
-    if (landShadow && autoQ && look2For(oc.loc)) { const more = look2Others(seen); for (let k = 0; k < more.length; k += 12) { try { const tmp = quietIds(() => new THREE.Scene()); for (const o of more.slice(k, k + 12)) tmp.add(o); look2Kept.push(tmp); await renderer.compileAsync(tmp, camera); } catch (e) { /* when first drawn */ } } }
+    if (landShadow && autoQ && look2For(oc.loc)) { const more = look2Others(new Map([...seen, ...own])); for (let k = 0; k < more.length; k += 12) { try { const tmp = quietIds(() => new THREE.Scene()); for (const o of more.slice(k, k + 12)) tmp.add(o); look2Kept.push(tmp); await renderer.compileAsync(tmp, camera); } catch (e) { /* when first drawn */ } } }
     return;
   }
   let t0 = performance.now();
@@ -3986,7 +3986,7 @@ function frameBody(ts: number) {
     if (!drawing) { oceanScene.updateMatrixWorld(); camera.updateMatrixWorld(); }
     else {
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
-    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) landShadow.update(renderer, oceanScene, cur.group, camera); else { if (on) land2Sky(); landShadow.off(renderer); } }
+    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); else { if (on) land2Sky(); landShadow.off(renderer); } }
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)
     if (usePost() && Math.abs(lvl) < SPLIT_BAND && !watch.pov) {

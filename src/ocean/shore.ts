@@ -8,7 +8,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
 import { SURF_UNIFORMS } from '../render/surface';
 import { AIRLIT } from '../render/airlit';
-import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
+import { AIRLIT2, look2Far, look2Mat, look2Own, look2Plants, quietIds } from '../render/light2';
 import { look2For } from '../render/look';
 import { SEA_REACH } from '../render/sea-reach';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
@@ -353,7 +353,8 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     if (l2 && geos[kind].getAttribute('aRank')) {   // (look 2 alone: the old look keeps every leaf)
       const keepM = Math.random; Math.random = mulberry32(0x7468696e);
       try {
-        mesh.material = thinMat ??= look2Mat(plantMatOf(true)); look2Plants.set(mesh, { mat: plantMat });   // (its shadow is the whole shrub's, whoever looks: render/land-shadow.ts)
+        if (!thinMat) look2Own.add(thinMat = look2Mat(plantMatOf(true)));
+        mesh.material = thinMat; look2Plants.set(mesh, { mat: plantMat });   // (its shadow is the whole shrub's, whoever looks: render/land-shadow.ts)
         for (const l of thinLevels(geos[kind])) { const o = new THREE.InstancedMesh(l.geo, thinMat, list.length); o.frustumCulled = false; o.count = 0; o.userData.shrubs = 'far'; ghostable(o); group.add(o); thin.push({ mesh: o, from: l.from }); }
       } finally { Math.random = keepM; }
     }
@@ -385,7 +386,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       for (const kind of [0, 2]) for (const v of [0, 1]) for (const lo of [false, true]) {
         const n = natives.filter((t) => t.kind === kind && t.v === v).length; if (!n) continue;
         const sh = forest.shape(kind, v), mesh = new THREE.InstancedMesh(lo ? sh.lo : sh.geo, sh.mat, n);
-        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) look2Plants.set(mesh, { mat: sh.mat, lo: sh.lo, far: sh.far }); ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh }); cull.track(mesh);
+        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) look2Plants.set(mesh, { mat: sh.mat, lo: sh.lo }); ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh }); cull.track(mesh);
       }
     } finally { Math.random = keepM; }
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;
@@ -408,6 +409,18 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     // understorey has them — robots/residents.ts)
     const yh = forest.shape(1, 0, true);
     T.plantLook.sapling = { geo: yh.geo, mat: yh.mat, wide: yh.wide };
+  }
+  // (look 2: all of them for the shadows far off, which are kept from frame to frame: render/land-shadow.ts)
+  if (l2) {
+    const kinds = Object.keys(lists).filter((k) => lists[k].length && !(native && k === 'casuarina')).map((k) => ({ list: lists[k] as Spot[], geo: geos[k].getAttribute('aRank') ? quietIds(() => castShrub(geos[k])) : geos[k] }));
+    look2Far.set(group, {
+      get ver() { return forest.changes; },
+      each(x, z, r, put) {
+        forest.casters(x, z, r, put);
+        for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) put(forest.shape(t.kind, t.v).far, forest.shape(t.kind, t.v).mat, t.m.elements, 0);
+        for (const k of kinds) for (const it of k.list) if ((it.x - x) ** 2 + (it.z - z) ** 2 < r * r) put(k.geo, plantMat, it.m!.elements, 0);
+      },
+    });
   }
   // how tall the growth is at a point (m): for those who walk on the island and go round what is above their
   // waist (robots/residents.ts). The shrubs and rocks one by one; inside the forest, its undergrowth.
@@ -525,6 +538,13 @@ function thinLevels(g: THREE.BufferGeometry) {
     const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);
     o.setIndex(keep); return { geo: o, from: THIN.at[l] };
   });
+}
+/** The shape a shrub throws its shadow with far off (look 2): as it is drawn a long way off, for good — a third of its leaves, grown wide. */
+function castShrub(g: THREE.BufferGeometry) {
+  const k = THIN.keep[2], rank = g.getAttribute('aRank').array, mid = g.getAttribute('aMid').array, P = g.getAttribute('position').array, p = new Float32Array(P.length);
+  for (let i = 0; i < P.length; i++) { const r = rank[Math.floor(i / 3)], open = r < 0 ? 1 : Math.min(1, Math.max(0, (k * (1 + THIN.soft) - r) / THIN.soft)) * k ** -THIN.widen; p[i] = mid[i] + (P[i] - mid[i]) * open; }
+  const o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]);
+  o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setIndex([...thinLevels(g)[1].geo.index!.array]); return o;
 }
 class Builder {
   p: number[] = []; n: number[] = []; c: number[] = []; w: number[] = []; i: number[] = [];
