@@ -3,7 +3,7 @@
 // edge, in the forest, on the beach, at the waterline. Time and chance are the check's (life-guard/app-clock.js), so two
 // builds asked for the same things give the same picture to the pixel, or differ. Drawn in software: counts, no speeds.
 // Usage (a build served at PORT): node tools/lab/stage1-look.cjs     (env PORT 4174, OUT look, TAG now, SIZE 640x360,
-//   TIME 12:00, WX clear, TIER high, EXTRA the URL's more — &look=2 —, ONLY names, PICTURES 0: counts alone;
+//   TIME 12:00, WX clear, TIER high, EXTRA the URL's more — &look=2 —, ONLY names (sky: from high up; under: under the water), PICTURES 0: counts alone;
 //   ORDERS 1: each picture again, the moment held, with the sky and the deep water drawn first, and with everything handed
 //   to the GPU whether seen or not (plants, reef, both); PAN 60: so many frames more, the view turning;
 //   LATER 12 hours after the save; WHY 60: so many seconds more at each place, and each time the far shadows are drawn
@@ -53,7 +53,8 @@ const DIFF = `async ([a, b]) => { const px = async (u) => { const i = new Image(
     { const N = sh.lists.naupaka; let q = null, n = 0, away = null;
       for (const c of N) { const k = N.filter((v) => Math.hypot(v.x - c.x, v.z - c.z) < 30).length; if (k <= n) continue;
         for (let a = 0; a < 6.28; a += 0.1) { let ok = true; for (let d = 6; d <= 126 && ok; d += 6) ok = can(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d) < 0.05 && g(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d) < 2.5; if (ok) { n = k; q = c; away = [Math.cos(a), Math.sin(a)]; break; } } }
-      const x = q.x + away[0] * 60, z = q.z + away[1] * 60; out.waterline = { ...look([x, 0.02, z], [q.x, q.y + 0.6, q.z]), sea: 1 }; }
+      const x = q.x + away[0] * 60, z = q.z + away[1] * 60; out.waterline = { ...look([x, 0.02, z], [q.x, q.y + 0.6, q.z]), sea: 1 };
+      const ux = q.x + away[0] * 126, uz = q.z + away[1] * 126, uy = Math.min(-0.8, g(ux, uz) + 1.5); out.under = look([ux, uy, uz], [ux + away[0] * 20, uy + 1.5, uz + away[1] * 20]); }
     out.sky = look([home[0] - 60, hy + 70, home[1] + 90], [home[0], hy, home[1]]);
     // whose pass a draw is
     const R = s.renderer, own = R.render.bind(R), G = window.__gl, L = s.landShadow;
@@ -81,10 +82,10 @@ const DIFF = `async ([a, b]) => { const px = async (u) => { const i = new Image(
       delete L.begin; return out;
     }, { q, n: +E.WHY })).join('\n'));
     if (E.PICTURES !== '0') {
-      const shoot = (first) => p.evaluate((first) => { const s = window.seaglass; if (first !== null) s.scene.traverse((o) => { if (o.renderOrder === 90 || o.renderOrder === 91 || o.userData.was !== undefined) { o.userData.was ??= o.renderOrder; o.renderOrder = first ? (o.userData.was === 91 ? -1 : 0) : o.userData.was; } }); __guard.paint = true; let r; for (let k = 0; k < 2; k++) { const t = window.__one(true); r = t; } __guard.paint = false; return r[1]; }, first);
+      const shoot = (first) => p.evaluate((first) => { const s = window.seaglass; if (first !== null) s.scene.traverse((o) => { if (o.renderOrder === 90 || o.renderOrder === 91 || o.userData.was !== undefined) { o.userData.was ??= o.renderOrder; if (o.userData.was === 90) o.material.depthFunc = first ? 3 : 2; delete o.renderOrder; if (first) Object.defineProperty(o, 'renderOrder', { configurable: true, enumerable: true, get: () => (o.userData.was === 91 ? -1 : 0), set() {} }); else o.renderOrder = o.userData.was; } }); __guard.paint = true; let r; for (let k = 0; k < 2; k++) { const t = window.__one(true); r = t; } __guard.paint = false; return r[1]; }, first);
       if (E.ORDERS) {   // (the moment held: the same frame in either order)
         await p.evaluate(() => { const s = window.seaglass; window.__keepOne = window.__one; const G = window.__gl; const own = s.advance; window.__one = (keep) => { own(1, 0); if (!keep) return {}; const cv = document.createElement('canvas'), src = s.renderer.domElement; cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); return [{}, cv.toDataURL('image/png').split(',')[1]]; }; });
-        let last = await shoot(null); for (let k = 0; k < 60; k++) { const was = last; last = await shoot(null); if (was === last) break; }   // (the eye's own getting used to the light done)
+        let last = await shoot(null); for (let k = 0; k < 30; k++) { const was = last; last = await shoot(null); if (was === last) break; }   // (the eye's own getting used to the light done)
         last = await shoot(false); const firstO = await shoot(true), again = await shoot(false); const whole = []; for (const which of ['plants', 'reef', 'both']) { const set = (on) => p.evaluate(([w, on]) => { const c = window.seaglass.cur; if (w !== 'reef') c.T.cull.on = on; if (w !== 'plants') c.reef.on = on; }, [which, on]); await set(false); whole.push([which, await shoot(null)]); await set(true); }
         const back = await shoot(null); await p.evaluate(() => { window.__one = window.__keepOne; });
         const u = (x) => 'data:image/png;base64,' + x; console.log('           the same moment twice', JSON.stringify(await p.evaluate(eval(DIFF), [u(last), u(again)])), 'sky first / last', JSON.stringify(await p.evaluate(eval(DIFF), [u(last), u(firstO)])));

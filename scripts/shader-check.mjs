@@ -7,7 +7,7 @@
 // And none reads more than sixteen textures in its fragment part: Windows (ANGLE/D3D11) and many others allow no more, while
 // the software GL here allows 32 and says nothing (2026-12-24: look 2's ground had 21).
 // Usage: node scripts/shader-check.mjs [--all] [--tier low|high|both] [--post off|on|both] [--look 1|2]
-//   (default: the island, Kayama and the reef; both tiers; both)
+//   (default: the island, Kayama and the reef; both tiers; both)   EXTRA='&models=0': more of the page's address
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -58,7 +58,7 @@ for (const post of posts) for (const tier of tiers) for (const sea of seas) {
   const t0 = Date.now();
   let loaded = true, most = 0;
   try {
-    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}${look ? '&look=' + look : ''}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
+    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}${look ? '&look=' + look : ''}${process.env.EXTRA ?? ''}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
     await p.waitForFunction(() => !!window.seaglass?.cur?.loc, null, { timeout: 300000 });
     await p.waitForTimeout(6000);   // (a few frames drawn: what is first drawn compiles then)
     const c = await p.evaluate(samplers); most = c.n; errs.push(...c.over);

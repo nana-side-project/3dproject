@@ -19,7 +19,7 @@ import { ridersFor } from './eco/riders';
 import { sightRange } from './eco/unseen';
 import { makeDrone } from './ocean/drone';
 import { ZONE } from './ocean/zone';
-import { oceanScene, sky, surface, grass, grassMat, setGrass, snowGeo, snowMat, snow, shafts, SNOW, LIMIT } from './ocean/scenery';
+import { oceanScene, sky, skyFor, surface, grass, grassMat, setGrass, snowGeo, snowMat, snow, shafts, SNOW, LIMIT } from './ocean/scenery';
 import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss, useWater, setSeaLevel, seaHeight, waterTopAt } from './ocean/air';
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
@@ -1409,7 +1409,7 @@ const droneModel = makeDrone(); oceanScene.add(droneModel.group);
 // (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
 // (and the reef and the ground left out where it cannot see them, put back once it has drawn — ocean/reef-cull.ts)
 // (not while the shadow maps are drawn, which gather for themselves: render/land-shadow.ts)
-oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; const R = cur?.reef; R?.view(cam, surface); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
+oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; skyFor(cam); const R = cur?.reef; R?.view(cam, surface); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
 oceanScene.onAfterRender = () => { if (landShadow?.drawing) return; cur?.life2?.done(); cur?.reef?.done(); cur?.T.cull?.done(); };
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
