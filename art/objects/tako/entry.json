@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 999052,
- "pictureBytes": 730396,
+ "bytes": 993296,
+ "pictureBytes": 723998,
  "pictures": {
   "tako_d.png": {
    "px": 1536,
-   "bytes": 272028
+   "bytes": 275254
   },
   "tako_n.png": {
    "px": 1536,
-   "bytes": 458368
+   "bytes": 448744
   }
  },
  "materials": [
@@ -24,7 +24,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 10996,
+    "triangles": 11114,
     "draws": 1,
     "min": [
      -1.0276,
@@ -38,7 +38,7 @@
     ]
    },
    "mid": {
-    "triangles": 1812,
+    "triangles": 1865,
     "draws": 1,
     "min": [
      -1.0276,
@@ -61,12 +61,12 @@
     ],
     "max": [
      1.0333,
-     0.532,
+     0.5444,
      1.0862
     ]
    },
    "shadow": {
-    "triangles": 176,
+    "triangles": 196,
     "draws": 1,
     "min": [
      -1.0276,
@@ -75,7 +75,7 @@
     ],
     "max": [
      1.0324,
-     0.5451,
+     0.5419,
      1.0862
     ]
    }
@@ -98,9 +98,9 @@
    1.02
   ],
   "whole/far": [
-   1.15,
-   1.15,
-   1.15
+   1.09,
+   1.09,
+   1.09
   ]
  }
 }
