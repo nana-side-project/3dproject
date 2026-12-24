@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 204652,
- "pictureBytes": 121182,
+ "bytes": 204588,
+ "pictureBytes": 121176,
  "pictures": {
   "katsuodori_d.png": {
    "px": 1024,
-   "bytes": 47200
+   "bytes": 47102
   },
   "katsuodori_n.png": {
    "px": 1024,
-   "bytes": 73982
+   "bytes": 74074
   }
  },
  "materials": [
