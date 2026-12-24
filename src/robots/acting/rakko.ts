@@ -238,7 +238,7 @@ function take(s: Snap, c: Chan, h: Hands) {
   const e = sm5(g + (heavy > 0.5 ? 0.16 : 0.02) * heavy, lerp(g, end, heavy > 0.5 ? 0.94 : 0.62), u), late = heavy > 0.5 ? 0.26 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
   // (its eyes on the sand beyond the thing: that lies right under its chin, and the head would turn round after it)
-  if (things) { const f = 0.5 * (1 - up); _g1.x = place.x + Math.sin(head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(head) * f; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
+  if (things) { _g1.x = place.x; _g1.y = place.y; _g1.z = place.z; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
   if (heavy > 0.5) {
@@ -431,9 +431,9 @@ export const rakko: Character = {
   work(s, host): Work | null {
     hostG = host.ground; hostW = host.water; work = null;
     // (close to the one it gives to, so that both can have hold of the thing; and a few steps back before it lets itself down on four feet)
-    if (!wet(s) && (s.kind === 'give' && s.holding || gave.t < 3.6 && s.speed < 0.02 && !s.kind)) {
+    if (!wet(s) && (s.kind === 'give' && s.holding || gave.t < 60 && s.speed < 0.02 && !s.kind && near1())) {
       const g = s.kind === 'give'; if (g) { gave.x1 = s.tx; gave.z1 = s.tz; } const at = { x: gave.x1, y: host.ground(gave.x1, gave.z1), z: gave.z1 };
-      const back = !g && gave.t > BOTH + 0.75; return { thing: back ? 'gave' : 'give', at, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [], mark: null, count: 0, tool: null, stand: back ? 0.88 : 0.52, cap: 0.35, appears: 'now' };
+      const back = !g && gave.t > BOTH + 0.75; return { thing: back ? 'gave' : 'give', at, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [], mark: null, count: 0, tool: null, stand: back ? 0.94 : 0.52, cap: 0.35, appears: 'now' };
     }
     if (!(TAKE.test(s.kind) || PUT.test(s.kind) || s.kind === 'post') || wet(s) && s.kind !== 'post') { work = null; return null; }
     const nx = PUT.test(s.kind) ? host.next(s.id) : null, sl = nx ? host.slot(nx.what, nx.n) : null, x = sl?.at.x ?? s.tx, z = sl?.at.z ?? s.tz, y = sl?.at.y ?? host.ground(x, z); place.x = x; place.y = y; place.z = z;
@@ -446,6 +446,8 @@ export const rakko: Character = {
     if (s.spell !== lastSpell) { lastSpell = s.spell; since = 0; } else since += dt; const w = wet(s); if (w !== wasWet) { if (w) wetAge = 0; else dryAge = 0; wasWet = w; } wetAge += dt; dryAge += dt; if (jump) { wetAge = dryAge = 99; } if (s.kind === 'forage') lastDive = 0; else lastDive += dt; afloat = w ? 1 : clamp((s.wet ? s.depth : 0) / FLOATS);
     // (where it begins to swim its ground is the water's top at once; the body goes there from where it was, in half a second: apply() adds this past the springs, which would come too late for a step)
     const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt);
+    // (upright its steps are to be seen: each foot well off the sand)
+    rakko.gait.lift = lerp(GAIT.rakko.lift, 0.042, upNow);
     // breath: 2.5% at 3 s, quick for 20 s after a dive
     const T = lerp(1.4, 3, sm(12, 22, lastDive)); breathe = (breathe + dt / T) % 1; c[I.breath] += 0.5 - 0.5 * Math.cos(breathe * TAU);
     if (w) { wk = 0; swimming(c, s, clamp(s.speed / 0.6)); return; }
@@ -464,7 +466,7 @@ export const rakko: Character = {
     if (!s.arrived) {
       if (!w && work && s.togo < 0.55 && s.speed > 0.02) { const k = 1 - s.togo / 0.55; c[B.headPitch] += 0.45 * k; c[B.neckPitch] += 0.1 * k; c[I.whisk] += 0.6 * k;   // (the look belongs to the walk: its nose is already going down to it)
         // (its eyes on the sand a little beyond the thing: right under its nose, each move of the head would change the way there, and the head would shake)
-        if (things && !HEAVY(s.holding || '')) { _g1.x = s.tx + Math.sin(head) * 0.5; _g1.z = s.tz + Math.cos(head) * 0.5; _g1.y = hostG(_g1.x, _g1.z); things.look(_g1, 0.81, 1, 'goal'); } }
+        if (things && !HEAVY(s.holding || '')) { _g1.x = s.tx; _g1.z = s.tz; _g1.y = hostG(_g1.x, _g1.z); things.look(_g1, 0.81, 1, 'goal'); } }
       return;
     }
     if (kind === 'forage') return dive(s, c, h); if (kind === 'eat' || s.act === 'eat') return eat(s, c, h); if (kind === 'groom') return groom(s, c, h); if (kind === 'shiver') return shiver(s, c, h);
@@ -495,7 +497,7 @@ export const rakko: Character = {
     if (!Number.isNaN(pondered)) { const over = c[B.neckPitch] + c[B.headPitch] - pondered - 0.06; if (over > 0) c[B.headPitch] -= over; pondered = NaN; }
     // a blink, every 3 to 6 s, sometimes twice
     const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.16, 0.2, 0.42) + (hk(10, n) < 0.2 ? plateau(x, 0.5, 0.66, 0.7, 0.92) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
-    if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 6) { gave.t += dt;
+    if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 60) { gave.t += dt;
       // (its paws stay at the thing until the other has it for good, open, and come home)
       const L = leavingOf('rakko'); if (dry && hands && L && !s.holding && gave.t < BOTH + 0.45) for (const i of [0, 1] as const) if (hands.free(i)) letGo(hands, i, L.p, L.q, sm(BOTH, BOTH + 0.4, gave.t));
       { const k = 1 - sm(BOTH, BOTH + 0.45, gave.t); if (dry && k > 0) { c[B.chestPitch] += 0.14 * k; c[B.bodyPitch] += 0.17 * k; } }
@@ -581,7 +583,7 @@ export const rakko: Character = {
     applyBase(C, r); if (us > 1e-3) upright(C, J, us, c[I.waistPitch] - 0.04 * u + 0.55 * cu); const br = c[I.breath];
     set('JWaist', c[I.waistPitch] - 0.04 * u + 0.55 * cu, c[I.waistYaw], c[I.waistRoll]); { const n = J.JNeck?.rest.p; if (n) nodeOf(J.JNeck).position.set(n.x, n.y, n.z - 0.016 * us + C[B.neckSlide] / 1.2); }
     move('JChest', 0, 0, -0.030 * us); move('JHead', 0, -0.006 * us, -0.022 * us); scale('JChest', 1);
-    move('JSeat', 0, -0.035 * us, 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
+    move('JSeat', 0, -0.035 * us * (1 - wk), 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
     set('JTail', c[I.tailPitch] + 1.2 * u + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
       const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li, 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
@@ -610,10 +612,12 @@ function upright(C: Chan, J: Rig['joints'], us: number, waist: number) {
   }
 }
 const UP = ['JChest', 'JNeck', 'JHead'] as const;
-const LEAN = 0.15, LOW = 0.045; let wk = 0, alive = 0;   // how much it walks
+const LEAN = 0.15, LOW = 0.075; let wk = 0, alive = 0;   // how much it walks
 const gave = { t: 9, x: 0, z: 0, head: 0, x1: 0, z1: 0 };
 /** Somebody stands where its head and forepaws would come if it went down on four feet now (m from its hips, before it). */
 const FOUR = 0.72;
+/** The one it gave to still stands where it was: it stays that much further off, on four feet too, until it goes or has something to do. */
+function near1() { const p = people.get('dot'); return !!p && Math.hypot(p.feet.x - gave.x1, p.feet.z - gave.z1) < 0.5; }
 function crowded(id: string) { for (const [k, p] of people) { if (k === id) continue; const x = p.feet.x - gx, z = p.feet.z - gz, d = Math.hypot(x, z); if (d < FOUR && Math.abs(wrap(Math.atan2(x, z) - head)) < 0.9) return true; } return false; }
 const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;

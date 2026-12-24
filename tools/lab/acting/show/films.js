@@ -41,7 +41,7 @@ export const FILMS = [
     cast: [S('rakko', [-1.7, .2, Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [.42, .2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 9, eyes: 'dot' }], { others: { dot: [.42, .201] } }),
       S('dot', [.42, .2, -Math.PI / 2], [{ stand: 60, eyes: 'rakko' }, { stand: 9, eyes: 'rakko' }])],
     talk: [{ at: 7.5, line: { act: 'received', frame: null, age: 0, dur: 2, to: 'rakko', at: null, who: 'dot', conv: 1 } }],
-    shots: [{ from: 4.5, upto: 7.9, cam: [{ t: 0, p: [-.6, 1.35, 3.3], a: [-.04, .45, .2], f: 46 }] }, { from: 7.9, upto: 9.45, cam: [{ t: 0, p: [-1.15, .85, 2.0], a: [.17, .56, .2], f: 41 }] }] },
+    shots: [{ from: 1.2, upto: 7.95, cam: [{ t: 0, p: [-.75, 1.0, 3.3], a: [-.3, .42, .2], f: 50 }] }, { from: 7.95, upto: 12.4, cam: [{ t: 0, p: [-1.15, .85, 2.35], a: [.0, .48, .2], f: 46 }] }] },
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 6.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],
