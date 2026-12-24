@@ -234,21 +234,22 @@ export class Reef2 {
     });
   }
   private eye = new Eye2();
-  /** A camera (its place, how near its lens brings things) is about to be given the reef. */
-  begin(cam: THREE.Camera, zoom: number) { const e = cam.matrixWorld.elements; this.eye = eye2(this, cam); this.eye.next(e[12], e[13], e[14], zoom); for (const k of this.kinds.values()) for (const p of k.pools) p.begin(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; }
+  /** A camera (its place, how near its lens brings things) is about to be given the reef. air: its picture from above the water, whose levels are
+   *  remembered apart: at the waterline one camera draws both, and they want different ones. */
+  begin(cam: THREE.Camera, zoom: number, air: boolean) { const e = cam.matrixWorld.elements; this.eye = eye2(air ? this.kinds : this, cam); this.eye.next(e[12], e[13], e[14], zoom); for (const k of this.kinds.values()) for (const p of k.pools) p.begin(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; }
   /** The things of a cell this camera sees, each into the pool of its level. */
   put(c: Reef2Cell, v: Reef2View) {
     const { planes, eye, zoom, air, sea } = v, ex = eye.x, ey = eye.y, ez = eye.z; let last = '', lastOk = true;
     for (const p of c.r2!.parts!) {
-      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], S = this.eye.levels(p, size.length);
+      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], endsAir = [...ends.slice(0, L), ends[L] / 0.3], S = this.eye.levels(p, size.length);
       next: for (let q = 0; q < I.length; q++) {
         const i = I[q], o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = size[i], r = kind.R * s + PAD * (kind.spec.sway ? 1 : 0) + 0.02;
         for (let k = 0; k < 6; k++) { const n = planes[k].normal; if (n.x * x + n.y * y + n.z * z + planes[k].constant < -r) continue next; }
         const key = Math.floor(x / SUB) + ',' + Math.floor(z / SUB); if (key !== last) { last = key; lastOk = v.subShows(key); } if (!lastOk) continue;
         const d = Math.hypot(x - ex, y - ey, z - ez) * zoom;
         // (from the air what lies under the sea is seen through its ripples: the light level from ever so near)
-        const w = this.k * Math.min(1.5, Math.max(0.55, s)) * (air && y + kind.top * s < sea ? 0.3 : 1);
-        this.eye.each(S, i, d / w, ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
+        const under = air && y + kind.top * s < sea, w = this.k * Math.min(1.5, Math.max(0.55, s)) * (under ? 0.3 : 1);
+        this.eye.each(S, i, d / w, under ? endsAir : ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
       }
     }
   }
