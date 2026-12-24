@@ -10,7 +10,7 @@ export const LC = Object.fromEntries(OWN.map((n, i) => [n, BASE.length + i])) as
 const NODES = ['JTop', 'JDot', 'JHandleBack', 'JTray', 'JLeafA', 'JLeafB', 'JLeafC', 'JToeAFL', 'JToeBFL', 'JToeCFL', 'JToeAFR', 'JToeBFR', 'JToeCFR'];
 const kept = new WeakMap<Rig, Record<string, NodeLike>>();
 export const me = {
-  g: { x: 0, y: 0, z: 0, head: 0, pitch: 0, roll: 0, walk: { phase: 0, k: 0, feet: [] }, atWork: 0, toWork: 0 } as Ground, host: null as Host | null, rig: null as Rig | null, sit: 0, fold: 0, busy: false,
+  g: { x: 0, y: 0, z: 0, head: 0, pitch: 0, roll: 0, walk: { phase: 0, k: 0, feet: [] }, atWork: 0, toWork: 0 } as Ground, host: null as Host | null, hands: null as Hands | null, rig: null as Rig | null, sit: 0, fold: 0, busy: false,
   nodes(rig: Rig) { let n = kept.get(rig); if (!n) { n = {}; for (const k of NODES) { const o = (rig as unknown as { root?: { getObjectByName(n: string): NodeLike | undefined } }).root?.getObjectByName(k) ?? rig.joints[k]?.node as NodeLike; if (o) n[k] = o; } kept.set(rig, n); } return n; },
 };
 /** 0, up from a to b, down from c to d. Without c, d: up and at once down again, over a .. b. */

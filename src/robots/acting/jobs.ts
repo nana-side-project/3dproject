@@ -260,8 +260,9 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w
   const g = cr.grips.length ? cr.grips : th.grips;
   const hx1 = Math.sin(headOf(p)), hz1 = Math.cos(headOf(p)), lowG = rodGrip(lerp(0.12, 0.42, out * (1 - away)), R, hx1, hz1, rodQ), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
   const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.56 + 0.16 * rise), 0.3, 0.8), L, hx1, hz1, rodQ);
-  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.835) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
-  if (u > 0.02 && u < 0.905) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.02, 0.08));
+  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.845) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
+  // (over the shoulder the hand lies on the pole as the arm brings it)
+  if (u > 0.02 && u < 0.905) { const t = onThing('fork', lowG, ':low'); if (away > 0.35 || out < 0.65) t.out = null; if (away > 0.35) t.key += 'er'; h.to(R, t, away > 0.35 ? 0.5 + 0.5 * span(away, 0.35, 0.8) : span(u, 0.02, 0.08)); }
   // the body: to the pack, under the piece, up with the rod, into each push
   const low = plateau(u, 0.12, 0.24, 0.3, 0.42);
   c[CH.bodyY] -= 0.09 * low; c[CH.chestPitch] += 0.22 * low; c[CH.bodyZ] -= 0.03 * low;
@@ -275,7 +276,7 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w
     if (home) { knot.x = T.x; knot.y = T.y - w.half; knot.z = T.z; }
     const e = jerk(u, 0.86, 0.9) * (1 - jerk(u, 0.955, 1)), hang = V(knot.x, Math.max(ground + 0.02, knot.y - 0.78), knot.z), hand = V(base.x, ground + 0.76 - 0.13 * two, base.z), end = mix(hang, hand, e);
     p.ropes[0].start(knot).to(end, 0.02 + 0.1 * e * (1 - two)); if (e > 0.02) p.ropes[0].to(V(end.x, Math.max(ground + 0.02, end.y - 0.16 - 0.12 * two), end.z + 0.02), 0);
-    if (u > 0.84 && u < 0.965) { h.to(L, { key: 'tail', on: '', p: end, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, span(u, 0.84, 0.895)); }
+    if (u > 0.845 && u < 0.965) { h.to(L, { key: 'tail', on: '', p: end, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, span(u, 0.845, 0.905)); }
     c[CH.bodyY] -= 0.045 * two; c[CH.chestPitch] += 0.07 * two;
   }
   void pull;
