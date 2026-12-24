@@ -1,0 +1,107 @@
+{
+ "id": "ie-kabe",
+ "lane": "G",
+ "name": "家の土壁4面：手で塗った粘土と藁（hand-smeared clay over the lattice, four walls）",
+ "builder": "src/robots/house.ts:120-128 (parts 36-39)",
+ "note": "One state a wall, in the order they are daubed, each in the house's own space. The door has a rough wooden lintel sunk in the clay.",
+ "states": {
+  "back": {
+   "frozen": {
+    "min": [
+     -1.35,
+     -0.1,
+     -1.835
+    ],
+    "max": [
+     1.35,
+     2.1,
+     -1.765
+    ],
+    "tol": 0.012
+   }
+  },
+  "right": {
+   "frozen": {
+    "min": [
+     1.315,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     1.385,
+     2.1,
+     1.8
+    ],
+    "tol": 0.012
+   }
+  },
+  "front": {
+   "frozen": {
+    "min": [
+     -1.35,
+     -0.1,
+     1.765
+    ],
+    "max": [
+     1.35,
+     2.1,
+     1.835
+    ],
+    "tol": 0.012
+   }
+  },
+  "left": {
+   "frozen": {
+    "min": [
+     -1.385,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     -1.315,
+     2.1,
+     1.8
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "back": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[36]"
+  },
+  "right": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[37]"
+  },
+  "front": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[38]"
+  },
+  "left": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[39]"
+  }
+ },
+ "triangles": {
+  "near": 1500,
+  "mid": 300,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 4,
+ "bytes": 600000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench"
+ },
+ "sources": [
+  "clay, straw and wood pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

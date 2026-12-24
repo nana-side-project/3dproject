@@ -1,0 +1,340 @@
+{
+ "id": "ie-kabe",
+ "name": "家の土壁4面：手で塗った粘土と藁（hand-smeared clay over the lattice, four walls）",
+ "lane": "G",
+ "file": "models/ie-kabe.glb",
+ "stateNames": [
+  "back",
+  "right",
+  "front",
+  "left"
+ ],
+ "bytes": 2625052,
+ "pictureBytes": 2439814,
+ "pictures": {
+  "clay_d.png": {
+   "px": 1024,
+   "bytes": 147692
+  },
+  "clay_n.png": {
+   "px": 1024,
+   "bytes": 752290
+  },
+  "thatch_d.png": {
+   "px": 1024,
+   "bytes": 213976
+  },
+  "thatch_n.png": {
+   "px": 1024,
+   "bytes": 391384
+  },
+  "wood_d.png": {
+   "px": 1024,
+   "bytes": 38870
+  },
+  "wood_n.png": {
+   "px": 1024,
+   "bytes": 228126
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "clay",
+  "end",
+  "thatch",
+  "wood"
+ ],
+ "states": {
+  "back": {
+   "near": {
+    "triangles": 1426,
+    "draws": 2,
+    "min": [
+     -1.35,
+     -0.1,
+     -1.835
+    ],
+    "max": [
+     1.35,
+     2.1,
+     -1.765
+    ]
+   },
+   "mid": {
+    "triangles": 276,
+    "draws": 1,
+    "min": [
+     -1.35,
+     -0.1,
+     -1.835
+    ],
+    "max": [
+     1.35,
+     2.1,
+     -1.765
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.35,
+     -0.1,
+     -1.835
+    ],
+    "max": [
+     1.35,
+     2.1,
+     -1.765
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.35,
+     -0.1,
+     -1.8224
+    ],
+    "max": [
+     1.35,
+     2.1,
+     -1.7776
+    ]
+   }
+  },
+  "right": {
+   "near": {
+    "triangles": 1426,
+    "draws": 2,
+    "min": [
+     1.315,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     1.385,
+     2.1,
+     1.8
+    ]
+   },
+   "mid": {
+    "triangles": 276,
+    "draws": 1,
+    "min": [
+     1.315,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     1.385,
+     2.1,
+     1.8
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     1.315,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     1.385,
+     2.1,
+     1.8
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     1.3276,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     1.3724,
+     2.1,
+     1.8
+    ]
+   }
+  },
+  "front": {
+   "near": {
+    "triangles": 1313,
+    "draws": 4,
+    "min": [
+     -1.35,
+     -0.1,
+     1.765
+    ],
+    "max": [
+     1.35,
+     2.1,
+     1.835
+    ]
+   },
+   "mid": {
+    "triangles": 264,
+    "draws": 2,
+    "min": [
+     -1.35,
+     -0.1,
+     1.765
+    ],
+    "max": [
+     1.35,
+     2.1,
+     1.835
+    ]
+   },
+   "far": {
+    "triangles": 26,
+    "draws": 1,
+    "min": [
+     -1.35,
+     -0.1,
+     1.765
+    ],
+    "max": [
+     1.35,
+     2.1,
+     1.835
+    ]
+   },
+   "shadow": {
+    "triangles": 26,
+    "draws": 1,
+    "min": [
+     -1.35,
+     -0.1,
+     1.7776
+    ],
+    "max": [
+     1.35,
+     2.1,
+     1.8224
+    ]
+   }
+  },
+  "left": {
+   "near": {
+    "triangles": 1426,
+    "draws": 2,
+    "min": [
+     -1.385,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     -1.315,
+     2.1,
+     1.8
+    ]
+   },
+   "mid": {
+    "triangles": 276,
+    "draws": 1,
+    "min": [
+     -1.385,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     -1.315,
+     2.1,
+     1.8
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.385,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     -1.315,
+     2.1,
+     1.8
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.3724,
+     -0.1,
+     -1.8
+    ],
+    "max": [
+     -1.3276,
+     2.1,
+     1.8
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "clay, straw and wood pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "back/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "back/far": [
+   1.49,
+   1.51,
+   1.51
+  ],
+  "right/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "right/far": [
+   1.56,
+   1.58,
+   1.58
+  ],
+  "front/mid": [
+   1.11,
+   1.12,
+   1.12
+  ],
+  "front/far": [
+   1.22,
+   1.23,
+   1.23
+  ],
+  "left/mid": [
+   1.01,
+   1.01,
+   1.0
+  ],
+  "left/far": [
+   1.48,
+   1.49,
+   1.49
+  ]
+ }
+}
