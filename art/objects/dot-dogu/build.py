@@ -42,7 +42,7 @@ def mallet(l,st='hammer'):
         steel(f'{st}_band{i}',[(a,r,r,2,c*.8) for a,r,c in(q if l=='near' else [(z-w,.0249,STEEL*.8),(z+w,.0249,STEEL*.8)])],ISL,seg,caps=(False,False),smooth=35)
         if l=='near': v,f,c=lathe([(.0022,0),(.0019,.0008),(0,.0011)],8); add(f'{st}_nail{i}',v,f,'dot',uv=v[:,:2]*9,col=c*DARK*2.5,M=ISL@MT((0,.0248,z))@RX(-90),pbr=FORGED,smooth=60)
 def axe(l,st='axe'):
-    zc=.119+.15; handle(st,.34,*{'near':(16,18),'mid':(8,7),'far':(4,2),'shadow':(4,2)}[l],(.0066,.0084))
+    zc=.119+.21; handle(st,.4106,*{'near':(16,18),'mid':(8,7),'far':(4,2),'shadow':(4,2)}[l],(.0066,.0084))
     # (y, half thickness, reach towards the hand, reach away, colour): block with the eye, then the cheek thinning and spreading to a curved edge
     S=[(-.0100,.0070,.0150,.0170,DARK*1.6),(-.0088,.0090,.0170,.0190,STEEL*.55),(-.004,.0098,.0178,.0198,DARK*1.9),(.010,.0100,.0180,.0200,DARK*1.7),(.022,.0085,.0185,.0205,DARK*1.6),(.036,.0062,.0215,.0230,DARK*1.6),(.052,.0044,.0270,.0275,DARK*1.8),(.066,.0033,.0330,.0330,DARK*2.2),(.0755,.0026,.0375,.0368,STEEL*.9),(.0765,.0024,.0380,.0372,BRIGHT),(.090,.0004,.0400,.0400,BRIGHT*1.05)]
     if l=='mid': S=[S[i] for i in(0,2,4,7,9,10)]
@@ -53,9 +53,9 @@ def axe(l,st='axe'):
         R.append(np.stack([x,np.full(k,y)+bow,zc+zz],1)); g=np.array([nz(q[0]*200+4,q[1]*45,q[2]*45) for q in R[-1]]); C.append(np.asarray(c)*(1+.35*g)[:,None])
     v,f=loft(R); add(st+'_head',v,f,'dot',uv=v[:,1:]*6,col=np.concatenate(C),M=ISL,pbr=PAINT['steel'][1],smooth=50)
     if l=='near':
-        bar(st+'_wedge',[(.2885,.0014,.0066,4,STEEL*.7),(.2902,.0012,.0062,4,STEEL)],'dot',ISL,8,pbr=PAINT['steel'][1]); endcut(st+'_top',.2888,.0066,.0084,2.35,WOOD*1.6,ISL,16)
+        bar(st+'_wedge',[(.3485,.0014,.0066,4,STEEL*.7),(.3502,.0012,.0062,4,STEEL)],'dot',ISL,8,pbr=PAINT['steel'][1]); endcut(st+'_top',.3488,.0066,.0084,2.35,WOOD*1.6,ISL,16)
 def hoe(l,st='hoe'):
-    zc=.175+.24; near=l=='near'; handle(st,.5,*{'near':(16,22),'mid':(8,8),'far':(4,2),'shadow':(3,2)}[l],(.0090,.0090) if l in('near','mid') else (.0100,.0100)); nx={'near':17,'mid':7,'far':3,'shadow':2}[l]; nzz={'near':9,'mid':4,'far':2,'shadow':2}[l]
+    zc=.175+.39; near=l=='near'; handle(st,.6765,*{'near':(16,22),'mid':(8,8),'far':(4,2),'shadow':(3,2)}[l],(.0090,.0090) if l in('near','mid') else (.0100,.0100)); nx={'near':17,'mid':7,'far':3,'shadow':2}[l]; nzz={'near':9,'mid':4,'far':2,'shadow':2}[l]
     # the blade: a plate bowed a little across, corners round, its lip ground bright, earth still on it
     T=[];B=[];Ct=[];Cb=[]
     for i in range(nzz):
@@ -135,7 +135,7 @@ def build(o):
     for l in('near','mid','far','shadow'):
         for st,fn in(('hammer',cross),('mallet',mallet),('axe',axe),('hoe',hoe),('plane',plane),('sickle',sickle),('blade',knife)): o.shape(st,l); fn(l,st)
         fork(o,l); nawa(o,l)
-    grips('hammer',(0,0,0),-Y,work=(0,-.050,.17)); grips('mallet',(0,0,0),-Y,work=(0,-.024,.17)); grips('axe',(0,0,0),Y,r=(0,0,.115),work=(0,.090,.269)); grips('hoe',(0,0,-.02),-Y,r=(0,0,.13),work=(0,-.036,.45))
+    grips('hammer',(0,0,0),-Y,work=(0,-.050,.17)); grips('mallet',(0,0,0),-Y,work=(0,-.024,.17)); grips('axe',(0,0,0),Y,r=(0,0,.115),work=(0,.090,.329)); grips('hoe',(0,0,-.02),-Y,r=(0,0,.17),work=(0,-.036,.60))
     g('plane_grip_l',(0,.044,-.050),Z,-X); g('plane_grip_r',(0,.040,.065),-Z,X); g('plane_work',(0,0,.012),Z,-X)
     grips('sickle',(0,0,.01),-Y,work=(0,-.09,.215)); grips('blade',(0,0,.0),-Y,work=(0,-.010,.11))
     g('fork_grip_l',(0,0,.34),Y,Z); g('fork_grip_r',(0,0,.12),-Y,Z); g('fork_work',(0,0,.545),Y,Z); g('coil_grip_l',(0,.082,0),Y,Z); g('coil_grip_r',(0,-.082,0),-Y,Z)
