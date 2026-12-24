@@ -115,13 +115,27 @@ const COIR: Record<string, [string, string]> = {
   'pandanus-leaves/fresh': ['adan-ha', 'fresh'], 'pandanus-leaves/drying': ['adan-ha', 'drying'], 'pandanus-leaves/dry': ['adan-ha', 'dry'], 'pandanus-strips/dry': ['adan-ha', 'strips'], 'leaf-scrap/dry': ['adan-ha', 'scrap'],
   'sail-mat/weaving': ['ho', 'weaving'], 'sail-mat/done': ['ho', 'done'], 'sail-mat/torn': ['ho', 'torn'], 'bamboo-mast/cut': ['hobashira', 'cut'], 'bamboo-mast/broken': ['hobashira', 'broken'],
 };
-export function dressCoir(T: Things2, look: { sets: Record<string, THREE.InstancedMesh[]>; tick: () => void }) {
+// (long flat things, laid level today and half under a sloping sand: half their length and half their width)
+const FLAT: Record<string, [number, number]> = { 'sail-mat/weaving': [0.7, 0.8], 'sail-mat/torn': [0.62, 0.8], 'sail-mat/done': [0.62, 0.07], 'bamboo-mast/cut': [1.2, 0.04], 'bamboo-mast/broken': [1.2, 0.04],
+  'pandanus-leaves/fresh': [0.55, 0.15], 'pandanus-leaves/drying': [0.55, 0.15], 'pandanus-leaves/dry': [0.55, 0.15], 'pandanus-strips/dry': [0.4, 0.08], 'leaf-scrap/dry': [0.2, 0.12] };
+/** The same place, tilted as the sand lies under it; what is not on the sand (aboard the raft, stood up) as it was. */
+function lay(m: THREE.Matrix4, [hx, hz]: [number, number], ground: (x: number, z: number) => number) {
+  const e = m.elements, s = Math.hypot(e[0], e[1], e[2]); if (e[5] / s < 0.99 || Math.abs(e[13] - ground(e[12], e[14])) > 0.12) return m;
+  // (the plane nearest the heights at five by five points under it, then up till little of the sand comes through)
+  const at: [number, number, number][] = []; let a = 0, b = 0, c = 0, uu = 0, ww = 0;
+  for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) { const u = i / 2 * hx, w = k / 2 * hz, h = ground(e[12] + e[0] * u + e[8] * w, e[14] + e[2] * u + e[10] * w) - e[13]; at.push([u, w, h]); a += h / 25; b += h * u; c += h * w; uu += u * u; ww += w * w; }
+  b /= uu; c /= ww; let over = 0; for (const [u, w, h] of at) over = Math.max(over, h - (a + b * u + c * w));
+  const X = new THREE.Vector3(e[0], b, e[2]).normalize(), Z = new THREE.Vector3(e[8], c, e[10]).normalize(), Y = new THREE.Vector3().crossVectors(Z, X).normalize(); Z.crossVectors(X, Y);
+  return new THREE.Matrix4().makeBasis(X.multiplyScalar(s), Y.multiplyScalar(s), Z.multiplyScalar(s)).setPosition(e[12], e[13] + a + Math.min(over, 0.05) * 0.8, e[14]);
+}
+export function dressCoir(T: Things2, look: { sets: Record<string, THREE.InstancedMesh[]>; tick: () => void }, ground: (x: number, z: number) => number) {
   T.ticks.push(look.tick);   // (its own hook hangs on one of its meshes being drawn)
   for (const k in COIR) {
     const ms = look.sets[k], [id, state] = COIR[k]; if (!ms?.length) continue;
-    if (k !== 'sail-mat/done') { T.wearEach(ms[0], { id, state }, ms.slice(1)); continue; }
+    const flat = FLAT[k];
+    if (k !== 'sail-mat/done') { if (flat) T.wearMoved(ms[0], { id, state }, (m) => lay(m, flat, ground), ms.slice(1)); else T.wearEach(ms[0], { id, state }, ms.slice(1)); continue; }
     // (the finished mat stood up against the mast is another shape: furled round it, its length already upright)
     const up = (m: THREE.Matrix4) => Math.abs(m.elements[1]) > 0.9, turn = M([0, 0, 0], [0, 0, -Math.PI / 2]);
-    T.wearMoved(ms[0], { id, state }, (m) => (up(m) ? null : m)); T.wearMoved(ms[0], { id, state: 'furled' }, (m) => (up(m) ? m.multiply(turn) : null));
+    T.wearMoved(ms[0], { id, state }, (m) => (up(m) ? null : lay(m, flat, ground))); T.wearMoved(ms[0], { id, state: 'furled' }, (m) => (up(m) ? m.multiply(turn) : null));
   }
 }
