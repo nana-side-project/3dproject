@@ -2,9 +2,39 @@
  "id": "koya-kui",
  "lane": "G",
  "name": "小屋の垣の杭（the hut's fence stake）",
- "note": "Parts 18-23. Along y, centred, the point down.",
+ "note": "Parts 18-23, the three states in turn. Along y, centred, the point down and wholly in the sand (ground at y -.30 of the piece).",
  "states": {
   "whole": {
+   "frozen": {
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ],
+    "tol": 0.008
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ],
+    "tol": 0.008
+   }
+  },
+  "c": {
    "frozen": {
     "min": [
      -0.04,
@@ -22,6 +52,14 @@
  },
  "old": {
   "whole": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[18].geometry"
+  },
+  "b": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[18].geometry"
+  },
+  "c": {
    "from": "art/objects/_house/hut.js",
    "get": "makeHut()[18].geometry"
   }
