@@ -10,7 +10,7 @@ def teeth(rows,r=.0026):
     """rows: [s, length, -1 hangs from the upper jaw, 1 stands on the lower]"""
     def go(f,m,uvb):
         for sg in (1,-1):
-            for s,h,d,*w in rows: y=float(f.gape(s)); x=(w[0] if w else float(f.xof(s,y))*.86)*sg; cone(m,uvb,f,'tooth',[[x,y-d*.004,s],[x*.985,y+d*h*.5,s+.0008],[x*.96,y+d*h,s+.002]],r,0,[s*.05,d*.01],5,(s,.0,-.2,0 if d<0 else 1))
+            for s,h,d,*w in rows: y=float(f.gape(s)); x=(w[0] if w else float(f.xof(s,y))*.86)*sg; q=(.985,.96) if w or d>0 else (1.10,1.13); cone(m,uvb,f,'tooth',[[x,y-d*.004,s],[x*q[0],y+d*h*.5,s+.0008],[x*q[1],y+d*h,s+.002]],r,0,[s*.05,d*.01],5,(s,.0,-.2,0 if d<0 else 1))
     return go
 def spots(s,y,d,size,seed=0,keep=1.,var=.35):
     """irregular round spots, one to a cell of size d: signed distance from the nearest spot's rim (in lengths), its number"""
@@ -73,7 +73,7 @@ def sujiara(p):
     return rays(p,c,1.,.16,edge=(.42,.36,.60),edgek=.45,edgew=.07)
 P['suji-ara']=sujiara
 # ---------- great barracuda: V, a wide gap, I,9; A II,8; the lower jaw out in front, fangs; bars on the back, inky blotches low on the rear flank, dusky fins with white tips
-kind('onikamasu',end=.800,full=.86,wide=.47,extras=[teeth([(.0125,.0095,1),(.018,.0092,-1),(.028,.0085,-1),(.037,.0050,1),(.047,.0080,-1),(.056,.0050,1),(.066,.0050,-1),(.078,.0045,1)],.0019)],body=[[0,.002,-.019,.010],[.02,.013,-.029,.019],[.06,.029,-.040,.031],[.12,.047,-.052,.043],[.2,.059,-.061,.050],[.3,.066,-.066,.053],[.42,.064,-.064,.050],[.55,.056,-.056,.042],[.65,.043,-.043,.031],[.73,.031,-.031,.020],[.8,.026,-.026,.006]],
+kind('onikamasu',end=.800,full=.86,wide=.47,extras=[teeth([(.014,.0110,1),(.021,.0100,-1),(.030,.0060,1),(.037,.0080,-1),(.046,.0070,1),(.057,.0070,-1),(.067,.0050,1),(.077,.0055,-1)],.0024)],body=[[0,.002,-.019,.010],[.02,.013,-.029,.019],[.06,.029,-.040,.031],[.12,.047,-.052,.043],[.2,.059,-.061,.050],[.3,.066,-.066,.053],[.42,.064,-.064,.050],[.55,.056,-.056,.042],[.65,.043,-.043,.031],[.73,.031,-.031,.020],[.8,.026,-.026,.006]],
  mouth=dict(s=.100,y=-.002,slope=-.16,lip=.004,open=.007,groove=.0055,line=.0045),eye=dict(s=.120,y=.024,r=.0150,bulge=.36,iris=(.80,.79,.68),pupil=.44,rim=(.34,.36,.36),bar=(.20,.22,.22)),gill=.206,ll=[.12,.02],
  dorsal=[spiny(5,.340,.420,[(0,.052),(.3,.054),(1,.018)],.65,.20),dict(soft=soft(10,.600,.672,[(0,.054),(.18,.046),(.45,.027),(1,.013)],[(0,.75),(1,1.6)]))],
  anal=[dict(soft=soft(10,.618,.690,[(0,.049),(.18,.042),(.45,.025),(1,.012)],[(0,.75),(1,1.6)]))],
