@@ -44,3 +44,6 @@ Someone who had not read the design got only pictures: eleven strips in black, t
 ## Long watch
 
 `node --import tsx tools/lab/acting/long-watch.mts 1` (one island hour of all four, under a minute; `TIME=16:00`). At 9, 11, 16 and 19 h: no deed over 6 an hour, no signature over 2, none again within 4 minutes. On the island itself Dot sometimes wants to join the circle and finds no way, and asks again at every step (`noway` 30 times a second, from the life check's save at 9 h without warm-up): not touched here; a setback at the same place is now shown once in five minutes.
+
+- For the ground part: `scripts/check-manifest.mjs` lacks `acting-check.ts` and `acting-life-check.ts`, so `npm run check:list` and `check:fast` stop at once ("Invalid check manifest").
+- For the ground part: Rakko's and Kamemaru's things were drawn twice on the island (`Extra` in index.ts and `held.ts`). `Extra` keeps the drawing; `held.ts` only keeps the place for the hand-over and draws in films (`drawHolds`).
