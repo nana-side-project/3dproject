@@ -1,0 +1,137 @@
+{
+ "id": "amauke",
+ "name": "雨受け (rain catcher: a funnel of leaves over three bamboo tubes)",
+ "lane": "H",
+ "file": "models/amauke.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 2582368,
+ "pictureBytes": 2433732,
+ "pictures": {
+  "bamboo_d.png": {
+   "px": 1024,
+   "bytes": 153436
+  },
+  "bamboo_n.png": {
+   "px": 1024,
+   "bytes": 609460
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  },
+  "pand_d.png": {
+   "px": 1024,
+   "bytes": 96192
+  },
+  "pand_n.png": {
+   "px": 1024,
+   "bytes": 630640
+  }
+ },
+ "materials": [
+  "bamboo",
+  "pand",
+  "rope"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 2932,
+    "draws": 3,
+    "min": [
+     -0.5,
+     -0.0911,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     1.125,
+     0.5
+    ]
+   },
+   "mid": {
+    "triangles": 696,
+    "draws": 3,
+    "min": [
+     -0.5,
+     -0.0908,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     1.125,
+     0.5
+    ]
+   },
+   "far": {
+    "triangles": 69,
+    "draws": 2,
+    "min": [
+     -0.4628,
+     -0.0912,
+     -0.485
+    ],
+    "max": [
+     0.4925,
+     1.1189,
+     0.485
+    ]
+   },
+   "shadow": {
+    "triangles": 76,
+    "draws": 1,
+    "min": [
+     -0.4721,
+     -0.0915,
+     -0.4917
+    ],
+    "max": [
+     0.4676,
+     1.1199,
+     0.4724
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 22
+ },
+ "anchors": {
+  "funnel": {
+   "at": [
+    0.0,
+    1.125,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.96,
+   0.99,
+   0.96
+  ],
+  "whole/far": [
+   0.93,
+   0.9,
+   0.93
+  ]
+ }
+}

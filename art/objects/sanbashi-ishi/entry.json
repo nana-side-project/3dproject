@@ -1,0 +1,175 @@
+{
+ "id": "sanbashi-ishi",
+ "name": "桟橋の根石 (base stone of the pier)",
+ "lane": "G",
+ "file": "models/sanbashi-ishi.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 635668,
+ "pictureBytes": 563274,
+ "pictures": {
+  "rock_d.png": {
+   "px": 768,
+   "bytes": 118644
+  },
+  "rock_n.png": {
+   "px": 768,
+   "bytes": 444630
+  }
+ },
+ "materials": [
+  "rock"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 1180,
+    "draws": 1,
+    "min": [
+     -0.243,
+     -0.243,
+     -0.243
+    ],
+    "max": [
+     0.243,
+     0.243,
+     0.243
+    ]
+   },
+   "mid": {
+    "triangles": 290,
+    "draws": 1,
+    "min": [
+     -0.243,
+     -0.243,
+     -0.243
+    ],
+    "max": [
+     0.243,
+     0.243,
+     0.243
+    ]
+   },
+   "far": {
+    "triangles": 58,
+    "draws": 1,
+    "min": [
+     -0.2646,
+     -0.2612,
+     -0.2295
+    ],
+    "max": [
+     0.207,
+     0.2033,
+     0.2494
+    ]
+   },
+   "shadow": {
+    "triangles": 38,
+    "draws": 1,
+    "min": [
+     -0.2409,
+     -0.2306,
+     -0.1998
+    ],
+    "max": [
+     0.1902,
+     0.1953,
+     0.221
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 1180,
+    "draws": 1,
+    "min": [
+     -0.243,
+     -0.243,
+     -0.243
+    ],
+    "max": [
+     0.243,
+     0.243,
+     0.243
+    ]
+   },
+   "mid": {
+    "triangles": 290,
+    "draws": 1,
+    "min": [
+     -0.243,
+     -0.243,
+     -0.243
+    ],
+    "max": [
+     0.243,
+     0.243,
+     0.243
+    ]
+   },
+   "far": {
+    "triangles": 58,
+    "draws": 1,
+    "min": [
+     -0.2832,
+     -0.2815,
+     -0.2127
+    ],
+    "max": [
+     0.1895,
+     0.202,
+     0.2073
+    ]
+   },
+   "shadow": {
+    "triangles": 38,
+    "draws": 1,
+    "min": [
+     -0.233,
+     -0.2447,
+     -0.1971
+    ],
+    "max": [
+     0.1895,
+     0.1757,
+     0.183
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "rock picture: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "a/mid": [
+   0.98,
+   0.98,
+   0.98
+  ],
+  "a/far": [
+   1.02,
+   1.0,
+   1.02
+  ],
+  "b/mid": [
+   1.0,
+   0.99,
+   0.99
+  ],
+  "b/far": [
+   1.03,
+   1.02,
+   1.03
+  ]
+ }
+}

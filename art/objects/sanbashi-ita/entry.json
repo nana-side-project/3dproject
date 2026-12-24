@@ -1,0 +1,215 @@
+{
+ "id": "sanbashi-ita",
+ "name": "桟橋の床 (one piece of the pier's deck)",
+ "lane": "G",
+ "file": "models/sanbashi-ita.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 2918988,
+ "pictureBytes": 2815336,
+ "pictures": {
+  "drift_d.png": {
+   "px": 1024,
+   "bytes": 39328
+  },
+  "drift_n.png": {
+   "px": 1024,
+   "bytes": 226576
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  }
+ },
+ "materials": [
+  "bark",
+  "drift",
+  "end",
+  "rope"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 756,
+    "draws": 4,
+    "min": [
+     -0.575,
+     -0.0333,
+     -0.65
+    ],
+    "max": [
+     0.575,
+     0.03,
+     0.65
+    ]
+   },
+   "mid": {
+    "triangles": 108,
+    "draws": 3,
+    "min": [
+     -0.575,
+     -0.0297,
+     -0.65
+    ],
+    "max": [
+     0.575,
+     0.03,
+     0.65
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.57,
+     -0.012,
+     -0.6
+    ],
+    "max": [
+     0.57,
+     0.028,
+     0.6
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.57,
+     0.002,
+     -0.6
+    ],
+    "max": [
+     0.57,
+     0.014,
+     0.6
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 756,
+    "draws": 4,
+    "min": [
+     -0.575,
+     -0.0333,
+     -0.65
+    ],
+    "max": [
+     0.575,
+     0.03,
+     0.65
+    ]
+   },
+   "mid": {
+    "triangles": 108,
+    "draws": 3,
+    "min": [
+     -0.575,
+     -0.0294,
+     -0.65
+    ],
+    "max": [
+     0.575,
+     0.03,
+     0.65
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.57,
+     -0.012,
+     -0.6
+    ],
+    "max": [
+     0.57,
+     0.028,
+     0.6
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.57,
+     0.002,
+     -0.6
+    ],
+    "max": [
+     0.57,
+     0.014,
+     0.6
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "a/mid": [
+   0.95,
+   0.95,
+   0.95
+  ],
+  "a/far": [
+   0.91,
+   0.91,
+   0.93
+  ],
+  "b/mid": [
+   0.95,
+   0.95,
+   0.94
+  ],
+  "b/far": [
+   0.99,
+   0.99,
+   1.0
+  ]
+ }
+}

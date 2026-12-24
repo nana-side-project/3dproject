@@ -369,6 +369,9 @@ export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) =
 
 /* ---------- each camera, each frame ---------- */
 let lens = 1;
+/** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws. */
+export const models2Views: ((eye: THREE.Vector3, zoom: number, cam: THREE.Camera) => void)[] = [];
+export { ready as models2Ready };
 /** Just before a camera draws the sea (main.ts). hides: what stands in front of a box, all of it. */
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
   if (!root) return;
@@ -376,6 +379,7 @@ export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolea
   if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
   frustumOf(cam, _f); const zoom = lens, e = eye(), t = performance.now(); let v = eyes.get(cam); if (!v) eyes.set(cam, v = { n: 0, t: -1e9, at: new THREE.Vector3(1e9, 0, 0), zoom, cut: true });
   v.cut = t - v.t > 500 || t < v.t || v.at.distanceToSquared(e) > 9 || Math.abs(Math.log(zoom / v.zoom)) > 0.15; v.n++; v.t = t; v.zoom = zoom; v.at.copy(e);
+  for (const f of models2Views) f(e, zoom, cam);
   const hot = new Set(stale); stale.clear(); for (const c of crowds) if (c.view(cam, v, _f, zoom, hides)) for (const p of c.parts) hot.add(p.draw);
   if (hot.size) { for (const d of hot) d.begin(); for (const c of crowds) c.lay(hot, v); for (const d of hot) d.end(); }
   for (const p of pools.values()) p.draw.begin();
