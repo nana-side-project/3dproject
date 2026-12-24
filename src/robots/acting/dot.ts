@@ -222,9 +222,13 @@ function clasp(c: Chan, h: Hands, R: Ride, o: Pose, w = 1, onBody = true, scoop 
 }
 /** The body under a load: leaning against it, chest back, feet hurrying (the walk's own shorter steps), a sway that comes late. */
 function burden(c: Chan, R: Ride, k = 1) {
-  const w = R.heavy * k, g = mem.g, late = Math.cos((g.phase - 0.42) * Math.PI * 2) * g.walk; if (R.way === 'shoulder') { chest(c, 1 * k, 0, -5 * w); head(c, 0, 0, 7 * k); }
-  else if (R.way === 'under') chest(c, 0, 0, -4 * w); else { lean(c, -6 * w); chest(c, -6 * w); head(c, 7 * w); }
-  if (R.way === 'hug') head(c, 0, -14 * k, 12 * k); chest(c, 0, 0, 2.2 * late * w); hipAt(c, 0, -0.012 * w, 0);
+  const w = R.heavy * k, g = mem.g, late = Math.cos((g.phase - 0.42) * Math.PI * 2) * g.walk, sink = (0.5 + 0.5 * Math.cos((g.phase - 0.12) * Math.PI * 4)) * g.walk;
+  // (on the shoulder: the chest leans under it to the other side, and the free arm stands out against it)
+  if (R.way === 'shoulder' || R.way === 'under') { chest(c, 3 * w, 0, -9 * w); head(c, 0, 0, 7 * k); hipAt(c, -0.012 * w, 0, 0); if (k > 0.5 && R.way === 'shoulder') free(c, -1, 4 + 6 * late, 0, 30, 26, sm(0.5, 1, k) * w); }
+  else { lean(c, -7 * w); chest(c, -8 * w); head(c, 9 * w); }
+  if (R.way === 'hug') head(c, 0, -14 * k, 12 * k);
+  // each step sinks under it, the chest a little after, and it sways late
+  chest(c, 2.4 * sink * w, 0, 3.6 * late * w); head(c, -1.6 * sink * w); hipAt(c, 0, (-0.022 - 0.014 * sink) * w, 0);
 }
 
 /* ---------- the three moves everything begins and ends with ---------- */
@@ -389,11 +393,11 @@ function shoulderHands(c: Chan, h: Hands, o: Pose, u: number) {
 /** Plane: sole on the wood all the way, the whole body goes along; the right hand keeps the log. */
 const craft: Act = (s, c, h, props, w, m) => {
   const R = RIDE.wood, axis = _A0.set(1, 0, 0).applyQuaternion(_q.set(w.q.x, w.q.y, w.q.z, w.q.w).premultiply(_q2.setFromAxisAngle(UP, -mem.g.head))); if (axis.x < 0) axis.negate(); const yaw = Math.atan2(-axis.z, axis.x), bed = m.y, p = s.p, l = left(s);
-  const half = lerp(0.038, 0.032, sm(0.05, 0.9, p)), lay = setPose(P1, m.x, bed + half, m.z, 0, yaw, 0), q = { p: lay.p.clone(), q: lay.q.clone() };
+  const made = FORM[rideOf('piece').shape] ?? FORM.beam, grown = sm(0.04, 0.9, p) * (s.ends === 'world' ? 0 : 1), half = lerp(0.038, made?.flat ? 0.03 : 0.045, grown), lay = setPose(P1, m.x, bed + half, m.z, 0, yaw, 0), q = { p: lay.p.clone(), q: lay.q.clone() };
   // the log goes down on the bench, hands on it
   const down = sm5(0.3, 1.5, s.t), away = s.ends === 'world' ? 0 : clamp(1 - l / 2.1), CH1 = chapter(s, [1.1, 0.35, 1, 0.45, 0.4], 2.4, 3.9), look1 = CH1.i === 3 && !s.quick ? span(CH1.u, 0.05, 0.3, 0.75, 0.95) : 0, turn = CH1.i === 1 ? CH1.u : CH1.i > 1 ? 1 : 0, sweep = CH1.i === 4 || (s.quick && CH1.i === 3) ? span(CH1.t, 0.1, 0.6, CH1.len - 0.8, CH1.len - 0.2) : 0;
   onChest(P2, R.at); if (s.t < 1.5) { mixPose(P3, P2, q, down, 0.04); show(props, 'held', 'wood', P3); clasp(c, h, R, P3, 1, false); chest(c, 8 * down); lookAt(c, m.x, bed, m.z, sm(0, 0.4, s.t)); if (down >= 0.98) return; return; }
-  const roll = turn * Math.PI * (CH1.i > 1 ? 1 : 1), log: Pose = { p: q.p, q: q.q.clone().multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), roll)) }; if (look1 > 0) { log.p = q.p.clone(); log.p.y += 0.16 * look1; log.q.multiply(_q.setFromAxisAngle(_b.set(0, 1, 0), -0.5 * look1)); }
+  const roll = turn * Math.PI * (CH1.i > 1 ? 1 : 1), log: Pose = { p: q.p, q: q.q.clone().multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), roll)) }; if (look1 > 0) { log.p = q.p.clone(); log.p.y += 0.07 * look1; log.p.z += 0.05 * look1; log.q.multiply(_q.setFromAxisAngle(_b.set(0, 1, 0), -0.5 * look1)); }
   const planing = CH1.i === 0 || CH1.i === 2, per = s.quick ? 0.75 : 0.9, phase = CH1.t / per, f = phase % 1, fwd = f < 0.58 ? sm(0, 0.58, f) : 1 - sm5(0.6, 1, f), press = f < 0.58 ? 1 : 0, on = planing ? sm(0, 0.5, CH1.t) * sm(0, 0.5, CH1.len - CH1.t) : 0;
   const kit: Kit = { has: s.t > 1.95 && l > 2.7, k: sm5(2, 2.6, s.t) * sm5(2.8, 3.5, l), reach: Math.max(span(s.t, 1.5, 1.9, 2.05, 2.6), s.ends === 'world' ? 0 : span(3.5 - l, 0, 0.7, 0.85, 1.4)) };
   const go_ = (q: number) => lerp(-0.04, 0.24, q < 0.58 ? sm(0, 0.58, q) : 1 - sm5(0.6, 1, q)), o = _T, along = lerp(-0.04, 0.24, fwd), top = bed + half * 2 + (planing ? 0.03 * (1 - on) + (1 - press) * 0.006 : 0.05); o.p.set(m.x + axis.x * along, top, m.z + axis.z * along - (1 - on) * 0.05); o.q.setFromAxisAngle(UP, yaw + Math.PI / 2); if (press) o.q.multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), 0));
@@ -403,8 +407,9 @@ const craft: Act = (s, c, h, props, w, m) => {
   hipAt(c, 0.03 * (fwd - 0.4) * on, -0.012, 0.005); hips(c, 7, 5 * (fwd - 0.5) * on); chest(c, 9 + 3 * press * on, (lerp(-9, 13, fwd)) * on, 0);
   if (kit.reach > 0 || kit.has) { if (kit.reach > 0) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); if (!kit.has) { palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, kit.reach); } elbow(c, 1, 0.8, 0.9, 0.35, kit.reach); }
     if (kit.has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.11, -1.2, 0, 0)); mixPose(P3, P4, o, kit.k, 0.05); const T = show(props, 'tool', 'plane', P3), z = _a.set(0, 0, 1).applyQuaternion(P3.q), y = _b.set(0, 1, 0).applyQuaternion(P3.q), g = _c.copy(P3.p).addScaledVector(z, -0.05).addScaledVector(y, 0.052); palm(h, 1, g.x, g.y, g.z, z.x * 0.75 - 0.0, -0.15 + z.y, z.z + 0.6, -y.x, -y.y, -y.z, 1, true); fingers(c, 1, 'hook'); elbow(c, 1, 0.9, 0.1, -0.7, on); if (kit.k < 1) { loose(h, T, P3, true, false); freeThing.help = 0; } } }
-  if (away <= 0) show(props, 'held', p < 0.93 ? 'wood' : 'wood', log)?.mesh?.scale.set(lerp(1, 1.12, p), lerp(1, 0.84, p), lerp(1, 0.84, p));
-  const hx = m.x - axis.x * 0.27, hz = m.z - axis.z * 0.27; palm(h, -1, hx, bed + half * 2 + (look1 ? 0.16 * look1 : 0), hz, 0.15, -0.1, 1, 0, -1, 0, 1, look1 === 0); fingers(c, -1, 'hook'); elbow(c, -1, 0.9, 0.1, -0.6);
+  // (the crooked log takes the length and thickness of what is made of it stroke by stroke: nothing changes between two pictures when he takes it up)
+  if (away <= 0) show(props, 'held', 'wood', log)?.mesh?.scale.set(lerp(1, (made?.len ?? 0.9) / 0.84, grown), half / 0.038, made?.flat ? lerp(1, 2.2, grown) : half / 0.038);
+  const hx = m.x - axis.x * 0.27, hz = m.z - axis.z * 0.27; palm(h, -1, hx, bed + half * 2 + (look1 ? 0.07 * look1 : 0), hz, 0.15, -0.1, 1, 0, -1, 0, 1, look1 === 0); fingers(c, -1, 'hook'); elbow(c, -1, 0.9, 0.1, -0.6);
   if (turn > 0 && turn < 1) { const t2 = Math.sin(turn * Math.PI); chest(c, 0, 0, 0); h.goals[1].p.y += 0.015 * t2; }
   if (look1 > 0) { hipAt(c, 0, -0.03 * look1, -0.02 * look1); head(c, 0, 0, -9 * look1); eyes(c, 1 - 0.35 * look1); lookAt(c, m.x + 0.25, bed + 0.2, m.z, look1); } else lookAt(c, m.x + axis.x * along * 0.8 * on, bed + 0.05, m.z, 1);
   if (sweep > 0) { const q2 = wave(CH1.t, 1.1); palm(h, 1, m.x + 0.12 + 0.16 * q2, bed + half * 2 + 0.05, m.z - 0.02, -0.8, -0.15, 0.6, 0, -1, 0, sweep); fingers(c, 1, 'flat', sweep); if (CH1.t % 1.1 < 0.1) chips(props, s, 5000 + Math.floor(CH1.t / 1.1), m.x + 0.1, bed + 0.06, m.z, 0.9, 0.3, 0.2, 5, SHAVE, WOOD, 0.4); }
