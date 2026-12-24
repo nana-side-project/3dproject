@@ -127,7 +127,7 @@ def bam(name,P,r,seed=0,seg=8,gap=.30,m='bamboo',col=(1,1,1),r1=None,nodes=2,cut
     return b.out(name,m,smooth=50)
 def tieround(name,C,R,ax0,ax1,at,r=.005,turns=1.6,per=12,seg=4,seed=0,**k):
     """rope pulled tight round a bundle: C (n,2) centres and R radii of the poles in the plane of ax0, ax1 through `at`"""
-    ax0,ax1=V(*ax0),V(*ax1); ax=np.cross(ax0,ax1); w=np.linspace(0,2*np.pi,24,endpoint=False); Q=np.vstack([np.column_stack([np.cos(w),np.sin(w)])*(q+r*.8)+c for c,q in zip(np.asarray(C,float),np.broadcast_to(R,len(C)))]); H=[Q[(Q@[math.cos(t),math.sin(t)]).argmax()] for t in np.linspace(0,2*np.pi,200,endpoint=False)]; H=np.array(H+[H[0]]); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1)+1e-9)]); n=int(turns*per)+1; t=np.arange(n)/per+.13*seed; rng=np.random.default_rng(seed); tt=(t%1)*L[-1]
+    ax0,ax1=V(*ax0),V(*ax1); ax=np.cross(ax0,ax1); w=np.linspace(0,2*np.pi,24,endpoint=False); Q=np.vstack([np.column_stack([np.cos(w),np.sin(w)])*(q+r*.8)+c for c,q in zip(np.asarray(C,float),np.broadcast_to(R,len(C)))]); H=[Q[(Q@[math.cos(t),math.sin(t)]).argmax()] for t in np.linspace(0,2*np.pi,200,endpoint=False)]; H=np.array(H+[H[0]]); g=np.linalg.norm(np.diff(H,axis=0),axis=1); L=np.concatenate([[0],np.cumsum(.22*g/g.sum()+.78/200)]); n=int(turns*per)+1; t=np.arange(n)/per+.13*seed; rng=np.random.default_rng(seed); tt=(t%1)*L[-1]
     P=V(*at)+ax0*np.interp(tt,L,H[:,0])[:,None]+ax1*np.interp(tt,L,H[:,1])[:,None]+ax*((np.arange(n)/per-turns/2)*r*2.1+rng.normal(0,r*.12,n))[:,None]; return cord(name,P,r,n,seg,**k)
 def boulder(seed,size,facets=11,lump=.05,pits=1.,tone=(1.,1.,1.),off=(.66,.90),stain=.6,sub=5):
     """a broken block of raised coral rock, worn at the edges, with round holes and runnels on its old faces; put it out with blocks()"""
@@ -142,3 +142,30 @@ def blocks(o,s,p,F,c,m='rock',tris=(1180,290,58,38),edge=.45,dirt=.55):
     for l,t in zip(('near','mid','far','shadow'),tris):
         if t: o.shape(s,l); lighter(full,t,f'{s}_{l}',smooth=180)
     bpy.data.objects.remove(full)
+
+def fuse(L,voxel=.012,smooth=6,cut=None):
+    """many overlapping closed lumps (p,F[,c]) made one skin, creases softened; cut: nothing below that height"""
+    P=[];F=[];n=0
+    for q in L: P.append(q[0]); F.append(np.asarray(q[1])+n); n+=len(q[0])
+    me=bpy.data.meshes.new('fuse'); me.from_pydata(np.vstack(P).tolist(),[],np.vstack(F).tolist()); ob=bpy.data.objects.new('fuse',me); bpy.context.scene.collection.objects.link(ob)
+    m=ob.modifiers.new('r','REMESH'); m.mode='VOXEL'; m.voxel_size=voxel
+    if smooth: k=ob.modifiers.new('s','SMOOTH'); k.factor=.5; k.iterations=smooth
+    t=ob.modifiers.new('t','TRIANGULATE'); e=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); p=np.array([v.co[:] for v in e.vertices]); f=np.array([q.vertices[:] for q in e.polygons]); bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
+    if cut is not None: f=f[(p[f][:,:,2]>cut).all(1)]; u,i=np.unique(f,return_inverse=True); p=p[u]; f=i.reshape(-1,3)
+    return p,f
+def around(p,v,r):
+    """mean of v over the points of p within r of each"""
+    p=np.asarray(p,np.float32); o=np.empty(len(p))
+    for i in range(0,len(p),800): d=((p[i:i+800,None]-p[None])**2).sum(-1)<r*r; o[i:i+800]=(d*v[None]).sum(1)/d.sum(1)
+    return o
+def nearest(a,b):
+    """for each point of b the index of the closest of a"""
+    a,b=np.asarray(a,np.float32),np.asarray(b,np.float32); return np.concatenate([((b[i:i+800,None]-a[None])**2).sum(-1).argmin(1) for i in range(0,len(b),800)])
+
+def lash(name,at,a1,R1,a2,R2,r=.005,turns=2,seg=4,seed=0,**k):
+    """a square lashing: rope behind the pole a1,R1 above and below, over the pole a2,R2 on both sides of it, tight on both. They touch at `at`; a1's pole lies on the side of -out. 12*turns*seg*2 triangles"""
+    a1,a2=unit(V(*a1)),unit(V(*a2)); N_=unit(np.cross(a1,a2))*k.pop('side',1); P=[]; rng=np.random.default_rng(seed)
+    for t in range(turns):
+        g=r*(.9+1.9*t); w,h=R1+g,R2+g; b=r*.9; Rb=2*R1+b; f=2*R2+b
+        for x,z,n in((w,h,-R1),(0,h,-Rb),(-w,h,-R1),(-w,h*.98,.75*R2),(-w,0,f),(-w,-h*.98,.75*R2),(-w,-h,-R1),(0,-h,-Rb),(w,-h,-R1),(w,-h*.98,.75*R2),(w,0,f),(w+r*1.9*(t<turns-1),h*.98,.75*R2)): P.append(V(*at)+a2*x+a1*z+N_*n)
+    P.append(P[-1]+a1*r*2.5-N_*R2*.7); return cord(name,np.array(P),r,len(P),seg,**k)
