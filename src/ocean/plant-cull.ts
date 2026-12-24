@@ -146,16 +146,19 @@ export function makePlantCull(eye: THREE.Vector3, zoom: { value: number }) {
     /** The mesh has been filled again (its matrices and count set, from the first). */
     refill(mesh: THREE.InstancedMesh) { stands.get(mesh)?.refill(); },
     drop(mesh: THREE.InstancedMesh) { const s = stands.get(mesh); if (s) { all.delete(s); stands.delete(mesh); } },
-    /** Just before a camera draws the sea (main.ts, the scene's onBeforeRender). */
-    view(cam: THREE.Camera) {
+    /** Just before a camera draws the sea (main.ts, the scene's onBeforeRender). hides: what stands in front of a box, all
+     *  of it, for this camera (the ground; the sea's underside, from under the water: reef-cull.ts). */
+    view(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
       // (how far off things look goes by the viewer's lens: a long one brings them near. A sun's flat camera leaves it be)
       if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) zoom.value = this.on && this.lod ? LENS / cam.projectionMatrix.elements[5] : 0;
-      for (const m of surf) m.frustumCulled = this.on;
+      for (const m of surf) { m.frustumCulled = this.on; m.visible = !(this.on && hides?.(m.geometry.boundingBox!)); }
       if (!this.on) { for (const s of all) s.whole(); return; }
       frustumOf(cam, f);
-      const more = extra.length ? seer(extra) : null, see = (b: THREE.Box3) => inView(f, b) || !!more?.(b);
+      const more = extra.length ? seer(extra) : null, see = (b: THREE.Box3) => (inView(f, b) && !hides?.(b)) || !!more?.(b);
       for (const s of all) if (s.pack(see, eye, zoom.value, this.lod && this.swap)) packs++;
     },
+    /** The camera has drawn. */
+    done() { for (const m of surf) m.visible = true; },
     /** Cameras whose plants are packed along with every view's: for a pass drawn inside the main render, sharing its
      *  meshes (three's own shadow maps). Their matrices are read at each render: keep them up to date before it. */
     also(views: CullView[]) { extra = views; },

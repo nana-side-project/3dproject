@@ -335,6 +335,10 @@ export class Post {
     wb.set(1 + (Math.min(3, g / Math.exp(-abs.x * path)) - 1) * k, 1, 1 + (Math.min(3, g / Math.exp(-abs.z * path)) - 1) * k);
   }
 
+  /** A view not drawn, as no pixel of it would show (the waterline's other side): what drawing it would have left for the
+   *  views after it, and no more — a frame counted, and in the air the light gathered in the water forgotten. */
+  pass0() { this.frame++; if (this.air) { this.volClear = false; this.hasPrev = false; } }
+
   // top: drawn over the scene after it, able to sample what lies beneath it through refrTex(); only in the air
   render(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, top: THREE.Scene | null = null, onRefr?: (t: THREE.Texture, w: number, h: number) => void, out: THREE.WebGLRenderTarget | null = null) {
     this.frame++;
