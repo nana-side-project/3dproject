@@ -62,6 +62,8 @@ The drawing is done in software: the tool says nothing about speed on the stream
 | `<film>`, `rakko*` or `all`, with `--strip --every .33 --from 2 --upto 4 --w 480 --cols 4` | a strip; about a minute for all |
 | the same with `--film` | mp4, 1280 by 720, 30 a second; about half an hour for all twelve |
 | the same with `--numbers` | missed hands, slipping soles, jumps |
+| `<film> --trace --from 2 --upto 4 --who 0` | the head and neck of one of the cast, update by update, in seconds of the scene (to find a shake) |
+| `<film> --strip --cam '{"p":[1,.6,3],"a":[0,.4,0],"f":48}' --shot 0 --tag -b` | the strip through another camera, to try one without changing the file |
 | `--out <folder>` `--jobs 3` | where to, how many pages at once |
 
-`node tools/lab/acting/show/join.mjs <folder> <out.mp4>` makes the joined film with the names. It needs `art/setup.sh` to have been run once.
+The films so made are masters (up to 12 MB). `node tools/lab/acting/show/fit.mjs <masters> <finished> 2.8` brings each under a size in two passes. `node tools/lab/acting/show/join.mjs <masters> <out.mp4>` makes the joined film with the names, a master too: its times (`PARTS`) follow the films, so look at them when a film changes. It needs `art/setup.sh` to have been run once.

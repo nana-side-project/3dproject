@@ -16,7 +16,7 @@ import { CH } from '../../../../src/robots/acting/types.ts'
 import { dot, useStage } from '../../../../src/robots/acting/dot.ts'
 import { lantern, glow } from '../../../../src/robots/acting/lantern.ts'
 import { rakko } from '../../../../src/robots/acting/rakko.ts'
-import { kame } from '../../../../src/robots/acting/kamemaru.ts'
+import { kame, thingAt } from '../../../../src/robots/acting/kamemaru.ts'
 import { THINGS, shape as small } from '../../../../src/robots/acting/lantern-things.ts'
 import { World } from '../../../../scripts/fixtures/acting/shared.ts'
 import { FILMS } from './films.js'
@@ -120,8 +120,12 @@ function tick(dt) {
       if (was && !s.holding && laid && !shown.length && !to) group.add(laid)
     }
     if (c.id === 'dot') useStage(c.parts.props); if (!w.done || s.now > 0) c.actor.update(s)
+    if (c.id === 'kame') pushed(c)
   })
 }
+/** What the turtle pushes and lifts is, until the job is done, the thing that lay there: at the place where the island itself draws it (index.ts, Extra). */
+function pushed(c) { const s = c.world.snap, m = c.items[s.data?.item]; if (s.kind !== 'find' || !s.arrived || s.holding || !m || m.userData.gone) return; if (thingAt(c.body, s, c.actor.work, c.parts.props.host ?? c.world.host, tmp2)) { m.position.copy(tmp2); m.visible = true; c.parts.props.each(t => { if (t.key === 'held') t.node.visible = false }) } }
+const tmp2 = V()
 /** In and out of the real sea of the stage: how deep it is, and at which height the island holds a body there (residents.ts, placeY: Rakko on the water's top from its first touch on). */
 function sea(c, dt) {
   const s = c.world.snap, W = c.sc.sea, h = c.world.ground(s.x, s.z), y0 = s.y; s.depth = Math.max(0, W - h); s.wet = h < W + .05; s.under = s.kind === 'forage' && s.arrived ? under(s.p) : 0
