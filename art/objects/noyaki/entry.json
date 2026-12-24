@@ -1,0 +1,137 @@
+{
+ "id": "noyaki",
+ "name": "野焼きの薪 (fuel heaped round a pot, fired in the open)",
+ "lane": "H",
+ "file": "models/noyaki.glb",
+ "stateNames": [
+  "heap"
+ ],
+ "bytes": 2338528,
+ "pictureBytes": 2210788,
+ "pictures": {
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "thatch_d.png": {
+   "px": 1024,
+   "bytes": 213976
+  },
+  "thatch_n.png": {
+   "px": 1024,
+   "bytes": 391384
+  }
+ },
+ "materials": [
+  "bark",
+  "end",
+  "thatch"
+ ],
+ "states": {
+  "heap": {
+   "near": {
+    "triangles": 2942,
+    "draws": 3,
+    "min": [
+     -0.3657,
+     -0.0498,
+     -0.3512
+    ],
+    "max": [
+     0.351,
+     0.61,
+     0.3599
+    ]
+   },
+   "mid": {
+    "triangles": 696,
+    "draws": 3,
+    "min": [
+     -0.3523,
+     -0.0496,
+     -0.3515
+    ],
+    "max": [
+     0.3523,
+     0.61,
+     0.3575
+    ]
+   },
+   "far": {
+    "triangles": 78,
+    "draws": 1,
+    "min": [
+     -0.3451,
+     -0.0489,
+     -0.3491
+    ],
+    "max": [
+     0.3479,
+     0.6041,
+     0.3653
+    ]
+   },
+   "shadow": {
+    "triangles": 72,
+    "draws": 1,
+    "min": [
+     -0.3288,
+     -0.0443,
+     -0.3381
+    ],
+    "max": [
+     0.3309,
+     0.5977,
+     0.3454
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 22
+ },
+ "anchors": {
+  "pot": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "bark photograph: CC0, as listed by the kit; other pictures: the kit's own",
+  "shape: own"
+ ],
+ "matched": {
+  "heap/mid": [
+   0.98,
+   0.97,
+   0.95
+  ],
+  "heap/far": [
+   1.11,
+   1.06,
+   0.94
+  ]
+ }
+}
