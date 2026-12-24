@@ -76,13 +76,14 @@ export function land2Sky() {
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
-  const mk = moonI * (1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
+  // (on the island none comes through full cloud, and less while one of its clouds stands before it: no sharp shadows in a storm)
+  const mk = moonI * (S2U.uS2On.value > 0.5 ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
   L2U.uL2Moon.value.set(0.095, 0.115, 0.148).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
-  const own = S2U.uS2On.value > 0.5, SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, 1, day) * (1 + (own ? 0.7 * (1 - 0.7 * veil) : 1.3) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const own = S2U.uS2On.value > 0.5, SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.62 + 0.42 * sm(0.03, 0.13, sy)) * (1 - 0.7 * veil) : 1.3) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   const sat = mx(0.34, own ? 0.34 : 0.12, veil), warm = own ? mx(1.05, 0.98, veil) : 1.05, cool = own ? mx(0.94, 1.02, veil) : 0.94;   // (its overcast keeps its own cool grey)
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);

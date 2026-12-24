@@ -86,7 +86,8 @@ void main(){
     s += fine;
   }
   float al = 1.0 - T; al = clamp((al - 0.01) / 0.965, 0.0, 1.0); acc *= al / max(1.0 - T, 1e-4);
-  gl_FragColor = vec4(al, acc);
+  // (kept in 8 bits: half a step of noise, so a slow fall of light in a dark cloud does not come out in bands)
+  float no = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) * 0.37) * 4375.85); gl_FragColor = clamp(vec4(al, acc + (no - 0.5) * step(0.004, al) / 255.0), 0.0, 1.0);
 }`;
 // (R how much is hidden; G, B, A the light sent on, the sun's, the moon's, the sky's: already times R, so it may be blurred)
 
