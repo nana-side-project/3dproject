@@ -1,48 +1,47 @@
 """sango-taku: a table of Acropora hyacinthus. One foot, a thin plate of branches that have grown together (ribs from below), a turf of short upright branchlets on top, a pale ragged growing rim. (Blender axes: z up)"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../sango-eda')
 from reef import *
-from pictures import scatter
+from pictures import NUBS
 from mathutils.geometry import delaunay_2d_cdt as cdt
-BASE=np.array([.64,.53,.33]); RIM=np.array([1.0,.92,.78]); FOOT=np.array([.36,.31,.20])
+BASE=np.array([.68,.50,.22]); RIM=np.array([.96,.84,1.0]); FOOT=np.array([.36,.31,.20])
 def edge(a): return 1+.06*np.sin(a*5)+.04*np.sin(a*11+1)   # today's lobes (a: today's angle, z against x)
 def top(x,y):
-    r=np.hypot(x,y); a=np.arctan2(-y,x); return .462+.028*S(.1,.95,r)+np.sin(a*7)*.012*r+.010*NZ(np.stack([x,y,0*x],1),2.6,4)
+    """the plate is a shallow dish: lowest over the foot, rising to a rim that turns up a little, in soft waves"""
+    r=np.hypot(x,y); a=np.arctan2(-y,x); return .428+.070*S(.05,1.05,r)**1.2+np.sin(a*7)*.010*r+.016*np.sin(a*3+1)*r*r+.012*NZ(np.stack([x,y,0*x],1),2.2,4)
 def ring(k,n,jag=0,rng=None):
     a=np.arange(n)/n*2*np.pi+(.5*(np.log2(48/n)%2))*np.pi/n; q=edge(-a)*k
     if jag: a=a+rng.normal(0,.16,n)*2*np.pi/n; w=np.arange(n); q=edge(-a)*(1.0-jag*(.5+.5*np.cos(w*2*np.pi/3))*rng.uniform(.5,1.3,n)+rng.normal(0,.012,n))   # blunt growing ends, with bays between
     return q*np.cos(a),q*np.sin(a),a
-def zip_(A,B):
-    """triangles between two rings of unlike count, each a list of (index, angle), counter-clockwise from above when A is inside"""
-    f=[];i=j=0;n,m=len(A),len(B); a0=lambda i:A[i%n][1]+2*np.pi*(i//n); b0=lambda j:B[j%m][1]+2*np.pi*(j//m)
-    while i<n or j<m:
-        if j>=m or (i<n and a0(i+1)<=b0(j+1)): f.append((A[i%n][0],B[j%m][0],A[(i+1)%n][0])); i+=1
-        else: f.append((A[i%n][0],B[j%m][0],B[(j+1)%m][0])); j+=1
-    return f
 def tint(x,y,seed=2):
     r=np.hypot(x,y)/edge(-np.arctan2(y,x)); P=np.stack([x,y,0*x],1); m=NZ(P,2.1,seed)*.5+NZ(P,6.,seed+3)*.35; c=mix(BASE*(.94+.30*m)[:,None],RIM,S(.80,1.02,r+.05*m)*.85); return mix(c,np.array([.50,.46,.24]),np.clip(m*1.6-.1,0,.55)*(1-S(.7,.9,r)))   # olive patches
-TUFT=scatter(10,8,.16,21)   # the tallest branchlets of the picture: every modelled one is painted with one of them, foot at its edge and end at its middle
+SC=.50   # one picture is half a metre
+def fringe(s,e,cx,cy,out,up,rng,pale):
+    """the growing edge: a blunt branchlet on every step of the rim e, bending out and up, each to its own length, bays between the clumps"""
+    n=len(e); i=np.arange(n); j=(i+1)%n; o_=unit(np.c_[e[:,:2]-[cx,cy],0*e[:,0]]); d=unit(o_+o_[j]); k=rng.uniform(.55,1.2,n)*(.74+.40*np.sin(i*.9+1)*np.sin(i*.37)); m=(e+e[j])/2+(e[j]-e)*rng.uniform(-.12,.12,(n,1))+d*(out*k)[:,None]+np.array([0,0,1.])*(up*rng.uniform(.6,1.3,n)*k)[:,None]; h=(e[j]-e)*rng.uniform(.20,.30,(n,1))
+    v=np.concatenate([e,e[j],m-h,m+h]); c0=tint(v[:2*n,0],v[:2*n,1]); c=np.concatenate([mix(c0,RIM,pale*.55*np.ones(2*n)),np.tile(RIM*1.22,(2*n,1))*np.tile(rng.uniform(.88,1.08,(n,1)),(2,1))]); u=(v[:,:2]+(v[:,2:]-e.mean(0)[2])*.6*v[:,:2])/SC; s.add(v,np.concatenate([np.stack([i,i+2*n,i+3*n],1),np.stack([i,i+3*n,i+n],1)]),u,c,np.hypot(v[:,0],v[:,1]))
+TIER=((-.30,.20,.40,38,.026,1,6),(.34,-.33,.27,25,.022,3,3))   # two younger plates that have grown out over the old one: middle, reach, points, height, dice, inner points
+def sheet(s,cx,cy,R,n,inner,lift,rng,lod,seed=0):
+    """the upper skin of a plate or of a smaller one grown on it; returns its rim"""
+    a=np.arange(n)/n*2*np.pi; q=edge(-a)*R if not seed else (1+.10*np.sin(a*3+seed)+.06*np.sin(a*5))*R; q=q*(1+.022*np.sin(a*17+seed)+.014*np.sin(a*29)) if lod!='far' else q; x,y=cx+q*np.cos(a),cy+q*np.sin(a); R_=np.stack([x,y],1)
+    g=np.arange(inner)+.5; w=.90*np.sqrt(g/max(inner,1)); t=g*2.39996; k=edge(-t) if not seed else 1; P=np.stack([cx+w*k*R*np.cos(t),cy+w*k*R*np.sin(t)],1) if inner else np.zeros((0,2))
+    G=np.concatenate([R_,P]); z=top(G[:,0],G[:,1])+lift; h=rng.uniform(-1,1,len(P)); z[n:]+=.013*h-(.010 if seed else 0)
+    vs,_,f,ov,_,_=cdt([Vector(p) for p in G],[(i,(i+1)%n) for i in range(n)],[],1,1e-6); f=[tuple(ov[i][0] for i in t) for t in f]; v=np.c_[G,z]; f=[t if np.cross(v[t[1]]-v[t[0]],v[t[2]]-v[t[0]])[2]>0 else t[::-1] for t in f]; c=tint(G[:,0],G[:,1]); c[n:]*=(1+.10*h)[:,None]
+    if seed: c[:n]=mix(c[:n],RIM,.38*np.ones(n))
+    elif lod in('near','mid'):   # shade and old growth where the young plates lie over the old
+        for X_,Y_,r_,*_ in TIER: d=np.hypot(G[:,0]-X_,G[:,1]-Y_); c=c*(1-.38*S(r_*1.45,r_*1.0,d))[:,None] if lod=='near' else mix(c,RIM*.95,.40*np.exp(-((d-r_)/.08)**2))
+    s.add(v,f,G/SC,c,np.hypot(G[:,0],G[:,1])); return v[:n]
 def plate(s,lod):
-    rng=np.random.default_rng(6); K,U,sg={'near':((.46,.86,1.0),(),(9,30,75)),'mid':((.62,1.0),(),(9,30)),'far':((1.0,),(),(20,)),'shadow':((1.0,),(),(11,))}[lod]
-    TH=.014; X=[];I=[];k=0; sc=.50
-    n=sg[-1]; x,y,a=ring(K[-1],n,dict(near=.055,mid=.035).get(lod,0),rng); I=[[(i,t) for i,t in enumerate(a)]]; X=[np.stack([x,y,top(x,y)],1)]
+    rng=np.random.default_rng(6); sg={'near':(9,18,126),'mid':(8,40),'far':(16,),'shadow':(11,)}[lod]; TH=.014; n=sg[-1]
+    e=sheet(s,0,0,{'near':.958,'mid':.945}.get(lod,1.0),n,{'near':56,'mid':14,'far':6,'shadow':0}[lod],0,rng,lod); X=[e]; I=[[(i,t) for i,t in enumerate(np.arange(n)/n*2*np.pi)]]
     if lod in('near','mid'):
-        # its top: a peak on the tallest branchlet of many tufts of the picture, low ground between, all one skin; so the turf stands up against the light and no edge shows
-        gap={'near':.137,'mid':.345}[lod]; T_=np.array([q+[i,j] for i in range(-4,4) for j in range(-4,4) for q in TUFT])*sc; T_=T_[rng.permutation(len(T_))]; r=np.hypot(T_[:,0],T_[:,1])/edge(-np.arctan2(T_[:,1],T_[:,0])); T_=T_[r<.86]; P=[]
-        for q in T_:
-            if all(np.hypot(*(q-w))>gap for w in P): P.append(q)
-        R_=X[0][:,:2]; tri=lambda pts:cdt([Vector(q) for q in pts],[],[],0,1e-6)[2]
-        P=np.array(P); lowin=R_[1::1]*0; W=np.concatenate([P,R_*.93]); L=[W[list(t)].mean(0) for t in tri(W) if min(t)<len(P)]; L=[q for q in L if np.hypot(*q)<.90*edge(-math.atan2(q[1],q[0]))]
-        G=np.concatenate([R_,P,np.array(L)]); vs,_,f,ov,_,_=cdt([Vector(q) for q in G],[(i,(i+1)%n) for i in range(n)],[],1,1e-6); assert len(vs)==len(G)
-        r=np.hypot(P[:,0],P[:,1]); up=(.032 if lod=='near' else .040)*rng.uniform(.45,1.25,len(P)); z=np.concatenate([X[0][:,2]+.012*(np.arange(n)%2),np.minimum(top(P[:,0],P[:,1])+up,.544),top(np.array(L)[:,0],np.array(L)[:,1])-.012*(1-S(.45,.7,np.hypot(*np.array(L).T)))]); c=tint(G[:,0],G[:,1]); c[n:n+len(P)]*=1.08; c[n+len(P):]*=.80
-        X=[np.c_[R_,z[:n]]]; v=np.c_[G,z]; f=[tuple(ov[i][0] for i in t) for t in f]
-    else: v=np.r_[X[0],[[0,0,top(0*x[:1],0*x[:1])[0]+.03]]]; f=[(i,(i+1)%n,n) for i in range(n)]; c=tint(v[:,0],v[:,1])*.9
-    f=[t if np.cross(v[t[1]]-v[t[0]],v[t[2]]-v[t[0]])[2]>0 else t[::-1] for t in f]; r=np.hypot(v[:,0],v[:,1]); s.add(v,f,v[:,:2]/sc,c,r)
+        fringe(s,e,0,0,.062 if lod=='near' else .075,.030,rng,1.); 
+    if lod=='near':
+        for cx,cy,R,m,l,sd,inn in TIER:
+            r=sheet(s,cx,cy,R,m,inn,l,rng,lod,sd); lowr=np.c_[cx+(r[:,0]-cx)*.84,cy+(r[:,1]-cy)*.84,0*r[:,0]]; lowr[:,2]=top(lowr[:,0],lowr[:,1])-.012; i=np.arange(m); j=(i+1)%m
+            s.add(np.concatenate([r,lowr]),np.concatenate([np.stack([i,m+i,m+j],1),np.stack([i,m+j,j],1)]),np.concatenate([r[:,:2],lowr[:,:2]])/SC,np.concatenate([tint(r[:,0],r[:,1])*.85,tint(lowr[:,0],lowr[:,1])*.42]),np.hypot(*np.concatenate([r,lowr])[:,:2].T)); fringe(s,r,cx,cy,.036,.020,rng,.8)
     # the underside: fused branches that run out from the foot, and the foot itself in one piece with them
-    n=sg[-1]; a=np.array([t for _,t in I[-1]]); e=X[-1].copy(); 
-    if lod=='near':   # the edge is as thick as a branch
-        d=(.013 if lod=='near' else .022); e2=e*[.978,.978,1]-[0,0,d]; ii=np.arange(n); w=np.r_[ii,0]; uu=np.arange(n+1)/n*round(2*np.pi/.5); rr=np.hypot(e[w,0],e[w,1]); s.add(np.concatenate([e[w],e2[w]]),[q for i in range(n) for q in((i,n+1+i,n+2+i),(i,n+2+i,i+1))],np.concatenate([np.c_[uu,np.zeros(n+1)],np.c_[uu,np.full(n+1,.05)]]),np.concatenate([tint(e[w,0],e[w,1]),mix(BASE,RIM,.8*np.ones(n+1))*1.2]),np.r_[rr,rr]); e=e2
-    rows=[e]; m=[n]
-    prof={'near':[(.55,.418,20,.008),(.27,.372,11,.007),(.165,.30,9,.004),(.130,.19,9,.003),(.142,.08,9,.004),(.185,0,9,.010)],'mid':[(.42,.388,9,0),(.150,.25,5,0),(.185,0,5,0)],'far':[(.19,.33,4,0),(.17,0,4,0)],'shadow':[(.13,.34,4,0),(.17,0,4,0)]}[lod]
+    a=np.array([t for _,t in I[-1]]); rows=[e]; m=[n]
+    prof={'near':[(.60,.400,18,.008),(.29,.352,11,.008),(.165,.29,9,.004),(.130,.17,9,.003),(.185,0,9,.010)],'mid':[(.42,.372,8,0),(.150,.25,5,0),(.185,0,5,0)],'far':[(.19,.33,4,0),(.17,0,4,0)],'shadow':[(.13,.34,4,0),(.17,0,4,0)]}[lod]
     A=[a]
     for q,z,c_,rib in prof:
         aa=np.arange(c_)/c_*2*np.pi+.11*len(m); k_=edge(-aa) if q>.5 else 1+.10*np.sin(aa*2+1); w=q*k_; zz=z+np.where(np.arange(c_)%2,1,-1)*rib; 
@@ -53,7 +52,7 @@ def plate(s,lod):
     for i in range(len(m)-1): f+=[(p,r_,q) for p,q,r_ in zip_([(at[i+1]+j,t) for j,t in enumerate(A[i+1])],[(at[i]+j,t) for j,t in enumerate(A[i])])]
     # ribs: the picture drawn out along them, its seam where two rings close
     an=np.concatenate(A); r=np.hypot(v[:,0],v[:,1]); z=v[:,2]; L=np.where(z>.3,r,.2-(.34-z)); u=np.stack([an/(2*np.pi)*7,L/.60],1)
-    c=mix(FOOT*1.5,BASE*1.05,S(.10,.42,z)); c=mix(c,RIM*.9,S(.8,1.,r)*.7); F=np.array(f); V2=v[F]; uv=u[F].copy(); 
+    c=mix(FOOT*1.2,BASE*.80,S(.10,.42,z)); c=mix(c,RIM*.8,S(.86,1.,r)*.6); F=np.array(f); V2=v[F]; uv=u[F].copy(); 
     for t in uv: t[:,0]+=np.round((t[0,0]-t[:,0])/7)*7
     # one vertex for each side of the seam
     key={};nv=[];nu=[];nc=[];nt=[];nf=[]
@@ -70,7 +69,7 @@ def build(o):
     for lod in('near','mid','far','shadow'):
         o.shape('table',lod); s=Soup(); plate(s,lod); 
         v,k=inbox(s.all()[0],F)
-        if lod=='shadow': v[:,2]=np.where(v[:,2]>.4,.455,v[:,2])   # under the turf, or it would darken it
+        if lod=='shadow': v[:,2]=np.where(v[:,2]>.4,.445,v[:,2])   # under the turf, or it would darken it
         print(lod,s.tris(),'tri, stretched',k.round(3)); s.out(f'table_{lod}','nubs',v)
     report(o,'table','table 0')
 mats.extra('nubs',d='sango-eda/nubs_d.png',n='sango-eda/nubs_n.png',rough=.82,nstr=1.0,spec=.3,px=512,mul=(1.42,1.42,1.45))

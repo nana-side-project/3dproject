@@ -3,7 +3,7 @@
  "lane": "J",
  "name": "卓サンゴ (table coral, Acropora hyacinthus)",
  "builder": "src/ocean/models.ts:173 tableCoralHi (light: :67 tableCoralGeo)",
- "note": "Unit colony: the island scales it by .6 to 2.5 and tints it. _ATIP is today's aTip: the distance from the middle on the plate, 0 on the stalk, the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file. The lobes of the rim are today's, so that overlaps come out as they do now.",
+ "note": "Unit colony: the island scales it by .6 to 2.5 and tints it. _ATIP is today's aTip: the distance from the middle on the plate, 0 on the stalk, the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file. The lobes of the rim are today's, so that overlaps come out as they do now. Second round: a shallow dish of golden brown that pales to lilac cream at a rim of short branchlets, with two younger plates grown over it (near only; mid has them as pale rings).",
  "states": {
   "table": {
    "frozen": {

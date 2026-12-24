@@ -307,7 +307,7 @@
  "lane": "J",
  "name": "海の岩 (undersea rocks: boulder, angular, slab, pinnacle, pitted, rubble)",
  "builder": "src/ocean/build.ts:1057 rockPrototype",
- "note": "Two shapes of each kind, as today's code makes them for the sea of kayama (seed 57; other seas throw other numbers). Built on today's own surface (today.json): on the upper sides, where corals sit, the near level stands .6 to 1.4 cm (unit size) from it on average, at sharp edges up to 6.5 cm, the lighter levels further (the build prints it), below and at the sides up to 6 cm inwards. The code has no shape called ledge: its ledges are the slab and angular shapes leaned against a wall, so these serve.",
+ "note": "Two shapes of each kind, as today's code makes them for the sea of kayama (seed 57; other seas throw other numbers). Built on today's own surface (today.json): on the upper sides, where corals sit, the near level stands .6 to 1.4 cm (unit size) from it on average, at sharp edges up to 6.5 cm, the lighter levels further (the build prints it), below and at the sides up to 13 cm inwards. The two pinnacles are the exception: from half height up they are fuller than today (up to .4 of a unit), with a waist, shoulders and a blunt head, so that they do not read as cones; the foot and the box are today's. The code has no shape called ledge: its ledges are the slab and angular shapes leaned against a wall, so these serve.",
  "triangles": {
   "near": 1500,
   "mid": 320,

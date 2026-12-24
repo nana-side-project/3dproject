@@ -7,7 +7,7 @@
   "cucumber",
   "star"
  ],
- "bytes": 142940,
+ "bytes": 142864,
  "pictureBytes": 98418,
  "pictures": {
   "sango-eda/atra_d.png": {
@@ -110,8 +110,8 @@
   ],
   "star/mid": [
    1.05,
-   1.04,
-   1.04
+   1.05,
+   1.05
   ]
  }
 }

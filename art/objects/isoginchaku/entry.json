@@ -8,7 +8,7 @@
   "whole-green",
   "whole-red"
  ],
- "bytes": 642496,
+ "bytes": 626964,
  "pictureBytes": 7670,
  "pictures": {
   "sango-eda/hide_d.png": {
@@ -27,7 +27,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 6896,
+    "triangles": 6984,
     "draws": 2,
     "min": [
      -0.4545,
@@ -69,7 +69,7 @@
     ]
    },
    "shadow": {
-    "triangles": 98,
+    "triangles": 86,
     "draws": 1,
     "min": [
      -0.4545,
@@ -85,7 +85,7 @@
   },
   "whole-green": {
    "near": {
-    "triangles": 6896,
+    "triangles": 6984,
     "draws": 2,
     "min": [
      -0.4545,
@@ -127,7 +127,7 @@
     ]
    },
    "shadow": {
-    "triangles": 98,
+    "triangles": 86,
     "draws": 1,
     "min": [
      -0.4545,
@@ -143,7 +143,7 @@
   },
   "whole-red": {
    "near": {
-    "triangles": 6896,
+    "triangles": 6984,
     "draws": 2,
     "min": [
      -0.4545,
@@ -185,7 +185,7 @@
     ]
    },
    "shadow": {
-    "triangles": 98,
+    "triangles": 86,
     "draws": 1,
     "min": [
      -0.4545,

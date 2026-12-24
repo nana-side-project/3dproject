@@ -8,16 +8,16 @@
   "corymbose",
   "thicket"
  ],
- "bytes": 890544,
- "pictureBytes": 115198,
+ "bytes": 969444,
+ "pictureBytes": 141604,
  "pictures": {
   "sango-eda/polyp_d.png": {
    "px": 512,
-   "bytes": 37514
+   "bytes": 42182
   },
   "sango-eda/polyp_n.png": {
    "px": 512,
-   "bytes": 77684
+   "bytes": 99422
   }
  },
  "materials": [
@@ -26,7 +26,7 @@
  "states": {
   "staghorn": {
    "near": {
-    "triangles": 6984,
+    "triangles": 6981,
     "draws": 1,
     "min": [
      -0.791,
@@ -84,7 +84,7 @@
   },
   "corymbose": {
    "near": {
-    "triangles": 6983,
+    "triangles": 7000,
     "draws": 1,
     "min": [
      -0.5,
@@ -98,7 +98,7 @@
     ]
    },
    "mid": {
-    "triangles": 318,
+    "triangles": 315,
     "draws": 1,
     "min": [
      -0.5,
@@ -112,7 +112,7 @@
     ]
    },
    "far": {
-    "triangles": 56,
+    "triangles": 54,
     "draws": 1,
     "min": [
      -0.5,
@@ -170,7 +170,7 @@
     ]
    },
    "far": {
-    "triangles": 88,
+    "triangles": 99,
     "draws": 1,
     "min": [
      -0.822,
@@ -184,7 +184,7 @@
     ]
    },
    "shadow": {
-    "triangles": 248,
+    "triangles": 249,
     "draws": 1,
     "min": [
      -0.822,
@@ -211,34 +211,34 @@
  ],
  "matched": {
   "staghorn/mid": [
-   1.09,
-   1.11,
-   1.17
+   1.22,
+   1.27,
+   1.45
   ],
   "staghorn/far": [
-   0.99,
-   0.93,
-   0.9
+   1.32,
+   1.33,
+   1.44
   ],
   "corymbose/mid": [
-   0.97,
-   0.93,
-   0.82
+   0.89,
+   0.88,
+   0.85
   ],
   "corymbose/far": [
-   0.63,
+   0.6,
    0.6,
    0.6
   ],
   "thicket/mid": [
-   1.02,
-   1.01,
-   0.99
+   1.15,
+   1.19,
+   1.32
   ],
   "thicket/far": [
-   1.53,
-   1.45,
-   1.38
+   1.21,
+   1.21,
+   1.23
   ]
  }
 }

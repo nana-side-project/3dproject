@@ -21,7 +21,7 @@ def path_frames(C):
     T_=unit(np.gradient(C,axis=0)) if len(C)>2 else np.tile(unit(C[1]-C[0]),(2,1)); a=np.array([1.,0,0]) if abs(T_[0][0])<.8 else np.array([0,1.,0]); n=unit(np.cross(T_[0],a)); X=[n]
     for i in range(1,len(C)): n=unit(n-T_[i]*np.dot(n,T_[i])); X.append(n)
     X=np.array(X); return T_,X,np.cross(T_,X)
-def finger(b,C,r,t,seg,col,tile=.09,round_=2,knob=0.,rng=None,uv0=(0,0),reps=None,spike=False,dimple=False,twist=.5):
+def finger(b,C,r,t,seg,col,tile=.09,round_=2,knob=0.,rng=None,uv0=(0,0),reps=None,spike=False,dimple=False,twist=.5,cap=1.25):
     """a coral finger along the points C, radii r, aTip t (all n). round_: rings of its rounded end (0: one point); spike: no rings, a cone of `seg` triangles; col: (n,3); knob: how far its cups stand out at the outline"""
     C=np.asarray(C,float); n=len(C); r=np.broadcast_to(np.asarray(r,float),(n,)); t=np.broadcast_to(np.asarray(t,float),(n,)); col=np.broadcast_to(np.asarray(col,float),(n,3)); T_,X,Y=path_frames(C); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))])
     P=[(C[i],r[i],T_[i],X[i],Y[i],t[i],col[i],L[i]) for i in range(n)]
@@ -29,7 +29,7 @@ def finger(b,C,r,t,seg,col,tile=.09,round_=2,knob=0.,rng=None,uv0=(0,0),reps=Non
     else:
         e=P[-1]
         for k in range(1,round_): a=math.pi/2*k/round_; P.append((e[0]+e[2]*e[1]*1.25*math.sin(a),e[1]*math.cos(a),e[2],e[3],e[4],e[5]+(1-e[5])*k/round_,e[6],e[7]+e[1]*a))
-        tip=(e[0]+e[2]*e[1]*(1.25 if not dimple else .95),e[2],1.,e[6]*(1 if not dimple else .62),e[7]+e[1]*1.6)
+        tip=(e[0]+e[2]*e[1]*(cap if not dimple else .95),e[2],1.,e[6]*(1 if not dimple else .62),e[7]+e[1]*1.6)
     m=len(P); reps=reps or max(1,round(2*np.pi*float(np.mean(r))/tile)); th=np.linspace(0,2*np.pi,seg+1); vs=[];us=[];cs=[];ts=[]
     for i,(c,q,T1,x,y,tt,cc,l) in enumerate(P):
         a=th+(np.pi/seg)*(i%2)*2*twist*.5; k=np.ones(seg+1)
