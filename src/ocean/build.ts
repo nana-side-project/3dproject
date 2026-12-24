@@ -18,6 +18,7 @@ import { makeFishSystem } from '../eco/fish';
 import { makeShoalSystem } from '../eco/shoal';
 import { makeRiders } from '../eco/riders';
 import { makeCritters } from '../eco/critters';
+import { Life2, lifeOf } from '../render/life2';
 import { makeRareEvents } from '../eco/events';
 import { Ecosystem } from '../eco/ecosystem';
 import { makeOctopi } from '../eco/octopus';
@@ -1003,6 +1004,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   oc.jacks = makeJacks(oc, 1);   // the jacks' spot on the reef's edge, where they mill or wind up into a tornado
   oc.riders = makeRiders(oc); if (oc.riders) group.add(oc.riders.group);
   oc.critters = makeCritters(oc); if (oc.critters) group.add(oc.critters.group);
+  if (light) { oc.life2 = new Life2(group); for (const l of lifeOf(oc)) oc.life2.add(l); }
   oc.breach = makeBreach(oc);   // whales and mantas leaping out of the sea
   oc.rare = makeRareEvents(oc);   // rare scenes, now and then   // morays, sea snakes, jellyfish   // remoras, pilot fish and trevally with the big ones
   oc.lobosVisitors = makeLobosVisitors(oc);

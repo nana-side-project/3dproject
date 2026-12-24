@@ -11,6 +11,7 @@ import { R, rr, clamp, hyp, mulberry32 } from '../core/math';
 import { makeShoalSystem } from './shoal';
 import { makeSchoolShade } from './schoolshade';
 import { sightRange, unseen, behind, clearDepth } from './unseen';
+import { mantaLife } from '../render/life2';
 import { MANTA_GEO, mantaMaterial, WHALE_GEO, whaleMaterial, SHAPES, fishGeometry, fishMaterial } from '../ocean/models';
 import { mat } from '../render/common';
 import { SEA_REACH } from '../render/sea-reach';
@@ -137,7 +138,7 @@ function mantaLine(oc: any, cam: THREE.Vector3, fx: number, fz: number, n: numbe
   const depth = Math.min(-need + 1.5, Math.max(oc.T.top(cam.x, cam.z) + 4, -12));
   const ms = Array.from({ length: n }, (_, i) => {
     const mesh = new THREE.Mesh(MANTA_GEO, mantaMaterial(giant)); mesh.frustumCulled = false;
-    const s = (giant ? rr(2.2, 2.8) : rr(1.4, 2.1)); mesh.scale.setScalar(s); oc.group.add(mesh);
+    const s = (giant ? rr(2.2, 2.8) : rr(1.4, 2.1)); mesh.scale.setScalar(s); oc.group.add(mesh); if (!giant) oc.life2?.add(mantaLife(mesh));
     return { mesh, span: s * 2, lag: i === 0 ? 0 : first + i * rr(4, 6), off: new THREE.Vector3(rr(-3, 3) * (i > 0 ? 1 : 0), rr(-1.5, 1.5), 0), ph: R() * 6, y: NaN };
   });
   const lead = new THREE.Vector3(), speed = 1.3, run = 38 + 20 + sightRange(oc) * 0.5;
@@ -181,7 +182,7 @@ function mantaLine(oc: any, cam: THREE.Vector3, fx: number, fz: number, n: numbe
     pos: () => lead, status: () => say(n),
     // (on its way, it is taken away only once every one of them is out of sight)
     gone: (c, gx, gz) => ms.every((m) => unseen(oc, m.mesh.position.x, m.mesh.position.y, m.mesh.position.z, c, gx, gz, m.span)),
-    dispose() { for (const m of ms) { oc.group.remove(m.mesh); (m.mesh.material as THREE.Material).dispose(); } },
+    dispose() { for (const m of ms) { oc.life2?.drop(m.mesh); oc.group.remove(m.mesh); (m.mesh.material as THREE.Material).dispose(); } },
   };
 }
 
