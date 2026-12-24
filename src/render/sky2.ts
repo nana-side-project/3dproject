@@ -153,7 +153,7 @@ vec3 skyFull2(vec3 d, float disks){
   vec3 q = transpose(uStarM) * d;
   vec2 mwuv = vec2(fract(0.5 - atan(q.y, q.x) / 6.28318), 0.5 + asin(clamp(q.z, -1.0, 1.0)) / 3.14159);   // (the map runs east to the left, RA 0h in the middle)
   vec3 mw = textureLod(uMilky, mwuv, 0.0).rgb;
-  vec3 far = mw * mw * vec3(0.92, 0.94, 1.08) * 0.050 * dark * smoothstep(0.0, 0.25, d.y);
+  vec3 far = mw * mw * vec3(0.92, 0.94, 1.08) * 0.120 * dark * smoothstep(0.0, 0.25, d.y);
   c += far;
   // thin cloud, high up and drawn out by the wind: lit long after the low clouds have gone grey
   vec2 cp = d.xz / (h + 0.11); vec2 cd = vec2(cp.x * uS2W.x + cp.y * uS2W.y, cp.y * uS2W.x - cp.x * uS2W.y);
