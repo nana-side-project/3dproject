@@ -213,6 +213,10 @@ export const look2Far = new WeakMap<THREE.Object3D, FarPlants>();
 export const look2Own = new WeakSet<THREE.Material>();
 /** What goes about, with all it carries: the residents. Not in the shadows that are kept. */
 export const look2Movers = new WeakSet<THREE.Object3D>();
+/** Today's shapes that a made model stands in for (render/models2.ts): there as ever for whoever reads them, drawn by nobody
+ *  and casting nothing. And what is to be done just before anyone gathers what casts. */
+export const look2Gone = new WeakSet<THREE.Object3D>();
+export const look2Before: (() => void)[] = [];
 export type Cast = { frag?: string; shared?: boolean };
 const all = new Set<THREE.ShaderMaterial>(); let level = 0;
 /** Puts the new light's uniforms on a material (whose shader takes AIRLIT2 in), and how it casts its shadow: `cast`
