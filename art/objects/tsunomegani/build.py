@@ -16,7 +16,7 @@ def top(u,v): a=2*np.asarray(u,float)-1; b=2*np.asarray(v,float)-1; return np.st
 def ring(u):   # once round the rim: front, right, back, left
     s=np.asarray(u,float)%1*4; k=np.clip(np.floor(s),0,3); t=s-k; a=np.select([k==0,k==1,k==2,k==3],[2*t-1,1+0*t,1-2*t,-1+0*t]); b=np.select([k==0,k==1,k==2,k==3],[1+0*t,1-2*t,-1+0*t,2*t-1]); return a,b
 def wall(u,v):
-    a,b=ring(u); r=top((a+1)/2,(b+1)/2); v=np.asarray(v,float); k=keys(v,[(0,1),(.10,1.02),(.35,.97),(.62,.84),(.82,.55),(1,0)]); y=keys(v,[(0,0),(.10,-.10),(.35,-.52),(.62,-.86),(.82,-.98),(1,-1)]); f=ss(b,.6,1); low=Y-.0095
+    a,b=ring(u); r=top((a+1)/2,(b+1)/2); v=np.asarray(v,float); k=keys(v,[(0,1),(.10,1.015),(.35,.945),(.62,.76),(.82,.47),(1,0)]); y=keys(v,[(0,0),(.10,-.12),(.35,-.53),(.62,-.86),(.82,-.98),(1,-1)]); f=ss(b,.6,1); low=Y-.0095
     return np.stack([r[...,0]*k,r[...,1]+(r[...,1]-low)*y,(r[...,2])*k*(1+.05*f*bump(v,.45,.3))-.001*(1-k)],-1)
 GR=lambda P,f: cells(P,f)[0]
 def grain(P,f,hi): d=GR(P,f); return hi*(1-ss(d,.05,.55))   # rounded granules
@@ -27,22 +27,27 @@ def p_top(u,v,P,N):
     w=.05*n2+.05*n1; com=np.maximum(bump(q+w,.20+.13*bump(b,-.42,.26),.085+.075*bump(b,-.66,.15)+.03*bump(b,-.18,.1))*ss(b,-.96,-.72)*ss(b,.12,-.16),.42*bump(b+w,-.40,.09)*ss(q,.34,.2)); com=np.maximum(com,.55*bump(q+w,.40,.07)*bump(b,.28,.22)); c=mixc(c,MAROON,np.clip(ss(com+.30*n2+.15*n1,.12,1.0)*.95-.25*ss(n2,.1,.6),0,1))
     c=mixc(c,RUST,.42*ss(b+.2*n1,.45,.95)*ss(q,.9,.3)); e=np.minimum(1-q,(1-np.abs(b))); c=mixc(c,hexc('b9703a'),.55*bump(e,.028,.016)); c=mixc(c,PALE,.8*ss(e,.014,0))
     g=grain(P,1500,.00011)+grain(P+9,800,.00010)*ss(q,.35,.9); c=c*(.86+.20*(g/.00011))[...,None]**.8; return c,g+.00010*n1-.00007*net
+TURN=np.array([[.36,.48,-.8],[-.8,.6,0],[.48,.64,.6]])
+US=np.concatenate([np.linspace(0,.25,11)[:-1],np.linspace(.25,.5,9)[:-1],np.linspace(.5,.75,11)[:-1],np.linspace(.75,1,9)])
+def floor_(u,v,P):   # where the near level's last triangles, that run together in one point, show what is painted at (u,v)
+    i=np.clip(np.searchsorted(US,u,'right')-1,0,len(US)-2); a,b=US[i],US[i+1]; s=np.clip((v-.72)/.28,0,.999); d=np.clip(((u-a)/(b-a)-np.where(i%2==0,s,0))/(1-s),0,1); A,B=wall(a,.72+0*v),wall(b,.72+0*v); L=wall(0*u,1+0*v); return np.where((v>.72)[...,None],(A+(B-A)*d[...,None])*(1-s)[...,None]+L*s[...,None],P)
 def p_wall(u,v,P,N):
-    a,b=ring(u); n1=fbm(P,200,4,2); c=mixc(CREAM,PALE,ss(v,.05,.4)*.7+.2*n1); f=ss(b,.9,1)*ss(np.abs(a),.98,.8); c=mixc(c,MAROON,.75*f*ss(v,.05,.2)*ss(v,.75,.45)*ss(n1,-.7,.2)); c=mixc(c,hexc('a9724a'),(1-f)*.45*ss(n1+.4*(1-v),.0,.7)*ss(v,.75,.2)); c=mixc(c,WHITE,ss(v,.45,.85)*.6)
+    a,b=ring(u); n1=fbm(P@TURN+.0012*np.stack([noise(P@TURN,310,k) for k in(5,6,7)],-1),260,4,2); c=mixc(CREAM,PALE,ss(v,.05,.4)*.7+.2*n1); f=ss(b,.9,1)*ss(np.abs(a),.98,.8); c=mixc(c,MAROON,.75*f*ss(v,.05,.2)*ss(v,.75,.45)*ss(n1,-.7,.2)); c=mixc(c,hexc('a9724a'),(1-f)*.45*ss(n1+.4*(1-v),.0,.7)*ss(v,.75,.2)); c=mixc(c,WHITE,ss(v,.45,.85)*.6)
     x=np.abs(P[...,0]); jaw=f*ss(v,.22,.3)*ss(v,.8,.66); ln=np.minimum(np.abs(x-.0001),np.minimum(np.abs(x-.0082+.010*(v-.5)**2*4),9*np.abs(v-.40-.02*np.cos(x*500))*.012+9*ss(x,.0078,.0082))); c=mixc(c,hexc('d3b083'),.8*jaw*ss(x,.0088,.0078)); c=mixc(c,hexc('4a2417'),.65*jaw*ss(ln,.00045,.0001)); c=mixc(c,hexc('b9703a'),.5*bump(v,.03,.02))   # the mouth's two lids
-    st=ss(np.abs(((u*28)%1)-.5),.10,.02)*ss(v,.8,.92)*(1-f); c=c*(1-.18*st)[...,None]; g=grain(P,1500,.00009); return c*(.9+.14*g/.00009)[...,None],g-.0003*jaw*ss(ln,.0005,.0001)-.0002*st
+    lo=ss(v,.56,.66); Q=floor_(u,v,P); ax=np.abs(Q[...,0]); z=Q[...,2]; hw=keys(np.clip((z+.018)/.026,0,1),[(0,.0052),(.25,.0060),(.45,.0030),(.8,.0018),(1,0)]); bone=ss(ax,.0125,.0115); seg=bump(((z/.0036)%1)-.5,0,.07)*ss(ax,hw,hw-.0003); sut=bump((((z+.35*ax)/.0052)%1)-.5,0,.05)*ss(ax,hw,hw+.0004)*bone; st=np.maximum(np.maximum(bump(ax,hw,.00022)*ss(z,.0085,.0075),.8*bump(ax,.012,.0003)),np.maximum(.7*seg,.9*sut))*lo*ss(z,-.0165,-.0155)*ss(z,.013,.012)   # beneath: the narrow tail flap folded up over the breast's plates
+    c=mixc(c,hexc('8f6d49'),.62*st); g=grain(P,1500,.00009); return c*(.9+.14*g/.00009)[...,None],g-.0003*jaw*ss(ln,.0005,.0001)-.00016*st
 # ---- the walking legs: today's roots, knees and tips
 ROOTS=[(.019,.009),(.021,.002),(.02,-.006),(.017,-.013)]; REACH=[.046,.054,.052,.042]; DZ=[.0185,.0085,-.001,-.0052]   # (the front pair reaches forward, the last back, as the note in today's code says; its own sign crosses them)
 def legpts(k): (rx,rz),R=ROOTS[k],REACH[k]; d=DZ[k]; return [(rx,Y-.001,rz),(rx+R*.5,Y+.0125,rz+d*.53),(rx+R*.82,Y-.0015,rz+d*.82),(rx+R,.0006,rz+d)]
 import math
-LH=[(0,.0017),(.05,.0028),(.15,.0037),(.24,.0034),(.305,.0024),(.325,.0021),(.36,.0026),(.41,.0025),(.435,.0021),(.47,.0025),(.55,.0024),(.63,.0017),(.66,.0013),(.69,.0015),(.80,.00125),(.92,.0008),(.985,.0004),(1,.0)]
+LH=[(0,.0024),(.05,.0036),(.10,.0027),(.15,.0037),(.24,.0034),(.305,.0024),(.325,.0021),(.36,.0026),(.41,.0025),(.435,.0021),(.47,.0025),(.55,.0024),(.63,.0017),(.66,.0013),(.69,.0015),(.80,.00125),(.92,.0008),(.985,.0004),(1,.0)]
 def legf(k):
-    P=legpts(k); d=np.array(P[3])-P[0]; side=(-d[2],0,d[0]); return limb(P,side,lambda v:.60*keys(v,LH),lambda v:keys(v,LH),fil=.10,sec=lambda a,v:(1+0*a,1+.10*np.cos(2*a)*ss(v,.3,.1)))
+    P=np.array(legpts(k)); d=P[3]-P[0]; side=(-d[2],0,d[0]); g=limb(P,side,lambda v:.60*keys(v,LH),lambda v:keys(v,LH),fil=.10,sec=lambda a,v:(1+0*a,1+.10*np.cos(2*a)*ss(v,.3,.1))); back=unit(P[1]-P[0])*.0052; return lambda u,v:g(u,v)-back*ss(v,.09,0)[...,None]   # (its root reaches on into the body)
 def p_leg(u,v,P,N):
     a=u*2*np.pi; up=np.sin(a); n1=fbm(uvp(u*2,v*14),1,4,3); c=mixc(CREAM,SAND,ss(n1,-.4,.5)*.7); mer=ss(v,.33,.30); face=np.abs(np.cos(a))
     c=mixc(c,hexc('8c4a33'),(.55*mer*ss(up+.35*n1,.35,.95)+.25*(1-mer)*ss(up+.4*n1,.2,.9)))   # rusty along the upper edge
     band=ss(np.abs(((v*30+.6*n1)%1)-.5),.30,.12)*face; c=mixc(c,hexc('a07a52'),.17*band*ss(v,.02,.1)*ss(v,.66,.6))   # short bars across the broad faces
-    c=mixc(c,PALE,.55*ss(-up,.3,.9)); j=np.maximum(bump(v,.322,.010),np.maximum(bump(v,.437,.008),bump(v,.655,.008))); c=mixc(c,hexc('c98d5b'),.75*j); c=mixc(c,hexc('6b3b28'),.6*np.maximum(bump(v,.306,.004),np.maximum(bump(v,.425,.004),bump(v,.643,.004))))
+    c=mixc(c,PALE,.55*ss(-up,.3,.9)); j=np.maximum(bump(v,.322,.010),np.maximum(bump(v,.437,.008),bump(v,.655,.008))); c=mixc(c,hexc('c98d5b'),.75*j); c=mixc(c,hexc('7a4a33'),.65*bump(v,.105,.008)); c=mixc(c,hexc('6b3b28'),.6*np.maximum(bump(v,.306,.004),np.maximum(bump(v,.425,.004),bump(v,.643,.004))))
     da=ss(v,.66,.69); rib=np.cos(a*4); c=mixc(c,PALE,.5*da*ss(rib,.2,.9)); c=mixc(c,hexc('5b3a26'),ss(v,.93,.99)*.8)
     hair=ss(np.sin(v*900+4*n1),.4,1)*ss(np.abs(up),.80,.97)*ss(v,.44,.48)*(1-da); c=mixc(c,hexc('6f5233'),.6*hair)   # fringes of bristles on the propodus
     g=.00008*(1-ss(cells(uvp(u*7,v*70),1,7,flat=True)[0],.1,.55))*(1-da)+.00012*da*rib-.00035*j+.0001*hair; return c*(.92+.10*n1)[...,None],g
@@ -65,7 +70,7 @@ def p_dact(u,v,P,N): n1=fbm(uvp(u*3,v*4),1,4,9); d,_,_=cells(uvp(u*8,v*10),1,4,f
 def p_arm(u,v,P,N):
     n1=fbm(uvp(u*2,v*6),1,4,11); up=np.sin(u*2*np.pi); c=mixc(CREAM,hexc('a85a3b'),.55*ss(n1+.5*np.cos(u*2*np.pi),-.1,.9)); c=mixc(c,PALE,.6*ss(v,.62,.8)); c=mixc(c,hexc('c98d5b'),.6*bump(v,.49,.03)); d,_,_=cells(uvp(u*8,v*14),1,6,flat=True); return c*(.92+.1*(1-ss(d,.1,.6)))[...,None],.00012*(1-ss(d,.05,.5))-.0003*bump(v,.49,.02)
 # ---- the eyes: one stalk from its foot to the tip of the horn, the eye swollen out of its side
-EB=np.array([.012,Y+.006,.017]); ET=np.array([.016,Y+.019,.019]); EP=[EB-(ET-EB)*.12,EB+(ET-EB)*.45,ET,(.01675,Y+.0252,.0184)]
+EB=np.array([.012,Y+.006,.017]); ET=np.array([.016,Y+.019,.019]); EP=[EB-(ET-EB)*.28-[0,0,.0032],EB+(ET-EB)*.45,ET,(.01675,Y+.0252,.0184)]
 def eyef(u,v):
     v=np.asarray(v,float); r=lambda q:keys(q,[(0,.0013),(.16,.0015),(.27,.0017),(.34,.0025),(.45,.0032),(.56,.0029),(.64,.0018),(.69,.0011),(.80,.0008),(.93,.00045),(1,0)]); f=limb(EP,(1,0,.1),r,lambda q:r(q)*1.0,fil=.3); p=f(u,v); return p+np.stack([.0007*bump(v,.46,.12),0*v,.0004*bump(v,.46,.12)],-1)
 def p_eye(u,v,P,N):
@@ -77,7 +82,7 @@ def shapes():
     K.patch('hand',(.46,.20,.27,.22),lambda u,v:Hand(BR,WR,TI).hand(u,v),p_hand,wrap=True); K.patch('dact',(.73,.20,.15,.22),lambda u,v:Hand(BR,WR,TI).dact(u,v),p_dact,wrap=True)
     K.patch('arm',(.88,.20,.12,.22),armf(1.15,(.015,Y-.0045,.011),EL,(.0232,Y-.0035,.0268)),p_arm,wrap=True); K.patch('leg',(0,.42,.20,.58),legf(1),p_leg,wrap=True); K.patch('eye',(.20,.42,.14,.34),eyef,p_eye,wrap=True); return K
 C01=lambda n:np.linspace(0,1,n+1)
-LV=dict(near=dict(top=(10,8),wall=[0,.1,.4,.72,1],leg=(5,[0,.10,.22,.315,.37,.55,.655,.72,1]),arm=(6,[.1,.36,.47,.56,.74,.9,1]),hand=(8,[0,.05,.2,.40,.48,.56,.75,.92,1]),dact=(5,[0,.12,.45,.8,1]),eye=(8,[0,.27,.345,.41,.49,.57,.655,.72,1])),
+LV=dict(near=dict(top=(10,8),wall=[0,.1,.4,.72,1],leg=(5,[0,.05,.105,.22,.315,.37,.55,.655,.72,1]),arm=(6,[.1,.36,.47,.56,.74,.9,1]),hand=(8,[0,.05,.2,.40,.48,.56,.75,.92,1]),dact=(5,[0,.12,.45,.8,1]),eye=(8,[0,.27,.345,.41,.49,.57,.655,.72,1])),
         mid=dict(top=(4,3),wall=[0,.4,1],leg=(3,[0,.2,.345,.66,1]),arm=(4,[.1,.5,1]),hand=(5,[0,.2,.42,.55,1]),dact=(3,[0,.4,1]),eye=(4,[0,.33,.48,.67,1])))
 def build(o):
     K=shapes(); K.paint(__file__); P=K.P
@@ -87,7 +92,7 @@ def build(o):
         rng=np.random.default_rng(4)
         for sx in S:
             m=sx<0; big=BR if sx>0 else BL; so=.0 if sx>0 else .0
-            eb=(sx*EB[0],EB[1],EB[2]); n,vs=L['eye']; P['eye'].mesh(C01(n),vs,mirror=m,data=D(lambda u,v:np.where((v>.3)&(v<.62),2.,1.),-1,eb,lambda u,v:np.where((v>.3)&(v<.62),np.clip((v-.345)/.225,0,1),np.where(v<=.3,v,np.clip(v,0,1)))),poles=(False,True))
+            eb=(sx*EB[0],EB[1],EB[2]); n,vs=L['eye']; P['eye'].mesh(C01(n),vs,mirror=m,data=D(lambda u,v:np.where((v>.3)&(v<.62),2.,1.),-1,eb,lambda u,v:np.where((v>.3)&(v<.62),np.clip((v-.345)/.225,0,1),np.where(v<=.3,v,np.clip(v,0,1)))),poles=(True,True))
             w=WR if sx>0 else WL; t=TI if sx>0 else TL; H=Hand(big,w,t); wr=(w[0]-.0008,w[1],w[2]+.0002); s0=(.015,Y-.0045,.011); el=EL
             for k,f in(('arm',armf(1.15 if sx>0 else .9,s0,el,wr)),('hand',H.hand),('dact',H.dact)):
                 q=Patch(K,k,P[k].r,f,P[k].paint,wrap=True); n,vs=L[k]; q.mesh(C01(n),vs,name=f'{k}{sx}',mirror=m,data=D(5 if k=='dact' else 3,-1,dict(arm=(sx*.014,Y-.002,.016),hand=(sx*.017,Y-.002,.032),dact=(sx*.008,Y-.003,.034))[k],lambda u,v:v),poles=(vs[0]==0,True))

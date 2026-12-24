@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 258972,
- "pictureBytes": 198756,
+ "bytes": 260816,
+ "pictureBytes": 199672,
  "pictures": {
   "tsunomegani_d.png": {
    "px": 1024,
-   "bytes": 60808
+   "bytes": 61814
   },
   "tsunomegani_n.png": {
    "px": 1024,
-   "bytes": 137948
+   "bytes": 137858
   }
  },
  "materials": [
@@ -24,12 +24,12 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 1628,
+    "triangles": 1692,
     "draws": 1,
     "min": [
      -0.075,
      0.0006,
-     -0.0193
+     -0.0192
     ],
     "max": [
      0.075,
@@ -38,7 +38,7 @@
     ]
    },
    "mid": {
-    "triangles": 362,
+    "triangles": 354,
     "draws": 1,
     "min": [
      -0.075,
@@ -79,7 +79,7 @@
  ],
  "matched": {
   "whole/mid": [
-   1.0,
+   0.99,
    0.99,
    0.99
   ]

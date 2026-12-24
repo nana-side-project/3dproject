@@ -1,7 +1,7 @@
 {
  "id": "tsunomegani", "lane": "I", "name": "ツノメガニ (horned ghost crab, Ocypode ceratophthalmus)",
  "builder": "src/ocean/crab.ts:88,103-137 (ghostGeo), material and movement :176-, drawn :230-262",
- "note": "Metres, head at +z, feet on y 0. Moves by today's shader: _APART _ALEG _AROOT _AT carry aPart aLeg aRoot aT with the same meaning at every level, the shadow too; aCr and aCr2 stay the island's own per crab. The file stands as aCr = (0,0,0,1): still, eyes up. Colour from one to another (aCr2.z) is a tint over the picture. No far: the island folds the legs beyond 5 m and lets the crab go before it is a few pixels.",
+ "note": "Metres, head at +z, feet on y 0. Moves by today's shader: _APART _ALEG _AROOT _AT carry aPart aLeg aRoot aT with the same meaning at every level, the shadow too; aCr and aCr2 stay the island's own per crab. The file stands as aCr = (0,0,0,1): still, eyes up. Colour from one to another (aCr2.z) is a tint over the picture. No far: the island folds the legs beyond 5 m and lets the crab go before it is a few pixels. The shadow shape is thin sheets: cast it from both sides (shadowSide DoubleSide), as the kit does.",
  "states": { "whole": { "frozen": { "min": [-0.0753, 0.0003, -0.019], "max": [0.0752, 0.042, 0.0388], "tol": 0.0012 }, "without": ["far"] } },
  "old": { "whole": { "from": "src/ocean/crab.ts", "get": "ghostGeo()", "tint": "bdae87" } },
  "triangles": { "near": 1700, "mid": 400, "far": 100, "shadow": 40 }, "upto": { "near": 2, "mid": 14 },
