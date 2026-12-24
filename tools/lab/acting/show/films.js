@@ -32,11 +32,11 @@ export const FILMS = [
     shots: [{ from: .5, upto: 6.6, track: { who: 0, sm: 1.6 }, cam: [{ t: 0, p: [-1.9, .75, -1.9], a: [0, -.02, .05], f: 48 }] }, { from: 17, upto: 23, track: { who: 0, sm: 1 }, cam: [{ t: 0, p: [-1.75, 1.35, -1.2], a: [0, -.18, 0], f: 41 }] }] },
   { name: 'rakko-shell', about: 'ラッコが貝を拾う', from: .5, upto: 8.9,
     cast: [S('rakko', [-1.1, -.6, 1.1], [{ go: [0, .2], job: 'collect', dur: 4.2, holds: 'shell', data: { item: 0, what: 'shell' } }, { stand: 6 }], { items: [{ x: 0, z: .2, ry: .4, kind: 'shell' }] })],
-    track: { who: 0, sm: 1.4 }, cam: [{ t: 0, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 4.9, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 7.4, p: [1.05, .66, 2.2], a: [.05, .5, 0], f: 62 }] },
+    track: { who: 0, sm: 1.4 }, cam: [{ t: 0, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 4.4, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 7.6, p: [1.15, .62, 2.4], a: [.03, .42, 0], f: 54 }] },
   { name: 'rakko-give', about: 'ラッコがドットに丸太を手わたす', from: 2.7, upto: 9.4,
     cast: [S('rakko', [-1.7, .2, Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [.42, .2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 9, eyes: 'dot' }], { others: { dot: [.42, .201] } }),
       S('dot', [.42, .2, -Math.PI / 2], [{ stand: 60, eyes: 'rakko' }, { stand: 9, eyes: 'rakko' }])],
-    cam: [{ t: 0, p: [-.95, .8, 3.7], a: [-.06, .45, .2], f: 44 }] },
+    cam: [{ t: 0, p: [-.62, .8, 3.8], a: [-.06, .45, .2], f: 44 }] },
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 9.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],
