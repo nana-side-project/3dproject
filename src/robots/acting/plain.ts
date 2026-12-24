@@ -14,8 +14,8 @@ export const TIMING: Record<Id, Timing> = {
 };
 export const GAIT: Record<Id, Gait> = {
   dot: { cycle: 0.6, loaded: 0.48, duty: 0.6, lift: 0.045, sway: 0.015, turnRate: 3, order: ['l', 'r'], pace: 0.6 },
-  lantern: { cycle: 0.6, loaded: 0.5, duty: 0.54, lift: 0.07, sway: 0, turnRate: 2, order: ['fl+hr', 'fr+hl'], pace: 0.8 },
-  rakko: { cycle: 0.26, loaded: 0.2, duty: 0.55, lift: 0.022, sway: 0, turnRate: 4, order: ['fl+hr', 'fr+hl'], pace: 0.35 },
+  lantern: { cycle: 0.6, loaded: 0.5, duty: 0.54, lift: 0.06, sway: 0, turnRate: 2, order: ['fl+hr', 'fr+hl'], inset: 0.8, pace: 0.8 },
+  rakko: { cycle: 0.26, loaded: 0.2, duty: 0.55, lift: 0.018, sway: 0, turnRate: 4, order: ['fl+hr', 'fr+hl'], pace: 0.35 },
   kame: { cycle: 0.46, loaded: 0.46, duty: 0.6, lift: 0.05, sway: 0, turnRate: 0.7, order: ['fl+fr', 'hl', 'hr'], heave: 0.05, inset: 0.62, pace: 0.22 },
 };
 export const REACH: Record<Id, ReachSpec> = {
@@ -42,10 +42,11 @@ export function plainCharacter(id: Id): Character {
   return {
     id, timing: TIMING[id], gait: GAIT[id], reach: REACH[id], limits: {}, channels: [...BASE, ...OWN], signs: [], deeds: [],
     work(s, host): Work | null {
-      if (!/^(gather|collect|fetch|find|stow|pile|store|shelve)$/.test(s.kind) || id === 'kame') return null;
-      const y = host.ground(s.tx, s.tz), g = (dx: number, dz: number) => ({ p: { x: s.tx + dx, y: y + 0.05, z: s.tz + dz }, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: 0.05, as: 'under' as const });
+      if (!/^(gather|collect|fetch|find|stow|pile|store|shelve)$/.test(s.kind) || id === 'kame' || id === 'rakko') return null;   // (these two need their own postures to reach anything)
+      const y = host.ground(s.tx, s.tz), g = (dx: number, dz: number, side: number) => ({ p: { x: s.tx + dx, y: y + 0.05, z: s.tz + dz }, along: { x: side * Math.cos(s.head), y: 0, z: -side * Math.sin(s.head) },   // (palms up: each thumb to its own side)
+        out: { x: 0, y: 1, z: 0 }, r: 0.05, as: 'under' as const });
       const c = Math.cos(s.head) * (id === 'dot' ? 0.11 : 0.04), z = -Math.sin(s.head) * (id === 'dot' ? 0.11 : 0.04);
-      return { thing: s.kind, at: { x: s.tx, y, z: s.tz }, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [g(c, z), g(-c, -z)], mark: null, count: 0, tool: null, stand: REACH[id].stand[id === 'rakko' ? 'four' : 'ground'], cap: 0.35, appears: 'now' };
+      return { thing: s.kind, at: { x: s.tx, y, z: s.tz }, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [g(c, z, 1), g(-c, -z, -1)], mark: null, count: 0, tool: null, stand: REACH[id].stand['ground'], cap: 0.35, appears: 'now' };
     },
     ground(g, s, c) {
       const w = g.walk, a = Math.PI * 2 * (w.phase - this.gait.duty / 2);
@@ -57,9 +58,9 @@ export function plainCharacter(id: Id): Character {
       if (!s.arrived || !this.work) return; const w = cache.get(s.id); if (!w?.grips.length || s.ends === 'world') return;
       const put = /^(stow|pile|store|shelve)$/.test(s.kind), [a, b, d, e] = put ? this.timing.put : this.timing.pick, u = s.p; void a; void c;
       const n = this.reach.hands;
-      for (let i = 0; i < n; i++) { const g = w.grips[i]; if (put) { if (u > e) continue; h.reach(i as 0 | 1, g, 0.1 * (1 - sm5(0, b, u)) + 0.08 * sm(d, e, u), sm(0, b * 0.6, u) * (1 - sm(d, e, u))); } else if (u < d + 0.02) h.reach(i as 0 | 1, g, 0.12 * (1 - sm5(a * 0.5, b, u)) + 0, sm(a * 0.3, b * 0.8, u)); else if (e > d) { const k = sm5(d, e, u); lift(h.goals[i], g.p, i, id, k, s); } }
+      for (let i = 0; i < n; i++) { const g = w.grips[i]; if (put) { if (u > e) continue; h.reach(i as 0 | 1, g, 0.1 * (1 - sm5(0, b, u)) + 0.08 * sm(d, e, u), sm(0, b * 0.6, u) * (1 - sm(d, e, u))); h.goals[i].claims = u >= b && u <= d; } else if (u < d + 0.02) h.reach(i as 0 | 1, g, 0.12 * (1 - sm5(a * 0.5, b, u)) + 0, sm(a * 0.3, b * 0.8, u)), h.goals[i].claims = u >= d; else if (e > d) { const k = sm5(d, e, u); lift(h.goals[i], g.p, i, id, k, s); } }
     },
-    load(s, c, h) { if (s.arrived && /^(stow|pile|store|shelve|gather|collect|fetch)$/.test(s.kind) && s.p > 0 && s.p < 1) return; c[CH.chestPitch] -= id === 'dot' ? 0.1 : 0; for (let i = 0; i < REACH[id].hands; i++) h.body(i as 0 | 1, 'at_carry', { x: (i ? -1 : 1) * (id === 'dot' ? 0.11 : 0.04), y: 0, z: 0 }, 1); },
+    load(s, c, h) { if (id === 'kame' || id === 'rakko') return; if (s.arrived && /^(stow|pile|store|shelve|gather|collect|fetch)$/.test(s.kind) && s.p > 0 && s.p < 1) return; c[CH.chestPitch] -= id === 'dot' ? 0.1 : 0; for (let i = 0; i < REACH[id].hands; i++) h.body(i as 0 | 1, 'at_carry', { x: (i ? -1 : 1) * (id === 'dot' ? 0.11 : 0.04), y: 0, z: 0 }, 1); },
     face() {}, gesture() {}, react() {}, rest() {},
     apply(c, rig) {
       applyBase(c, rig); const J = rig.joints;
@@ -68,7 +69,7 @@ export function plainCharacter(id: Id): Character {
   };
   function lift(o: HandGoal, p: V3, i: number, who: Id, k: number, s: Snap) {
     const cy = who === 'dot' ? 0.48 : who === 'rakko' ? 0.16 : 0.37, cz = who === 'dot' ? 0.26 : 0.36, w = wide(who) * (i ? -1 : 1), sn = Math.sin(s.head), cs = Math.cos(s.head); void w;
-    o.w = 1; o.turn = 1; o.on = ''; o.claims = true; o.p.x = p.x - sn * (1 - 1) + 0; o.p.z = p.z; o.p.y = lerp(p.y, p.y - 0.05 + cy, k); o.along.x = cs; o.along.y = 0; o.along.z = -sn; o.out.x = 0; o.out.y = 1; o.out.z = 0; void cz;
+    o.w = 1; o.turn = 1; o.on = ''; o.claims = true; o.p.x = p.x - sn * (1 - 1) + 0; o.p.z = p.z; o.p.y = lerp(p.y, p.y - 0.05 + cy, k); { const q = i ? -1 : 1; o.along.x = cs * q; o.along.y = 0; o.along.z = -sn * q; } o.out.x = 0; o.out.y = 1; o.out.z = 0; void cz;
   }
 }
 const wide = (id: Id) => id === 'dot' ? 0.11 : 0.04;
@@ -79,7 +80,7 @@ const goalOf = (): HandGoal => ({ w: 0, turn: 1, on: '', p: { x: 0, y: 0, z: 0 }
 export class PlainHands implements Hands {
   readonly goals: readonly [HandGoal, HandGoal, HandGoal] = [goalOf(), goalOf(), goalOf()];
   reach(side: 0 | 1 | 2, g: Work['grips'][number], gap: number, w: number) { const o = this.goals[side]; o.w = w; o.turn = 1; o.on = ''; o.p.x = g.p.x - g.out.x * gap; o.p.y = g.p.y + Math.abs(g.out.y) * gap; o.p.z = g.p.z - g.out.z * gap; o.along.x = g.along.x; o.along.y = g.along.y; o.along.z = g.along.z; o.out.x = g.out.x; o.out.y = g.out.y; o.out.z = g.out.z; o.claims = w > 0.99 && gap < 0.002; }
-  body(side: 0 | 1 | 2, mark: string, off: V3 | null, w: number) { const o = this.goals[side]; o.w = w; o.turn = 1; o.on = mark; o.p.x = off?.x ?? 0; o.p.y = off?.y ?? 0; o.p.z = off?.z ?? 0; o.along.x = 1; o.along.y = 0; o.along.z = 0; o.out.x = 0; o.out.y = 1; o.out.z = 0; o.claims = w > 0.99; }
+  body(side: 0 | 1 | 2, mark: string, off: V3 | null, w: number) { const o = this.goals[side]; o.w = w; o.turn = 1; o.on = mark; o.p.x = off?.x ?? 0; o.p.y = off?.y ?? 0; o.p.z = off?.z ?? 0; o.along.x = side === 1 ? -1 : 1; o.along.y = 0; o.along.z = 0; o.out.x = 0; o.out.y = 1; o.out.z = 0; o.claims = w > 0.99; }
   off(side: 0 | 1 | 2) { this.goals[side].w = 0; this.goals[side].claims = false; }
   free(side: 0 | 1 | 2) { return this.goals[side].w === 0; }
   clear() { this.off(0); this.off(1); this.off(2); }
