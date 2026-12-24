@@ -14,12 +14,12 @@ const { buildShore } = await import('../src/ocean/shore');
 const { PAD, frustumOf, inView } = await import('../src/ocean/plant-cull');
 const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far);
 seedRandom(5);
-const group = new THREE.Group(), T: any = {}, f = loc.f as (x: number, z: number) => number;
+const group = new THREE.Group(), f = loc.f as (x: number, z: number) => number, T: any = { drawn: f };   // (drawn: the ground as its mesh has it, ocean/build.ts)
 assert.ok(landOf(loc.id));
 const shore: any = buildShore(loc, group, T, { raise() {} } as any), cull = T.cull;
 const home = new THREE.Vector3(61, f(61, -145) + 3, -145);
 shore.update(home, 85);
-const meshes = group.children.filter((o: any) => o.isInstancedMesh) as THREE.InstancedMesh[];
+const meshes = group.children.filter((o: any) => o.isInstancedMesh && !o.userData.decor) as THREE.InstancedMesh[];
 const mats = (m: THREE.InstancedMesh) => { const a: string[] = []; for (let i = 0; i < m.count; i++) a.push(Array.from((m.instanceMatrix.array as Float32Array).subarray(i * 16, i * 16 + 16)).join()); return a; };
 const isFar = (m: THREE.InstancedMesh) => m.userData.shrubs === 'far';
 const placed = new Map(meshes.filter((m) => !isFar(m)).map((m) => [m, mats(m)]));
