@@ -7,6 +7,7 @@ import { rigOf } from '../../../../src/robots/acting/rig.ts'
 import { Actor } from '../../../../src/robots/acting/actor.ts'
 import { rakko } from '../../../../src/robots/acting/rakko.ts'
 import { makeParts } from '../../../../src/robots/acting/parts.ts'
+import { drawHolds } from '../../../../src/robots/acting/held.ts'
 import { useStock } from '../../../../src/robots/acting/props.ts'
 import { people } from '../../../../src/robots/acting/state.ts'
 import { lib as island, NAMES } from '../../../../tools/lab/acting/page/world.ts'
@@ -14,7 +15,7 @@ import { loadModelFile } from 'island-model-file'
 import { SEA } from '../../../kit/stage/water.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z), kit = window.scene
 const ISHI = {}, food = ['ownstone', 'urchin', 'crab', 'clam', 'half'], stuff = new THREE.MeshStandardMaterial({ color: 0xb8a080 })
-export const stocked = loadModelFile('/public/models/rakko-ishi.glb').then(g => { for (const n of food) g.scene.getObjectByName(n).traverse(o => { if (o.isMesh) ISHI[n] = { geo: o.geometry, mat: o.material } }); useStock({ lib: { shape: n => ISHI[n] ?? island.shape(n), tool: n => island.tool(n) }, names: [...NAMES, ...food], rope: stuff, bits: stuff }) })
+export const stocked = loadModelFile('/public/models/rakko-ishi.glb').then(g => { for (const n of food) g.scene.getObjectByName(n).traverse(o => { if (o.isMesh) ISHI[n] = { geo: o.geometry, mat: o.material } }); useStock({ lib: { shape: n => ISHI[n] ?? island.shape(n), tool: n => island.tool(n) }, names: [...NAMES, ...food], rope: stuff, bits: new THREE.MeshStandardMaterial({ color: 0xffffff }) }); drawHolds(true) })
 let group = null
 let A = null, W = null, B = null, OFF = V(0, 0, 0), now = ''
 const all = [...scenes, ...sharedScenes('rakko')]
@@ -29,6 +30,8 @@ function start(name, o) {
 }
 function step(dt) {
   const s = W.snap; W.step(dt); if (W.shore) { const h = W.ground(s.x, s.z); s.depth = Math.max(0, W.sc.water - h); s.wet = h < W.sc.water + .05; s.y = s.wet ? W.sc.water : h }
+  // (the island takes a dive down and up by itself: residents.ts, `under`)
+  if (s.kind === 'forage' && s.arrived) { const q = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }; s.under = q(0, .12, s.p) * (1 - q(.86, 1, s.p)); s.y = W.sc.water + (W.ground(s.x, s.z) + .18 - W.sc.water) * s.under } else if (s.under) s.under = 0
   for (const e of W.events) A.event(e); A.update(s)
 }
 const tmp = V(0, 0, 0)
