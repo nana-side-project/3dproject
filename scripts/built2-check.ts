@@ -52,7 +52,7 @@ function island() {
   return { group, hut, HUT, house: house.group, parts: house.parts, pier, bases, posts, planks, raft, raftLogs, held, bench, flyer, loose: () => loose };
 }
 const I = island(); Math.random = () => { if (!off) taken++; return real(); };
-const seen = (b: Built2, e: { x: number; y: number; z: number }[]) => { b.update(); b.view(e[0], 1); };
+const seen = (b: Built2, e: { x: number; y: number; z: number }[]) => { b.update(); I.group.updateMatrixWorld(true); b.view(e[0], 1); };
 const B = makeBuilt2(I, bank), eye = [{ x: 60, y: 3, z: -146 }];
 const news = () => { const l: THREE.Mesh[] = []; I.group.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && o.userData.built2) l.push(o as THREE.Mesh); }); return l; };
 const drawn = (o: THREE.Object3D) => { let n = 0; o.traverse((c) => { if ((c as THREE.Mesh).isMesh && !c.userData.built2 && c.layers.mask !== 0) n++; }); return n; };
@@ -69,8 +69,9 @@ for (const [name, root, old] of [['hut', I.hut, I.HUT], ['house', I.house, I.par
   if (old.length && name !== 'hut' && name !== 'house' && !fs.existsSync(`public/models/${name === 'pier' ? 'sanbashi-ita' : 'ikada'}.glb`)) { console.log(`${name}: its models are not here yet`); continue; }
   for (let k = 0; k < old.length; k++) {   // (one alone, then as many as are up at that stage)
     for (const o of old) o.visible = false; old[k].visible = true; seen(B, [root.getWorldPosition(new V())]);
+    // (a log's rope reaches over the log before it: not measured)
     const l = solid(group(name)); assert(l.length, `${name} ${k} alone is drawn`); assert.equal(drawn(old[k]), 0, `${name} ${k}: today's is not drawn as well`);
-    const a = boxOf(l, root), b = boxOf(oldMeshes(old[k]), root), off = Math.max(...(['x', 'y', 'z'] as const).flatMap((q) => [Math.abs(a.min[q] - b.min[q]), Math.abs(a.max[q] - b.max[q])]));
+    const a = boxOf(name === 'raft' ? l.filter((m) => m.material !== mat('rope')) : l, root), b = boxOf(oldMeshes(old[k]), root), off = Math.max(...(['x', 'y', 'z'] as const).flatMap((q) => [Math.abs(a.min[q] - b.min[q]), Math.abs(a.max[q] - b.max[q])]));
     worst[name] = Math.max(worst[name] ?? 0, off); assert(off < tol[name], `${name} ${k}: ${off.toFixed(3)} m off today's box`);
     const sh = group(name).filter((m) => m.layers.mask === 0); assert(sh.length === 1, `${name} ${k}: one shape casts its shadow`);
   }

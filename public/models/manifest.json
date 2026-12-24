@@ -1,4 +1,167 @@
 {
+ "abura-zara": {
+  "file": "models/abura-zara.glb",
+  "bytes": 1772728,
+  "materials": [
+   "dot",
+   "drift",
+   "rawpot",
+   "rope"
+  ],
+  "states": {
+   "whole": {
+    "near": {
+     "triangles": 1487,
+     "draws": 3,
+     "min": [
+      -0.09,
+      0,
+      -0.09
+     ],
+     "max": [
+      0.09,
+      0.0545,
+      0.09
+     ]
+    },
+    "mid": {
+     "triangles": 212,
+     "draws": 2,
+     "min": [
+      -0.09,
+      0,
+      -0.09
+     ],
+     "max": [
+      0.09,
+      0.054,
+      0.09
+     ]
+    },
+    "far": {
+     "triangles": 35,
+     "draws": 1,
+     "min": [
+      -0.09,
+      0,
+      -0.09
+     ],
+     "max": [
+      0.09,
+      0.0408,
+      0.09
+     ]
+    },
+    "shadow": {
+     "triangles": 24,
+     "draws": 1,
+     "min": [
+      -0.0908,
+      0.0073,
+      -0.0917
+     ],
+     "max": [
+      0.091,
+      0.0311,
+      0.0917
+     ]
+    }
+   },
+   "stand": {
+    "near": {
+     "triangles": 1294,
+     "draws": 2,
+     "min": [
+      -0.2008,
+      -0.062,
+      -0.1715
+     ],
+     "max": [
+      0.1154,
+      0.75,
+      0.1827
+     ]
+    },
+    "mid": {
+     "triangles": 380,
+     "draws": 2,
+     "min": [
+      -0.2013,
+      -0.062,
+      -0.172
+     ],
+     "max": [
+      0.1142,
+      0.75,
+      0.1817
+     ]
+    },
+    "far": {
+     "triangles": 44,
+     "draws": 1,
+     "min": [
+      -0.1981,
+      -0.062,
+      -0.1659
+     ],
+     "max": [
+      0.1142,
+      0.75,
+      0.1813
+     ]
+    },
+    "shadow": {
+     "triangles": 44,
+     "draws": 1,
+     "min": [
+      -0.2068,
+      -0.0654,
+      -0.1653
+     ],
+     "max": [
+      0.1297,
+      0.7441,
+      0.1909
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 4,
+   "mid": 14
+  },
+  "anchors": {
+   "top": {
+    "at": [
+     0,
+     0.75,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   },
+   "wick": {
+    "at": [
+     0.05,
+     0.08,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
  "adan": {
   "file": "models/adan.glb",
   "bytes": 1717232,
@@ -539,6 +702,248 @@
    "shape: own"
   ]
  },
+ "amauke": {
+  "file": "models/amauke.glb",
+  "bytes": 2582368,
+  "materials": [
+   "bamboo",
+   "pand",
+   "rope"
+  ],
+  "states": {
+   "whole": {
+    "near": {
+     "triangles": 2932,
+     "draws": 3,
+     "min": [
+      -0.5,
+      -0.0911,
+      -0.5
+     ],
+     "max": [
+      0.5,
+      1.125,
+      0.5
+     ]
+    },
+    "mid": {
+     "triangles": 696,
+     "draws": 3,
+     "min": [
+      -0.5,
+      -0.0908,
+      -0.5
+     ],
+     "max": [
+      0.5,
+      1.125,
+      0.5
+     ]
+    },
+    "far": {
+     "triangles": 69,
+     "draws": 2,
+     "min": [
+      -0.4628,
+      -0.0912,
+      -0.485
+     ],
+     "max": [
+      0.4925,
+      1.1189,
+      0.485
+     ]
+    },
+    "shadow": {
+     "triangles": 76,
+     "draws": 1,
+     "min": [
+      -0.4721,
+      -0.0915,
+      -0.4917
+     ],
+     "max": [
+      0.4676,
+      1.1199,
+      0.4724
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 22
+  },
+  "anchors": {
+   "funnel": {
+    "at": [
+     0,
+     1.125,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "ashi": {
+  "file": "models/ashi.glb",
+  "bytes": 2431020,
+  "materials": [
+   "end",
+   "rope",
+   "thatch"
+  ],
+  "states": {
+   "reed": {
+    "near": {
+     "triangles": 1999,
+     "draws": 2,
+     "min": [
+      -0.65,
+      0,
+      -0.09
+     ],
+     "max": [
+      0.65,
+      0.18,
+      0.09
+     ]
+    },
+    "mid": {
+     "triangles": 324,
+     "draws": 2,
+     "min": [
+      -0.65,
+      0,
+      -0.09
+     ],
+     "max": [
+      0.65,
+      0.18,
+      0.09
+     ]
+    },
+    "far": {
+     "triangles": 56,
+     "draws": 2,
+     "min": [
+      -0.6642,
+      0.0121,
+      -0.09
+     ],
+     "max": [
+      0.6533,
+      0.1679,
+      0.09
+     ]
+    },
+    "shadow": {
+     "triangles": 12,
+     "draws": 1,
+     "min": [
+      -0.6454,
+      0.0208,
+      -0.0704
+     ],
+     "max": [
+      0.6515,
+      0.1569,
+      0.078
+     ]
+    }
+   },
+   "thatch": {
+    "near": {
+     "triangles": 1788,
+     "draws": 2,
+     "min": [
+      -0.12,
+      -0.45,
+      -0.12
+     ],
+     "max": [
+      0.12,
+      0.45,
+      0.12
+     ]
+    },
+    "mid": {
+     "triangles": 456,
+     "draws": 2,
+     "min": [
+      -0.12,
+      -0.45,
+      -0.12
+     ],
+     "max": [
+      0.12,
+      0.45,
+      0.12
+     ]
+    },
+    "far": {
+     "triangles": 49,
+     "draws": 1,
+     "min": [
+      -0.0991,
+      -0.44,
+      -0.1072
+     ],
+     "max": [
+      0.11,
+      0.405,
+      0.1072
+     ]
+    },
+    "shadow": {
+     "triangles": 24,
+     "draws": 1,
+     "min": [
+      -0.092,
+      -0.4391,
+      -0.0802
+     ],
+     "max": [
+      0.0921,
+      0.42,
+      0.0805
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 4,
+   "mid": 14
+  },
+  "anchors": {
+   "grip": {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
  "coconut": {
   "file": "models/coconut.glb",
   "bytes": 308844,
@@ -963,6 +1368,113 @@
   "sources": [
    "wood, end and metal pictures: own (art/kit/tex.py)",
    "shapes: own, after the sample's hammer"
+  ]
+ },
+ "hatake": {
+  "file": "models/hatake.glb",
+  "bytes": 358848,
+  "materials": [
+   "fieldsoil"
+  ],
+  "states": {
+   "tilled": {
+    "near": {
+     "triangles": 1864,
+     "draws": 1,
+     "min": [
+      -0.575,
+      -0.1,
+      -0.575
+     ],
+     "max": [
+      0.575,
+      0.055,
+      0.575
+     ]
+    },
+    "mid": {
+     "triangles": 280,
+     "draws": 1,
+     "min": [
+      -0.575,
+      -0.1,
+      -0.575
+     ],
+     "max": [
+      0.575,
+      0.055,
+      0.575
+     ]
+    },
+    "far": {
+     "triangles": 30,
+     "draws": 1,
+     "min": [
+      -0.5711,
+      -0.1,
+      -0.5387
+     ],
+     "max": [
+      0.5735,
+      0.0331,
+      0.5445
+     ]
+    }
+   },
+   "sown": {
+    "near": {
+     "triangles": 1864,
+     "draws": 1,
+     "min": [
+      -0.575,
+      -0.1,
+      -0.575
+     ],
+     "max": [
+      0.575,
+      0.055,
+      0.575
+     ]
+    },
+    "mid": {
+     "triangles": 280,
+     "draws": 1,
+     "min": [
+      -0.575,
+      -0.1,
+      -0.575
+     ],
+     "max": [
+      0.575,
+      0.055,
+      0.575
+     ]
+    },
+    "far": {
+     "triangles": 30,
+     "draws": 1,
+     "min": [
+      -0.5711,
+      -0.1,
+      -0.5387
+     ],
+     "max": [
+      0.5735,
+      0.0288,
+      0.5445
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 7,
+   "mid": 25
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "soil picture: own (paint.py)",
+   "shape: own"
   ]
  },
  "ho": {
@@ -4214,6 +4726,375 @@
    "shape: own"
   ]
  },
+ "ikada": {
+  "file": "models/ikada.glb",
+  "bytes": 2192836,
+  "materials": [
+   "drift",
+   "end",
+   "rope"
+  ],
+  "states": {
+   "log0": {
+    "near": {
+     "triangles": 716,
+     "draws": 2,
+     "min": [
+      -0.7,
+      0,
+      -0.43
+     ],
+     "max": [
+      0.7,
+      0.16,
+      -0.27
+     ]
+    },
+    "mid": {
+     "triangles": 156,
+     "draws": 2,
+     "min": [
+      -0.7,
+      0,
+      -0.43
+     ],
+     "max": [
+      0.7,
+      0.16,
+      -0.27
+     ]
+    },
+    "far": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.695,
+      0.002,
+      -0.426
+     ],
+     "max": [
+      0.695,
+      0.1503,
+      -0.274
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.688,
+      0.0136,
+      -0.4038
+     ],
+     "max": [
+      0.6864,
+      0.1311,
+      -0.2895
+     ]
+    }
+   },
+   "log1": {
+    "near": {
+     "triangles": 1316,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.4417
+     ],
+     "max": [
+      0.7,
+      0.16,
+      -0.13
+     ]
+    },
+    "mid": {
+     "triangles": 300,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.4317
+     ],
+     "max": [
+      0.7,
+      0.16,
+      -0.13
+     ]
+    },
+    "far": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.695,
+      0.002,
+      -0.286
+     ],
+     "max": [
+      0.695,
+      0.1503,
+      -0.134
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.6856,
+      0.0152,
+      -0.277
+     ],
+     "max": [
+      0.6866,
+      0.1358,
+      -0.15
+     ]
+    }
+   },
+   "log2": {
+    "near": {
+     "triangles": 1316,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.3017
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.01
+     ]
+    },
+    "mid": {
+     "triangles": 300,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.2917
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.01
+     ]
+    },
+    "far": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.695,
+      0.002,
+      -0.146
+     ],
+     "max": [
+      0.695,
+      0.1503,
+      0.006
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.6828,
+      0.0212,
+      -0.137
+     ],
+     "max": [
+      0.6874,
+      0.1316,
+      -0.0149
+     ]
+    }
+   },
+   "log3": {
+    "near": {
+     "triangles": 1316,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.1617
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.15
+     ]
+    },
+    "mid": {
+     "triangles": 300,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.1517
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.15
+     ]
+    },
+    "far": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.695,
+      0.002,
+      -0.006
+     ],
+     "max": [
+      0.695,
+      0.1503,
+      0.146
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.6872,
+      0.0161,
+      0.0086
+     ],
+     "max": [
+      0.6877,
+      0.1329,
+      0.1293
+     ]
+    }
+   },
+   "log4": {
+    "near": {
+     "triangles": 1316,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.0217
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.29
+     ]
+    },
+    "mid": {
+     "triangles": 300,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      -0.0117
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.29
+     ]
+    },
+    "far": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.695,
+      0.002,
+      0.134
+     ],
+     "max": [
+      0.695,
+      0.1503,
+      0.286
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.6842,
+      0.0171,
+      0.1425
+     ],
+     "max": [
+      0.6856,
+      0.1277,
+      0.2631
+     ]
+    }
+   },
+   "log5": {
+    "near": {
+     "triangles": 1316,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      0.1183
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.43
+     ]
+    },
+    "mid": {
+     "triangles": 300,
+     "draws": 3,
+     "min": [
+      -0.7,
+      0,
+      0.1283
+     ],
+     "max": [
+      0.7,
+      0.16,
+      0.43
+     ]
+    },
+    "far": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.695,
+      0.002,
+      0.274
+     ],
+     "max": [
+      0.695,
+      0.1503,
+      0.426
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.6879,
+      0.019,
+      0.2845
+     ],
+     "max": [
+      0.6868,
+      0.1332,
+      0.4049
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 24
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
  "ishi": {
   "file": "models/ishi.glb",
   "bytes": 617568,
@@ -4301,6 +5182,257 @@
   "sway": false,
   "sources": [
    "stone pictures: own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "ishigaki": {
+  "file": "models/ishigaki.glb",
+  "bytes": 706488,
+  "materials": [
+   "rock"
+  ],
+  "states": {
+   "a": {
+    "near": {
+     "triangles": 1180,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "mid": {
+     "triangles": 290,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "far": {
+     "triangles": 58,
+     "draws": 1,
+     "min": [
+      -0.2697,
+      -0.2311,
+      -0.2301
+     ],
+     "max": [
+      0.2659,
+      0.2262,
+      0.2441
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.2139,
+      -0.2159,
+      -0.1813
+     ],
+     "max": [
+      0.2131,
+      0.1796,
+      0.2184
+     ]
+    }
+   },
+   "b": {
+    "near": {
+     "triangles": 1180,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "mid": {
+     "triangles": 290,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "far": {
+     "triangles": 58,
+     "draws": 1,
+     "min": [
+      -0.2197,
+      -0.2451,
+      -0.2235
+     ],
+     "max": [
+      0.2676,
+      0.21,
+      0.2376
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.2105,
+      -0.218,
+      -0.1991
+     ],
+     "max": [
+      0.2293,
+      0.1996,
+      0.1941
+     ]
+    }
+   },
+   "c": {
+    "near": {
+     "triangles": 1180,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "mid": {
+     "triangles": 290,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "far": {
+     "triangles": 58,
+     "draws": 1,
+     "min": [
+      -0.2352,
+      -0.2758,
+      -0.2449
+     ],
+     "max": [
+      0.2681,
+      0.2641,
+      0.2188
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.2031,
+      -0.2251,
+      -0.2045
+     ],
+     "max": [
+      0.2166,
+      0.2296,
+      0.1956
+     ]
+    }
+   },
+   "d": {
+    "near": {
+     "triangles": 1180,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "mid": {
+     "triangles": 290,
+     "draws": 1,
+     "min": [
+      -0.224,
+      -0.224,
+      -0.224
+     ],
+     "max": [
+      0.224,
+      0.224,
+      0.224
+     ]
+    },
+    "far": {
+     "triangles": 58,
+     "draws": 1,
+     "min": [
+      -0.2468,
+      -0.2396,
+      -0.2557
+     ],
+     "max": [
+      0.2709,
+      0.235,
+      0.257
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.21,
+      -0.2153,
+      -0.2091
+     ],
+     "max": [
+      0.227,
+      0.2036,
+      0.2098
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 24
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "rock picture: the kit's own (art/kit/tex.py)",
    "shape: own"
   ]
  },
@@ -5056,6 +6188,158 @@
   "sway": false,
   "sources": [
    "shell pictures: own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "kamado": {
+  "file": "models/kamado.glb",
+  "bytes": 2631364,
+  "materials": [
+   "ash",
+   "bark",
+   "end",
+   "rock"
+  ],
+  "states": {
+   "ring": {
+    "near": {
+     "triangles": 3971,
+     "draws": 2,
+     "min": [
+      -0.5307,
+      -0.0485,
+      -0.5402
+     ],
+     "max": [
+      0.5528,
+      0.1679,
+      0.5489
+     ]
+    },
+    "mid": {
+     "triangles": 952,
+     "draws": 2,
+     "min": [
+      -0.5307,
+      -0.0485,
+      -0.5402
+     ],
+     "max": [
+      0.5528,
+      0.1679,
+      0.5489
+     ]
+    },
+    "far": {
+     "triangles": 96,
+     "draws": 2,
+     "min": [
+      -0.4941,
+      -0.0363,
+      -0.5325
+     ],
+     "max": [
+      0.535,
+      0.1543,
+      0.519
+     ]
+    },
+    "shadow": {
+     "triangles": 90,
+     "draws": 1,
+     "min": [
+      -0.4814,
+      -0.0229,
+      -0.5064
+     ],
+     "max": [
+      0.5211,
+      0.1364,
+      0.504
+     ]
+    }
+   },
+   "sticks": {
+    "near": {
+     "triangles": 2220,
+     "draws": 2,
+     "min": [
+      -0.5645,
+      0.0223,
+      -0.5327
+     ],
+     "max": [
+      0.529,
+      0.1752,
+      0.5421
+     ]
+    },
+    "mid": {
+     "triangles": 552,
+     "draws": 2,
+     "min": [
+      -0.5639,
+      0.0304,
+      -0.5322
+     ],
+     "max": [
+      0.5292,
+      0.1726,
+      0.5418
+     ]
+    },
+    "far": {
+     "triangles": 84,
+     "draws": 1,
+     "min": [
+      -0.5666,
+      0.032,
+      -0.5344
+     ],
+     "max": [
+      0.5279,
+      0.1762,
+      0.542
+     ]
+    },
+    "shadow": {
+     "triangles": 48,
+     "draws": 1,
+     "min": [
+      -0.5601,
+      0.0262,
+      -0.5373
+     ],
+     "max": [
+      0.5252,
+      0.1838,
+      0.5349
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 8,
+   "mid": 25
+  },
+  "anchors": {
+   "flame": {
+    "at": [
+     0,
+     0.1,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "stone, bark, cut-end pictures: the kit's (own, art/kit/tex.py; bark photograph CC0, see art/kit/mats.py)",
+   "ash picture: own (paint.py)",
    "shape: own"
   ]
  },
@@ -5946,6 +7230,85 @@
    "own: shape and pictures made by the code in this folder; markings after published descriptions of Aetobatus ocellatus (see the report)"
   ]
  },
+ "makigoya": {
+  "file": "models/makigoya.glb",
+  "bytes": 2500660,
+  "materials": [
+   "bamboo",
+   "rope",
+   "thatch"
+  ],
+  "states": {
+   "whole": {
+    "near": {
+     "triangles": 3988,
+     "draws": 3,
+     "min": [
+      -0.752,
+      -0.0911,
+      -0.552
+     ],
+     "max": [
+      0.748,
+      1.392,
+      0.552
+     ]
+    },
+    "mid": {
+     "triangles": 734,
+     "draws": 2,
+     "min": [
+      -0.752,
+      -0.0912,
+      -0.552
+     ],
+     "max": [
+      0.748,
+      1.392,
+      0.552
+     ]
+    },
+    "far": {
+     "triangles": 60,
+     "draws": 2,
+     "min": [
+      -0.75,
+      -0.05,
+      -0.55
+     ],
+     "max": [
+      0.75,
+      1.3894,
+      0.55
+     ]
+    },
+    "shadow": {
+     "triangles": 60,
+     "draws": 1,
+     "min": [
+      -0.7275,
+      -0.0501,
+      -0.5309
+     ],
+     "max": [
+      0.7273,
+      1.3721,
+      0.5311
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 8,
+   "mid": 28
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
  "manta": {
   "file": "models/manta.glb",
   "bytes": 943752,
@@ -6566,6 +7929,70 @@
    "shape: own"
   ]
  },
+ "nendo-ike": {
+  "file": "models/nendo-ike.glb",
+  "bytes": 501000,
+  "materials": [
+   "dot",
+   "dugclay"
+  ],
+  "states": {
+   "whole": {
+    "near": {
+     "triangles": 1832,
+     "draws": 2,
+     "min": [
+      -0.31,
+      -0.012,
+      -0.31
+     ],
+     "max": [
+      0.31,
+      0.09,
+      0.31
+     ]
+    },
+    "mid": {
+     "triangles": 308,
+     "draws": 2,
+     "min": [
+      -0.31,
+      -0.012,
+      -0.31
+     ],
+     "max": [
+      0.31,
+      0.09,
+      0.31
+     ]
+    },
+    "far": {
+     "triangles": 48,
+     "draws": 2,
+     "min": [
+      -0.3123,
+      -0.012,
+      -0.3109
+     ],
+     "max": [
+      0.3074,
+      0.0921,
+      0.3105
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 5,
+   "mid": 18
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "clay picture: own (art/objects/tsuchi/paint.py)",
+   "shape: own"
+  ]
+ },
  "nimaigai": {
   "file": "models/nimaigai.glb",
   "bytes": 927644,
@@ -6653,6 +8080,98 @@
   "sway": false,
   "sources": [
    "shell picture: own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "noyaki": {
+  "file": "models/noyaki.glb",
+  "bytes": 2338888,
+  "materials": [
+   "bark",
+   "end",
+   "thatch"
+  ],
+  "states": {
+   "heap": {
+    "near": {
+     "triangles": 2942,
+     "draws": 3,
+     "min": [
+      -0.3657,
+      -0.0438,
+      -0.3509
+     ],
+     "max": [
+      0.3545,
+      0.61,
+      0.3623
+     ]
+    },
+    "mid": {
+     "triangles": 696,
+     "draws": 3,
+     "min": [
+      -0.3523,
+      -0.0436,
+      -0.3502
+     ],
+     "max": [
+      0.3565,
+      0.61,
+      0.3604
+     ]
+    },
+    "far": {
+     "triangles": 78,
+     "draws": 1,
+     "min": [
+      -0.3459,
+      -0.0476,
+      -0.3496
+     ],
+     "max": [
+      0.3486,
+      0.6028,
+      0.3655
+     ]
+    },
+    "shadow": {
+     "triangles": 72,
+     "draws": 1,
+     "min": [
+      -0.329,
+      -0.0402,
+      -0.3305
+     ],
+     "max": [
+      0.3262,
+      0.5993,
+      0.3468
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 22
+  },
+  "anchors": {
+   "pot": {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "bark photograph: CC0, as listed by the kit; other pictures: the kit's own",
    "shape: own"
   ]
  },
@@ -7833,6 +9352,370 @@
    "own: outlines, fin counts and markings from published descriptions (listed in docs/proposals/look-sample/reports/j-fish.md); every shape and picture made by the code in this folder"
   ]
  },
+ "sanbashi-hashira": {
+  "file": "models/sanbashi-hashira.glb",
+  "bytes": 971424,
+  "materials": [
+   "drift",
+   "end"
+  ],
+  "states": {
+   "whole": {
+    "near": {
+     "triangles": 748,
+     "draws": 2,
+     "min": [
+      -0.08,
+      -0.5,
+      -0.08
+     ],
+     "max": [
+      0.08,
+      0.5,
+      0.08
+     ]
+    },
+    "mid": {
+     "triangles": 220,
+     "draws": 2,
+     "min": [
+      -0.08,
+      -0.5,
+      -0.08
+     ],
+     "max": [
+      0.08,
+      0.5,
+      0.08
+     ]
+    },
+    "far": {
+     "triangles": 24,
+     "draws": 2,
+     "min": [
+      -0.0794,
+      -0.504,
+      -0.0731
+     ],
+     "max": [
+      0.0796,
+      0.504,
+      0.0675
+     ]
+    },
+    "shadow": {
+     "triangles": 20,
+     "draws": 1,
+     "min": [
+      -0.064,
+      -0.5001,
+      -0.0797
+     ],
+     "max": [
+      0.0794,
+      0.5,
+      0.0726
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 24
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "sanbashi-ishi": {
+  "file": "models/sanbashi-ishi.glb",
+  "bytes": 635668,
+  "materials": [
+   "rock"
+  ],
+  "states": {
+   "a": {
+    "near": {
+     "triangles": 1180,
+     "draws": 1,
+     "min": [
+      -0.243,
+      -0.243,
+      -0.243
+     ],
+     "max": [
+      0.243,
+      0.243,
+      0.243
+     ]
+    },
+    "mid": {
+     "triangles": 290,
+     "draws": 1,
+     "min": [
+      -0.243,
+      -0.243,
+      -0.243
+     ],
+     "max": [
+      0.243,
+      0.243,
+      0.243
+     ]
+    },
+    "far": {
+     "triangles": 58,
+     "draws": 1,
+     "min": [
+      -0.2646,
+      -0.2612,
+      -0.2295
+     ],
+     "max": [
+      0.207,
+      0.2033,
+      0.2494
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.2409,
+      -0.2306,
+      -0.1998
+     ],
+     "max": [
+      0.1902,
+      0.1953,
+      0.221
+     ]
+    }
+   },
+   "b": {
+    "near": {
+     "triangles": 1180,
+     "draws": 1,
+     "min": [
+      -0.243,
+      -0.243,
+      -0.243
+     ],
+     "max": [
+      0.243,
+      0.243,
+      0.243
+     ]
+    },
+    "mid": {
+     "triangles": 290,
+     "draws": 1,
+     "min": [
+      -0.243,
+      -0.243,
+      -0.243
+     ],
+     "max": [
+      0.243,
+      0.243,
+      0.243
+     ]
+    },
+    "far": {
+     "triangles": 58,
+     "draws": 1,
+     "min": [
+      -0.2832,
+      -0.2815,
+      -0.2127
+     ],
+     "max": [
+      0.1895,
+      0.202,
+      0.2073
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.233,
+      -0.2447,
+      -0.1971
+     ],
+     "max": [
+      0.1895,
+      0.1757,
+      0.183
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 24
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "rock picture: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "sanbashi-ita": {
+  "file": "models/sanbashi-ita.glb",
+  "bytes": 2918988,
+  "materials": [
+   "bark",
+   "drift",
+   "end",
+   "rope"
+  ],
+  "states": {
+   "a": {
+    "near": {
+     "triangles": 756,
+     "draws": 4,
+     "min": [
+      -0.575,
+      -0.0333,
+      -0.65
+     ],
+     "max": [
+      0.575,
+      0.03,
+      0.65
+     ]
+    },
+    "mid": {
+     "triangles": 108,
+     "draws": 3,
+     "min": [
+      -0.575,
+      -0.0297,
+      -0.65
+     ],
+     "max": [
+      0.575,
+      0.03,
+      0.65
+     ]
+    },
+    "far": {
+     "triangles": 12,
+     "draws": 1,
+     "min": [
+      -0.57,
+      -0.012,
+      -0.6
+     ],
+     "max": [
+      0.57,
+      0.028,
+      0.6
+     ]
+    },
+    "shadow": {
+     "triangles": 12,
+     "draws": 1,
+     "min": [
+      -0.57,
+      0.002,
+      -0.6
+     ],
+     "max": [
+      0.57,
+      0.014,
+      0.6
+     ]
+    }
+   },
+   "b": {
+    "near": {
+     "triangles": 756,
+     "draws": 4,
+     "min": [
+      -0.575,
+      -0.0333,
+      -0.65
+     ],
+     "max": [
+      0.575,
+      0.03,
+      0.65
+     ]
+    },
+    "mid": {
+     "triangles": 108,
+     "draws": 3,
+     "min": [
+      -0.575,
+      -0.0294,
+      -0.65
+     ],
+     "max": [
+      0.575,
+      0.03,
+      0.65
+     ]
+    },
+    "far": {
+     "triangles": 12,
+     "draws": 1,
+     "min": [
+      -0.57,
+      -0.012,
+      -0.6
+     ],
+     "max": [
+      0.57,
+      0.028,
+      0.6
+     ]
+    },
+    "shadow": {
+     "triangles": 12,
+     "draws": 1,
+     "min": [
+      -0.57,
+      0.002,
+      -0.6
+     ],
+     "max": [
+      0.57,
+      0.014,
+      0.6
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 24
+  },
+  "anchors": {
+   "grip": {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
  "sango-eda": {
   "file": "models/sango-eda.glb",
   "bytes": 890544,
@@ -8550,6 +10433,160 @@
    "shapes: own"
   ]
  },
+ "sekkai": {
+  "file": "models/sekkai.glb",
+  "bytes": 1373420,
+  "materials": [
+   "ash",
+   "dot",
+   "husk",
+   "rock"
+  ],
+  "states": {
+   "stone": {
+    "near": {
+     "triangles": 1500,
+     "draws": 1,
+     "min": [
+      -0.168,
+      -0.0275,
+      -0.168
+     ],
+     "max": [
+      0.168,
+      0.288,
+      0.168
+     ]
+    },
+    "mid": {
+     "triangles": 380,
+     "draws": 1,
+     "min": [
+      -0.168,
+      -0.028,
+      -0.168
+     ],
+     "max": [
+      0.168,
+      0.288,
+      0.168
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.1625,
+      -0.0113,
+      -0.1632
+     ],
+     "max": [
+      0.1629,
+      0.2856,
+      0.1663
+     ]
+    }
+   },
+   "ash": {
+    "near": {
+     "triangles": 1154,
+     "draws": 1,
+     "min": [
+      -0.12,
+      -0.012,
+      -0.12
+     ],
+     "max": [
+      0.12,
+      0.056,
+      0.12
+     ]
+    },
+    "mid": {
+     "triangles": 228,
+     "draws": 1,
+     "min": [
+      -0.12,
+      -0.012,
+      -0.12
+     ],
+     "max": [
+      0.12,
+      0.056,
+      0.12
+     ]
+    },
+    "shadow": {
+     "triangles": 21,
+     "draws": 1,
+     "min": [
+      -0.1077,
+      -0.0157,
+      -0.1166
+     ],
+     "max": [
+      0.1193,
+      0.0554,
+      0.114
+     ]
+    }
+   },
+   "milk": {
+    "near": {
+     "triangles": 1288,
+     "draws": 2,
+     "min": [
+      -0.1,
+      0,
+      -0.1
+     ],
+     "max": [
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    "mid": {
+     "triangles": 264,
+     "draws": 2,
+     "min": [
+      -0.1,
+      0,
+      -0.1
+     ],
+     "max": [
+      0.1,
+      0.1,
+      0.1
+     ]
+    },
+    "shadow": {
+     "triangles": 28,
+     "draws": 1,
+     "min": [
+      -0.0902,
+      0.0015,
+      -0.0976
+     ],
+     "max": [
+      0.1001,
+      0.096,
+      0.0976
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 3,
+   "mid": 14
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own; the ash is the own picture of kamado (paint.py there)",
+   "shape: own"
+  ]
+ },
  "shako": {
   "file": "models/shako.glb",
   "bytes": 225056,
@@ -8912,6 +10949,142 @@
    "shape: own"
   ]
  },
+ "takezao": {
+  "file": "models/takezao.glb",
+  "bytes": 1895160,
+  "materials": [
+   "bamboo",
+   "rope"
+  ],
+  "states": {
+   "yard": {
+    "near": {
+     "triangles": 2132,
+     "draws": 2,
+     "min": [
+      -1.1,
+      0.005,
+      -0.115
+     ],
+     "max": [
+      1.1,
+      0.145,
+      0.115
+     ]
+    },
+    "mid": {
+     "triangles": 528,
+     "draws": 2,
+     "min": [
+      -1.1,
+      0.005,
+      -0.115
+     ],
+     "max": [
+      1.1,
+      0.145,
+      0.115
+     ]
+    },
+    "far": {
+     "triangles": 48,
+     "draws": 1,
+     "min": [
+      -1.1,
+      -0.0008,
+      -0.1188
+     ],
+     "max": [
+      1.0964,
+      0.1462,
+      0.1058
+     ]
+    },
+    "shadow": {
+     "triangles": 48,
+     "draws": 1,
+     "min": [
+      -1.1,
+      -0.0008,
+      -0.1188
+     ],
+     "max": [
+      1.0964,
+      0.1462,
+      0.1124
+     ]
+    }
+   },
+   "store": {
+    "near": {
+     "triangles": 2048,
+     "draws": 2,
+     "min": [
+      -0.8,
+      0.005,
+      -0.115
+     ],
+     "max": [
+      0.8,
+      0.135,
+      0.105
+     ]
+    },
+    "mid": {
+     "triangles": 368,
+     "draws": 2,
+     "min": [
+      -0.8,
+      0.005,
+      -0.115
+     ],
+     "max": [
+      0.8,
+      0.135,
+      0.105
+     ]
+    },
+    "far": {
+     "triangles": 32,
+     "draws": 1,
+     "min": [
+      -0.8,
+      0.01,
+      -0.0992
+     ],
+     "max": [
+      0.7718,
+      0.1284,
+      0.1083
+     ]
+    },
+    "shadow": {
+     "triangles": 32,
+     "draws": 1,
+     "min": [
+      -0.8,
+      0.0078,
+      -0.1021
+     ],
+     "max": [
+      0.7718,
+      0.1324,
+      0.1124
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 7,
+   "mid": 25
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
  "takigi": {
   "file": "models/takigi.glb",
   "bytes": 1699364,
@@ -9046,6 +11219,134 @@
   "sources": [
    "bark: japanese_camphor_bark, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
    "cut end picture: own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "tana": {
+  "file": "models/tana.glb",
+  "bytes": 1960632,
+  "materials": [
+   "drift",
+   "end",
+   "rope"
+  ],
+  "states": {
+   "whole": {
+    "near": {
+     "triangles": 1946,
+     "draws": 3,
+     "min": [
+      -0.45,
+      -0.1108,
+      -0.15
+     ],
+     "max": [
+      0.45,
+      0.575,
+      0.15
+     ]
+    },
+    "mid": {
+     "triangles": 480,
+     "draws": 2,
+     "min": [
+      -0.45,
+      -0.1107,
+      -0.15
+     ],
+     "max": [
+      0.45,
+      0.575,
+      0.15
+     ]
+    },
+    "far": {
+     "triangles": 56,
+     "draws": 2,
+     "min": [
+      -0.4555,
+      -0.0988,
+      -0.1543
+     ],
+     "max": [
+      0.4638,
+      0.5749,
+      0.151
+     ]
+    },
+    "shadow": {
+     "triangles": 40,
+     "draws": 1,
+     "min": [
+      -0.4503,
+      -0.0989,
+      -0.1541
+     ],
+     "max": [
+      0.4503,
+      0.5749,
+      0.1509
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 20
+  },
+  "anchors": {
+   "find0": {
+    "at": [
+     -0.3,
+     0.66,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   },
+   "find1": {
+    "at": [
+     -0.1,
+     0.66,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   },
+   "find2": {
+    "at": [
+     0.1,
+     0.66,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   },
+   "find3": {
+    "at": [
+     0.3,
+     0.66,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "pictures: the kit's own (art/kit/tex.py)",
    "shape: own"
   ]
  },
@@ -9209,6 +11510,535 @@
   "sway": false,
   "sources": [
    "wood, end grain, rope and husk pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "tsubo": {
+  "file": "models/tsubo.glb",
+  "bytes": 868468,
+  "materials": [
+   "dot",
+   "rawpot"
+  ],
+  "states": {
+   "green": {
+    "near": {
+     "triangles": 2300,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "mid": {
+     "triangles": 480,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "far": {
+     "triangles": 81,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "shadow": {
+     "triangles": 56,
+     "draws": 1,
+     "min": [
+      -0.1661,
+      0.0018,
+      -0.166
+     ],
+     "max": [
+      0.1634,
+      0.2563,
+      0.1665
+     ]
+    }
+   },
+   "dry": {
+    "near": {
+     "triangles": 2300,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "mid": {
+     "triangles": 480,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "far": {
+     "triangles": 81,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "shadow": {
+     "triangles": 56,
+     "draws": 1,
+     "min": [
+      -0.1661,
+      0.0018,
+      -0.166
+     ],
+     "max": [
+      0.1634,
+      0.2563,
+      0.1665
+     ]
+    }
+   },
+   "fired": {
+    "near": {
+     "triangles": 2300,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "mid": {
+     "triangles": 480,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "far": {
+     "triangles": 81,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "shadow": {
+     "triangles": 56,
+     "draws": 1,
+     "min": [
+      -0.1661,
+      0.0018,
+      -0.166
+     ],
+     "max": [
+      0.1634,
+      0.2563,
+      0.1665
+     ]
+    }
+   },
+   "cook": {
+    "near": {
+     "triangles": 2300,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "mid": {
+     "triangles": 480,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "far": {
+     "triangles": 81,
+     "draws": 1,
+     "min": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "max": [
+      0.17,
+      0.27,
+      0.17
+     ]
+    },
+    "shadow": {
+     "triangles": 56,
+     "draws": 1,
+     "min": [
+      -0.1661,
+      0.0018,
+      -0.166
+     ],
+     "max": [
+      0.1634,
+      0.2563,
+      0.1665
+     ]
+    }
+   },
+   "sherds": {
+    "near": {
+     "triangles": 2324,
+     "draws": 1,
+     "min": [
+      -0.145,
+      0,
+      -0.15
+     ],
+     "max": [
+      0.145,
+      0.0431,
+      0.15
+     ]
+    },
+    "mid": {
+     "triangles": 572,
+     "draws": 1,
+     "min": [
+      -0.145,
+      0,
+      -0.15
+     ],
+     "max": [
+      0.145,
+      0.0411,
+      0.15
+     ]
+    },
+    "far": {
+     "triangles": 100,
+     "draws": 1,
+     "min": [
+      -0.145,
+      0,
+      -0.15
+     ],
+     "max": [
+      0.145,
+      0.04,
+      0.15
+     ]
+    },
+    "shadow": {
+     "triangles": 80,
+     "draws": 1,
+     "min": [
+      -0.145,
+      0,
+      -0.15
+     ],
+     "max": [
+      0.145,
+      0.04,
+      0.15
+     ]
+    }
+   },
+   "oil": {
+    "near": {
+     "triangles": 2440,
+     "draws": 2,
+     "min": [
+      -0.0765,
+      0,
+      -0.0765
+     ],
+     "max": [
+      0.0765,
+      0.1215,
+      0.0765
+     ]
+    },
+    "mid": {
+     "triangles": 492,
+     "draws": 2,
+     "min": [
+      -0.0765,
+      0,
+      -0.0765
+     ],
+     "max": [
+      0.0765,
+      0.1215,
+      0.0765
+     ]
+    },
+    "far": {
+     "triangles": 87,
+     "draws": 2,
+     "min": [
+      -0.0765,
+      0,
+      -0.0765
+     ],
+     "max": [
+      0.0765,
+      0.1215,
+      0.0765
+     ]
+    },
+    "shadow": {
+     "triangles": 56,
+     "draws": 1,
+     "min": [
+      -0.0747,
+      0.0008,
+      -0.0747
+     ],
+     "max": [
+      0.0735,
+      0.1139,
+      0.0749
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 5,
+   "mid": 18
+  },
+  "anchors": {
+   "mouth": {
+    "at": [
+     0,
+     0.27,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   },
+   "cord": {
+    "at": [
+     0,
+     0.24,
+     0
+    ],
+    "turn": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "sway": false,
+  "sources": [
+   "raw clay picture: own (paint.py in this folder)",
+   "earthenware and paint pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
+  ]
+ },
+ "tsuchi": {
+  "file": "models/tsuchi.glb",
+  "bytes": 295288,
+  "materials": [
+   "dugclay"
+  ],
+  "states": {
+   "heap": {
+    "near": {
+     "triangles": 1486,
+     "draws": 1,
+     "min": [
+      -0.45,
+      -0.0803,
+      -0.45
+     ],
+     "max": [
+      0.45,
+      0.18,
+      0.45
+     ]
+    },
+    "mid": {
+     "triangles": 390,
+     "draws": 1,
+     "min": [
+      -0.45,
+      -0.0806,
+      -0.45
+     ],
+     "max": [
+      0.45,
+      0.18,
+      0.45
+     ]
+    },
+    "far": {
+     "triangles": 50,
+     "draws": 1,
+     "min": [
+      -0.45,
+      -0.1,
+      -0.45
+     ],
+     "max": [
+      0.45,
+      0.18,
+      0.45
+     ]
+    },
+    "shadow": {
+     "triangles": 40,
+     "draws": 1,
+     "min": [
+      -0.4078,
+      -0.1019,
+      -0.4097
+     ],
+     "max": [
+      0.4063,
+      0.1374,
+      0.4071
+     ]
+    }
+   },
+   "lump": {
+    "near": {
+     "triangles": 1488,
+     "draws": 1,
+     "min": [
+      -0.22,
+      -0.0134,
+      -0.22
+     ],
+     "max": [
+      0.22,
+      0.221,
+      0.22
+     ]
+    },
+    "mid": {
+     "triangles": 340,
+     "draws": 1,
+     "min": [
+      -0.22,
+      -0.0134,
+      -0.22
+     ],
+     "max": [
+      0.22,
+      0.221,
+      0.22
+     ]
+    },
+    "far": {
+     "triangles": 54,
+     "draws": 1,
+     "min": [
+      -0.22,
+      -0.0092,
+      -0.22
+     ],
+     "max": [
+      0.22,
+      0.221,
+      0.22
+     ]
+    },
+    "shadow": {
+     "triangles": 38,
+     "draws": 1,
+     "min": [
+      -0.2082,
+      0.0021,
+      -0.2032
+     ],
+     "max": [
+      0.215,
+      0.2103,
+      0.2109
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 20
+  },
+  "anchors": {},
+  "sway": false,
+  "sources": [
+   "clay picture: own (paint.py in this folder)",
    "shape: own"
   ]
  },

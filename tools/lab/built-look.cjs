@@ -12,6 +12,8 @@ const S = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
 const STAGES = {
   none: [[], []], hut1: [S(0, 9), []], hut2: [S(0, 17), []], hut: [S(0, 24), []], posts: [S(0, 24), S(0, 6)], frame: [S(0, 24), S(0, 16)], rafters: [S(0, 24), S(0, 24)], thatching: [S(0, 24), S(0, 27)],
   roof: [S(0, 24), S(0, 32)], lattice: [S(0, 24), S(0, 36)], daubing: [S(0, 24), S(0, 38)], done: [S(0, 24), S(0, 42)], worn: [S(0, 24), S(0, 42).filter((k) => k !== 25 && k !== 30)],
+  // [stones, posts, boards] of the pier; logs of the raft
+  pier1: [[], [], { pier: [4, 2, 0] }], pier2: [[], [], { pier: [4, 4, 3] }], pier: [[], [], { pier: [4, 4, 8] }], raft2: [[], [], { raft: 2 }], raft: [[], [], { raft: 6 }],
   // (pieces on their way: a post on the bench, a rafter and a course of thatch in the hands, a brace in flight, a plate too)
   work: [S(0, 24), S(0, 6), { bench: ['house', 6, 0.5], held: [['house', 18], ['house', 27], ['hut', 2], ['house', 32]], flight: ['house', 12] }],
 };
@@ -38,6 +40,8 @@ const STAGES = {
       const t = Date.now(), r = await p.evaluate(async ({ st, place, ms, n, W, H }) => {
         const s = window.seaglass, R = s.cur.residents, O = R.builtOld, on = window.__on, [hut, house, more] = st, V = O.hut[0].position.constructor;
         O.hut.forEach((o, k) => on.set(o, hut.includes(k))); O.house.forEach((o, k) => on.set(o, house.includes(k)));
+        const np = more?.pier ?? [0, 0, 0]; [O.bases, O.posts, O.planks].forEach((l, q) => l.forEach((o, k) => on.set(o, k < np[q])));
+        const rg = O.raft[0].parent; O.raft.forEach((o, k) => on.set(o, k < (more?.raft ?? 0))); if (more?.raft) { const w = O.planks[0].position; rg.visible = true; rg.position.copy(w); rg.position.x += 3; rg.position.y = s.cur.loc.f(rg.position.x, rg.position.z); }
         const of = (w, k) => O[w][k], G = (o) => o.geometry ?? o.children.find((c) => c.geometry).geometry;
         O.held.forEach((o, i) => { const q = more?.held?.[i]; on.set(o, !!q); if (q) window.__geo(o, G(of(q[0], q[1]))); }); on.set(O.bench, !!more?.bench); on.set(O.flyer, !!more?.flight);
         const hg = O.house[0].parent, kg = O.hut[0].parent, P = {
@@ -46,8 +50,10 @@ const STAGES = {
           inside: [hg, [0.75, 1.45, 0.85], [-1.0, 0.7, -0.8]], inup: [hg, [0.5, 1.1, 0.7], [-0.8, 2.4, -0.6]], door: [hg, [0.0, 1.4, 2.6], [0, 1.0, -1]],
           stream: [hg, [9, 4.5, 15], [0, 1.2, 0]], far: [hg, [24, 12, 40], [0, 1, 0]], hut: [kg, [2.2, 1.7, 4.0], [0, 0.9, 0]], hutnear: [kg, [1.3, 1.6, 1.9], [0.4, 1.2, 0.2]], huts: [kg, [-3.6, 2.0, 3.6], [0, 0.9, 0]], hutin: [kg, [0.2, 0.9, 1.4], [0, 1.6, -0.6]],
         }[place];
-        let from, to;
+        let from, to; const a = O.planks[0].position, z = O.planks[7].position, along = z.clone().sub(a).normalize(), at = (t, u, y) => new V(a.x + along.x * t - along.z * u, y, a.z + along.z * t + along.x * u);
         if (P) { from = P[0].localToWorld(new V(...P[1])); to = P[0].localToWorld(new V(...P[2])); }
+        else if (place === 'pier') { from = at(-2.5, 3.2, 2.4); to = at(3.5, 0, 0.7); } else if (place === 'piernear') { from = at(-0.8, 1.6, 2.2); to = at(1.6, 0, 0.8); } else if (place === 'pierside') { from = at(6, 6, 1.6); to = at(5, 0, 0.5); }
+        else if (place === 'raft') { to = rg.position.clone(); from = to.clone().add(new V(1.6, 1.3, 1.6)); }
         else { const o = place === 'bench' ? O.bench : place === 'flight' ? O.flyer : O.held[+place.slice(4) || 0]; if (place === 'bench') { const [w, k, z] = more.bench; window.__geo(o, G(of(w, k))); o.scale.set(0.55 * z, 0.55 * z, 0.55 * z); } if (place === 'flight') { const [w, k] = more.flight; window.__geo(o, G(of(w, k))); o.position.copy(hg.localToWorld(new V(0, 2.2, 2.6))); } o.updateWorldMatrix(true, false); to = new V().setFromMatrixPosition(o.matrixWorld); from = to.clone().add(new V(1.5, 0.7, 1.8)); }
         const d = to.clone().sub(from), q = { pos: from.toArray(), yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y / d.length()) };
         s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.U.uTime.value += 60; s.setWx({}); if (s.openSky) s.openSky.perFrame = 64;

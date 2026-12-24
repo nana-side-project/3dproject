@@ -80,7 +80,10 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
 
   /* ---------- what stands ---------- */
   interface Stand { b: Built; meshes: THREE.Object3D[][]; key: string; group: THREE.Group; levels: Partial<Record<Level, THREE.Group>>; level: Level; reach: { near: number; mid: number }; pieces: number; ready: boolean }
-  const stands: Stand[] = quietIds(() => built.map((b) => { const group = new THREE.Group(); group.userData.built2 = true; group.name = 'built2-' + b.name; b.root.add(group); return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false }; }));
+  const stands: Stand[] = quietIds(() => built.map((b) => { const group = new THREE.Group(); group.userData.built2 = true; group.name = 'built2-' + b.name; b.root.add(group);
+    // (about its own middle: the pier's root is the island's, and how far off it is goes by the middle)
+    const box = new THREE.Box3(); for (const o of b.old) box.expandByPoint(o.position); if (!box.isEmpty()) { box.getCenter(group.position); group.position.y = 0; }
+    return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false }; }));
   const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), ORDER: Level[] = ['near', 'mid', 'far'];
   const place = (b: Built, k: number, out: THREE.Matrix4) => {   // (at rest: the little bump as it lands is not part of the merged shape)
     const p = b.models[k], o = b.old[k]; if (p.whole) return out.identity();
@@ -95,7 +98,7 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
   const make = (s: Stand, level: Level) => {
     const by = new Map<string, Part[]>();
     for (const k of drawnOf(s)) { const p = s.b.models[k], L = modelOf(p)!.get(p.state, level) ?? (level === 'far' ? modelOf(p)!.get(p.state, 'mid') : null); if (!L) continue;
-      for (const f of L) { const n = level === 'shadow' ? 'shadow' : f.name; let l = by.get(n); if (!l) by.set(n, l = []); l.push({ geo: f.geo, k: 1, m: place(s.b, k, new THREE.Matrix4()) }); } }
+      for (const f of L) { const n = level === 'shadow' ? 'shadow' : f.name; let l = by.get(n); if (!l) by.set(n, l = []); l.push({ geo: f.geo, k: 1, m: place(s.b, k, new THREE.Matrix4()).premultiply(_t.makeTranslation(-s.group.position.x, 0, -s.group.position.z)) }); } }
     const g = new THREE.Group(), [from, to] = span(s, level); g.userData.built2 = true;
     for (const [n, parts] of by) { const { geo } = mergeParts(parts, level === 'shadow'); g.add(level === 'shadow' ? caster(geo) : lod(geo, n, from, to)); }
     s.group.add(g); return g;
@@ -155,7 +158,7 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
     view(eye, zoom) {
       for (const s of stands) {
         if (!s.pieces || !worldShown(s.b.root)) continue;
-        const E = s.b.root.matrixWorld.elements, d = Math.hypot(E[12] - eye.x, E[13] - eye.y, E[14] - eye.z) * zoom; let first = true;
+        const E = s.group.matrixWorld.elements, d = Math.hypot(E[12] - eye.x, E[13] - eye.y, E[14] - eye.z) * zoom; let first = true;
         for (const l of ORDER) {
           const [from, to] = span(s, l), on = within(d, from, to); if (on && first) { s.level = l; first = false; }
           if (on && !s.levels[l]) { s.levels[l] = quietIds(() => make(s, l)); s.levels[l]!.updateMatrixWorld(true); }
