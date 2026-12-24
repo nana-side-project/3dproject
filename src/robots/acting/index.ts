@@ -32,7 +32,7 @@ const TAKES = /^(gather|collect|fetch|find|seastone|wallfetch|woodtake|cut)$/;
 const SIZE: Partial<Record<EvKind, 0 | 1 | 2>> = { done: 0, got: 0, laid: 0, accepted: 0, note: 0, ashore: 0, intowater: 0, roof: 0, wornclear: 0, woke: 0, confirmed: 2, refuted: 2, first: 2, milestone: 2, alarm: 2, swell: 2, stormcall: 2, felled: 1, fitted: 1, raised: 1 };
 
 export interface OnIsland extends Acting {
-  readonly actors: ReadonlyMap<Id, Actor>; readonly bodies: ReadonlyMap<Id, NewBody>; readonly snaps: ReadonlyMap<Id, Snapper>; readonly asked: Promise<void>; readonly settled: boolean;   // (settled: every body asked for is in, or has been given up)
+  readonly actors: ReadonlyMap<Id, Actor>; readonly bodies: ReadonlyMap<Id, NewBody>; readonly snaps: ReadonlyMap<Id, Snapper>; readonly settled: boolean;   // (settled: every body asked for is in, or has been given up)
   /** How many triangles and meshes the new bodies and their things draw now. */
   count(): { draws: number; tris: number; shadow: number };
 }
@@ -84,9 +84,10 @@ export function makeActing(w: Land): OnIsland {
       });
     } catch (e) { console.warn(`acting: ${id} keeps its old body —`, e); }
   }
-  const all = (async () => { const dogu = wanted('dot') ? await loadModelFile(`${import.meta.env?.BASE_URL ?? './'}models/dot-dogu.glb`).then((g) => g.scene, (e) => { console.warn('acting: the plain tools —', e); return null; }) : null; stock(w, dogu); for (const id of IDS) await come(id); })();
-
-  let settled = false; void all.finally(() => { settled = true; });
+  // (asked for at the first update, never while the island is being built: the loader lends chance a stream of its own while it
+  // unpacks, and whatever of the building went on in between would draw from that one. scripts/acting-life-check.ts)
+  const load = async () => { const dogu = wanted('dot') ? await loadModelFile(`${import.meta.env?.BASE_URL ?? './'}models/dot-dogu.glb`).then((g) => g.scene, (e) => { console.warn('acting: the plain tools —', e); return null; }) : null; stock(w, dogu); for (const id of IDS) await come(id); };
+  let settled = false, begun: Promise<void> | null = null;
   function draw(o: One, dt: number, d: number) {
     const s = o.snap.s, B = o.body, lv = (d < (B.level === 0 ? NEAR * 1.15 : NEAR) ? 0 : d < (B.level <= 1 ? MID * 1.1 : MID) ? 1 : 2) as Level, every = d < MID ? 1 : d < FAR ? 2 : 4;
     o.owed += dt; if (!s.jump && (o.turn = (o.turn + 1) % every) !== 0) return false;
@@ -103,8 +104,9 @@ export function makeActing(w: Land): OnIsland {
   const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
 
   return {
-    ready, actors, bodies, snaps, asked: all, get settled() { return settled; },
+    ready, actors, bodies, snaps, get settled() { return settled; },
     update(dt, _ms, eyes) {
+      begun ??= load().catch((e) => console.warn('acting:', e)).finally(() => { settled = true; });
       now += dt; for (const sn of snaps.values()) sn.take(dt, now);
       // (who hears whom: the other of a talk; round the fire, whoever speaks; else what is said to it)
       for (const a of snaps.values()) { let h = null; for (const b of snaps.values()) if (b !== a && b.s.line && (b.s.line.to === a.s.id || a.s.kind === 'fire' && a.s.arrived && b.s.kind === 'fire')) h = b.s.line; a.s.hears = h; }
