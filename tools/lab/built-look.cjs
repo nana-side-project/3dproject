@@ -40,7 +40,7 @@ const STAGES = {
     });
     console.log('ready', sky, ((Date.now() - t0) / 1000).toFixed(0) + 's');
     for (const [stage, place, m] of shots.filter((s) => MOMENTS[s[2]][1] === sky)) {
-      const t = Date.now(), r = await p.evaluate(async ({ st, place, ms, n, W, H }) => {
+      const t = Date.now(), r = await p.evaluate(async ({ st, place, ms, n, W, H, night }) => {
         const s = window.seaglass, R = s.cur.residents, O = R.builtOld, on = window.__on, [hut, house, more] = st, V = O.hut[0].position.constructor;
         O.hut.forEach((o, k) => on.set(o, hut.includes(k))); O.house.forEach((o, k) => on.set(o, house.includes(k)));
         const np = more?.pier ?? [0, 0, 0]; [O.bases, O.posts, O.planks].forEach((l, q) => l.forEach((o, k) => on.set(o, k < np[q])));
@@ -60,11 +60,13 @@ const STAGES = {
         else { const o = place === 'bench' ? O.bench : place === 'flight' ? O.flyer : O.held[0]; if (place === 'bench') { const [w, k, z] = more.bench; window.__geo(o, G(of(w, k))); o.scale.set(0.55 * z, 0.55 * z, 0.55 * z); if (o.geometry.type === 'CylinderGeometry') o.rotation.set(0, 0, Math.PI / 2); } if (place === 'flight') { const [w, k] = more.flight; window.__geo(o, G(of(w, k))); o.position.copy(hg.localToWorld(new V(0, 2.2, 2.6))); } o.updateWorldMatrix(true, false); to = new V().setFromMatrixPosition(o.matrixWorld); from = to.clone().add(place === 'held' ? new V(-1.0, 0.55, -1.3) : new V(1.5, 0.7, 1.8)); }
         const d = to.clone().sub(from), q = { pos: from.toArray(), yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y / d.length()) };
         s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.U.uTime.value += 60; s.setWx({}); if (s.openSky) s.openSky.perFrame = 64;
+        // (the evening's fire takes some seconds to burn up; indoors, Dot stands there with its light)
+        if (night) { const d = R.list[0], w = hg.localToWorld(new V(0.55, 0, 0.1)); for (let k = 0; k < 40; k++) { if (place.startsWith('in')) { d.pos.x = w.x; d.pos.y = w.y; d.pos.z = w.z; } R.update(0.25, ms, s.drone.pos); } }
         s.aim(q.pos, q.yaw, q.pitch); for (let k = 0; k < 400 && s.cur.grow?.(s.drone.pos); k++); for (let k = 0; k < n; k++) { s.aim(q.pos, q.yaw, q.pitch); s.advance(1, k === n - 1 ? 0.02 : 1.3); }
         const I = s.renderer.info, keep = I.autoReset; I.autoReset = false; I.reset(); s.advance(1, 0.02); const out = [I.render.calls, I.render.triangles]; I.autoReset = keep;
         const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(document.getElementById('scene'), 0, 0, W, H);
         return { url: c.toDataURL('image/png'), out, st: R.built2?.stats().filter((x) => x.pieces).map((x) => `${x.at} ${x.level} ${x.pieces}p ${x.draws}d ${x.tris}t`).join(' | ') };
-      }, { st: STAGES[stage], place, ms: Date.parse(MOMENTS[m][0] + ':00Z') - 9 * 3600000, n: +(E.STEPS || 4), W, H });
+      }, { st: STAGES[stage], place, ms: Date.parse(MOMENTS[m][0] + ':00Z') - 9 * 3600000, n: +(E.STEPS || 4), W, H, night: m === 'fire' || m === 'dark' });
       fs.writeFileSync(`${OUT}/${TAG}-${stage}-${place}-${m}.png`, Buffer.from(r.url.split(',')[1], 'base64'));
       console.log(stage, place, m, 'draws', r.out[0], 'tris', r.out[1], r.st ?? '', ((Date.now() - t) / 1000).toFixed(0) + 's');
     }
