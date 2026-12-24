@@ -39,7 +39,7 @@ for (const [k, o] of Object.entries(things)) window.set[k] = o   // (so that the
 const thing = (n, turn, scale = 1) => { const g = new THREE.Group(), c = things[n].clone(true); if (turn) c.rotation.set(...turn); c.scale.setScalar(scale); g.add(c); return g }
 const M = (color, roughness = .9) => { const m = new THREE.MeshStandardMaterial({ color, roughness }); m.shadowSide = THREE.DoubleSide; return m }
 /** What a hand may hold, by the acting's own names. */
-const HELD = { wood: () => thing('maruta/whole'), stone: () => thing('ishi/whole'), coconut: () => thing('coconut/whole'), drift0: () => thing('coconut/find'), shell: () => thing('kai/top'), cairnstone: () => thing('tsumi-ishi/a'),
+const HELD = { wood: () => thing('maruta/whole'), piece: () => thing('koya-keta/long'), stone: () => thing('ishi/whole'), coconut: () => thing('coconut/whole'), drift0: () => thing('coconut/find'), shell: () => thing('kai/top'), cairnstone: () => thing('tsumi-ishi/a'),
   ownstone: () => thing('rakko-ishi/ownstone'), urchin: () => thing('rakko-ishi/urchin'), crab: () => thing('rakko-ishi/crab'), clam: () => thing('rakko-ishi/clam'), half: () => thing('rakko-ishi/half') }
 const TOOLS = ['hammer', 'mallet', 'axe', 'hoe', 'sickle', 'plane', 'blade'], plain = quietly(() => plainTools(M(0x6f5a48), M(0x59616a, .4), M(0xc26a35)))
 export const hold = more => Object.assign(HELD, more)
@@ -88,11 +88,15 @@ const LIFT = { wood: .045, stone: .058, coconut: .0925, shell: .008, drift0: .11
 /** How deep a dive is at a share of it (the island moves it so: residents.ts, `under`). */
 const under = p => { const e = (a, b) => { const x = Math.min(1, Math.max(0, (p - a) / (b - a))); return x * x * (3 - 2 * x) }; return e(0, .12) * (1 - e(.86, 1)) }
 async function load(name) {
-  film = FILMS.find(f => f.name === name); if (!film) throw Error('no film ' + name)
+  film = FILMS.find(f => f.name === name); ways.clear(); if (!film) throw Error('no film ' + name)
   for (const c of cast) kit.remove(c.root, c.parts.props.group); if (group) kit.remove(group); cast = []; group = new THREE.Group(); kit.add(group); T = 0; log = []; people.clear(); stock()
-  const E = { SEA, ground, thing, things, THREE, group, put: null }, made = film.set?.(E) ?? {}; film.after = made.after ?? []; for (const x of film.after) x.show.visible = false
+  const E = { SEA, ground, thing, things, THREE, group, put: null }, made = film.set?.(E) ?? {}; film.after = made.after ?? []
+  if (film.bench) { const b = thing('sagyodai/whole'); b.position.set(film.bench.x, ground(film.bench.x, film.bench.z), film.bench.z); b.rotation.y = film.bench.ry ?? 0; shadowed(b); group.add(b) }
+  // (the stone that is laid stays as the one that was carried: the film's cairn has places that fit the stones, the island's steps are 22 cm)
+  for (const [n, x, y, z, ry = 0, k = 1] of film.stand ?? []) { const o = thing(n, null, k); o.position.set(x, ground(x, z) + y, z); o.rotation.y = ry; shadowed(o); group.add(o) }
+   for (const x of film.after) x.show.visible = false
   for (const sc0 of film.cast) {
-    const id = sc0.id, b = bodies[id] ?? await bodyOf(id), sc = { ground, ...sc0 }, world = new World(sc)
+    const id = sc0.id, b = bodies[id] ?? await bodyOf(id), sc = { ...sc0, ground: sc0.deep ? (x, z) => ground(x, z) - Math.max(0, sc0.deep - z) * .6 : ground }, world = new World(sc)
     const items = (sc.items ?? []).map(it => { const m = HELD[it.kind](), s = it.s ?? 1; m.position.set(it.x, ground(it.x, it.z) + (LIFT[it.kind] ?? .05) * s + (it.up ?? 0), it.z); m.rotation.y = it.ry ?? 0; m.scale.setScalar(s); shadowed(m); group.add(m); return m })
     const host = { ...world.host, water: (x, z) => sc.sea ?? sc.water ?? (ground(x, z) < SEA ? SEA : -9), veil: (n, on) => { if (items[n] && !items[n].userData.gone) items[n].visible = !on } }
     const one = quietly(() => { const body = rigOf(b.g, id), parts = makeParts(CAST[id], body, host); shadowed(parts.props.group); return { id, sc, world, body, parts, actor: new Actor(CAST[id], body, host, parts), items, root: b.g, ell: b.ell } })
@@ -120,7 +124,7 @@ function tick(dt) {
 }
 /** In and out of the real sea of the stage: how deep it is, and at which height the island holds a body there (residents.ts). */
 function sea(c, dt) {
-  const s = c.world.snap, W = c.sc.sea, h = ground(s.x, s.z), y0 = s.y; s.depth = Math.max(0, W - h); s.wet = s.depth > .05; if (s.kind === 'forage' && s.arrived) s.under = under(s.p); else s.under = 0
+  const s = c.world.snap, W = c.sc.sea, h = c.world.ground(s.x, s.z), y0 = s.y; s.depth = Math.max(0, W - h); s.wet = s.depth > .05; if (s.kind === 'forage' && s.arrived) s.under = under(s.p); else s.under = 0
   s.y = s.wet && s.depth > (c.id === 'rakko' ? .25 : .55) ? W - s.under * Math.max(0, s.depth - .18) : h; if (c.y1 === undefined) c.y1 = s.y; c.y1 += (s.y - c.y1) * (1 - Math.exp(-dt / .12)); s.y = c.y1; s.rise = T ? (s.y - y0) / dt : 0
 }
 const DT = 1 / 60, tmp = V(), pt = n => { n.getWorldPosition(tmp); return [tmp.x, tmp.y, tmp.z] }
@@ -128,8 +132,20 @@ function to(t) { while (T < t - 1e-6) { tick(DT); T += DT; clock = 2 + T; wet.va
 
 /* ---------- the picture ---------- */
 const ss = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u) }, M4 = new THREE.Matrix4(), Mi = new THREE.Matrix4()
-/** cam: [{ t, p: [x, y, z], a: [x, y, z], f }], y above the sand at the film's middle; slow between the moments, still otherwise */
-function camera(t) { const K = film.cam; let i = 0; while (i < K.length - 1 && t >= K[i + 1].t) i++; const a = K[i], b = K[i + 1] ?? a, u = a === b ? 0 : ss((t - a.t) / (b.t - a.t)), mix = (p, q) => p.map((x, k) => x + (q[k] - x) * u); return { p: mix(a.p, b.p), a: mix(a.a, b.a), f: (a.f ?? 50) + ((b.f ?? 50) - (a.f ?? 50)) * u } }
+/** A film is one shot or several: { from, upto (seconds of the played scene), cam, track }. Film time runs through them one after the other. */
+const shotsOf = f => f.shots ?? [{ from: f.from ?? 0, upto: f.upto, cam: f.cam, track: f.track }], lengthOf = f => shotsOf(f).reduce((s, x) => s + x.upto - x.from, 0)
+let shot = null
+function sceneTime(t) { let a = 0; const S = shotsOf(film); for (const x of S) { const n = x.upto - x.from; if (t < a + n - 1e-6 || x === S.at(-1)) { shot = x; return x.from + t - a } a += n } }
+/** Where the resident a shot goes along with is, from the island's own moves alone, made even over `sm` seconds to both sides. */
+const ways = new Map()
+function way(t, tr) {
+  const key = film.name + tr.who; let W = ways.get(key)
+  if (!W) { const w = new World({ ...film.cast[tr.who ?? 0], ground }); W = [[w.snap.x, w.snap.z]]; for (let i = 0; i < 60 * (shotsOf(film).at(-1).upto + 4); i++) { w.step(1 / 60); W.push([w.snap.x, w.snap.z]) } ways.set(key, W) }
+  const sm = (tr.sm ?? 1.2) * 60, k = tr.k ?? 1; let x = 0, z = 0, n = 0; for (let j = -sm; j <= sm; j += 3) { const g = Math.exp(-((j / sm * 2) ** 2)), q = W[Math.min(W.length - 1, Math.max(0, Math.round(t * 60 + j)))]; x += q[0] * g; z += q[1] * g; n += g } return [x / n * k, z / n * k]
+}
+/** cam: [{ t, p: [x, y, z], a: [x, y, z], f }], y above the sand at the film's middle; slow between the moments, still otherwise. track: { who, sm, k }: all of it goes along with that resident */
+function camera(t) { const c = still(t); if (shot.track) { const [x, z] = way(t, shot.track); c.p[0] += x; c.a[0] += x; c.p[2] += z; c.a[2] += z } return c }
+function still(t) { const K = shot.cam; let i = 0; while (i < K.length - 1 && t >= K[i + 1].t) i++; const a = K[i], b = K[i + 1] ?? a, u = a === b ? 0 : ss((t - a.t) / (b.t - a.t)), mix = (p, q) => p.map((x, k) => x + (q[k] - x) * u); return { p: mix(a.p, b.p).slice(), a: mix(a.a, b.a).slice(), f: (a.f ?? 50) + ((b.f ?? 50) - (a.f ?? 50)) * u } }
 function draw(w, h) {
   const per = Math.floor(12 / cast.length); U.uEl.value.forEach(m => m.makeScale(1, 1, 1).setPosition(0, 900, 0)); const mid = V()
   cast.forEach((c, k) => { c.root.updateMatrixWorld(true); mid.add(c.root.position); c.ell.slice(0, per).forEach((e, i) => { M4.copy(e.n.matrixWorld).multiply(Mi.makeTranslation(e.c.x, e.c.y, e.c.z)).multiply(Mi.makeScale(e.h.x, e.h.y, e.h.z)); U.uEl.value[k * per + i].copy(M4).invert() }) }); U.uDot.value.copy(mid.divideScalar(cast.length)); U.uDot.value.y += .2
@@ -142,12 +158,12 @@ let measuring = false
 function record() { log.push(cast.map(c => { const g = c.parts.hands.goals, th = {}; c.parts.props.each(t => { if (!t.ghost) th[t.key + ':' + t.kind] = t.node.position.toArray() }); const q = {}; for (const [n, j] of Object.entries(c.body.joints)) q[n] = j.node.quaternion.toArray(); return { t: T, kind: c.world.snap.kind, th, q, head: pt(c.body.node('at_look')), hands: c.body.arms.map((a, k) => ({ on: g[k].claims, miss: c.actor.miss[k], p: pt(a.mark) })), soles: c.body.legs.map((l, k) => { const f = c.actor.planter.feet.find(f => f.limb === l); return { p: pt(l.mark), y: pt(l.mark)[1] - ground(tmp.x, tmp.z), down: !!f?.down && c.actor.shown[20] > .99 } }) } })) }
 window.show = {
   heights: (xs, zs) => zs.map(z => [z, ...xs.map(x => +ground(x, z).toFixed(2))].join(' ')).join('\n'),
-  list: () => FILMS.map(f => ({ name: f.name, about: f.about, from: f.from ?? 0, upto: f.upto })),
-  async strip(name, times, w, h, cols) { await load(name); const rows = []; let row = []; for (const t of times) { to(t); row.push([draw(w, h), `${t.toFixed(2)} s  ${cast.map(c => c.world.snap.kind || (c.world.snap.speed > .02 ? 'walk' : '-')).join(' | ')}`]); if (row.length === cols) { rows.push(row); row = [] } } if (row.length) { while (row.length < cols) row.push([Object.assign(document.createElement('canvas'), { width: w, height: h }), '']); rows.push(row) } return window.sheet(rows, w * cols, .86) },
-  async frames(name, times, w, h, q) { if (film?.name !== name || times[0] < T - 1e-6) await load(name); const o = []; for (const t of times) { to(t); o.push(draw(w, h).toDataURL('image/jpeg', q)) } return o },
-  async numbers(name) { measuring = true; await load(name); to(film.upto); measuring = false
+  list: () => FILMS.map(f => ({ name: f.name, about: f.about, from: 0, upto: lengthOf(f) })),
+  async strip(name, times, w, h, cols) { await load(name); const rows = []; let row = []; for (const t of times) { to(sceneTime(t)); row.push([draw(w, h), `${t.toFixed(2)} s (${T.toFixed(2)})  ${cast.map(c => c.world.snap.kind || (c.world.snap.speed > .02 ? 'walk' : '-')).join(' | ')}`]); if (row.length === cols) { rows.push(row); row = [] } } if (row.length) { while (row.length < cols) row.push([Object.assign(document.createElement('canvas'), { width: w, height: h }), '']); rows.push(row) } return window.sheet(rows, w * cols, .86) },
+  async frames(name, times, w, h, q) { if (film?.name !== name || sceneTime(times[0]) < T - 1e-6) await load(name); const o = []; for (const t of times) { to(sceneTime(t)); o.push(draw(w, h).toDataURL('image/jpeg', q)) } return o },
+  async numbers(name) { measuring = true; await load(name); to(shotsOf(film).at(-1).upto); measuring = false
     return cast.map((c, i) => { const L = log.map(r => r[i]), out = { id: c.id }, top = (n, k) => n.sort((a, b) => b[0] - a[0]).slice(0, k).map(x => x[1]), miss = [], slip = [], turn = [], jump = [], deep = []
-      for (let k = 2; k < L.length; k++) { const a = L[k - 1], b = L[k], z = L[k - 2]; if (b.t < (film.from ?? 0)) continue; b.hands.forEach((h, j) => { if (h.on && h.miss > .01) miss.push([h.miss, `${'LR'[j]} ${(h.miss * 100).toFixed(1)}cm @${b.t.toFixed(2)} ${b.kind}`]) }); b.soles.forEach((f, j) => { if (f.down && a.soles[j].down) { const e = Math.hypot(f.p[0] - a.soles[j].p[0], f.p[2] - a.soles[j].p[2]); if (e > .003) slip.push([e, `${j} ${(e * 1000).toFixed(0)}mm @${b.t.toFixed(2)}`]) } if (f.y < -.02) deep.push([-f.y, `${j} ${(f.y * 100).toFixed(1)}cm @${b.t.toFixed(2)}`]) })
+      for (let k = 2; k < L.length; k++) { const a = L[k - 1], b = L[k], z = L[k - 2]; if (!shotsOf(film).some(x => b.t >= x.from && b.t <= x.upto)) continue; b.hands.forEach((h, j) => { if (h.on && h.miss > .01) miss.push([h.miss, `${'LR'[j]} ${(h.miss * 100).toFixed(1)}cm @${b.t.toFixed(2)} ${b.kind}`]) }); b.soles.forEach((f, j) => { if (f.down && a.soles[j].down) { const e = Math.hypot(f.p[0] - a.soles[j].p[0], f.p[2] - a.soles[j].p[2]); if (e > .003) slip.push([e, `${j} ${(e * 1000).toFixed(0)}mm @${b.t.toFixed(2)}`]) } if (f.y < -.02) deep.push([-f.y, `${j} ${(f.y * 100).toFixed(1)}cm @${b.t.toFixed(2)}`]) })
         for (const n in b.q) { const w = 2 * Math.acos(Math.min(1, Math.abs(b.q[n].reduce((s, x, e) => s + x * a.q[n][e], 0)))); if (w > .25) turn.push([w, `${n} ${(w * 57.3).toFixed(0)}deg/frame @${b.t.toFixed(2)} ${b.kind}`]) }
         for (const n in b.th) if (a.th[n] && z.th[n]) { const e = Math.hypot(...b.th[n].map((x, e) => x - 2 * a.th[n][e] + z.th[n][e])); if (e > .012) jump.push([e, `${n} ${(e * 100).toFixed(1)}cm @${b.t.toFixed(2)}`]) } else if (!a.th[n]) jump.push([0, `${n} comes @${b.t.toFixed(2)}`])
         { const e = Math.hypot(...b.head.map((x, e) => x - 2 * a.head[e] + z.head[e])); if (e > .008) jump.push([e, `head ${(e * 100).toFixed(1)}cm @${b.t.toFixed(2)}`]) } }

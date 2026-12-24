@@ -37,6 +37,7 @@ try {
   else {
     const todo = list.filter(f => words.includes('all') || words.some(w => w === f.name || w.endsWith('*') && f.name.startsWith(w.slice(0, -1)))); if (!todo.length) throw Error('no such film: ' + words)
     const jobs = +val('jobs', 3)
+    if (flag('heights')) console.log(await p0.evaluate(() => show.heights([-3, -2, -1, 0, 1, 2, 3], [-8, -7, -6, -5, -4, -3, -2.5, -2, -1.5, -1, 0, 1, 2, 3])))
     if (flag('numbers')) for (const f of todo) { await fresh(p0); console.log(f.name, JSON.stringify(await p0.evaluate(n => show.numbers(n), f.name), null, 1)) }
     if (flag('strip')) { const q = [...todo], one = async p => { while (q.length) { const f = q.shift(), w = +val('w', 480), ev = +val('every', .5), a0 = +val('from', f.from), b0 = +val('upto', f.upto), ts = []; for (let t = a0; t < b0 + 1e-6; t += ev) ts.push(+t.toFixed(4)); await fresh(p); const u = await p.evaluate(([n, ts, w, c]) => show.strip(n, ts, w, Math.round(w * 9 / 16), c), [f.name, ts, w, +val('cols', 4)]); const o = path.join(out, f.name + '.jpg'); fs.writeFileSync(o, png(u)); say(o) } }
       const n = Math.min(jobs, todo.length); await Promise.all([one(p0), ...Array.from({ length: n - 1 }, async () => { const b = await launch(); brs.push(b); await one(await open(b)) })]) }
