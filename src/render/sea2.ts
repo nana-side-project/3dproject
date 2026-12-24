@@ -34,7 +34,7 @@ void main(){   // (as ocean/air.ts seaTop: the same surface)
 }`;
 const VS_SHORE = /* glsl */ `varying vec3 vWp; void main(){ vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
 
-const FS = SWELL + AIRLIT2 + PUV + /* glsl */ `
+export const SEA2_FS = SWELL + AIRLIT2 + PUV + /* glsl */ `
 varying vec3 vWp;
 uniform float uPxA; uniform sampler2D tRefr; uniform float uRefrOn; uniform vec2 uRes; uniform mat4 uProj;
 uniform highp sampler2D tBed; uniform highp sampler2D tBedF; uniform vec4 uBedN; uniform vec4 uBedF; uniform sampler2D tRip; uniform sampler2D tSky;
@@ -47,7 +47,7 @@ void main(){
   vec2 un = ((p - uBedN.x) * uBedN.y + 0.5) * uBedN.z, uf = ((p - uBedF.x) * uBedF.y + 0.5) * uBedF.z;
   float ed = max(abs(p.x), abs(p.y));
   vec4 bf = textureLod(tBedF, clamp(uf, 0.0, 1.0), 0.0); float bn = textureLod(tBed, clamp(un, 0.0, 1.0), 0.0).r;
-  float h = mix(mix(bn, bf.r, smoothstep(uBedN.w - 6.0, uBedN.w - 1.0, ed)), -40.0, smoothstep(uBedF.w - 60.0, uBedF.w - 4.0, ed));
+  float h = mix(mix(bn, bf.r, smoothstep(uBedN.w - 6.0, uBedN.w - 1.0, ed)), -40.0, smoothstep(uBedF.w - 190.0, uBedF.w - 12.0, mix(ed, length(p), 0.4) + (texture2D(tRip, p * 0.0021).a - 0.5) * 150.0));   // (past the survey: the open sea, by a ragged edge)
   float so = bf.g; vec2 go = bf.ba; vec2 K = vec2(seaK(p), tideReach(p));
   vec4 n0 = texture2D(tRip, p * 0.013 + t * vec2(0.0006, 0.0004)), n1 = texture2D(tRip, p * 0.071 + vec2(0.3, 0.7));
   float calm = smoothstep(0.01, 0.12, K.x);                                   // (a pool: still water)
@@ -71,7 +71,7 @@ void main(){
   }
   // two sheets of ripples crossing (the texture's own coarser levels take them out before they turn to noise)
   vec4 r1 = texture2D(tRip, p * 0.31 + t * vec2(0.013, 0.031)), r2 = texture2D(tRip, p.yx * 0.113 + t * vec2(0.017, -0.009));
-  vec4 r3 = texture2D(tRip, p * 1.07 + t * vec2(0.04, -0.055));
+  vec4 r3 = texture2D(tRip, p * 1.83 + t * vec2(0.04, -0.055));
   vec2 rip = (r1.xy - 0.5) * 0.44 + (r2.yx - 0.5) * 0.4; float rk = mix(0.25, 1.0, calm) * mix(0.55, 1.0, smoothstep(0.03, 0.4, dep0)) * min(wk, 1.5);
   g += rip * rk * 0.62; float fine = 1.0 - smoothstep(0.02, 0.12, fp);
   // rain: rings on the near water, and a dull, pitted face further off
@@ -100,7 +100,7 @@ void main(){
     b.x = clamp(b.x, 0.0, 1.0) * 0.5 + 0.5; vec2 ta = vec2(uL2T.w * 0.5, uL2T.w) * 0.8;
     vis = mix(1.0, (textureLod(uL2Map, vec3(b.xy + ta, b.z), 0.0) + textureLod(uL2Map, vec3(b.xy - ta, b.z), 0.0) + textureLod(uL2Map, vec3(b.xy + ta * vec2(1.0, -1.0), b.z), 0.0) + textureLod(uL2Map, vec3(b.xy + ta * vec2(-1.0, 1.0), b.z), 0.0)) * 0.25, wb); }
   #endif
-  vec3 key = Lc * L.y * 0.95 * vis, E = key + sky * 0.95;
+  vec3 key = Lc * (0.05 + 0.9 * L.y) * vis, E = key + sky * 0.95 + uL2Fill * 1.4;
 
   /* what lies below, bent by the waves */
   vec2 uv = gl_FragCoord.xy / uRes; float zs = -(viewMatrix * vec4(vWp, 1.0)).z; vec4 b0 = texture2D(tRefr, uv);
@@ -112,12 +112,12 @@ void main(){
   vec4 b2 = texture2D(tRefr, c2.xy / c2.w * 0.5 + 0.5); b2 = mix(b2, b0, step(b2.a * 1000.0, zs + 0.05));   // (something in front of the water: the straight view)
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
-  vec3 bed = l2Lin(b2.rgb);
+  vec3 bed = l2Lin(b2.rgb) * mix(vec3(1.0), vec3(1.2, 1.45, 1.62), smoothstep(0.02, 0.3, dep));   // (the floor's own light was made for the water's haze over it: ocean/build.ts)
   // (the ground under a film or just wetted: darker, deeper in colour)
-  float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, 1.18), 0.0) * mix(vec3(1.0), vec3(0.6, 0.55, 0.51), wet);
+  float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, 1.18), 0.0) * mix(vec3(1.0), vec3(0.6, 0.55, 0.51), wet * (1.0 - 0.85 * smoothstep(0.02, 0.22, dep)));
   // the water: red goes first; what is left is the blue-green it sends back itself
   float mk = 1.0 + 2.0 * uMurk; vec3 Tr = exp(-vec3(0.92, 0.1, 0.075) * mk * deep * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
-  vec3 body = mix(vec3(0.010, 0.135, 0.165), vec3(0.004, 0.06, 0.118), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uMurk * 0.6);
+  vec3 body = mix(vec3(0.022, 0.135, 0.165), vec3(0.004, 0.06, 0.118), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uMurk * 0.6);
   // nets of light on a shallow floor
   float net = pow(clamp(1.0 - abs(r1.a - r2.b * 0.35 - r3.a * 0.45 + 0.1) * 3.6, 0.0, 1.0), 3.0) * exp(-deep * 1.0) * smoothstep(0.05, 0.3, deep) * fine;
   vec3 kd = key / max(E, vec3(1e-4));
@@ -143,11 +143,11 @@ void main(){
   float Fs = 0.02 + 0.98 * pow(1.0 - max(V.y, 0.0), 5.0); c = mix(c, l2Lin(textureLod(tSky, skyUv(normalize(vec3(dir.x, abs(dir.y) + 0.05, dir.z))), 2.0).rgb), min(Fs, 0.5) * (gloss * 0.8 + 0.1 * wet * (1.0 - aw)));
 
   /* foam: a line at the film's edge as it comes, lace left behind it, the swell where it feels the bottom, crests in a wind */
-  float lc = r1.b, lcf = texture2D(tRip, p * 0.62 + go * t * 0.02).b, la = max(lc, lcf * 0.85), keepL = 1.0 - smoothstep(0.05, 0.6, fp);
-  la = mix(0.42, la, keepL);
-  float front = smoothstep(0.045, 0.0, abs(film - 0.012) - 0.006) * (f < 0.34 ? 1.0 : 1.0 - smoothstep(0.34, 0.75, f)) * step(0.0, film);
-  float lacy = smoothstep(0.16, 0.02, film) * aw * smoothstep(0.42, 0.8, la + 0.15 * front) * (0.35 + 0.5 * wk * 0.6);
-  float foam = max(front * smoothstep(0.18, 0.6, la + 0.25), lacy) * calm;
+  float keepL = 1.0 - smoothstep(0.05, 0.6, fp), froth = r3.a * 0.5 + r1.a * 0.5, thread = max(texture2D(tRip, p * 0.83 + go * t * 0.02 + (r1.xy - 0.5) * 0.09).b, r3.b * 0.7);
+  float la = mix(0.4, thread * 0.42 + froth * 0.8, keepL), age = f < 0.3 ? 0.0 : (f - 0.3) / 0.7;                 // (la: where froth lies, 0 .. 1; age: since the film turned back)
+  float front = smoothstep(0.03 + 0.02 * froth, 0.0, abs(film - 0.013)) * step(0.0, film) * smoothstep(0.35, 0.72, la + 0.16 + 0.5 * (r2.a - 0.5) - age * 0.3) * 0.95;
+  float lacy = smoothstep(0.2, 0.03, film) * aw * smoothstep(0.56 + 0.16 * age, 0.92 + 0.1 * age, la + 0.3 * (n1.a - 0.5) + 0.25 * (r2.a - 0.5) + 0.06) * (0.55 + 0.2 * wk);
+  float foam = max(front, lacy) * calm;
   // (the little break a step out from the edge, where the last wave stands up)
   float brk = smoothstep(0.34, 0.2, dep) * smoothstep(0.05, 0.12, dep) * smoothstep(0.35, 0.95, small / (0.03 * wk) + n1.r * 0.5) * smoothstep(0.35, 0.75, la) * smoothstep(12.0, 3.0, abs(so)); foam = max(foam, brk * 0.6 * min(wk, 1.4) * calm);
   // (the reef's edge: the swell steeper than the water is deep)
@@ -190,8 +190,8 @@ function materials() {
     sky = { rt, scene, cam: new THREE.Camera() }; S2.tSky.value = rt.texture;
     const uniforms = { ...oldMat.uniforms, ...S2 };   // (the same uniform objects as the old sea: ocean/air.ts sets them)
     // (what is ambient in the ground's light stays marked in the alpha for the finish's occlusion: the shore leaves it be)
-    mSea = look2Mat(mat(VS_SEA, FS, { uniforms, opts: { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.NoBlending } }));
-    mShore = look2Mat(mat(VS_SHORE, FS, { uniforms, defines: { SHORE: 1 }, opts: { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } }));
+    mSea = look2Mat(mat(VS_SEA, SEA2_FS, { uniforms, opts: { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.NoBlending } }));
+    mShore = look2Mat(mat(VS_SHORE, SEA2_FS, { uniforms, defines: { SHORE: 1 }, opts: { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } }));
   });
 }
 const CHUNK = 96, LOW = -1.35, HIGH = 1.75;   // (the ground the tide and the swash can come to, m about mean sea level)
@@ -244,5 +244,6 @@ export function sea2Frame(r: THREE.WebGLRenderer) {
 }
 /** At the waterline (render/split.ts): the sea seen from the air lowered round the lens, and seen on that side alone. */
 export function sea2Split(asAir: boolean, drop: number) { if (!on) return; oldMat.uniforms.uDrop.value = asAir ? drop : 0; on.group.visible = asAir; }
-/** LAB: what it takes. */
+/** LAB: its two materials (tools/lab: a shader tried without a build), and what it takes. */
+export const sea2Mats = () => [mSea, mShore];
 export const sea2Stats = () => on && { shoreTris: on.tris, chunks: on.chunks.length, shown: on.chunks.filter((c) => c.m.visible).length };

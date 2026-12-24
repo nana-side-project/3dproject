@@ -9,9 +9,9 @@ const fs = require('fs');
 const E = process.env;
 const SCENES = {
   morning: 'date=2026-06-15&time=07:20&wx=clear', late: 'date=2026-06-15&time=09:40&wx=clear', noon: 'date=2026-06-15&time=12:00&wx=clear',
-  evening: 'date=2026-06-15&time=18:20&wx=clear', dusk: 'date=2026-06-15&time=19:40&wx=clear', overcast: 'date=2026-06-15&time=11:00&wx=cloudy',
+  evening: 'date=2026-06-15&time=19:00&wx=clear', dusk: 'date=2026-06-15&time=19:40&wx=clear', overcast: 'date=2026-06-15&time=11:00&wx=cloudy',
   rain: 'date=2026-06-15&time=11:00&wx=rain', storm: 'date=2026-06-15&time=14:00&wx=storm',
-  moonlit: 'date=2026-12-24&time=22:30&wx=clear', moonless: 'date=2026-06-15&time=23:30&wx=clear', winter: 'date=2026-12-24&time=10:00&wx=clear',
+  moonlit: 'date=2026-12-24&time=22:30&wx=clear', moonset: 'date=2026-12-24&time=04:40&wx=clear', moonless: 'date=2026-06-15&time=23:30&wx=clear', winter: 'date=2026-12-24&time=10:00&wx=clear',
 };
 (async () => {
   const OUT = E.OUT || 'sea', TAG = E.TAG || 'now', [W, H] = (E.SIZE || '1280x720').split('x').map(Number);
