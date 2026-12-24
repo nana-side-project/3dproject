@@ -770,8 +770,8 @@ function gestureOf(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
     case 'give': case 'take': if (s.holding || busyHands) { chest(c, 6 * on); return; } { const k = once(age, 0.35, 1.2, 1.7); chest(c, 5 * k); for (const q of BOTH) air(c, q, 0.11, 0.47, 0.3, -0.05, 0.1, 1, -0.25, 1, 0, k, 'open'); } return;
     case 'relay': { const f = l?.frame as { from?: Id } | null, p = f?.from ? people.get(f.from) : null; if (p) head(c, 0, clamp(bear(p), -1.2, 1.2) / D * 0.8 * once(age, 0.3, 0.9, 1.4)); return; }
     case 'think': {
-      // head down, one hand to the screen's lower edge, its elbow out; side and hand change with the glances
-      const q: S1 = hk(s.spell, 5 + g.beats) < 0.5 ? 1 : -1, k = sm(0, 0.35, age); head(c, 26 * k, -q * 6 * k, q * 5 * k); chest(c, 5 * k); c[F.open] = Math.min(c[F.open], -0.45 * k); c[CH.eyeX] = 0.7 * Math.sin(age * 0.9) * k; c[CH.eyeY] = -0.4 * k;
+      // head a little down and tilted, never so far that his face is lost (looking at what lies near would bow him: that reads as sorrow), one hand to the screen's lower edge, its elbow out; side and hand change with the glances
+      const q: S1 = hk(s.spell, 5 + g.beats) < 0.5 ? 1 : -1, k = sm(0, 0.35, age); head(c, 0, -q * 7 * k, q * 8 * k); chest(c, 2 * k); { const p = c[CH.neckPitch] + c[CH.headPitch], to = Math.min(p + 10 * D, 13 * D); c[CH.neckPitch] *= 1 - k; c[CH.headPitch] += (to - c[CH.headPitch]) * k; } c[F.open] = Math.min(c[F.open], -0.32 * k); c[CH.eyeX] = 0.7 * Math.sin(age * 0.9) * k; c[CH.eyeY] = -0.4 * k;
       if (lone) { onHead(P3, q * 0.055, -0.05, 0.15); palm(h, q, P3.p.x, P3.p.y, P3.p.z, -q * 0.55, 0.8, 0.1, 0, 0.35, -1, k); fingers(c, q, 'hook', k); elbow(c, q, 1, 0.05, 0.25, k); free(c, -q as S1, 4, 0, 4, 14, k); } return;
     }
   }
