@@ -10,7 +10,7 @@ FAST='--fast' in sys.argv
 def V(*a): return np.array(a,float)
 def ss(x,a,b): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1); return t*t*(3-2*t)
 def mix(a,b,t): t=np.asarray(t,float); return np.asarray(a)*(1-t)+np.asarray(b)*t
-def mixc(a,b,t): return np.asarray(a,float)*(1-t[...,None])+np.asarray(b,float)*t[...,None]
+def mixc(a,b,t): t=np.asarray(t,float); return np.asarray(a,float)*(1-t[...,None])+np.asarray(b,float)*t[...,None]
 def hexc(h): return np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])
 def unit(v): return v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-12)
 def bump(x,c,w): return np.exp(-((np.asarray(x,float)-c)/w)**2)
