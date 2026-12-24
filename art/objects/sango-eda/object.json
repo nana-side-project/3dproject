@@ -3,7 +3,7 @@
  "lane": "J",
  "name": "枝サンゴ (branching corals: staghorn, corymbose, thicket)",
  "builder": "src/ocean/models.ts:171 acroporaStag, :199 acroporaCorymbose, :224 acroporaThicket (light: :34 branchCoralGeo)",
- "note": "Unit colonies: the island scales them by .35 to 1.7 and tints each. _ATIP is today's aTip (0 at the foot, 1 at the growing ends), the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file. COLOR_0 is painted in this file's own two colours, staghorn (.60,.40,.19) to (.96,.86,.76), corymbose (.58,.45,.17) to (.44,.54,1.0), thicket (.80,.50,.16) to (.96,.84,.56), linear: to tint a colony as today, multiply by mix(aCol/foot, aCol2/end, smoothstep(.55,1.,aTip)). far (60 triangles) is new: flat blades back to back. The old geometry stays the hidden numbers for placing. The thicket's far level has 100, not 60: at 60 it is either an empty ring of blades or a solid hill.",
+ "note": "Unit colonies: the island scales them by .35 to 1.7 and tints each. _ATIP is today's aTip (0 at the foot, 1 at the growing ends), the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file. COLOR_0 is painted in this file's own two colours, staghorn (.60,.40,.19) to (.96,.86,.76), corymbose (.58,.45,.17) to (.44,.54,1.0), thicket (.80,.50,.16) to (.96,.84,.56), linear: to tint a colony as today, multiply by mix(aCol/foot, aCol2/end, smoothstep(.55,1.,aTip)). far (60 triangles) is new: flat blades back to back. The old geometry stays the hidden numbers for placing. The thicket's far level has 88, not 60: at 60 it is either an empty ring of blades or a solid hill.",
  "states": {
   "staghorn": {
    "frozen": {

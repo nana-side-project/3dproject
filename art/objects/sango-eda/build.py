@@ -63,6 +63,9 @@ def thicket(seed,ok):
 def corymbose(b,seed,n,lod,cols):
     """Acropora digitifera: a low cushion on a short foot, its fingers rising side by side to one even dome, shorter and leaning out at the rim; each finger a sheaf of small cups with a blue growing end"""
     rng=np.random.default_rng(seed); base,tip,dead=cols; seg={'near':24,'mid':9,'far':9,'shadow':8}[lod]; rows={'near':4,'mid':2,'far':3,'shadow':2}[lod]; top={'near':.125,'mid':.205,'far':.30,'shadow':.26}[lod]
+    if lod=='far':   # from afar: one crumpled cushion, blue peaks and olive hollows by turns, as ragged against the light as the fingers of the nearer levels
+        D,T_,A,f=dome([7,14,14]); alt=np.arange(14)%2; r=np.concatenate([[0],.24+.03*(np.arange(7)%2),np.where(alt,.50,.43),np.full(14,.40)]); z=np.concatenate([[.31],.29-.045*(np.arange(7)%2),np.where(alt,.160,.095)*rng.uniform(.9,1.1,14),np.zeros(14)]); v=np.stack([np.cos(A)*r,np.sin(A)*r,z],1); hi=np.concatenate([[1],1-np.arange(7)%2,alt,np.zeros(14)])>0
+        b.add(v,f,v[:,:2]/.055,np.where(hi[:,None],mix(base,tip,.50)*.88,mix(base,tip,.12)*.55)*np.where(T_>1.5,.55,1.)[:,None],np.where(T_>1.5,.35,np.where(hi,1.,.62))); return b
     v=[];c=[];t=[]
     for k in range(rows):   # the plate the fingers spring from (far: the whole cushion)
         q=k/rows; e=q*math.pi/2

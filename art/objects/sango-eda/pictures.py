@@ -77,7 +77,7 @@ def crust(n=512):
     lob=noise(n,12,.9,58,70); crk=noise(n,4,1.25,61,70); crack=np.exp(-(crk/.035)**2)*ss(.1,.9,noise(n,3,1.3,62,14))*(1-.5*turf); hole=np.maximum(hole*.75,crack)   # winding cracks here and there, not rows of holes
     H=blur(.34*mid,1.6)+.02*gr+.55*pink*(1+.25*lob)+.20*rim+turf*(.25+.07*gr)-1.7*hole+.3*lip
     C=lambda *a: np.array(a); m=lambda a,b,t:a*(1-t[...,None])+b*t[...,None]
-    c=C(.735,.69,.585)+(.035*mid+.03*gr+.04*lo)[...,None]*C(1,1,1.05); c=m(c,C(.535,.52,.375)+(.075*gr+.04*mid)[...,None]*C(1,1,.8),turf*.92); c=m(c,C(.70,.545,.555)+(.045*lob+.02*gr)[...,None],pink*.95); c=m(c,C(.90,.80,.79),rim*.35)
+    c=C(.735,.69,.585)+(.035*mid+.03*gr+.04*lo)[...,None]*C(1,1,1.05); c=m(c,C(.535,.52,.375)+(.075*gr+.04*mid)[...,None]*C(1,1,.8),turf*.60); c=m(c,C(.715,.61,.585)+(.045*lob+.02*gr)[...,None],pink*.70); c=m(c,C(.88,.81,.77),rim*.3)
     c=c*(1-hole*.50+.10*lip)[...,None]; tube=np.zeros((n,n))
     for i in range(4):   # worm tubes: small white curls
         x,y=r.random(2)*n; a=r.uniform(0,6.28); q=r.uniform(-.09,.09)
@@ -96,8 +96,8 @@ def mantle(n=256):
 def atra(n=256):
     """the back of a black sea cucumber: wrinkled soft skin, dusted with coral sand but for round bare patches"""
     r=np.random.default_rng(81); wr=noise(n,9,.8,82,60); gr=noise(n,40,.3,83,125); lo=noise(n,2,1.2,84,14); P=scatter(6,5,.30,85); _,_,d,_,k=near(n,P); bare=1-ss(.75,1.1,d/(.045+.030*r.random(len(P)))[k])
-    sand=ss(.0,.9,lo+.30*wr+.35*gr)*(1-bare); H=.30*blur(wr,1.)+.25*sand*(1+.3*gr)
-    c=(.150+.030*wr+.016*gr)[...,None]*np.array([1.,.92,.88]); q=(.62+.09*gr+.03*wr)[...,None]*np.array([1.,.95,.84]); t=(sand*.80)[...,None]; save('atra_d.png',c*(1-t)+q*t); normal('atra_n.png',H,n/512*3.2)
+    sand=ss(.25,1.5,lo+.30*wr+.45*gr)*(1-bare); H=.30*blur(wr,1.)+.25*sand*(1+.3*gr)
+    c=(.150+.030*wr+.016*gr)[...,None]*np.array([1.,.92,.88]); q=(.62+.09*gr+.03*wr)[...,None]*np.array([1.,.95,.84]); t=(sand*.62)[...,None]; save('atra_d.png',c*(1-t)+q*t); normal('atra_n.png',H,n/512*3.2)
 def linckia(n=256):
     """the skin of a blue star: a fine even grain of small plates, a little mottled. Neutral"""
     P=scatter(28,26,.30,91); _,_,d,d2,k=near(n,P); r=np.random.default_rng(92); q=r.uniform(.90,1.08,len(P))[k]; e=ss(.0,.55,(d2-d)*28); lo=noise(n,2,1.2,93,16); gr=noise(n,24,.6,94,110)
