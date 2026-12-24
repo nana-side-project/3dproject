@@ -69,7 +69,7 @@ def krait(k,l):
     return m
 def hole(l):
     near=l=='near'; m=M(); na=48 if near else 16; rr=[.0,.55,.80,.87,.96,1.08,1.28,1.5] if near else [0,.80,.96,1.22,1.5]; a=np.arange(na+1)/na*2*np.pi; r,a2=np.meshgrid(rr,a,indexing='ij'); w=.95+.07*np.sin(a2*3+1.7)+.05*np.sin(a2*7+.4); x=r*np.cos(a2)*w*1.2; y=r*np.sin(a2)*w; lump=fbm(x*1.7+3,y*1.7,4)
-    z=np.interp(r,[0,.55,.80,.87,.96,1.08,1.28,1.5],[-.002,-.002,0,.026,.038,.034,.017,-.014])*(np.where(r>.85,.50+1.0*lump,1)); z=np.where(r>1.49,-.014,z); ro=S(.75,.95,r)*(1-S(1.3,1.5,r)); x=x*(1+.06*(fbm(np.cos(a2)*3+5,np.sin(a2)*3,3)-.5)*ro); y=y*(1+.06*(fbm(np.cos(a2)*3+25,np.sin(a2)*3,3)-.5)*ro)
+    z=np.interp(r,[0,.55,.80,.87,.96,1.08,1.28,1.5],[-.002,-.002,0,.020,.029,.026,.013,-.014])*(np.where(r>.85,.50+1.0*lump,1)); z=np.where(r>1.49,-.014,z); ro=S(.75,.95,r)*(1-S(1.3,1.5,r)); x=x*(1+.06*(fbm(np.cos(a2)*3+5,np.sin(a2)*3,3)-.5)*ro); y=y*(1+.06*(fbm(np.cos(a2)*3+25,np.sin(a2)*3,3)-.5)*ro)
     k_=np.interp(r,[0,.55,.80,.87,.96,1.08,1.28,1.5],[0,.26,.36,.56,.76,.95,1.22,1.5])/np.maximum(r,1e-6)   # the picture given out by the way along the lip, not by the view
     m.add(np.stack([x,y,z],-1),uv('hole',.5+x*k_/3.84,.5+y*k_/3.24),grid(len(rr),na+1,False),r,0,0); return m
 def build(o):
