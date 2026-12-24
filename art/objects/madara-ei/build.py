@@ -20,7 +20,7 @@ def surf(x,z,t,v,s):
         y=y+.0050*np.exp(-(x/.020)**2)*S(.24,.1,z)*S(-.46,-.3,z)-.0070*np.exp(-((a-.175-.05*(.2-z))/.035)**2)*S(.20,.05,z)*S(-.40,-.2,z)*E+.0045*np.exp(-((a-.30)/.08)**2)*E*S(-.35,-.1,z)
         y=y+.0055*np.exp(-((a-.088)/.026)**2-((z-.315)/.055)**2)*E-.0060*np.exp(-((a-.108)/.016)**2-((z-.212)/.028)**2)*E+.0018*np.sin(a*36-z*18)*np.exp(-((a-.6)/.25)**2)*E   # brow, spiracle, muscle
     else: y=y+.0032*np.exp(-((a-.085)/.035)**2)*S(-.02,.03,z)*(1-S(.17,.20,z))-.0060*np.exp(-((z-(.436-1.2*a*a))/.011)**2)*(1-S(.08,.1,a))*E-.0055*np.exp(-((z-MZ(x))/.011)**2)*(1-S(.06,.08,a))+.0045*np.exp(-((z-MZ(x)-.028)/.014)**2)*(1-S(.05,.075,a))+.0030*np.exp(-((z-MZ(x)+.022)/.012)**2)*(1-S(.05,.075,a))
-    y=y*(1-(.27 if s>0 else .14)*S(-.36,-.50,z)*np.exp(-(a/.075)**2))   # the body thins to the tail's own girth
+    y=y*(1-(.40 if s>0 else .24)*S(-.36,-.50,z)*np.exp(-(a/.075)**2))   # the body thins to the tail's own girth
     mid=-.004*np.exp(-(a/.2)**2)-.010*S(.40,.52,z)
     return mid+s*y
 class M:
@@ -52,7 +52,7 @@ def shape(l):
                 a,b=np.meshgrid(np.linspace(0,2*np.pi,na),np.linspace(0,np.pi/2,nb),indexing='ij'); k=np.sin(b); q=o_+n_*sink+(np.cos(b)*h-sock*np.exp(-(k/.42)**6))[...,None]*n_+(np.cos(a)*k*R*1.15)[...,None]*e1*sx+(np.sin(a)*k*R*.92)[...,None]*e2; m.add(q,uv(ch,.5+.5*np.cos(a)*k,.5+.5*np.sin(a)*k),grid(na,nb,(sx>0)^fl),part,1)
             dome(.041,.0205,.0035,na,nb,'mound',1,.0055 if C['eye']==1 else 0)
             if C['eye']==1: dome(.0160,.0088,.0148,17,5,'eye',3)
-    nt,na=C['tail']; u,a=np.meshgrid((np.concatenate([[-.03,-.015],np.linspace(0,1,nt-2)**1.4]) if nt>4 else np.array([-.015,0,1.])),np.linspace(0,2*np.pi,na+1),indexing='ij'); q=np.clip(u,0,1); z=np.where(u<0,-.445-u*2.6,-.445-.015*np.clip(q*20,0,1)-2.2*q**.95); r=.0225*(1-q)**2.6+.0070*(1-q)+.0022; r=np.where(u>.9999,1e-5,np.where(u<-.02,r*.30,np.where(u<0,r*.62,r*(1-.20*np.clip(1-q/.035,0,1))))); P=np.stack([np.cos(a)*r*1.06,(.006+.006*S(.03,.1,q))*(1-q)+np.sin(a)*r*.92-.002,z],-1); m.add(P,uv('tail',q**.7,a/2/np.pi),grid(nt,na+1,False),2,1)
+    nt,na=C['tail']; u,a=np.meshgrid((np.concatenate([[-.03,-.015],np.linspace(0,1,nt-2)**1.4]) if nt>4 else np.array([-.015,0,1.])),np.linspace(0,2*np.pi,na+1),indexing='ij'); q=np.clip(u,0,1); z=np.where(u<0,-.445-u*2.6,-.445-.015*np.clip(q*20,0,1)-2.2*q**.95); r=.0225*(1-q)**2.6+.0070*(1-q)+.0022; r=np.where(u>.9999,1e-5,np.where(u<-.02,r*.30,np.where(u<0,r*.55,r*(1-.14*(1-S(0,.06,q)))))); P=np.stack([np.cos(a)*r*1.06,(.006+.006*S(.03,.1,q))*(1-q)+np.sin(a)*r*.92-.002,z],-1); m.add(P,uv('tail',q**.7,a/2/np.pi),grid(nt,na+1,False),2,1)
     nf,nr=C['fin']
     if nf:
         for sx in (1,-1):   # dorsal fin on the root of the tail, small and leaning back
