@@ -307,10 +307,10 @@ function eat(s: Snap, c: Chan, h: Hands) {
 
 // what it rubs in turn: joint, middle, half stroke along it, toes, palm; how the body bends to it
 const RUBS: readonly { on: string; p: readonly [number, number, number]; d: readonly [number, number, number]; dir: readonly number[]; bend: (c: Chan, w: number) => void }[] = [
-  { on: 'JHead', p: [0.098, -0.020, 0.100], d: [0, 0.022, 0.024], dir: [-0.3, 0.9, 0.3, -0.95, 0, -0.3], bend: (c, w) => { c[B.neckPitch] += 0.28 * w; c[B.headPitch] += 0.50 * w; c[I.whisk] -= 0.5 * w; } },
+  { on: 'JHead', p: [0.094, -0.040, 0.080], d: [0, 0.022, 0.024], dir: [-0.3, 0.9, 0.3, -0.95, 0, -0.3], bend: (c, w) => { c[B.neckPitch] += 0.28 * w; c[B.headPitch] += 0.50 * w; c[I.whisk] -= 0.5 * w; } },
   { on: 'at_chest', p: [0.05, 0.02, 0.012], d: [0.01, 0.03, 0], dir: PALM.fur, bend: () => {} },
   { on: 'at_chest', p: [0.075, -0.05, -0.006], d: [0, 0.03, 0], dir: PALM.fur, bend: (c, w) => { c[B.headPitch] += 0.18 * w; c[B.chestPitch] += 0.1 * w; } },
-  { on: 'at_belly', p: [0.05, 0.085, 0.0], d: [0.015, 0.03, 0], dir: [0, -0.6, 0.6, 0, 0.2, -0.97], bend: (c, w) => { c[I.waistPitch] += 0.42 * w; c[B.chestPitch] += 0.34 * w; c[B.neckPitch] += 0.2 * w; c[B.headPitch] += 0.15 * w; } },
+  { on: 'at_belly', p: [0.05, 0.085, 0.0], d: [0.015, 0.03, 0], dir: [0, -0.6, 0.6, 0, 0.2, -0.97], bend: (c, w) => { c[I.waistPitch] += 0.36 * w; c[B.chestPitch] += 0.28 * w; c[B.neckPitch] += 0.42 * w; c[B.headPitch] += 0.95 * w; } },
 ];
 function groom(s: Snap, c: Chan, h: Hands, hard = false) {
   onBack(c, s, 0.75); let x = s.t, n = 0, len = 0; for (; n < 60; n++) { len = 6 + 6 * hk(s.spell, 20 + n); if (x < len) break; x -= len; } const R = RUBS[n % RUBS.length], w = plateau(x, 0, 0.35, len - 0.35, len);
