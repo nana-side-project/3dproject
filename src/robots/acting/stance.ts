@@ -18,7 +18,7 @@ export class Stance {
   reset(s: Snap) { this.x = s.x; this.z = s.z; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.hv = 0; this.want = null; this.key = ''; this.atWork = this.toWork = 0; this.ready = true; }
   /** The work point of w, coming from where it is now: found once for a thing, kept while it is worked on. */
   private place(s: Snap, w: Work, host: Host) {
-    const key = w.thing + '|' + w.at.x.toFixed(2) + '|' + w.at.z.toFixed(2); if (key === this.key && this.want) return; this.key = key; this.cap = w.cap;
+    const key = w.thing + '|' + w.at.x.toFixed(2) + '|' + w.at.z.toFixed(2); if (key === this.key && this.want) return; this.key = key; const cap = this.cap = Math.max(w.cap, w.grips.length ? 0.6 : 0);   // (what is taken hold of may lie .59 m from the stop, plus the stand-off, less the lead: DESIGN.md 1.5)
     let gx = 0, gz = 0; for (const g of w.grips) { gx += g.p.x; gz += g.p.z; } if (w.grips.length) { gx /= w.grips.length; gz /= w.grips.length; } else { gx = w.at.x; gz = w.at.z; }
     const A = s.arrived || s.speed < 0.02 && s.togo < 0.01 ? (this.stopAt.x = s.x, this.stopAt.z = s.z, this.stopAt) : host.ahead(s.id, 1e9, this.stopAt), B = s.arrived ? A : host.ahead(s.id, Math.max(0, s.togo - 0.5), this.tmp);
     // from the grip back along the way it comes by the stand-off; where that is not free, round the thing by the nearest side
@@ -26,12 +26,12 @@ export class Stance {
     const base = Math.atan2(dx, dz); let best: { x: number; z: number; face: number } | null = null, score = 1e9;
     for (let k = 0; k < 13; k++) {
       const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, x = gx - Math.sin(a) * w.stand, z = gz - Math.cos(a) * w.stand, off = Math.hypot(x - A.x, z - A.z);
-      if (!host.free(s.id, x, z)) continue; const c = off + 0.3 * Math.abs(a - base) + (off > w.cap ? 10 : 0); if (c < score) { score = c; best = { x, z, face: a }; }
+      if (!host.free(s.id, x, z)) continue; const c = off + 0.3 * Math.abs(a - base) + (off > cap ? 10 : 0); if (c < score) { score = c; best = { x, z, face: a }; }
     }
     if (!best) best = { x: A.x, z: A.z, face: base };
     const off = Math.hypot(best.x - A.x, best.z - A.z);
     // (further than it may be: as near as it may, still facing it; the hands then say whether they reach)
-    if (off > w.cap) { const k = w.cap / off; best.x = A.x + (best.x - A.x) * k; best.z = A.z + (best.z - A.z) * k; if (!host.free(s.id, best.x, best.z)) { best.x = A.x; best.z = A.z; } best.face = Math.atan2(gx - best.x, gz - best.z); }
+    if (off > cap) { const k = cap / off; best.x = A.x + (best.x - A.x) * k; best.z = A.z + (best.z - A.z) * k; if (!host.free(s.id, best.x, best.z)) { best.x = A.x; best.z = A.z; } best.face = Math.atan2(gx - best.x, gz - best.z); }
     this.want = best;
   }
   step(s: Snap, w: Work | null, host: Host, k = 1) {
