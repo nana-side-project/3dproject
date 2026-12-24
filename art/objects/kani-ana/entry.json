@@ -1,0 +1,109 @@
+{
+ "id": "kani-ana",
+ "name": "カニの穴 (burrow mouth of the ghost crab; den of the coconut crab)",
+ "lane": "I",
+ "file": "models/kani-ana.glb",
+ "stateNames": [
+  "ghost",
+  "coconut"
+ ],
+ "bytes": 3570204,
+ "pictureBytes": 3551810,
+ "pictures": {
+  "sand_d.png": {
+   "px": 2048,
+   "bytes": 153900
+  },
+  "sand_n.png": {
+   "px": 2048,
+   "bytes": 3397910
+  }
+ },
+ "materials": [
+  "sand"
+ ],
+ "states": {
+  "ghost": {
+   "near": {
+    "triangles": 194,
+    "draws": 1,
+    "min": [
+     -0.0567,
+     -0.012,
+     -0.04
+    ],
+    "max": [
+     0.0562,
+     0.0173,
+     0.1134
+    ]
+   },
+   "mid": {
+    "triangles": 59,
+    "draws": 1,
+    "min": [
+     -0.0534,
+     -0.012,
+     -0.0367
+    ],
+    "max": [
+     0.0533,
+     0.0166,
+     0.1134
+    ]
+   }
+  },
+  "coconut": {
+   "near": {
+    "triangles": 194,
+    "draws": 1,
+    "min": [
+     -0.0466,
+     -0.012,
+     -0.0425
+    ],
+    "max": [
+     0.0398,
+     0.0108,
+     0.0475
+    ]
+   },
+   "mid": {
+    "triangles": 54,
+    "draws": 1,
+    "min": [
+     -0.043,
+     -0.012,
+     -0.0427
+    ],
+    "max": [
+     0.0393,
+     0.01,
+     0.0475
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 14
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "shape: own (build.py); sand picture: own (art/kit/tex.py)",
+  "looks checked against the island's description and general photographs of Ocypode burrows (looked at only)"
+ ],
+ "matched": {
+  "ghost/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "coconut/mid": [
+   0.96,
+   0.96,
+   0.96
+  ]
+ }
+}
