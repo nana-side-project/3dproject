@@ -39,7 +39,7 @@ const hindUp = (ph: number) => { const x = Math.abs(CYCLE * sm(PUSH0, PUSH1, ph)
 
 /* ---------- the swimming stroke: down 20%, in under him 19, back 19, up 28, rest 14 (survey-animals.md [13]) ---------- */
 interface Key { at: number; up: number; back: number; twist: number }
-const STROKE: readonly Key[] = [{ at: 0, up: 0.74, back: -0.3, twist: 0 }, { at: 0.2, up: -0.28, back: -0.12, twist: 0.42 }, { at: 0.39, up: -0.12, back: 0.42, twist: 0.12 }, { at: 0.58, up: 0.2, back: 0.86, twist: -0.12 }, { at: 0.86, up: 0.7, back: 0.05, twist: -0.42 }, { at: 1, up: 0.74, back: -0.3, twist: 0 }];
+const STROKE: readonly Key[] = [{ at: 0, up: 0.74, back: -0.3, twist: 0 }, { at: 0.2, up: -0.66, back: -0.05, twist: 0.42 }, { at: 0.39, up: -0.4, back: 0.5, twist: 0.12 }, { at: 0.58, up: 0.12, back: 0.9, twist: -0.12 }, { at: 0.86, up: 0.7, back: 0.05, twist: -0.42 }, { at: 1, up: 0.74, back: -0.3, twist: 0 }];
 const st = { up: 0, back: 0, twist: 0 };
 function stroke(ph: number, o = st) {
   ph -= Math.floor(ph); let i = 0; while (i < STROKE.length - 2 && ph >= STROKE[i + 1].at) i++;
@@ -142,8 +142,8 @@ const quietLegs = (c: Chan) => { c[CH.fore] = 0; };
 
 function bask(s: Snap, c: Chan) {
   // contented: neck long on the sand, eyes shut, hind paddles fanned out wide
-  quietLegs(c); const k = sm(0, 5, s.t); lie(c, k); c[K.neckOut] += 0.6 * k; c[N] += 0.35 * k * (hk(31, Math.floor(s.t / 140)) < 0.5 ? 1 : -1) * sm(0, 3, s.t % 140);
-  for (const q of [0, 1]) { c[K.hindBackL + q] -= 0.85 * k; c[K.hindFanL + q] -= 0.4 * k; c[K.flBackL + q] -= 0.22 * k; } c[CH.lids] = Math.max(c[CH.lids], sm(4, 6.5, s.t)); shoreBreath(s, c, true);
+  quietLegs(c); const k = sm(0, 5, s.t); lie(c, k); c[K.neckOut] += 0.75 * k; c[N] += 0.3 * k * (hk(31, Math.floor(s.t / 140)) < 0.5 ? 1 : -1) * sm(0, 3, s.t % 140);
+  for (const q of [0, 1]) { c[K.hindBackL + q] -= 0.85 * k; c[K.hindFanL + q] -= 0.4 * k; c[K.flBackL + q] -= 0.3 * k; c[K.wristUpL + q] += 0.05 * k; } c[CH.lids] = Math.max(c[CH.lids], sm(4, 6.5, s.t)); shoreBreath(s, c, true);
 }
 function starving(s: Snap, c: Chan) {
   // no strength: the neck half out and low, now and then up a little and down again; eyes open; stopped in the middle of a stroke
@@ -154,14 +154,15 @@ function starving(s: Snap, c: Chan) {
 function asleep(s: Snap, c: Chan, bottom: number, afloat: number) {
   // first the lids, then the neck in three steps; the flippers along the shell; the head to one side
   quietLegs(c); const t = s.t, k = (sm(3, 5, t) + sm(6, 8, t) + sm(9, 11.5, t)) / 3, a = Math.floor(s.now / 900), side = hk(51, a) < 0.5 ? 1 : -1;
-  c[CH.lids] = Math.max(c[CH.lids], sm(0.5, 3, t)); lie(c, k * (1 - 0.8 * afloat)); c[N] += 0.62 * side * k; c[HR] += 0.1 * side * k;
+  c[CH.lids] = Math.max(c[CH.lids], sm(0.5, 3, t)); lie(c, k * (1 - 0.8 * afloat)); c[K.neckOut] -= 0.95 * k * (1 - afloat); c[N] += 0.78 * side * k; c[HR] += 0.12 * side * k;   // (drawn in close to the shell, laid to one side)
+ 
   for (const q of [0, 1]) { c[K.flBackL + q] += 0.92 * k; c[K.hindBackL + q] += 0.4 * k; } wings(c, afloat * k, 0.2, -0.5);
   if (!s.wet) shoreBreath(s, c, true); else void bottom;
 }
 function graze(s: Snap, c: Chan) {
   // a mouthful: looks to the next tuft, neck down, two to four tugs sideways, head up, swallows with a stretch of the neck
   quietLegs(c); const len = 7.6, q = inSlot(s.t, len), n = q.n, u = q.u, at = (hk(61, n) * 2 - 1) * 0.55, was = (hk(61, n - 1) * 2 - 1) * 0.55, tugs = 2 + Math.floor(hk(62, n) * 3), end = 2.5 + tugs * 0.62, down = swell(u, 0.9, 2.2, end, end + 1), t = u - 2.5, on = t > 0 && t < tugs * 0.62 ? 1 : 0;
-  c[N] += lerp(was, at, sm(0, 1.3, u)); c[K.neckDown] += 0.95 * down; c[K.neckUp] += 0.32 * (1 - down); c[HP] += 0.42 * down; c[K.neckOut] += 0.5 * down;
+  c[N] += lerp(was, at, sm(0, 1.3, u)); c[K.neckDown] += 0.95 * down; c[K.neckUp] += 0.32 * (1 - down); c[HP] += 0.62 * down; c[K.neckOut] += 0.35 * down; c[CH.bodyPitch] += 0.05 * down;
   if (on) { const w = Math.sin(Math.PI * (t / 0.62 % 1)), d = Math.floor(t / 0.62) % 2 ? 1 : -1; c[N] += 0.24 * w * d; c[HR] += 0.22 * w * d; c[K.neckOut] -= 0.5 * w; }
   const sw = swell(u, end + 1, end + 1.6, end + 1.9, end + 2.9); c[K.throat] += sw; c[K.neckOut] += 0.35 * sw; c[HP] -= 0.12 * sw;
   // one flipper steadies him on the bottom, the other sweeps the sand a little
@@ -190,7 +191,7 @@ function swims(s: Snap, c: Chan) {
   stroke(M.stroke - 0.06, lag); c[CH.bodyY] += -0.02 * lag.up * size; c[CH.bodyPitch] += clamp(-Math.atan2(s.rise, Math.max(0.25, s.speed)), -0.5, 0.45) * 0.75 + 0.05 * (lag.up - 0.25) * size;
   // he banks into a turn, the inner hind paddle down as a rudder
   c[CH.bodyRoll] -= clamp(s.turn * 0.75, -0.45, 0.45) * go; c[N] += clamp(s.turn * 0.5, -0.4, 0.4) * go; const t = clamp(s.turn * 0.8, -0.5, 0.5) * go; c[K.hindUpL] += 0.3 - t; c[K.hindUpR] += 0.3 + t; c[K.hindBackL] += 0.35 * go; c[K.hindBackR] += 0.35 * go;
-  c[K.neckOut] += 0.5 * go; c[K.neckUp] += 0.14; if (go < 0.5 && !s.look) c[N] += 0.6 * lookAbout(s, 9, 71) * (1 - go);
+  c[K.neckOut] += 0.9 * go; c[K.neckDown] += 0.16 * go; c[HP] -= 0.05 * go; c[K.neckUp] += 0.14 * (1 - go); if (go < 0.5 && !s.look) c[N] += 0.6 * lookAbout(s, 9, 71) * (1 - go);
 }
 /** In water too shallow to float him: on the sand still, but it bears less and less; the tips of the flippers push. */
 function shallows(s: Snap, c: Chan, k: number) {
@@ -267,6 +268,7 @@ export const kame: Character = {
     // (the shared part plants the feet; how a flipper goes to its place is his own: apply() below. So `feet` is never asked for)
     c[CH.feet] = 0; for (const q of [0, 1]) { const f = w.feet.find((i) => i.name === (q ? 'fr' : 'fl')) as { p: V3; n?: V3; down: boolean; v?: number } | undefined; if (!f) continue; const a = M.feet[q], b = M.up[q], air = f.down ? 0 : swell(f.v ?? 0, 0.05, 0.5, 0.5, 0.95) * 0.055 * (q ? -1 : 1); a.x = f.p.x + Math.cos(g.head) * air; a.y = f.p.y; a.z = f.p.z - Math.sin(g.head) * air;   // (on its way forward it swings out, not folded through under him)
       if (f.n) { b.x = f.n.x; b.y = f.n.y; b.z = f.n.z; } M.air[q] = f.down ? 0 : swell(f.v ?? 0, 0, 0.3, 0.6, 1); }
+    if (bottom > 0.8) c[CH.bodyY] -= 0.075 * sm(0.8, 1, bottom);   // (the island keeps him that much over the sand he lies on)
     c[K.tilt] = s.wet ? Math.max(1 - afloat, bottom) : 1;
     // the heave. Its size grows and goes with the ground covered, so that the shell is never drawn going back
     const ds = s.speed * dt; if (!s.wet || afloat < 0.5) { const goal = s.togo > 0.001 ? clamp(s.togo / 0.4) : s.speed > 0.02 ? 1 : M.amp; M.amp = s.togo > 0.001 && goal < M.amp ? goal : Math.min(Math.max(goal, M.amp), M.amp + ds / 0.4); if (s.arrived && s.speed < 0.02) M.amp *= Math.exp(-dt / 0.5); } else M.amp = Math.max(0, M.amp - ds / 0.4);
@@ -367,7 +369,7 @@ export const kame: Character = {
   },
 };
 /** The deep nod: up a little first, then down the depth of his head, held at the bottom with the eyes shut, and up. 3 s. */
-function nod(t: number, c: Chan) { const a = swell(t, 0, 0.6, 0.7, 1.2), b = swell(t, 0.7, 1.7, 2.0, 3.2); c[K.neckUp] += 0.55 * a + 0.35 * swell(t, 2.6, 3.4, 3.6, 4.6); c[K.neckUp] *= 1 - 0.9 * b; c[K.neckDown] += 0.95 * b; c[HP] += 0.3 * b; c[CH.lids] = Math.max(c[CH.lids], swell(t, 1.3, 1.7, 2.1, 2.7)); }
+function nod(t: number, c: Chan) { const a = swell(t, 0, 0.5, 0.6, 1.0), b = swell(t, 0.6, 1.0, 2.3, 3.0); c[K.neckUp] += 0.55 * a + 0.35 * swell(t, 2.6, 3.4, 3.6, 4.6); c[K.neckUp] *= 1 - 0.9 * b; c[K.neckDown] += 0.95 * b; c[HP] += 0.3 * b; c[CH.lids] = Math.max(c[CH.lids], swell(t, 1.3, 1.7, 2.1, 2.7)); }
 
 /* ---------- channels to joints ---------- */
 const X = new THREE.Vector3(1, 0, 0);
@@ -403,10 +405,10 @@ function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
 }
 // how the neck bends: the pitch of each of its three parts against the body when it is all the way up and all the way down, the
 // share of a turn each has taken, and how far each slides (y, z) as it goes up
-const RAISE = [-0.55, -1.12, -1.42], LOWER = [0.3, 0.74, 0.7], SHARE = [0.4, 0.75, 1], SLIDE = [[0, 0.05], [0.03, 0.03], [0.055, 0.01], [0.09, 0.0]] as const, OUT = [0.05, 0.035, 0.015, 0];
+const RAISE = [-0.5, -0.9, -0.95], LOWER = [0.3, 0.74, 0.7], SHARE = [0.4, 0.75, 1], SLIDE = [[0, 0.05], [0.03, 0.03], [0.055, 0.01], [0.09, 0.0]] as const, OUT = [0.05, 0.035, 0.015, 0];
 const _w = [new THREE.Quaternion(), new THREE.Quaternion()], _inv = new THREE.Quaternion();
 function neck(c: Chan, P: PartsOf) {
-  const u = clamp(c[K.neckUp] + Math.max(0, -c[CH.neckPitch]) / 1.1, 0, 1.08), d = clamp(c[K.neckDown] + Math.max(0, c[CH.neckPitch]) / 0.8), out = clamp(c[K.neckOut] + c[CH.neckSlide] / 0.1, -0.5, 1.15), yaw = clamp(c[CH.neckYaw], -1.25, 1.25), three = !!P.neck[1];
+  const u = clamp(c[K.neckUp] + Math.max(0, -c[CH.neckPitch]) / 1.1, 0, 1), d = clamp(c[K.neckDown] + Math.max(0, c[CH.neckPitch]) / 0.8), out = clamp(c[K.neckOut] + c[CH.neckSlide] / 0.1, -0.5, 1.15), yaw = clamp(c[CH.neckYaw], -1.25, 1.25), three = !!P.neck[1];
   let was = _w[0].identity(), now = _w[1];
   for (let i = 0; i < 4; i++) {
     const o = P.neck[i]; if (!o) continue; const j = three ? i : i === 0 ? 1 : 3;
