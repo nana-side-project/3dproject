@@ -142,7 +142,7 @@ export class LandShadow {
     const walk = (o: THREE.Object3D, moves: boolean) => {
       if (!o.visible) return; moves ||= look2Movers.has(o);
       const m = o as THREE.Mesh;
-      if (m.isMesh && !Array.isArray(m.material)) {
+      if (m.isMesh && !Array.isArray(m.material) && !m.userData.record) {   // (record: an old shape kept for its numbers, drawn by new ones)
         const plant = look2Plants.get(m), all = plant && standOf(m), inst = (m as THREE.InstancedMesh).isInstancedMesh;
         if (plant) { if (all?.n) plants.push({ src: m as THREE.InstancedMesh, plant, all }); }
         else if ((m.material as THREE.Material).userData.l2Cast && !(inst && !(m as THREE.InstancedMesh).count)) { m.layers.enable(LAYER[0]); live.push(m); if (n > 1 && !moves && !m.userData.l2Near) this.note(m, inst, tiny, now, fresh); }

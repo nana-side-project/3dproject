@@ -133,7 +133,7 @@ export class OpenSky {
       const m = o as THREE.Mesh, mt = m.material as THREE.ShaderMaterial;
       // (a plant's mesh holds only what the last camera saw: ocean/plant-cull.ts. Here all of them are taken, whoever looks)
       const stand = look2Plants.get(m), full = stand && standOf(m), cast = stand?.mat ?? mt;
-      if (m.isMesh && !Array.isArray(m.material) && cast.userData?.l2Cast && !('uLegTip' in (cast.uniforms ?? {}))) {
+      if (m.isMesh && !m.userData.record && !Array.isArray(m.material) && cast.userData?.l2Cast && !('uLegTip' in (cast.uniforms ?? {}))) {
         const im = m as THREE.InstancedMesh, geo = stand?.lo ?? m.geometry;
         if (!geo.boundingSphere) geo.computeBoundingSphere();
         if (im.isInstancedMesh) {
