@@ -5,6 +5,7 @@
 //     distance and brightest looking toward the sun;
 //  3. bloom from a dual-Kawase mip chain;
 //  4. composite: exposure, ACES filmic tone mapping, slight chromatic fringing, vignette and grain.
+import { LOOK2 } from './look';
 import * as THREE from 'three';
 import { U, CAVE_GLSL } from './common';
 import type { TierSettings } from '../quality';
@@ -242,7 +243,7 @@ export class Post {
         if (uUseAO > 0.5) {
           vec2 o = uAOTexel;
           float ao = (texture2D(tAO, vUv + vec2(-o.x, -o.y)).r + texture2D(tAO, vUv + vec2(o.x, -o.y)).r + texture2D(tAO, vUv + vec2(-o.x, o.y)).r + texture2D(tAO, vUv + vec2(o.x, o.y)).r) * 0.25;
-          col *= ao;
+          col *= ${LOOK2 ? 'mix(1.0, mix(ao, pow(ao, 1.6), uAirK), mix(1.0, 1.0 - clamp(texture2D(tScene, vUv).a, 0.0, 1.0), uAirK))' : 'ao'};
         }
         // the light in the water, worked out at a fraction of the screen's resolution, enlarged with a small tent
         // (hiding the jitter of the low-res march) — and depth-aware: each low-res sample counts only as far as
@@ -320,6 +321,9 @@ export class Post {
 
   // above the water: no water column to correct for, and no shafts in the air
   private air = false; private volClear = false;
+  /** Look 2 (render/look.ts): over its land the occlusion is drawn from the air as well, on the ambient share of the light
+   *  alone — each pixel says in its alpha how much of it that is (render/light2.ts l2Alpha; 1, all else: none). */
+  landAO = false;
   setAir(on: boolean) { this.air = on; this.compMat.uniforms.uAirK.value = on ? 1 : 0; }
 
   whiteBalance(depth: number, abs: THREE.Vector3, night: number, air = false) {
@@ -390,7 +394,7 @@ export class Post {
         this.pass(r, this.upMat, this.mips[i - 1], false);
       }
     }
-    const ao = t.ao && !this.air;   // with the far plane out at the horizon the depth buffer is too coarse for it
+    const ao = t.ao && (!this.air || this.landAO);   // with the far plane out at the horizon the depth buffer is too coarse for it
     if (ao) {
       const u = this.aoMat.uniforms;
       u.tDepth.value = this.main.depthTexture;

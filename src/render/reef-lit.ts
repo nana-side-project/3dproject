@@ -10,9 +10,10 @@
 // light, fading into the light under the sea by two metres down (no white glare in the shallows, no seam at the
 // waterline). The look only: nothing here moves a coral, a rock or the sea.
 import { AIRLIT } from './airlit';
+import { AIRLIT2 } from './light2';
 import { SEA_REACH } from './sea-reach';
 
-export const REEF_LIT = AIRLIT + SEA_REACH + /* glsl */ `
+const reefLit = (l2: boolean) => AIRLIT + (l2 ? AIRLIT2 : '') + SEA_REACH + /* glsl */ `
 #ifndef REEF_LIT_DEF
 #define REEF_LIT_DEF
 // how wet a surface out of the water is, 0 dry .. 1 wet through; h: how high above the still water it stands (m), fell:
@@ -42,7 +43,7 @@ vec3 reefLit(vec3 alb, vec3 wp, vec3 n, float causAmt){
     // the open air a little more, so a reef flat out of the water is about as bright as it was under it, and as the beach)
     vec3 a = alb * 2.0 * mix(1.0, 0.7, wet);
     a = max(mix(vec3(dot(a, vec3(0.3, 0.5, 0.2))), a, 1.0 + 0.3 * wet), 0.0);   // (wet: darker, and deeper in colour)
-    vec3 air = airLit(a, n, wp, 0.0);
+    ${l2 ? 'float sh2 = l2Vis(wp, n, 0.0, 1.0); vec3 air = airLit2(a * L2_REEF, n, wp, 0.0, sh2, 1.0);' : 'vec3 air = airLit(a, n, wp, 0.0);'}
     vec3 v = normalize(uCamPos - wp), r = reflect(-v, n);
     float fr = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
     vec3 glint = skyAir(r, -1.0) * fr * 0.3 + sunAirCol() * pow(max(dot(r, uAirSun), 0.0), 16.0) * (1.0 - 0.7 * uCloud) * 0.45;
@@ -63,3 +64,6 @@ vec3 reefLit(vec3 alb, vec3 wp, vec3 n, float causAmt){
 }
 #endif
 `;
+export const REEF_LIT = reefLit(false);
+/** The same in look 2 (render/look.ts): what is out of the water lit as the look-2 land is. */
+export const REEF_LIT2 = reefLit(true);

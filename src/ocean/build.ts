@@ -7,7 +7,9 @@ import { makeBreach } from '../eco/breach';
 import * as THREE from 'three';
 import { U, mat, VS_WORLD } from '../render/common';
 import { SURFACE, SURF_UNIFORMS } from '../render/surface';
-import { REEF_LIT } from '../render/reef-lit';
+import { REEF_LIT, REEF_LIT2 } from '../render/reef-lit';
+import { look2For } from '../render/look';
+import { look2Mat } from '../render/light2';
 import { fbm, smooth, clamp, seedRandom, R, rr, pick, TERR, hyp } from '../core/math';
 import { WORLD, LIMIT, HN, oceanScene } from './scenery';
 import { CORAL_GEO, CORAL_MAT, CORAL_GEO_HI, CORAL_MAT_HI, PALETTE, makeTurtle, MANTA_GEO, mantaMaterial, _q, _e, _m4, _p3, _s3 } from './models';
@@ -33,7 +35,7 @@ import type { Sea } from '../data/locations';
 import { Cave } from './cave';
 import { Wreck, wreckMaterial } from './wreck';
 import { buildHorizon } from './horizon';
-import { buildShore, landUniforms, LAND_FLOOR } from './shore';
+import { buildShore, landUniforms, landFloor } from './shore';
 import { landOf } from './land';
 import { classifyWaterSteps } from './water';
 import { tideTop } from '../time/sea-level';
@@ -299,10 +301,11 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   const land = loc.land ? landOf(loc.id) : undefined;
   // (by an island: a triangle wholly under the water is drawn as seabed alone, one wholly on dry land as land alone,
   // and only those across the shore work out both and blend them — every pixel of the island no longer pays for the reef)
-  const floorMat = (defs: Record<string, number>) => mat(
+  const l2 = look2For(loc), REEF = l2 ? REEF_LIT2 : REEF_LIT;   // (look 2: render/look.ts)
+  const floorMat = (defs: Record<string, number>) => (l2 ? look2Mat : (m: THREE.ShaderMaterial) => m)(mat(
     `attribute float aReef; attribute float aAO; varying vec3 vWp; varying vec3 vN; varying float vReef; varying float vAO;
      void main(){ vWp = position; vN = normal; vReef = aReef; vAO = aAO; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    REEF_LIT + seabedSurface + (land ? LAND_FLOOR : '') + `varying vec3 vWp; varying vec3 vN; varying float vReef; varying float vAO;
+    REEF + seabedSurface + (land ? landFloor(l2) : '') + `varying vec3 vWp; varying vec3 vN; varying float vReef; varying float vAO;
      void main(){
        #ifdef LAND_ONLY
        vec3 col = vec3(0.0);
@@ -317,11 +320,17 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
        #else
        float dry = smoothstep(-0.1, 0.06, vWp.y - uSeaH * tideReach(vWp.xz));   // (over the still water there: a beach under the high tide is seabed — ADR 0009)
        #endif
-       vec3 la = landAlbedo(vWp) * mix(1.0, vAO, 0.5);
-       col = mix(col, fogIt(airLit(la, landNormal(vWp, normalize(vN)), vWp, 0.0), vWp), dry);
+       ${l2 ? `dry *= smoothstep(-0.1, 0.06, vWp.y);   // (none left where the triangles drawn as seabed alone begin: no edge of theirs shows on a low tide's beach)
+       vec3 la = landAlbedo(vWp);
+       col = mix(col, fogIt(landLit(la, landNormal(vWp, normalize(vN)), vWp, vAO), vWp), dry);` : `vec3 la = landAlbedo(vWp) * mix(1.0, vAO, 0.5);
+       col = mix(col, fogIt(airLit(la, landNormal(vWp, normalize(vN)), vWp, 0.0), vWp), dry);`}
        #endif
+       ${l2 ? `#ifdef LAND
+       gl_FragColor = vec4(col, mix(1.0, l2Alpha(), dry));
+       #else
        gl_FragColor = vec4(col, 1.0);
-     }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land) : {}) }, defines: defs });
+       #endif` : 'gl_FragColor = vec4(col, 1.0);'}
+     }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land) : {}) }, defines: defs }));
   const shoreMat = floorMat(land ? { LAND: 1 } : {});
   let floorMats: THREE.Material | THREE.Material[] = shoreMat;
   if (land) {
@@ -511,7 +520,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   }
   yield 'life';
   if (land) oc.shore = buildShore(loc, group, T, obst);
-  if (land) buildHorizon(group);   // (the islands round about, on the horizon: ocean/horizon.ts)
+  if (land) buildHorizon(group, l2);   // (the islands round about, on the horizon: ocean/horizon.ts)
   yield 'life';
   if (loc.residents) {
     const lanternStudy = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lantern-study');
@@ -732,15 +741,15 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     ];
     const protos: { kind: string; geo: THREE.BufferGeometry }[] = [];
     KINDS.forEach(([kind], i) => { for (let v = 0; v < 2; v++) protos.push({ kind, geo: rockPrototype(kind, loc.seed * 7 + i * 31 + v * 13) }); });
-    const rockMat = mat(
+    const rockMat = (l2 ? look2Mat : (m: THREE.ShaderMaterial) => m)(mat(
       `varying vec3 vWp; varying vec3 vN; varying float vLy;
        void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vWp = w.xyz; vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * (normal / (sc * sc))); vLy = position.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      REEF_LIT + seabedSurface + `varying vec3 vWp; varying vec3 vN; varying float vLy;
+      REEF + seabedSurface + `varying vec3 vWp; varying vec3 vN; varying float vLy;
        void main(){
          vec3 n;
          vec3 alb = reefSurface(vWp, normalize(vN), 1.0, n) * mix(0.45, 1.0, smoothstep(-0.45, 0.5, vLy));
          gl_FragColor = vec4(reefLit(alb, vWp, n, 0.85), 1.0);
-       }`, { uniforms: SURF_UNIFORMS });
+       }`, { uniforms: SURF_UNIFORMS }));
     placeRocks = function* (sr, lr, frac, skip, cellsOut, feet) {
       const lists: any[][] = protos.map(() => []);
       const wsum = KINDS.reduce((a, k) => a + k[1], 0);

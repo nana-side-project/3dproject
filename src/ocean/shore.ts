@@ -8,6 +8,8 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
 import { SURF_UNIFORMS } from '../render/surface';
 import { AIRLIT } from '../render/airlit';
+import { AIRLIT2, look2Mat } from '../render/light2';
+import { look2For } from '../render/look';
 import { SEA_REACH } from '../render/sea-reach';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
 import { WORLD } from './scenery';
@@ -35,9 +37,10 @@ void landTex(vec2 xz, out vec3 ph, out vec4 cv){
   cv = mix(texture2D(tCoverF, uf), texture2D(tCover, uv), w);
 }
 `;
-export const LAND_FLOOR = /* glsl */ `
+// (l2: look 2, render/look.ts — the shade of the trees is then taken off the light, not painted on the ground)
+export const landFloor = (l2: boolean) => /* glsl */ `
 ${LAND_TEX}
-${AIRLIT}
+${AIRLIT}${l2 ? AIRLIT2 : ''}
 ${SEA_REACH}
 // Dry land at wp, close up. The aerial photograph is half a metre a pixel: from the air it is the land,
 // but at a walker's height it is a blur. So it only sets the broad colour; what the ground is made of comes
@@ -46,7 +49,7 @@ ${SEA_REACH}
 // the trees (leaf litter over dark soil, roots), and grey limestone — each with its own relief.
 float landH;   // (the relief at the last point asked)
 vec4 landW;    // (the cover's weights there: sand, grass, litter, rock — for the relief's slope)
-float landFw;  // (how much ground a pixel covers there, m)
+float landFw;  // (how much ground a pixel covers there, m)${l2 ? '\nfloat landCan, landWet;   // (how far under the trees it lies; how wet the sand is)' : ''}
 // the ground's relief (its height is this × 0.05 m), from the same cover as its colour: sand ripples, grass clumps,
 // the leaves and roots of the forest floor, limestone; detail finer than the pixel left out, as in the colour
 float landRelief(vec2 p){
@@ -98,7 +101,7 @@ vec3 landAlbedo(vec3 wp){
   vec3 rock = mix(vec3(0.62, 0.6, 0.55), rc * 1.3, 0.5) * (0.75 + 0.35 * vn2(p * 2.0));
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   a /= max(sandW + grassW + litterW + rockW, 1e-3);
-  a *= mix(1.0, 0.45 + 0.55 * dapple(wp, wp.y + 8.0), canW * (1.0 - sandW * 0.8));   // (in the shade of the trees, flecked with sun)
+  ${l2 ? 'landCan = canW * (1.0 - sandW * 0.8); a = mix(a, vec3(0.38, 0.31, 0.235), litterW * 0.6) * mix(vec3(1.0), vec3(1.15, 1.12, 1.08), litterW) * mix(vec3(1.0), vec3(0.96, 0.915, 0.875), sandW);   // (the old colours were made for the painted shade, and the sand for a duller sun)' : 'a *= mix(1.0, 0.45 + 0.55 * dapple(wp, wp.y + 8.0), canW * (1.0 - sandW * 0.8));   // (in the shade of the trees, flecked with sun)'}
   float wsum = max(sandW + grassW + litterW + rockW, 1e-3);
   landW = vec4(sandW, grassW, litterW, rockW) / wsum; landFw = fw;
   landH = sandW * (rip * 0.08 + frag * 0.15) + grassW * (blade * 0.25 + clump * 0.3) + litterW * (mix(0.3, smoothstep(0.45, 0.15, leaf), aaLeaf) * 0.2 + root * 0.35) + rockW * (dot(rc, vec3(0.6)) + vn2(p * 3.0)) * 0.6;
@@ -108,8 +111,8 @@ vec3 landAlbedo(vec3 wp){
   float swash = run * (0.55 + 0.45 * sin(uTime * 0.55 + sph));
   // (over the still water there, not y = 0: the tide in or out — ADR 0009; a pool's water at mean sea level)
   float wh = wp.y - uSeaH * tideReach(wp.xz);
-  float wet = 1.0 - smoothstep(0.02, 0.5 + run, wh);
-  vec3 col = mix(a, a * vec3(0.66, 0.7, 0.74), wet * 0.85);
+  float wet = 1.0 - smoothstep(0.02, 0.5 + run, wh);${l2 ? ' landWet = wet;' : ''}
+  vec3 col = mix(a, a * vec3(${l2 ? '0.74, 0.72, 0.7' : '0.66, 0.7, 0.74'}), wet * 0.85);
   float lace = smoothstep(0.35, 0.75, vn2(wp.xz * 2.2 + vec2(uTime * 0.25, -uTime * 0.18)) + 0.25 * vn2(wp.xz * 7.0));
   float foam = (1.0 - smoothstep(0.0, 0.05 + 0.03 * uWave, abs(wh - swash))) * lace * sandW * smoothstep(0.45, 0.9, uWave);
   return mix(col, vec3(0.92, 0.95, 0.96), foam * 0.8);
@@ -123,7 +126,14 @@ vec3 landNormal(vec3 wp, vec3 n){
   float h0 = landRelief(p), hx = landRelief(p + vec2(e, 0.0)), hz = landRelief(p + vec2(0.0, e));
   vec2 g = vec2(hx - h0, hz - h0) / e * 0.05;
   return normalize(n - vec3(g.x, 0.0, g.y));
-}
+}${l2 ? `
+// the dry land's light, look 2: sun and shadow, the sky (less of it under the trees), the wet sand's sheen
+vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
+  float vis = l2Vis(wp, n, 0.0, mix(1.0, dapple(wp, wp.y + 8.0), landCan)), occ = ao * mix(1.0, 0.72, landCan);
+  vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
+  float am = l2Amb; c = l2Sheen(c, n, wp, 0.42, landWet * landWet * 0.8, vis, occ); l2Amb = am;
+  return c;
+}` : ''}
 `;
 
 // tree crowns: domes about 2.5 m across on a jittered 3.5 m grid
@@ -140,7 +150,7 @@ function crowns(x: number, z: number) {
 }
 
 export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x: number, z: number, top: number): void }) {
-  const L = landOf(loc.id)!;
+  const L = landOf(loc.id)!, l2 = look2For(loc);   // (l2: look 2, render/look.ts)
   const f = loc.f as (x: number, z: number) => number;
   const can = L.canopy, sand = L.sand;
   const FAR = L.far.half - 8;
@@ -157,14 +167,14 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     const tall = 2.2 + 4.8 * smooth(0.2, 0.85, inner(x, z));
     return { y: f(x, z) + (tall + 1.3 * crowns(x, z)) * smooth(0.08, 0.5, c), c };
   };
-  const canopyMat = mat(
+  const canopyMat0 = mat(
     `attribute float aC; varying vec3 vWp; varying vec3 vN; varying float vC;
      void main(){ vec3 p = position; float w = smoothstep(1.0, 6.0, p.y);
        float wk = clamp(uWind.z / 10.0, 0.0, 1.8);
        p.xz += vec2(sin(uTime * 0.9 + p.x * 0.3 + p.z * 0.2), cos(uTime * 0.7 + p.z * 0.3)) * 0.06 * w * (0.5 + 0.8 * wk) + uWind.xy * w * wk * wk * 0.12;
        vWp = p; vN = normal; vC = aC; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     `${LAND_TEX}
-     ${AIRLIT}
+     ${AIRLIT}${l2 ? AIRLIT2 : ''}
      varying vec3 vWp; varying vec3 vN; varying float vC; uniform float uNear; uniform vec4 uClear[16]; uniform int uClearN;
      void main(){
        vec3 ph; vec4 cv; landTex(vWp.xz, ph, cv);
@@ -190,9 +200,15 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
        float pl = dot(ph, vec3(0.333));
        vec3 alb = mix(tint * clamp(pl / 0.3, 0.7, 1.15), ph * 0.7, 0.15) * 0.82;
        alb *= (0.68 + 0.5 * leaf) * mix(0.38, 1.1, smoothstep(0.2, 0.62, vn2(vWp.xz * 0.55 + 3.0)) * 0.7 + smoothstep(0.3, 0.7, cr) * 0.3) * mix(0.55, 1.0, smoothstep(-0.3, 0.8, n.y));   // (crowns in light and shade; the sides of the forest in shade)
-       gl_FragColor = vec4(fogIt(airLit(alb * under, n, vWp, 0.5), vWp), mix(1.0, cover, uA2C));
+       ${l2 ? `// (look 2: the crowns' light and shade, painted on the colour above, stands in for the shadows out here)
+       float crown = smoothstep(0.2, 0.62, vn2(vWp.xz * 0.55 + 3.0)) * 0.7 + smoothstep(0.3, 0.7, cr) * 0.3;
+       vec3 al2 = mix(tint * clamp(pl / 0.3, 0.8, 1.15), ph * 0.7, 0.15) * L2_LEAF * (0.7 + 0.55 * leaf);
+       vec2 sh2 = l2Shadow(vWp, n, 0.8);
+       float vis2 = mix(1.0, sh2.x, sh2.y) * mix(0.3, 1.0, crown) * step(0.5, under), occ2 = mix(0.35, 1.0, crown) * mix(0.55, 1.0, smoothstep(-0.3, 0.8, n.y)) * mix(0.5, 1.0, step(0.5, under));
+       gl_FragColor = vec4(fogIt(airLit2(al2, n, vWp, 0.6, vis2, occ2), vWp), mix(1.0, cover, uA2C));` : 'gl_FragColor = vec4(fogIt(airLit(alb * under, n, vWp, 0.5), vWp), mix(1.0, cover, uA2C));'}
      }`,
     { uniforms: { ...landUniforms(L), uNear: { value: 0 }, uClear: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uClearN: { value: 0 } }, opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+  const canopyMat = l2 ? look2Mat(canopyMat0) : canopyMat0;
   // a grid of step S over +-E1, leaving out what lies inside +-E0 (drawn finer by the other)
   const canopyMesh = (E0: number, E1: number, S: number) => {
     const N = Math.round(2 * E1 / S) + 1;
@@ -257,7 +273,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
   // (the rounder shapes these replace took 52 of the world's Math.random draws for their ids, at this point of the
   // build: drawn all the same, so the island's later draws — and its residents' days — stay as they were)
   for (let k = 0; k < 52; k++) Math.random();
-  const plantMat = mat(
+  const plantMat0 = mat(
     GHOST_VS + `attribute vec3 aTint; attribute float aSway; varying vec3 vWp; varying vec3 vN; varying vec3 vCol;
      void main(){
        vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -267,14 +283,20 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
        vWp = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
        vCol = aTint * (0.85 + 0.3 * fract(sin(ph * 12.9) * 43758.5)); ghostVs();
        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    `${AIRLIT}${GHOST_FS}
+    `${AIRLIT}${l2 ? AIRLIT2 : ''}${GHOST_FS}
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol;
      void main(){
        if (ghostCut()) discard;   // (a plant seen through, between the camera and a resident being watched: ocean/ghost.ts)
        vec3 n = normalize(vN); if (!gl_FrontFacing) n = normalize(-n * 0.4 + vec3(0.0, 0.9, 0.0));   // (a leaf seen from beneath: the light comes through it)
        n = normalize(n + vec3(0.0, 0.35, 0.0));
-       gl_FragColor = vec4(fogIt(ghostCol(airLit(vCol, n, vWp, 0.7)), vWp), ghostA(1.0));
+       ${l2 ? `// (look 2: green is leaf, waxy and let through by the light; grey and brown is bark, driftwood, rock)
+       float leafy = smoothstep(0.02, 0.1, vCol.g - vCol.r);
+       float vis = l2Vis(vWp, n, 0.06 + 0.14 * leafy, 1.0), occ = mix(0.7, 1.0, smoothstep(-0.6, 0.8, n.y));
+       vec3 c = airLit2(vCol * mix(vec3(1.0), L2_LEAF, leafy), n, vWp, 0.7 * leafy, vis, occ);
+       c = l2Sheen(c, n, vWp, mix(0.85, 0.5, leafy), 0.45, vis, occ);
+       gl_FragColor = vec4(fogIt(ghostCol(c), vWp), ghostA(1.0));` : 'gl_FragColor = vec4(fogIt(ghostCol(airLit(vCol, n, vWp, 0.7)), vWp), ghostA(1.0));'}
      }`, { opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+  const plantMat = l2 ? look2Mat(plantMat0, {}) : plantMat0;
   const e = new THREE.Euler(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   let count = 0;
   // (the plants that may be seen through, between the camera and a resident being watched — the beach's growing ones,
@@ -302,7 +324,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       it.m = m4.clone();   // (kept for trunks() below: no draw of its own)
     });
     if (!mesh) continue;
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = false; if (l2) mesh.userData.l2Plant = {};
     group.add(mesh); count += list.length;
   }
   // (the beach plants' shapes and how they are drawn, for what grows by the residents' home — the young casuarinas
@@ -310,7 +332,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
   T.plantLook = { geo: geos, mat: plantMat };
   ghosts.setFixed(fixedGhosts);
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
-  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts);
+  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2);
   // Dot's world: the beach trees, as the forest draws its own (one of its two shapes of each kind, its light, its sway).
   // Which kind and which shape stand at a place is the place's own (no random draws); each as tall as the casuarina was,
   // as wide as its kind grows. Near the camera the fine shape, the coarser one further off — as the forest is drawn
@@ -331,7 +353,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       for (const kind of [0, 2]) for (const v of [0, 1]) for (const lo of [false, true]) {
         const n = natives.filter((t) => t.kind === kind && t.v === v).length; if (!n) continue;
         const sh = forest.shape(kind, v), mesh = new THREE.InstancedMesh(lo ? sh.lo : sh.geo, sh.mat, n);
-        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh });
+        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) mesh.userData.l2Plant = { lo: sh.lo }; ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh });
       }
     } finally { Math.random = keepM; }
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;

@@ -7,11 +7,32 @@
 // cells near the camera are drawn.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mat } from '../render/common';
+import { mat, COMMON } from '../render/common';
+import { AIRLIT2, look2Mat } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
 
 const CELL = 40;
+// look 2 (render/look.ts): how much sky each part sees goes to the sky's light alone, and the sun's shade comes from the
+// shadow maps — beyond them, from the painted flecks, as before
+const TREE_LIT2 = /* glsl */ `float open = smoothstep(0.5, 1.0, vSh), fake = mix(dapple(vWp, vWp.y + 6.0), 1.0, open), vis, occ;
+       if (vLeaf > 0.5) {
+         n = normalize(n + vec3(l1 - 0.5, (l2 - 0.5) * 0.5, vn2(vWp.zx * 3.3) - 0.5) * 1.1);
+         vec3 alb = mix(vCol * (0.75 + 0.7 * l2), vec3(0.44, 0.48, 0.22), smoothstep(0.78, 0.95, l1) * 0.22) * L2_LEAF;   // (new leaves, paler)
+         vis = l2Vis(vWp, n, 0.3, fake); occ = mix(0.5, 1.0, open) * mix(0.55, 1.0, smoothstep(-0.7, 0.8, vN.y)) * (0.75 + 0.4 * l2);
+         col = l2Sheen(airLit2(alb, n, vWp, 0.8, vis, occ), n, vWp, 0.55, 0.3, vis, occ);
+       } else {
+         float ridge = vn2(vec2(atan(vL.x, vL.z) * 3.0, vL.y * 40.0));
+         vec3 alb = vCol * (0.92 + 0.26 * ridge) * L2_BARK;
+         vis = l2Vis(vWp, n, 0.04, fake); occ = mix(0.6, 0.9, open) * (0.7 + 0.45 * ridge);
+         col = airLit2(alb, n, vWp, 0.0, vis, occ);
+       }`;
+// a tree in the shadow map: its leaf masses' edges as ragged as they are drawn, seen from the light
+const TREE_CAST = COMMON + /* glsl */ `uniform vec4 uL2Dir; varying vec3 vWp; varying vec3 vMn; varying float vLeaf;
+void main(){
+  float e2 = vn2(vWp.xz * 9.0 - vWp.y * 6.0 + 5.0);
+  if (vLeaf > 0.5 && abs(dot(normalize(vMn), uL2Dir.xyz)) < 0.32 * e2 + 0.06) discard;
+}`;
 const icoI = (detail = 1) => { const g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return mergeVertices(g); };
 
 // the kinds of tree in the coastal forest of a Yaeyama islet, and how each grows
@@ -176,8 +197,8 @@ function shrubGeo() {
 
 const rr2 = (x: number, z: number, a: number, b: number) => a + (b - a) * hash(x * 1.37 + 11, z * 0.71 - 5);
 
-export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts) {
-  const treeMat = mat(
+export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts, l2 = false) {   // (l2: look 2, render/look.ts)
+  const treeMat0 = mat(
     GHOST_VS + `attribute vec3 aTint; attribute float aSway; attribute float aLeaf; attribute float aSh; attribute vec3 aMn; varying vec3 vWp; varying vec3 vN; varying vec3 vMn; varying vec3 vCol; varying float vLeaf; varying vec3 vL; varying float vSh;
      void main(){
        vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -190,7 +211,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
        vWp = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
        vCol = aTint * (0.85 + 0.3 * fract(sin(ph * 12.9) * 43758.5)); vLeaf = aLeaf; vL = position; vSh = aSh; vMn = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * aMn); ghostVs();
        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    `${AIRLIT}${GHOST_FS}
+    `${AIRLIT}${l2 ? AIRLIT2 : ''}${GHOST_FS}
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying float vLeaf; varying vec3 vL; varying float vSh; varying vec3 vMn;
      void main(){
        if (ghostCut()) discard;   // (a tree seen through, between the camera and a resident being watched: ocean/ghost.ts)
@@ -203,7 +224,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
        float edge = abs(dot(normalize(vMn), V)) - (0.32 * l2 + 0.06), ew = max(fwidth(edge), 1e-4);
        float cover = mix(1.0, smoothstep(-ew, ew, edge), step(0.5, vLeaf));
        if (cover < mix(0.5, 0.02, uA2C)) discard;
-       if (vLeaf > 0.5) {
+       ${l2 ? TREE_LIT2 : `if (vLeaf > 0.5) {
          n = normalize(n + vec3(l1 - 0.5, (l2 - 0.5) * 0.5, vn2(vWp.zx * 3.3) - 0.5) * 1.1);
          vec3 alb = vCol * (0.75 + 0.7 * l2) * mix(0.62, 1.25, smoothstep(-0.2, 0.9, vN.y));   // (sunlit tops, shaded undersides)
          alb = mix(alb, vec3(0.44, 0.48, 0.22), smoothstep(0.78, 0.95, l1) * 0.4);            // (new leaves, paler)
@@ -215,9 +236,10 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
          alb = mix(alb, vec3(0.25, 0.3, 0.15), smoothstep(0.2, -0.6, dot(n, uAirSun)) * 0.35);
          col = airLit(alb, n, vWp, 0.0) + alb * vec3(0.16, 0.18, 0.13) * (1.0 - uNight * 0.8);   // (light thrown back from the leaves and the floor)
        }
-       col *= vSh + (1.0 - vSh) * 0.9 * dapple(vWp, vWp.y + 6.0);   // (shade inside the forest, flecks of sun)
+       col *= vSh + (1.0 - vSh) * 0.9 * dapple(vWp, vWp.y + 6.0);   // (shade inside the forest, flecks of sun)`}
        gl_FragColor = vec4(fogIt(ghostCol(col), vWp), ghostA(mix(1.0, cover, uA2C)));
      }`, { opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+  const treeMat = l2 ? look2Mat(treeMat0, { frag: TREE_CAST }) : treeMat0;
   // geometries: two of each kind of tree, a sapling of each, and the clump on the forest floor
   // (each twice: as drawn near the camera, and coarser for the cells further off)
   // (the island's original fine trees, owner 2026-10-10: three.js's ids for them drawn from a stream of their own, and
@@ -292,7 +314,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       if (!m || m.instanceMatrix.count < list.length) {
         if (m) { group.remove(m); m.dispose(); }
         m = new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
-        m.frustumCulled = false; group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
+        m.frustumCulled = false; if (l2) m.userData.l2Plant = { lo: geosLo[g % G] }; group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
       }
       const arr = m.instanceMatrix.array as Float32Array;
       list.forEach((t, i) => arr.set(t.m, i * 16));
