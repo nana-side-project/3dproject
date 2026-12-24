@@ -4,18 +4,18 @@
  "lane": "C",
  "file": "models/rakko-ishi.glb",
  "stateNames": [
-  "ishi",
+  "ownstone",
   "urchin",
   "crab",
   "clam",
   "half"
  ],
- "bytes": 103960,
+ "bytes": 103984,
  "materials": [
   "rakko_hard"
  ],
  "states": {
-  "ishi": {
+  "ownstone": {
    "near": {
     "triangles": 952,
     "draws": 1,

@@ -10,7 +10,7 @@ const ev = (kind: string, at = 0.8, size = 1): Step['event'] => ({ at, e: { kind
 
 export const scenes: Scene[] = [
   land('walk', { stand: 1 }, { go: [0, 3.2] }, { stand: 1.5 }),
-  { name: 'shore', id, from: at0, water: 0.02, ground: (_x, z) => -Math.max(0, z - 0.8) * 0.16, steps: [{ set: { ...DRY, ...BODY }, stand: 0.3 }, { go: [0, 6.2] }, { stand: 1 }, { go: [0, 0] }, { stand: 2 }], skip: { T3: 'afloat on the way', T4: 'afloat on the way', T7: 'the shake' } },
+  { name: 'shore', id, from: at0, water: 0.02, ground: (_x, z) => -Math.max(0, -z - 0.8) * 0.16, steps: [{ set: { ...DRY, ...BODY }, stand: 0.3 }, { go: [0, -6.2] }, { stand: 1 }, { go: [0, 0] }, { stand: 2 }], skip: { T3: 'afloat on the way', T4: 'afloat on the way', T7: 'the shake' } },
   sea('swim', { stand: 1 }, { go: [0, 7] }, { stand: 1.5 }),
   sea('swim loaded', { stand: 1 }, { go: [0, 6], job: 'gather', dur: 3, holds: 'wood' }, { go: [0, 13] }, { stand: 1 }),
   land('collect', { stand: 0.4 }, { go: [0, 1.6], job: 'collect', dur: 3, holds: 'shell' }, { go: [0.6, 4.4], job: 'pile', act: 'pick', dur: 3, holds: '' }, { stand: 1.5 }),
