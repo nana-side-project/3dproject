@@ -161,6 +161,7 @@ const storedTier = (k: string) => { try { const v = localStorage.getItem(k) as T
 const manualTier = storedTier('seaglass.tierManual');
 let tier: Tier = forcedTier && forcedTier in TIERS ? forcedTier : SAFE ? 'low' : manualTier ?? storedTier(TIER_KEY) ?? detectTier(renderer.getContext());
 const post = new Post(TIERS[tier]);
+let keptN = 0;   // (look 2: every so often, where they live and walk now, for the ground's small things to keep off: residents.ts keptOff)
 const openSky = LOOK2 ? new OpenSky() : null;   // (look 2: the soft shade, render/open2.ts)
 const islandSky = LOOK2 ? new IslandSky() : null;   // (look 2's sky on the island: render/sky2.ts)
 const landShadow = LOOK2 ? new LandShadow() : null;   // (look 2, off unless asked for: render/look.ts)
@@ -4014,7 +4015,7 @@ function frameBody(ts: number) {
     else {
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
     islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
-    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now()); openSky!.settle(dt); } } else { if (on) land2Sky(); landShadow.off(renderer); } }
+    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now()); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff()); } } else { if (on) land2Sky(); landShadow.off(renderer); } }
     sea2Frame(renderer, air, air || lvl > -SPLIT_BAND);
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)

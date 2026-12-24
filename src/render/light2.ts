@@ -110,6 +110,9 @@ export function skyE(x: number, y: number, z: number) {
 /* ---------- the shader's side ---------- */
 // L2_SH (a define, by tier: quality.ts `shade`): 0 no shadow maps, 1 one cascade, 2 two. The maps are read at an explicit
 // level or with no slope, and no sampler is handed to a function (ANGLE/D3D11).
+/** How deep the light's cameras look (m), and how far along the light, to and fro from its middle, the near square is read
+ *  at all: past that the far one says (render/land-shadow.ts). */
+export const DEPTH2 = 420, NEAR2 = 46;
 export const AIRLIT2 = /* glsl */ `
 #ifndef AIRLIT2_DEF
 #define AIRLIT2_DEF
@@ -145,6 +148,7 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   vec3 p1 = wp + n * uL2T.y * (0.4 + 1.2 * side) + uL2Dir.xyz * (uL2T.y * 1.2 + soft);
   vec3 b = (uL2M[1] * vec4(p1, 1.0)).xyz;
   vec2 eb = abs(b.xy * 2.0 - 1.0); float wb = 1.0 - smoothstep(0.86, 0.97, max(eb.x, eb.y));
+  wa *= 1.0 - smoothstep(0.8, 1.0, abs(a.z - 0.5) * ${(DEPTH2 / NEAR2).toFixed(3)});   // (nor far along the light: with a low sun the near square would look all the way down the island, and all that stands there be drawn into it — land-shadow.ts NEAR)
   a.x = clamp(a.x, 0.0, 1.0) / 3.0; b.x = l2FarX(b.x);   // (side by side in one map: near, far, and the next far one being drawn)
   vec2 ta = l2FarT();
   #else

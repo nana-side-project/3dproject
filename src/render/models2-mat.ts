@@ -208,6 +208,11 @@ void main(){
   #endif
   { float tilt = 0.5 * dot(n - ng, bn); V *= clamp(1.0 + tilt * 1.6, 0.4, 1.6); float d = max(0.0, V - all * (0.55 + 0.45 * ng.y)); V -= d; nb += d * vec3(0.07, 0.10, 0.045); bn = normalize(bn + (n - ng) * 0.8 + vec3(0.0, 1e-4, 0.0)); }
   #endif
+  // (rain: what lies open to the sky above is wet as the ground about it is — darker where it is rough, and shining; not
+  // under a roof, on a wall's lee or in the thick of the leaves. ground2.ts goes by the same rain)
+  #ifndef M_GLASS
+  { float wt = s2Wet() * smoothstep(0.25, 0.75, all) * smoothstep(-0.35, 0.45, ng.y) * smoothstep(0.1, 0.45, V); A *= mix(vec3(1.0), vec3(0.74, 0.755, 0.79), wt * smoothstep(0.35, 0.8, rough) * (1.0 - 0.6 * step(0.001, uM2.z))); rough = mix(rough, min(rough, 0.34), wt); }
+  #endif
   float vis = l2Vis(vWp, ng, 0.05 * step(0.001, uM2.z), 1.0), tr = uM2.z;
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
   float nl = dot(n, L);

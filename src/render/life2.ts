@@ -86,7 +86,7 @@ void main(){
   vec3 col = airLit2(alb, nm, vWp, 0.12, vis, vAoN.w); float am = l2Amb;
   #if TINT == 0
   // (a bird over the sea: plumage lets some light round it, and the sunlit water lights it from below)
-  col = col * 1.25 + alb * (sunAirCol() * max(uAirSun.y, 0.0) * 0.45 * (1.0 - 0.6 * uCloud) + skyAir(vec3(0.0, 1.0, 0.0), -1.0) * 0.2) * (0.35 + 0.65 * max(-nm.y, 0.0));
+  col = col * 1.25 + alb * (sunAirCol() * max(uAirSun.y, 0.0) * 0.45 * (1.0 - 0.6 * s2Cloud()) + skyAir(vec3(0.0, 1.0, 0.0), -1.0) * 0.2) * (0.35 + 0.65 * max(-nm.y, 0.0));
   #endif
   col = fogIt(l2Sheen(col, nm, vWp, 0.5, uGloss, vis, 1.0), vWp); l2Amb = am;
   gl_FragColor = vec4(col, l2Alpha());

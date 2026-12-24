@@ -16,7 +16,7 @@ const { loadLand } = await import('../src/ocean/land');
 const { buildOcean } = await import('../src/ocean/build');
 const { oceanScene } = await import('../src/ocean/scenery');
 const { U } = await import('../src/render/common');
-const { look2Others, look2Plants, look2Level, look2Far, look2Mat, look2Movers, L2U } = await import('../src/render/light2');
+const { look2Others, look2Plants, look2Level, DEPTH2, NEAR2, look2Far, look2Mat, look2Movers, L2U } = await import('../src/render/light2');
 const { standOf } = await import('../src/ocean/plant-cull');
 const { LandShadow } = await import('../src/render/land-shadow');
 const { TIERS } = await import('../src/quality');
@@ -69,12 +69,12 @@ for (const [name, T] of Object.entries(TIERS)) {
         for (let i = 0; i < st.n; i++) {
           m.fromArray(st.mat, i * 16); m.decompose(p, q, s); all++;
           if (got.has(st.mat.slice(i * 16, i * 16 + 16).join())) { kept++; continue; }
-          // left out: no part of its middle (half its own width about), nor of its shadow down to the sea, in the view and the square
+          // left out: no part of its middle (half its own width about), nor of its shadow down to the sea, in the view and the square (as far along the light as it is read)
           p.y += bb.max.y * s.y * 0.5; const rad = 0.5 * bb.max.x * s.x;
           for (let y = p.y; y > 0; y -= 0.5) {
             sph.center.copy(p).addScaledVector(d, -(p.y - y) / d.y); sph.radius = rad;
             const inSquare = p.clone().applyMatrix4(M); checked++;
-            if (Math.abs(inSquare.x) < R && Math.abs(inSquare.y) < R && fr.intersectsSphere(sph)) assert.fail(`a plant whose shadow is in the view was left out (at ${p.toArray().map((n) => n.toFixed(1))})`);
+            if (Math.abs(inSquare.x) < R && Math.abs(inSquare.y) < R && Math.abs(inSquare.z + DEPTH2 / 2) < NEAR2 && fr.intersectsSphere(sph)) assert.fail(`a plant whose shadow is in the view was left out (at ${p.toArray().map((n) => n.toFixed(1))})`);
           }
         }
       }

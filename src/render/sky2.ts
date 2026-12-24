@@ -217,6 +217,10 @@ export const SKY2_COMMON = (c: string) => {
   swap('float cloudAt(vec3 d){', 'float cloudAt1(vec3 d){'); swap('vec3 skyAir(vec3 d, float disks){', 'vec3 skyAir1(vec3 d, float disks){'); swap('float cl = cloudAt(d);', 'float cl = cloudAt1(d);');
   swap('// Seen from the air: water between', `${SKY2_GLSL}
 float cloudAt(vec3 d){ return uS2On > 0.5 ? s2Cover(d) : cloudAt1(d); }
+// (how overcast it is, coming on and going as this sky has it: what shines on wet things and animals goes by it, not by the weather's own step)
+float s2Cloud(){ return uS2On > 0.5 ? uS2Dir.w : uCloud; }
+// (rain on what lies open to the sky, up: 0..1 — the ground's own darkening, ground2.ts, goes by the same)
+float s2Wet(){ return uS2On * smoothstep(0.05, 0.6, uS2Air.y); }
 // (the soft light of the sky, on either side of the switch, reads no texture)
 vec3 skyAir(vec3 d, float disks){ return uS2On > 0.5 ? skySoft2(d) : skyAir1(d, -1.0); }
 vec3 skyFull(vec3 d, float disks){ return uS2On > 0.5 ? skyFull2(d, disks) : skyAir1(d, disks); }

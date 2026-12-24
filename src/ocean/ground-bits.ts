@@ -9,7 +9,8 @@
 //  - Of what is gathered each camera draws the squares it sees (view: main.ts, just before it draws, as the plants:
 //    ocean/plant-cull.ts). The shadows of the taller kinds are thrown by meshes of their own, which hold all of them and
 //    which no camera draws: a tuft behind the camera still throws its shadow into the picture.
-//  - Things taller than a leaf keep clear of what is solid, of the residents' homes and of their work.
+//  - Things taller than a leaf keep clear of what is solid, of the residents' homes and of their work; and nothing at all
+//    lies on their floors, the dug plots, by the fire or on the ways between them (kept: residents.ts keptOff).
 import * as THREE from 'three';
 import { mat } from '../render/common';
 import { AIRLIT } from '../render/airlit';
@@ -159,8 +160,9 @@ const bitMat = () => mat(
      float rib = (1.0 - smoothstep(0.0, 0.1, abs(vUl.y))) * step(1e-4, abs(vUl.x) + abs(vUl.y)), lat = smoothstep(0.7, 1.0, abs(fract(vUl.x * 5.0 - abs(vUl.y) * 1.3) - 0.5) * 2.0) * step(1e-4, abs(vUl.x) + abs(vUl.y));
      vec3 alb = vCol * (1.0 + (0.16 * rib + 0.1 * lat) * (1.0 - smoothstep(0.06, 0.25, fw)) * leaf);
      float vis = l2Vis(vWp, n, 0.012, 1.0); vec4 op = open2At(vWp + vec3(0.0, 0.05, 0.0));
+     float wt = s2Wet() * smoothstep(0.25, 0.75, op.w); alb *= mix(vec3(1.0), vec3(0.78, 0.80, 0.84), wt * (1.0 - 0.5 * leaf));   // (rain: as the ground they lie on)
      vec3 c = airLit2(alb, n, vWp, 0.6 * leaf, vis, op.w * mix(0.8, 1.0, smoothstep(-0.4, 0.7, n.y))); float am = l2Amb;
-     c = l2Sheen(c, n, vWp, 0.6, 0.35, vis, op.w); l2Amb = am;
+     c = l2Sheen(c, n, vWp, mix(0.6, 0.35, wt), mix(0.35, 0.8, wt), vis, op.w); l2Amb = am;
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */
@@ -184,7 +186,8 @@ const KINDS: Kind[] = [
 ];
 
 export interface BitsWorld { f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
-  /** nothing solid within r of here, and nobody's home or work */ clear: (x: number, z: number, y: number, r: number) => boolean }
+  /** nothing solid within r of here, and nobody's home or work */ clear: (x: number, z: number, y: number, r: number) => boolean;
+  /** somewhere they live, work or walk: nothing at all lies there */ kept: (x: number, z: number) => boolean }
 interface Cell { old?: boolean; n: number; m: Float32Array; i: Float32Array; x: number; z: number; y0: number; y1: number }
 /** What is out about the viewer, square by square: from its place in `all` on, how many, the box about them. */
 interface Lot { at: number; n: number; box: THREE.Box3 }
@@ -231,6 +234,8 @@ export class GroundBits {
       send(o.mesh, o.tint, n);
     }
   }
+  /** They have built, dug or moved: every square is looked over again, a few a frame. */
+  anew() { for (const o of this.meshes) for (const c of o.cells.values()) c.old = true; this.more = true; }
   private cell(o: { k: Kind; cells: Map<number, Cell> }, ki: number, i: number, j: number): Cell {
     const key = keyOf(i, j);
     const C = o.k.cell, r = rnd(cellSeed(i, j, ki)), M: number[] = [], I: number[] = [], w = this.w;
@@ -240,7 +245,7 @@ export class GroundBits {
       edge = Math.min(1, edge);
       for (let t = 0; t < o.k.tries; t++) {
         const x = (i + r()) * C, z = (j + r()) * C, h = w.f(x, z), q = rnd(cellSeed(i * 131 + t, j, ki + 40));   // (its own numbers: how many one uses never shifts the next)
-        if (h < 0.5) continue;
+        if (h < 0.5 || w.kept(x, z)) continue;
         const G: Ground = { h, can: w.can(x, z), sand: w.sand(x, z), rock: w.rock(x, z), edge, clear: (rr) => w.clear(x, z, h, rr) };
         o.k.put(x, z, q, G, (px, pz, s, tint, tilt = 0, sink = 0, sy = 1) => {
           // (on the slope of the ground there, turned at random, tilted a little)
@@ -313,7 +318,7 @@ export function soilLook(mesh: THREE.Mesh) {
         `${AIRLIT}${AIRLIT2}${OPEN2} uniform highp sampler2DArray tG2; varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR;
          void main(){ vec4 t = texture(tG2, vec3(vL / 1.2, 6.0)); vec2 s = (t.ba - 0.502) * 1.3; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
            vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)), alb = t.r * mix(vec3(0.62, 0.50, 0.39), vec3(0.80, 0.62, 0.46), t.g);
-           float e = min(0.67 - abs(vL.x), 0.67 - abs(vL.y)) + (t.r - 0.48) * 0.12; alb = mix(vec3(0.80, 0.71, 0.58), alb, smoothstep(0.0, 0.11, e));
+           float e = min(0.67 - abs(vL.x), 0.67 - abs(vL.y)) + (t.r - 0.48) * 0.12; alb = mix(vec3(0.80, 0.71, 0.58), alb, smoothstep(0.0, 0.11, e)) * mix(vec3(1.0), vec3(0.80, 0.825, 0.87), s2Wet());
            float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); vec3 c = airLit2(alb, n, vWp, 0.0, vis, op.w * open2Bodies(vWp, n)); gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
     }
     mesh.geometry = soilG; mesh.material = soilM!; mesh.userData.soil = true;

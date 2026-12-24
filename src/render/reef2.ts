@@ -27,10 +27,10 @@ type RGB = number[];
 interface Spec { file: string; state: string; sway?: number; foot?: RGB; tip?: RGB; one?: number; plain?: boolean; from?: [number, number]; end?: number; gain?: number; calm?: number; grey?: number; avg?: RGB }
 const CORAL: Record<string, (Spec | Spec[])[]> = {
   branch: [
-    { file: 'sango-eda', state: 'staghorn', foot: [0.60, 0.40, 0.19], tip: [0.96, 0.86, 0.76], gain: 1.12, from: [7, 26] },
+    { file: 'sango-eda', state: 'staghorn', foot: [0.60, 0.40, 0.19], tip: [0.96, 0.86, 0.76], gain: 1.4, from: [7, 26] },
     { file: 'sango-eda', state: 'corymbose', foot: [0.58, 0.45, 0.17], tip: [0.44, 0.54, 1.0], from: [7, 26] },
-    { file: 'sango-eda', state: 'thicket', foot: [0.80, 0.50, 0.16], tip: [0.96, 0.84, 0.56], gain: 1.12, from: [7, 26] }],
-  table: [{ file: 'sango-taku', state: 'table', foot: [0.31, 0.24, 0.14], tip: [0.50, 0.41, 0.30], calm: 0.55, avg: [0.31, 0.29, 0.257], from: [9, 34] }],
+    { file: 'sango-eda', state: 'thicket', foot: [0.80, 0.50, 0.16], tip: [0.96, 0.84, 0.56], gain: 1.4, from: [7, 26] }],
+  table: [{ file: 'sango-taku', state: 'table', foot: [0.31, 0.24, 0.14], tip: [0.50, 0.41, 0.30], calm: 0.55, avg: [0.306, 0.299, 0.286], from: [9, 34] }],
   brain: [{ file: 'sango-katamari', state: 'brain', foot: [0.43, 0.40, 0.22], tip: [0.43, 0.40, 0.22], one: 1, from: [8, 28] }, { file: 'sango-katamari', state: 'porites', foot: [0.57, 0.47, 0.28], tip: [0.57, 0.47, 0.28], one: 1, from: [8, 24] }],
   fan: [{ file: 'sango-yawaraka', state: 'fan-a', sway: 3, foot: [0.70, 0.21, 0.13], tip: [0.70, 0.21, 0.13], one: 1, from: [8, 26] }, { file: 'sango-yawaraka', state: 'fan-b', sway: 3, foot: [0.72, 0.46, 0.14], tip: [0.72, 0.46, 0.14], one: 1, from: [8, 26] }],
   mushroom: [{ file: 'sango-yawaraka', state: 'leather', sway: 4, foot: [0.43, 0.38, 0.26], tip: [0.48, 0.40, 0.23], one: 2, from: [8, 24] }, { file: 'sango-yawaraka', state: 'finger', sway: 4, foot: [0.32, 0.29, 0.16], tip: [0.46, 0.42, 0.27], one: 2, from: [8, 24] }, { file: 'sango-yawaraka', state: 'tree', sway: 4, foot: [0.93, 0.63, 0.63], tip: [0.45, 0.17, 0.19], one: 2, from: [8, 24] }],
@@ -38,11 +38,19 @@ const CORAL: Record<string, (Spec | Spec[])[]> = {
   clam: [['whole', 'whole-teal', 'whole-violet', 'whole-green'].map((state) => ({ file: 'shako', state, from: [4, 16] as [number, number] }))],
   anemone: [['whole', 'whole-green', 'whole-red'].map((state) => ({ file: 'isoginchaku', state, sway: 5, from: [6, 20] as [number, number] }))],
 };
-const ROCK = ['boulder', 'angular', 'slab', 'pinnacle', 'pitted', 'rubble'].flatMap((k) => ['a', 'b'].map((v): Spec => ({ file: 'umi-iwa', state: `${k}-${v}`, gain: 1.4, grey: 0.3, from: k === 'rubble' ? [5, 14] : [9, 30] })));
+const ROCK = ['boulder', 'angular', 'slab', 'pinnacle', 'pitted', 'rubble'].flatMap((k) => ['a', 'b'].map((v): Spec => ({ file: 'umi-iwa', state: `${k}-${v}`, gain: 1.2, grey: 0.3, from: k === 'rubble' ? [5, 14] : [9, 30] })));
 // (stick, plate, two shells: pale, tinted as today; the cucumber and the star carry their own colours)
 const LITTER: Spec[] = [
   { file: 'umi-kakera', state: 'stick', plain: true }, { file: 'umi-kakera', state: 'plate', plain: true }, { file: 'umi-kakera', state: 'bivalve', plain: true }, { file: 'umi-kakera', state: 'cone', plain: true },
   { file: 'namako-hitode', state: 'cucumber' }, { file: 'namako-hitode', state: 'star' }].map((s) => ({ ...s, gain: s.plain ? 1.35 : 1.1, grey: s.plain ? 0.35 : 0, from: s.plain ? [3, 1e9] : [5, 1e9], end: s.plain ? 24 : 40 }));
+
+// (how bright each kind's file is on average beside the one its colours above were chosen on: docs/proposals/look-sample/
+// reports/j-reef2.md, now / first. The tint is made up by that much, once for the whole kind; the colour is raised to 0.78
+// before it, so the number is, too. Where the greater part of it is as bright as it was — a clam's mantle, the crown of a
+// tree coral, a cucumber — there is none)
+const NOW: Record<string, number> = { staghorn: 0.78, corymbose: 0.61, thicket: 0.84, table: 0.71, brain: 0.90, porites: 0.82, 'fan-a': 0.93, 'fan-b': 0.82, leather: 0.92, finger: 0.87, whole: 0.92, 'whole-red': 0.87,
+  'boulder-a': 0.79, 'boulder-b': 0.73, 'angular-a': 0.79, 'angular-b': 0.75, 'slab-a': 0.78, 'slab-b': 0.80, 'pinnacle-a': 0.90, 'pinnacle-b': 0.83, 'pitted-a': 0.85, 'pitted-b': 0.82, 'rubble-a': 0.90, 'rubble-b': 0.79, star: 0.92, bivalve: 0.75, cone: 0.91 };
+const liftOf = (s: Spec) => Math.pow(s.file === 'shako' ? 1 : NOW[s.state] ?? 1, -0.78);
 
 /* ---------- the material ---------- */
 /** sway: today's (coralMaterial): 3 a fan, 4 a soft coral, 5 an anemone, 0 none. */
@@ -133,14 +141,18 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        float op = vAO.w, open = op / max(1.0 - 0.75 * dot(vNB, vec3(0.3, 0.6, 0.1)) * (1.0 - op), 0.05);
        // (the files are painted as light, the reef is lit in the colours it is shown in: reef-lit.ts)
        alb = pow(max(alb, 0.0), vec3(0.78)) * uToned.x; alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), uToned.y);
+       #ifdef BARE
+       // (where the tide never reaches, a reef rock wears no crust of growth: weathered limestone, as the shore's rocks are)
+       alb = mix(alb, dot(alb, vec3(0.3, 0.6, 0.1)) * vec3(0.70, 0.675, 0.62), 0.9 * smoothstep(-0.04, 0.22, vWp.y - uSeaH * tideReach(vWp.xz)));
+       #endif
        vec3 shut = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3), 0.35 * (1.0 - op));
        vec3 lit = alb * mix(1.0, open, 0.8) * shut;
        // soft tissue lets the light through
        lit += alb * pow(max(dot(-V, SUN), 0.0), 2.0) * uTr * 1.4 * uSunI;
        gl_FragColor = vec4(reefLit(lit, vWp, normalize(mix(n, vAO.xyz, 0.15 * (1.0 - op))), 0.85), 1.0);
      }`,
-    { defines: { SWAY: sway, ...(map ? { MAP: 1 } : {}), ...(sway ? { ATIP: 1 } : {}), ...(tint ? { TINT: 1, ATIP: 1 } : {}), ...(m0.both ? { TWO: 1 } : {}) },
-      uniforms: { uTr: { value: tr }, uToned: { value: new THREE.Vector3(1.12 * (s.gain ?? 1), s.grey ?? 0, s.calm ?? 0) }, uAvg: { value: new THREE.Vector3(...(s.avg ?? [0.5, 0.5, 0.5])) }, ...(map ? { tMap: { value: map }, tNor: { value: nm } } : {}) }, opts: { side: m0.both ? THREE.DoubleSide : THREE.FrontSide } }));
+    { defines: { SWAY: sway, ...(map ? { MAP: 1 } : {}), ...(sway ? { ATIP: 1 } : {}), ...(tint ? { TINT: 1, ATIP: 1 } : {}), ...(m0.both ? { TWO: 1 } : {}), ...(s.file === 'umi-iwa' ? { BARE: 1 } : {}) },
+      uniforms: { uTr: { value: tr }, uToned: { value: new THREE.Vector3(1.12 * (s.gain ?? 1) * liftOf(s), s.grey ?? 0, s.calm ?? 0) }, uAvg: { value: new THREE.Vector3(...(s.avg ?? [0.5, 0.5, 0.5])) }, ...(map ? { tMap: { value: map }, tNor: { value: nm } } : {}) }, opts: { side: m0.both ? THREE.DoubleSide : THREE.FrontSide } }));
   look2Own.add(m);
   return m;
 }
@@ -157,7 +169,7 @@ function shapesOf(file: string, model: Model) {
   for (const s of specsOf(file)) {
     const st = model.states[s.state], tint = !!(s.foot || s.plain || s.sway === 5), levels: Part[][] = [];
     for (const lod of ['near', 'mid', 'far'] as const) if (st[lod].length) levels.push(st[lod].map((p) => {
-      const k = [p.stuff.name, s.sway ?? 0, tint, s.gain, s.grey, s.calm].join(); let m = mats.get(k); if (!m) mats.set(k, m = reefMat(p.stuff, s.sway ?? 0, tint, s));
+      const k = [p.stuff.name, s.sway ?? 0, tint, s.gain, s.grey, s.calm, liftOf(s)].join(); let m = mats.get(k); if (!m) mats.set(k, m = reefMat(p.stuff, s.sway ?? 0, tint, s));
       return { geo: p.geo, mat: m };
     }));
     out.set(s, { levels, tris: levels.map((l) => l.reduce((n, q) => n + (q.geo.index?.count ?? q.geo.attributes.position.count) / 3, 0)) });

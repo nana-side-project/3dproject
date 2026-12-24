@@ -8,7 +8,8 @@
 //    (ocean/plant-cull.ts): here they are taken from the lists of all of them, and nothing is packed for the light.
 //  - The near square: the plants near it gathered (light2.ts look2Plants), the trees in their coarser shape; of these only
 //    what can throw its shadow into the view: a caster is followed down the light's way to the ground, and left out when
-//    all of that is out of sight. The residents and their things as they are.
+//    all of that is out of sight, or further along the light than the near square is read (NEAR2: a low sun looks down the
+//    whole island). The residents and their things as they are.
 //  - The far square lies about the ground under the camera, whichever way it looks: turning needs nothing drawn. It is drawn
 //    again when the camera has gone AWAY m, the light has turned a step, a tree was felled or has grown, or a thing that
 //    stands still was put there or taken away; and once a MINUTE all the same. A new one is drawn a part a frame beside
@@ -20,11 +21,11 @@
 import * as THREE from 'three';
 import { U } from './common';
 import { standOf } from '../ocean/plant-cull';
-import { L2U, land2Sky, look2Before, look2Far, look2Gone, look2Level, look2Movers, look2Plants, quietIds, setLook2Level, type Cast, type FarPlants } from './light2';
+import { DEPTH2, L2U, NEAR2, land2Sky, look2Before, look2Far, look2Gone, look2Level, look2Movers, look2Plants, quietIds, setLook2Level, type Cast, type FarPlants } from './light2';
 
 const LAYER = [6, 7];                 // (casters are also on these layers, one a square; the shadow cameras see only theirs)
 const R = [19, 105];                  // how far about its middle each square reaches (m)
-const DEPTH = 420, BACK = 210;        // the depth the light looks through, and how far back it stands
+const DEPTH = DEPTH2, BACK = DEPTH / 2;        // the depth the light looks through, and how far back it stands
 const STEP = 2.5;                     // the near square's plants are gathered again when it has moved this far
 const TURN = 0.1, TURNED = Math.cos(TURN * 0.8);   // ... or the view has turned (rad: gathered for a view wider by this)
 const AWAY = 12, CUT = 45;            // the far square is drawn anew when the camera is this far from its middle; at once, past CUT
@@ -265,6 +266,7 @@ export class LandShadow {
   // those whose shadow may fall in it, gathered into meshes of their own (again only when it has moved on, the light or the
   // view has turned, or the plants there have changed)
   private gather(rows: Row[], u: number, v: number) {
+    const mid = this.c.dot(this.dir), deep = look2Level() > 1 ? NEAR2 : Infinity;
     const P = this.proxies, sc = this.scenes[0], reach = R[0] + STEP, X = this.X, Y = this.Y;
     for (const { src, plant, all } of rows) {
       const key = src.id; let p = P.get(key);
@@ -283,6 +285,8 @@ export class LandShadow {
           const o = j * 16, sx = Math.hypot(a[o], a[o + 1], a[o + 2]), sy = Math.hypot(a[o + 4], a[o + 5], a[o + 6]), h = hi * sy * 0.5, rr = reach + Math.hypot(wide * sx * 1.2, h);
           const x = a[o + 12], y = a[o + 13] + h, z = a[o + 14];
           if (Math.abs(x * X.x + y * X.y + z * X.z - u) > rr || Math.abs(x * Y.x + y * Y.y + z * Y.z - v) > rr) continue;
+          // (its shadow, from where it stands down to the sea's level, must come by where the near square is read)
+          const along = x * this.dir.x + y * this.dir.y + z * this.dir.z - mid, long = (y + h + 2) / this.dir.y; if (along < -deep - rr + reach - STEP || along - long > deep + rr - reach + STEP) continue;
           if (!this.shows(x, y, z, Math.hypot(wide * sx * 1.2, h) + STEP + 1)) continue;   // (1: as far as the wind leans it)
           for (let q = 0; q < 16; q++) b[k * 16 + q] = a[o + q]; k++;
         }

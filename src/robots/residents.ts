@@ -4947,7 +4947,20 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return el;
   }
 
-  Object.assign(res, { built2, builtOld: { hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
+  // (look 2: where they live, work and walk, for the small things on the ground to keep off — strips [from, to, how far to
+  // either side]: the house's floor, the hut's, the dug plots, the fire, and the ways between. The look only: read by
+  // ocean/ground-bits.ts, by no resident)
+  const keptOff = (): [number, number, number, number, number][] => {
+    const P = (v: { x: number; z: number }): [number, number] => [v.x, v.z], out: [number, number, number, number, number][] = [], strip = (a: [number, number], b: [number, number], r: number) => out.push([...a, ...b, r]);
+    const pitAt = P(PIT), hutIn = P(atHut(0, 0)), hutOut = P(atHut(0, 1.8)), bench = benchStand(), houseUp = village.house.n > 0, door = houseUp ? P(atHouse(0, HD + 0.8)) : hutOut, plots = PLOTS.filter((pl) => pl.ok && pl.s > 0);
+    if (houseUp) { strip(P(atHouse(0, -0.55)), P(atHouse(0, 0.55)), 1.8); strip(P(atHouse(0, HD)), door, 0.7); }
+    strip(hutIn, hutOut, 1.25); strip(pitAt, pitAt, 0.8); strip(hutOut, bench, 0.5);
+    for (const pl of plots) strip(P(pl), P(pl), 0.95);
+    strip(door, pitAt, 0.45); strip(hutOut, pitAt, 0.45); if (plots.length) strip(pitAt, P(plots[0]), 0.45);
+    if (village.pier !== 'none' && village.deck) strip(pitAt, along(-0.8), 0.45);
+    return out;
+  };
+  Object.assign(res, { keptOff, built2, builtOld: { hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
   (res as any).huskDev = huskDev;
   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
   (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)
