@@ -10,12 +10,12 @@
   "blacktip",
   "kobanzame"
  ],
- "bytes": 1703028,
- "pictureBytes": 1062376,
+ "bytes": 1701256,
+ "pictureBytes": 1062382,
  "pictures": {
   "oogata-gyo/ohkii_d.png": {
    "px": 2048,
-   "bytes": 360496
+   "bytes": 360502
   },
   "oogata-gyo/ohkii_n.png": {
    "px": 2048,
@@ -28,7 +28,7 @@
  "states": {
   "gomamongara": {
    "near": {
-    "triangles": 5220,
+    "triangles": 5060,
     "draws": 1,
     "min": [
      -0.1382,
@@ -38,7 +38,7 @@
     "max": [
      0.1382,
      0.3434,
-     0.5012
+     0.4998
     ]
    },
    "mid": {
@@ -273,13 +273,13 @@
    0.99
   ],
   "suji-ara/far": [
-   0.99,
-   0.99,
-   0.99
+   0.98,
+   0.98,
+   0.98
   ],
   "onikamasu/mid": [
    1.0,
-   0.99,
+   1.0,
    0.99
   ],
   "onikamasu/far": [
@@ -294,8 +294,8 @@
   ],
   "blacktip/far": [
    0.99,
-   0.98,
-   0.98
+   0.99,
+   0.99
   ],
   "kobanzame/mid": [
    0.99,

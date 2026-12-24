@@ -10,8 +10,15 @@ def teeth(rows,r=.0026):
     """rows: [s, length, -1 hangs from the upper jaw, 1 stands on the lower]"""
     def go(f,m,uvb):
         for sg in (1,-1):
-            for s,h,d,*w in rows: y=float(f.gape(s)); x=(w[0] if w else float(f.xof(s,y))*.86)*sg; q=(.985,.96) if w or d>0 else (1.10,1.13); cone(m,uvb,f,'tooth',[[x,y-d*.004,s],[x*q[0],y+d*h*.5,s+.0008],[x*q[1],y+d*h,s+.002]],r,0,[s*.05,d*.01],5,(s,.0,-.2,0 if d<0 else 1))
+            for s,h,d,*w in rows: y=float(f.gape(s)); x=(w[0] if w else float(f.xof(s,y))*.86)*sg; q=(.985,.96) if w or d>0 else (1.10,1.13); cone(m,uvb,f,'tooth',[[x*(1. if w or d>0 else .88),y-d*(.004 if w or d>0 else .0015),s],[x*q[0],y+d*h*.5,s+.0008],[x*q[1],y+d*h,s+.002]],r,0,[s*.05,d*.01],5,(s,.0,-.2,0 if d<0 else 1))
     return go
+def plates(f,m,uvb):
+    """a triggerfish's front teeth: a row of four broad ones in each jaw, side by side behind the lips"""
+    g=float(f.gape(0)); X=np.linspace(-1,1,17)
+    for d in (1,-1):
+        e=np.abs(np.sin(X*2*np.pi)); edge=g-.0012+d*(.0003+.0012*(1-e**.6)); root=np.full(17,g+(.0050 if d>0 else -.0075)); s=(.0020 if d>0 else .0036)+.0016*X**2; P=np.concatenate([np.column_stack([X*.0074,root,s+.0006]),np.column_stack([X*.0070,edge,s])]); F=np.array([t for i in range(16) for t in ((i,i+1,i+18),(i,i+18,i+17))]); W=isl(P); nr=normals(W,F)
+        if nr[:,2].sum()<0: F=F[:,::-1]; nr=-nr
+        nr=unit(nr+np.column_stack([np.tile(np.cos(X*2*np.pi)*np.sign(np.sin(X*2*np.pi))*.35,2),np.zeros((34,2))])); m.add(W,nr,uvb('tooth',np.column_stack([np.tile(X*.004,2),np.repeat([0,.004],17)])),F,0,np.tile([.004,.0,-.2,0 if d>0 else 1],(34,1)))
 def spots(s,y,d,size,seed=0,keep=1.,var=.35):
     """irregular round spots, one to a cell of size d: signed distance from the nearest spot's rim (in lengths), its number"""
     best=np.full(s.shape,1.,F32); num=np.zeros(s.shape,F32); a,b=s/d+seed,y/d+seed*1.7
@@ -23,8 +30,8 @@ def spots(s,y,d,size,seed=0,keep=1.,var=.35):
 def pelvicspine(f,m,uvb):
     s=.37; y=float(f.at(s)[1]); u,v=f.aru(np.array(s),np.array(-1.3)); 
     cone(m,uvb,f,'body',[[0,y+.012,s-.012],[0,y-.004,s+.018],[0,y-.014,s+.044]],.0085,0,[float(u),float(v)],7,(s,.75,.1,0))
-kind('gomamongara',end=.735,full=.90,wide=.48,extras=[teeth([(.0020,.0044,-1,.0026),(.0020,.0036,1,.0026),(.0034,.0040,-1,.0076),(.0034,.0034,1,.0076)],.0030),pelvicspine],body=[[0,.018,-.019,.015],[.015,.033,-.034,.026],[.05,.066,-.064,.041],[.1,.114,-.103,.054],[.16,.162,-.142,.064],[.22,.196,-.170,.069],[.3,.208,-.188,.069],[.4,.190,-.178,.062],[.5,.150,-.140,.050],[.58,.103,-.097,.036],[.64,.066,-.062,.025],[.69,.050,-.046,.018],[.735,.044,-.041,.006]],
- mouth=dict(s=.030,y=.000,slope=-.05,lip=.011,open=.007),eye=dict(s=.206,y=.098,r=.0185,iris=(.70,.62,.30),pupil=.42,rim=(.20,.22,.16),bulge=.42),gill=.250,ll=[.30,.10],
+kind('gomamongara',end=.735,full=.90,wide=.48,extras=[plates,pelvicspine],body=[[0,.018,-.019,.015],[.015,.033,-.034,.026],[.05,.066,-.064,.041],[.1,.114,-.103,.054],[.16,.162,-.142,.064],[.22,.196,-.170,.069],[.3,.208,-.188,.069],[.4,.190,-.178,.062],[.5,.150,-.140,.050],[.58,.103,-.097,.036],[.64,.066,-.062,.025],[.69,.050,-.046,.018],[.735,.044,-.041,.006]],
+ mouth=dict(s=.030,y=.000,slope=-.05,lip=.011,open=.007,front=1.),eye=dict(s=.206,y=.098,r=.0185,iris=(.70,.62,.30),pupil=.42,rim=(.20,.22,.16),bulge=.42),gill=.250,ll=[.30,.10],
  dorsal=[spiny(3,.272,.350,[(0,.062),(.5,.040),(1,.014)],.75,.10),dict(soft=soft(25,.432,.682,[(0,.050),(.12,.076),(.35,.070),(.7,.044),(1,.020)],[(0,.5),(1,1.0)]))],
  anal=[dict(soft=soft(24,.432,.682,[(0,.046),(.12,.070),(.35,.064),(.7,.040),(1,.018)],[(0,.5),(1,1.0)]))],
  tail=dict(keys=sym([[0,.8635,0],[.45,.858,.050],[.82,.860,.090],[1,.875,.108]]),n=17,rays=12),
@@ -73,7 +80,7 @@ def sujiara(p):
     return rays(p,c,1.,.16,edge=(.42,.36,.60),edgek=.45,edgew=.07)
 P['suji-ara']=sujiara
 # ---------- great barracuda: V, a wide gap, I,9; A II,8; the lower jaw out in front, fangs; bars on the back, inky blotches low on the rear flank, dusky fins with white tips
-kind('onikamasu',end=.800,full=.86,wide=.47,extras=[teeth([(.014,.0110,1),(.021,.0100,-1),(.030,.0060,1),(.037,.0080,-1),(.046,.0070,1),(.057,.0070,-1),(.067,.0050,1),(.077,.0055,-1)],.0024)],body=[[0,.002,-.019,.010],[.02,.013,-.029,.019],[.06,.029,-.040,.031],[.12,.047,-.052,.043],[.2,.059,-.061,.050],[.3,.066,-.066,.053],[.42,.064,-.064,.050],[.55,.056,-.056,.042],[.65,.043,-.043,.031],[.73,.031,-.031,.020],[.8,.026,-.026,.006]],
+kind('onikamasu',end=.800,full=.86,wide=.47,extras=[teeth([(.014,.0060,1),(.021,.0100,-1),(.030,.0060,1),(.037,.0080,-1),(.046,.0060,1),(.057,.0070,-1),(.067,.0050,1),(.077,.0055,-1)],.0024)],body=[[0,.002,-.019,.010],[.02,.013,-.029,.019],[.06,.029,-.040,.031],[.12,.047,-.052,.043],[.2,.059,-.061,.050],[.3,.066,-.066,.053],[.42,.064,-.064,.050],[.55,.056,-.056,.042],[.65,.043,-.043,.031],[.73,.031,-.031,.020],[.8,.026,-.026,.006]],
  mouth=dict(s=.100,y=-.002,slope=-.16,lip=.004,open=.007,groove=.0055,line=.0045),eye=dict(s=.120,y=.024,r=.0150,bulge=.36,iris=(.80,.79,.68),pupil=.44,rim=(.34,.36,.36),bar=(.20,.22,.22)),gill=.206,ll=[.12,.02],
  dorsal=[spiny(5,.340,.420,[(0,.052),(.3,.054),(1,.018)],.65,.20),dict(soft=soft(10,.600,.672,[(0,.054),(.18,.046),(.45,.027),(1,.013)],[(0,.75),(1,1.6)]))],
  anal=[dict(soft=soft(10,.618,.690,[(0,.049),(.18,.042),(.45,.025),(1,.012)],[(0,.75),(1,1.6)]))],
