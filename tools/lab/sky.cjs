@@ -55,6 +55,7 @@ const fs = require('fs');
   const utc = (local) => Date.parse(local + ':00Z') - 9 * 3600000;
   if (E.SWEEP) {
     const [place, date] = E.SWEEP.split('@'), step = +(E.STEP || 10), rows = [], from = +(E.FROM || 0), to = +(E.TO || 24);
+    await shot(poses[place], utc(`${date}T00:00`) + from * 3600000, 3);   // (once for nothing: the exposure and the clouds arrive)
     for (let k = from * 60; k <= to * 60; k += step) {
       const hh = String(Math.floor(k / 60) % 24).padStart(2, '0'), mm = String(Math.floor(k % 60)).padStart(2, '0');
       const r = await shot(poses[place], utc(`${date}T00:00`) + k * 60000, +(E.N || 2)); rows.push([k / 60, ...r.m]);

@@ -146,9 +146,9 @@ export class Clouds2 {
   update(r: THREE.WebGLRenderer, t: number, sun: THREE.Vector3, moon: THREE.Vector3, moonI: number, cloud: number) {
     const keep = r.getRenderTarget(), auto = r.autoClear; r.autoClear = false;
     if (!this.made) this.first(r);
-    const n = this.strips, far = !this.ready || Math.abs(t - this.at[this.k]) > 30 || Math.abs(cloud - this.cloud) > 0.12 || (sun.y > -0.2 && sun.dot(this.sun) < 0.985) || (sun.y < 0 && moon.dot(this.moon) < 0.985);
+    const n = this.strips, far = !this.ready || Math.abs(t - this.at[this.k]) > 30 || Math.abs(cloud - this.cloud) > 0.3 || (sun.y > -0.2 && sun.dot(this.sun) < 0.985) || (sun.y < 0 && moon.dot(this.moon) < 0.985);
     if (far) {
-      this.k = 0; this.begin(t, sun, moon, moonI, cloud); this.draw(r, 0, this.w); this.at[1] = this.at[2] = t; S2U.tS2A.value = S2U.tS2B.value = this.rt[0].texture;
+      this.k = 0; this.begin(t, sun, moon, moonI, cloud); for (let i = 0; i < 32; i++) this.draw(r, this.w * i / 32, this.w * (i + 1) / 32); /* (in pieces: no single draw long enough for a slow GPU to be reset over) */ this.at[1] = this.at[2] = t; S2U.tS2A.value = S2U.tS2B.value = this.rt[0].texture;
       this.a = this.b = 0; this.k = 1; this.begin(t, sun, moon, moonI, cloud); this.ready = true; this.stats.whole++; this.stats.skies++;
     } else {
       this.draw(r, Math.floor(this.w * this.strip / n), Math.floor(this.w * (this.strip + 1) / n));
