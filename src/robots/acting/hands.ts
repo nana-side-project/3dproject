@@ -35,6 +35,8 @@ const _p = V(), _y = V(), _z = V(), _q = Q(), _q2 = Q(), _s = V(), _w = V(), set
 const FADE: Record<string, number> = { dot: 0.25, rakko: 0.22, lantern: 0.45, kame: 0.7 };
 interface Way { key: string; age: number; from: THREE.Vector3; turn: THREE.Quaternion; asked: boolean; u: number; free: number }
 
+/** From here up (m over the ground) bending brings a hand no nearer. */
+const HIGH = 0.5;
 export class JobHands implements Hands {
   readonly goals: readonly [HandGoal, HandGoal, HandGoal] = [goal(), goal(), goal()];
   /** How far each marker stayed from what it claimed at the last update, in the drawn body's own frame (m). For lend(). */
@@ -66,15 +68,22 @@ export class JobHands implements Hands {
     if (on.startsWith('thing:')) { const f = this.places?.frame(on.slice(6)); if (!f) return; on = f.on; _p.multiplyScalar(f.s).applyQuaternion(f.q).add(f.p); if (oriented) { _y.applyQuaternion(f.q); _z.applyQuaternion(f.q); }
       // (from below: the palm up and the thumb out to its own side, however the thing lies)
       if (t.shape === 'flat' && oriented && side < 2) { this.root.getWorldQuaternion(_q); const n = on ? (this.rig as Body).node(on) : null; _y.set(side === 0 ? 1 : -1, 0, 0).applyQuaternion(_q); _z.set(0, 1, 0); if (n) { n.getWorldQuaternion(_q).invert(); _y.applyQuaternion(_q); _z.applyQuaternion(_q); } } }
+    // (round a bar a palm lies as the forearm comes to it: turned about the bar until the wrist is straight)
+    if (t.shape === 'round' && oriented && side < 2 && this.rig.id === 'dot') {
+      const n = on ? (this.rig as Body).node(on) : null; if (n) { n.localToWorld(_p); n.getWorldQuaternion(_q); _y.applyQuaternion(_q); _z.applyQuaternion(_q); }
+      (this.rig as Body).arms[side].up.getWorldPosition(_w); _w.subVectors(_p, _w).normalize(); _w.cross(_y).multiplyScalar(side === 0 ? 1 : -1); if (_w.length() > 0.2) _z.copy(_w).normalize();
+      if (n) { n.worldToLocal(_p); _q.invert(); _y.applyQuaternion(_q); _z.applyQuaternion(_q); }
+    }
     if (w.key !== t.key) { w.key = t.key; w.age = 0; if (m) { m.getWorldPosition(w.from); this.root.worldToLocal(w.from); m.getWorldQuaternion(w.turn); this.root.getWorldQuaternion(_q); w.turn.premultiply(_q.invert()); } }
     w.asked = true; w.u = u;
     const e = sm5(0, 1, Math.min(u, w.age > this.fade ? 1 : u < 1 ? 1 : w.age / this.fade));
     g.w = 1; g.claims = false; g.shape = t.shape; g.close = e >= 1 ? Math.min(1, g.close + 1) : 0;
-    if (e >= 1) { g.on = on; set(g.p, _p); g.turn = oriented ? 1 : 0; if (oriented) { set(g.along, _y); set(g.out, _z); } g.claims = t.claim; return; }
+    if (e >= 1) { if (on === '') { _s.copy(_p); this.root.worldToLocal(_s); if (_s.y * this.scale >= HIGH) { on = 'root'; _p.copy(_s); if (oriented) { this.root.getWorldQuaternion(_q).invert(); _y.applyQuaternion(_q); _z.applyQuaternion(_q); } } } g.on = on; set(g.p, _p); g.turn = oriented ? 1 : 0; if (oriented) { set(g.along, _y); set(g.out, _z); } g.claims = t.claim; return; }
     // on its way: from where it was on the body, over a small arc, stopping a finger's breadth off, then closing
     const f = on ? (this.rig as Body).node(on) : null; if (f) { f.localToWorld(_p); f.getWorldQuaternion(_q); if (oriented) { _y.applyQuaternion(_q); _z.applyQuaternion(_q); } }
     if (t.out) _p.addScaledVector(_z, -gap * (1 - sm5(0.8, 1, u)) * Math.min(1, u * 3));
-    this.root.worldToLocal(_p); _s.copy(w.from).lerp(_p, e); _s.y += arc / this.scale * Math.sin(Math.PI * e); const far = on === '' || on === 'root'; g.on = far ? '' : 'root'; if (far) this.root.localToWorld(_s); set(g.p, _s);   // (in the world, so that the hips and back come along from the start of the way)
+    this.root.worldToLocal(_p); _s.copy(w.from).lerp(_p, e); _s.y += arc / this.scale * Math.sin(Math.PI * e); const far = (on === '' || on === 'root') && _s.y * this.scale < HIGH;   // (something above him Dot stands up to: he does not bend)
+    g.on = far ? '' : 'root'; if (far) this.root.localToWorld(_s); set(g.p, _s);   // (in the world, so that the hips and back come along from the start of the way)
     g.turn = oriented ? 1 : 0;
     if (oriented) { frameOf(_q2, _y, _z); this.root.getWorldQuaternion(_q); _q2.premultiply(_q.invert()); _q.copy(w.turn).slerp(_q2, sm5(0.1, 0.95, e)); if (far) _q.premultiply(this.root.getWorldQuaternion(_q2)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }
   }

@@ -5,7 +5,7 @@
 // left at any moment.
 import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Host, type Id, type Quat, type Side, type Snap, type Timing, type V3, type Work } from './types';
-import { hk, noise } from './math';
+import { hk, lerp, noise } from './math';
 import { L, R, inWorld, onThing, type JobHands, type Target } from './hands';
 import { TOOL_EDGE, WEIGHT, forkLength, passOn, passed, spot, taken, type JobProps, type Spot } from './props';
 import { people } from './state';
@@ -239,7 +239,7 @@ const rodGrip = (y: number, side: Side, fx: number, fz: number, q: Quat): Grip =
  *  the whole leaned in with three pushes; the fork let down and stowed; the rope's end pulled twice; a look along it. */
 export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Raise, ground: number) {
   const u = s.t / s.dur, root = p.root, cr = d.carry('piece', s), T = w.place.p;
-  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.3;
+  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.25;
   const foot = root.localToWorld(_w.set(fx * near, 0, fz * near)), F = V(foot.x, ground, foot.z);
   // the cradle's way: up over the foot, then in over the place, in three pushes
   const topY = T.y - w.half - 0.0, over = topY + 0.05;
@@ -258,10 +258,10 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w
   if (home) th.at('', T, q); else if (take < 1) th.goes(cr.spot, on, take, 0.05); else th.at('', on.p, on.q);
   // hands. While it is still on the shoulder: left on the piece, right for the fork
   const g = cr.grips.length ? cr.grips : th.grips;
-  const hx1 = Math.sin(headOf(p)), hz1 = Math.cos(headOf(p)), lowG = rodGrip(0.44, R, hx1, hz1, rodQ), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
-  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.6 + 0.2 * rise), 0.3, 0.85), L, hx1, hz1, rodQ);
-  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.86) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
-  if (u > 0.03 && away < 0.3) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.03, 0.15));
+  const hx1 = Math.sin(headOf(p)), hz1 = Math.cos(headOf(p)), lowG = rodGrip(lerp(0.12, 0.42, out * (1 - away)), R, hx1, hz1, rodQ), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
+  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.56 + 0.16 * rise), 0.3, 0.8), L, hx1, hz1, rodQ);
+  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.835) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
+  if (u > 0.02 && u < 0.905) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.02, 0.08));
   // the body: to the pack, under the piece, up with the rod, into each push
   const low = plateau(u, 0.12, 0.24, 0.3, 0.42);
   c[CH.bodyY] -= 0.09 * low; c[CH.chestPitch] += 0.22 * low; c[CH.bodyZ] -= 0.03 * low;

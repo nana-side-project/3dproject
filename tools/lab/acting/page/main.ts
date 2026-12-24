@@ -1,7 +1,7 @@
 // The film page: draws one film of tools/lab/acting, a frame at a time, at the command of film.cjs, with the real Actor and,
 // where public/models holds it, the real body. See docs/proposals/look-acting/FILM.md.
 import * as THREE from 'three';
-import type { Character, Host, Id } from '../../../../src/robots/acting/types';
+import { CH, type Character, type Host, type Id } from '../../../../src/robots/acting/types';
 import { Actor } from '../../../../src/robots/acting/actor';
 import { SPEC, rigOf, stickBody, type Body } from '../../../../src/robots/acting/rig';
 import { makeParts, type JobParts } from '../../../../src/robots/acting/parts';
@@ -69,7 +69,7 @@ function tick(dt: number) {
 function lastThing(c: One): THREE.Object3D | null { let o: THREE.Object3D | null = null; c.parts.props.each((t) => { if (t.key === 'held' && t.mesh) { o = new THREE.Mesh((t.mesh as THREE.Mesh).geometry, (t.mesh as THREE.Mesh).material); o.position.copy(t.node.position); o.quaternion.copy(t.node.quaternion); o.scale.copy(t.node.scale); o.castShadow = o.receiveShadow = true; } }); return o; }
 function to(t: number) { while (T < t - 1e-6) { const dt = 1 / opt.hz; tick(dt); T += dt; record(); aim.lerp(where(), 1 - Math.exp(-dt / 0.5)); } }
 function record() {
-  log.push(cast.map((c) => { const s = c.world.snap, th: any = {}, g = c.parts.hands.goals; c.parts.props.each((t) => { if (!t.ghost) th[t.key] = t.node.position.toArray(); }); return { t: T, kind: s.kind, off: Math.hypot(c.actor.stance.ox, c.actor.stance.oz), hands: c.body.arms.map((a, k) => ({ p: wp(a.mark), on: g[k].claims, miss: c.actor.miss[k] })), soles: c.body.legs.map((l, k) => ({ p: wp(l.mark), down: c.actor.planter.feet.find((f) => f.limb === l)!.down && c.actor.shown[20] > 0.99 && (l.spec.name[0] !== 'f' || c.actor.shown[21] > 0.99) && !g[k]?.w })), head: wp(c.body.node('at_look')), th, root: [c.actor.stance.x, 0, c.actor.stance.z], ask: opt.why ? g.slice(0, 2).map((q, k) => ({ on: q.on, p: [q.p.x, q.p.y, q.p.z], arm: wp(c.body.arms[k].up), w: q.w, turn: q.turn })) : null, sg: c.parts.react.now?.e.kind ?? '' }; }));
+  log.push(cast.map((c) => { const s = c.world.snap, th: any = {}, g = c.parts.hands.goals; c.parts.props.each((t) => { if (!t.ghost) th[t.key] = t.node.position.toArray(); }); return { t: T, kind: s.kind, off: Math.hypot(c.actor.stance.ox, c.actor.stance.oz), hands: c.body.arms.map((a, k) => ({ p: wp(a.mark), on: g[k].claims, miss: c.actor.miss[k] })), soles: c.body.legs.map((l, k) => ({ p: wp(l.mark), down: c.actor.planter.feet.find((f) => f.limb === l)!.down && c.actor.shown[20] > 0.99 && (l.spec.name[0] !== 'f' || c.actor.shown[21] > 0.99) && !g[k]?.w })), head: wp(c.body.node('at_look')), th, root: [c.actor.stance.x, 0, c.actor.stance.z], ch: opt.why ? Object.fromEntries(Object.entries(CH).map(([n, i]) => [n, +c.actor.shown[i as number].toFixed(3)]).filter(([, v]) => v)) : null, ask: opt.why ? g.slice(0, 2).map((q, k) => ({ on: q.on, p: [q.p.x, q.p.y, q.p.z], arm: wp(c.body.arms[k].up), w: q.w, turn: q.turn })) : null, sg: c.parts.react.now?.e.kind ?? '' }; }));
 }
 function draw() {
   const yaw = (film.yaw ?? 0.6) + opt.side, hgt = film.high ?? 1.6, d = opt.at, f = Math.sqrt(Math.max(1, d * d - (hgt - aim.y) ** 2)); cam.position.set(aim.x + Math.sin(yaw) * f, hgt, aim.z + Math.cos(yaw) * f); cam.lookAt(aim);
@@ -104,5 +104,5 @@ async function strip(urls: string[], cols: number, notes: string[], title: strin
   return cv.toDataURL('image/jpeg', 0.9);
 }
 /** What one hand was asked and where it came, at a time: for the maker. */
-function ask(t: number) { return log.length ? cast.map((c, i) => { const r = log.reduce((a, b) => Math.abs(b[i].t - t) < Math.abs(a[i].t - t) ? b : a)[i]; return { id: c.id, t: r.t, kind: r.kind, hands: r.hands, ask: r.ask, root: r.root }; }) : null; }
+function ask(t: number) { return log.length ? cast.map((c, i) => { const r = log.reduce((a, b) => Math.abs(b[i].t - t) < Math.abs(a[i].t - t) ? b : a)[i]; return { id: c.id, t: r.t, kind: r.kind, hands: r.hands, ask: r.ask, root: r.root, ch: r.ch }; }) : null; }
 (window as any).film = { ask, list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };
