@@ -2,6 +2,7 @@
 import { look2Before, look2Movers } from '../render/light2';
 import { bank, models2Ready, models2Views, type Piece } from '../render/models2';
 import { castStuff, stuffMat, type Stuff } from '../render/models2-mat';
+import { U } from '../render/common';
 import { quietly } from '../render/model-file';
 import { makeBuilt2, type Bank2, type Built2, type Built2Host, type Level } from './built2';
 
@@ -18,6 +19,7 @@ function islandBank(): Bank2 {
     },
     material: (n) => stuffMat(of.get(n)!),
     shadow: () => castStuff(false),
+    now: () => U.uTime.value,
   };
 }
 

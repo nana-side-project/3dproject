@@ -31,7 +31,8 @@ function read(id: string) {
 }
 const mats = new Map<string, THREE.Material>(), mat = (n: string) => { let m = mats.get(n); if (!m) mats.set(n, m = mine(() => new THREE.MeshBasicMaterial({ name: n }))); return m; };
 const files = new Map<string, any>(), waiting: (() => void)[] = []; let hold = true; const broken = new Set<string>();
-const bank: Bank2 = { load: (id, done) => { const go = () => { if (!files.has(id)) files.set(id, fs.existsSync(`public/models/${id}.glb`) ? mine(() => read(id)) : null); if (files.get(id) && !broken.has(id)) done(files.get(id)); }; if (hold) waiting.push(go); else go(); }, material: (n) => mat(n), shadow: () => mat('shadow') };
+let clock = 0;
+const bank: Bank2 = { load: (id, done) => { const go = () => { if (!files.has(id)) files.set(id, fs.existsSync(`public/models/${id}.glb`) ? mine(() => read(id)) : null); if (files.get(id) && !broken.has(id)) done(files.get(id)); }; if (hold) waiting.push(go); else go(); }, material: (n) => mat(n), shadow: () => mat('shadow'), now: () => clock };
 
 const wood = new THREE.MeshBasicMaterial(), V = THREE.Vector3;
 const cyl = (a: number, b: number, l: number, n = 7) => new THREE.CylinderGeometry(a, b, l, n), mesh = (g: THREE.BufferGeometry, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, wood); m.position.set(x, y, z); return m; };
@@ -73,7 +74,7 @@ for (const [name, root, old] of [['hut', I.hut, I.HUT], ['house', I.house, I.par
     const l = solid(group(name)); assert(l.length, `${name} ${k} alone is drawn`); assert.equal(drawn(old[k]), 0, `${name} ${k}: today's is not drawn as well`);
     const a = boxOf(name === 'raft' ? l.filter((m) => m.material !== mat('rope')) : l, root), b = boxOf(oldMeshes(old[k]), root), off = Math.max(...(['x', 'y', 'z'] as const).flatMap((q) => [Math.abs(a.min[q] - b.min[q]), Math.abs(a.max[q] - b.max[q])]));
     worst[name] = Math.max(worst[name] ?? 0, off); assert(off < tol[name], `${name} ${k}: ${off.toFixed(3)} m off today's box`);
-    const sh = group(name).filter((m) => m.layers.mask === 0); assert(sh.length === 1, `${name} ${k}: one shape casts its shadow`);
+    clock += 3; seen(B, [root.getWorldPosition(new V())]); const sh = group(name).filter((m) => m.layers.mask === 0); assert(sh.length === 1, `${name} ${k}: one shape casts its shadow`);
   }
   for (let n = 0; n <= old.length; n++) { old.forEach((o, k) => (o.visible = k < n)); seen(B, [root.getWorldPosition(new V())]); const s = B.stats().find((q) => q.at === name)!; const lat = name === 'house' ? Math.max(0, Math.min(4, n - 36)) : 0; assert.equal(s.pieces, n - lat, `${name} at stage ${n}`); }
 }
@@ -85,6 +86,14 @@ seen(B, eye);
 // the lattice, the lost courses
 assert(I.parts[32].visible, "the lattice's old shape stays shown: the door's logic reads it"); assert.equal(B.stats().find((q) => q.at === 'house')!.pieces, HOUSE_N - 4);
 for (const k of [30, 31]) I.parts[k].visible = false; seen(B, eye); assert.equal(B.stats().find((q) => q.at === 'house')!.pieces, HOUSE_N - 6); for (const k of [30, 31]) I.parts[k].visible = true; seen(B, eye); assert.equal(B.stats().find((q) => q.at === 'house')!.pieces, HOUSE_N - 4);
+// the shadow of what stands stays until the one with the new piece has stood long enough for the far shadows (land-shadow.ts)
+{ clock += 3; seen(B, eye); const sh = () => group('house').filter((m) => m.layers.mask === 0), was = sh(); assert.equal(was.length, 1);
+  for (const q of [31, 30]) { I.parts[q].visible = false; clock += 1; seen(B, eye); assert(sh().length === 2 && sh().includes(was[0])); } clock += 3; seen(B, eye); assert(sh().length === 1 && sh()[0] !== was[0]); for (const q of [30, 31]) I.parts[q].visible = true; seen(B, eye); clock += 3; seen(B, eye); }
+// what the residents' new bodies take and give back (robots/acting/record.ts) is drawn here again afterwards
+{ I.bench.geometry = I.HUT[0].geometry; I.bench.visible = true; I.bench.scale.setScalar(0.55); seen(B, eye); const n = group('loose').length; assert(n); I.bench.userData.record = true; seen(B, eye); assert.equal(group('loose').length, 0, 'theirs while they hold it');
+  I.bench.layers.mask = 1; delete I.bench.userData.record; seen(B, eye); assert.equal(group('loose').length, n); assert.equal(I.bench.layers.mask, 0); I.bench.visible = false; seen(B, eye); }
+// a piece for a hand is as long as today's
+const none = mine(() => new THREE.Object3D()); for (const o of [...I.posts, ...I.HUT.slice(0, 4)]) { const g = B.piece(o.geometry)!, a = boxOf(g.children as THREE.Mesh[], none).getSize(new V()).y, b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position as THREE.BufferAttribute).getSize(new V()).y; assert(Math.abs(a - b) < 0.05, `piece ${a} ${b}`); }
 // rays: today's shapes answer as before, the new ones never
 { const ray = new THREE.Raycaster(new V(56, 9, -152), new V(0, -1, 0)), hits: THREE.Intersection[] = []; const walk = (o: THREE.Object3D) => { if (!o.visible) return; o.raycast(ray, hits); o.children.forEach(walk); }; walk(I.group); assert(hits.length > 0 && hits.every((q) => !q.object.userData.built2)); }
 // on the bench, in the hands, in flight
