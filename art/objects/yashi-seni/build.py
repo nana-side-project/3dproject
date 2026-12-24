@@ -48,17 +48,17 @@ def slab(bag,st,lod):
 def hank(bag,st,lod):
     if lod in('far','shadow'): return slab(bag,st,lod)
     dry='dry' in st; hung='hung' in st; rng=np.random.default_rng(dict(zip(('wet','dry','wet-hung','dry-hung'),(3,4,5,6)))[st]); near=lod=='near'; col=DRY if dry else WET
-    n=dict(near=12 if hung else 15,mid=7,far=3 if not hung else 2,shadow=2 if not hung else 1)[lod]; rows=dict(near=11 if hung else 9,mid=5,far=5 if hung else 4,shadow=5 if hung else 4)[lod]; seg=dict(near=5,mid=4,far=3,shadow=3)[lod]; big=dict(near=1,mid=1.45,far=2.3,shadow=2.6)[lod]
+    n=dict(near=12 if hung else 19 if dry else 15,mid=7,far=3 if not hung else 2,shadow=2 if not hung else 1)[lod]; rows=dict(near=11 if hung else 9,mid=5,far=5 if hung else 4,shadow=5 if hung else 4)[lod]; seg=dict(near=4 if dry and not hung else 5,mid=4,far=3,shadow=3)[lod]; big=dict(near=1,mid=1.45,far=2.3,shadow=2.6)[lod]
     HL=LH/2 if hung else .207; half=(.033 if dry else .028) if hung else (.040 if dry else .038); hi=(.012 if hung else .040) if dry else (.009 if hung else .021)
     for k in range(n): # a lens: low ones wide apart, the rest heaped over the middle
         f=(k+.5)/n; lay=0 if f<.5 else 1 if f<.82 else 2; m0=sum(1 for q in range(n) if (0 if (q+.5)/n<.5 else 1 if (q+.5)/n<.82 else 2)==lay); i0=k-sum(1 for q in range(k) if (0 if (q+.5)/n<.5 else 1 if (q+.5)/n<.82 else 2)!=lay); a=((i0+.5)/m0*2-1)*half*[1,.66,.30][lay]+rng.normal(0,.002); h=hi*[.16,.50,.80][lay] if not hung else hi*[.05,.45,.85][lay]
-        s0=-HL*rng.uniform(.80,1.0) if k else -HL; s1=HL*rng.uniform(.80,1.0) if k!=1%n else HL; lock(bag,st,a,h,s0,s1,(.0088 if dry else .0098)*rng.uniform(.8,1.2)*big,(.0055 if dry else .0038)*rng.uniform(.8,1.2)*(1 if near else 1.25),rows,seg,rng,col*rng.uniform(.80,1.16)*(1+(rng.random()-.5)*np.array([.10,0,-.16])),rng.uniform(-3,3))
+        s0=-HL*rng.uniform(.80,1.0) if k else -HL; s1=HL*rng.uniform(.80,1.0) if k!=1%n else HL; lock(bag,st,a,h,s0,s1,((.0052 if near and not hung else .0088) if dry else .0098)*rng.uniform(.8,1.2)*big,((.0034 if near and not hung else .0055) if dry else .0038)*rng.uniform(.8,1.2)*(1 if near else 1.25),rows,seg,rng,col*rng.uniform(.80,1.16)*(1+(rng.random()-.5)*np.array([.10,0,-.16])),rng.uniform(-3,3))
     if lod in('far','shadow'): return
     if near:
         cap=2470; k=0
         while bag.tris()<cap:
             r_=rng.random(); a=rng.uniform(-1.05,1.05)*half; top=1-(a/half)**2*.7; h=hi*(top*1.02+.10)+(.004*rng.random() if dry else .0012); c=col*(1.20 if dry else 1.30)
-            if k%3==0: L=rng.uniform(.5,.95)*HL*2; s0=rng.uniform(-HL,HL-L); fibre(bag,st,a,h,s0,s0+L,.0008 if dry else .0010,9 if hung else 7,rng,c,free=.007 if dry else .002)
+            if k%3==0 or dry and k%3==1: L=rng.uniform(.5,.95)*HL*2 if not dry else rng.uniform(.35,.95)*HL*2; s0=rng.uniform(-HL,HL-L); fibre(bag,st,a,h,s0,s0+L,.0010 if dry else .0010,9 if hung else 5 if dry else 7,rng,c,free=.007 if dry else .002)
             else: # ends: short ones out of the wisps
                 sg=1 if rng.random()<.5 else -1; L=rng.uniform(.05,.12); e1=HL*rng.uniform(.86,1.0); fibre(bag,st,a*1.05,h*(.3+.7*rng.random()),sg*(e1-L),sg*e1,.0007 if dry else .0009,4,rng,c,free=.013 if dry else .003)
             k+=1
