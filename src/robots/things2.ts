@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { quietly } from '../render/model-file';
 import { look2Gone } from '../render/light2';
+import { standOf } from '../ocean/plant-cull';
 import { bank, many, swap, type ManyOpts, type Swap } from '../render/models2';
 
 /** A model in the place of a mesh: which, in which state, and how it sits in the mesh's own axes (none: as the mesh does).
@@ -25,7 +26,7 @@ const keyOf = (f: Fit) => { let k = 0; if (f.m) { k = ids.get(f.m) ?? 0; if (!k)
 const _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _u = new THREE.Vector3();
 
 export class Things2 {
-  private worn = new Set<Worn>(); private ofGeo = new WeakMap<THREE.BufferGeometry, Fits>(); private was = new WeakMap<THREE.Object3D, number>();
+  private crowds: [THREE.InstancedMesh, ManyOpts][] = []; private worn = new Set<Worn>(); private ofGeo = new WeakMap<THREE.BufferGeometry, Fits>(); private was = new WeakMap<THREE.Object3D, number>();
   /** What else is to be seen to once a frame. */
   ticks: (() => void)[] = [];
   /** LAB: switched off, today's shapes are drawn (of what is asked for once a frame). */
@@ -45,13 +46,13 @@ export class Things2 {
   /** As the geometry it has at the moment (what is held, in flight, on the bench). */
   wearShape(o: THREE.Mesh) { this.wear(o, () => this.fitsOf(o.geometry)); }
   /** Each instance of an instanced mesh as a model; hides: other meshes that are part of the same drawing. */
-  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { many(mesh, o, () => { for (const h of hides) this.hush(h); }); }
+  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { this.crowds.push([mesh, o]); many(mesh, o, () => { for (const h of hides) this.hush(h); }); }
   /** The same, each instance put where `put` says from where it is in today's mesh (null: not one of these). */
   wearMoved(mesh: THREE.InstancedMesh, o: ManyOpts, put: (m: THREE.Matrix4, i: number) => THREE.Matrix4 | null, hides: THREE.Object3D[] = []) {
     // (places of its own, in a mesh nobody draws, filled again whenever today's has changed)
     const own = quietly(() => { const m = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.instanceMatrix.count); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); return m; }), M = new THREE.Matrix4(); let ver = -1, n0 = -1;
     const fill = () => { own.visible = mesh.visible; if (mesh.instanceMatrix.version === ver && mesh.count === n0) return; ver = mesh.instanceMatrix.version; n0 = mesh.count; let n = 0; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, M); const q = put(M, i); if (q) own.setMatrixAt(n++, q); } own.count = n; own.instanceMatrix.needsUpdate = true; };
-    fill(); mesh.parent!.add(own); this.ticks.push(fill); many(own, o, () => { for (const h of [mesh, ...hides]) this.hush(h); });
+    fill(); mesh.parent!.add(own); this.ticks.push(fill); this.crowds.push([own, o]); many(own, o, () => { for (const h of [mesh, ...hides]) this.hush(h); });
   }
 
   // (as render/models2.ts puts today's shape away: on no layer, and passed over by the shadows and the soft shade)
@@ -92,6 +93,7 @@ export class Things2 {
   places() {
     const out: Record<string, number[][]> = {}, seen = (o: THREE.Object3D | null): boolean => !o || (o.visible && seen(o.parent));
     for (const w of this.worn) for (const [k, p] of w.pegs) if (p.peg.visible && seen(p.peg)) { p.peg.updateWorldMatrix(true, false); p.peg.matrixWorld.decompose(_p, _q, _s); const n = k.split('/').slice(0, 2).join('/'); (out[n] ??= []).push([_p.x, _p.y, _p.z, _s.x]); }
+    const M = new THREE.Matrix4(); for (const [m, o] of this.crowds) { const st = standOf(m), n = st?.n ?? m.count; for (let i = 0; i < n; i++) { M.fromArray(st?.mat ?? m.instanceMatrix.array, i * 16).premultiply(m.matrixWorld).decompose(_p, _q, _s); (out[`${o.id}/${typeof o.state === 'function' ? o.state(i, _p.x, _p.z) : o.state}`] ??= []).push([_p.x, _p.y, _p.z, _s.x]); } }
     return out;
   }
 }

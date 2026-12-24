@@ -810,7 +810,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   };
   function drawStore() {
     storeG.clear();
-    [...new Set(shelfLots().map((l) => l.materialId))].forEach((id, k) => { const m = STORE_LOOK[id]?.(); if (m) { m.position.x += (k % 2) * 0.6; m.position.z += Math.floor(k / 2) * 0.5; storeG.add(m); if (T2) D2.dressStore(T2, id, m); } });
+    [...new Set(shelfLots().map((l) => l.materialId))].forEach((id, k) => { const m = STORE_LOOK[id]?.(); if (m) { m.position.x += (k % 2) * 0.6; m.position.z += Math.floor(k / 2) * 0.5; storeG.add(m); if (T2) D2.dressStore(T2, id, m, (x, z) => T.drawn ? Math.max(L.h(x, z), T.drawn(x, z)) : L.h(x, z)); } });
   }
   // Dot's raft on the beach below the hut: pieces lashed side by side as they come (ADR 0006: the first crossing)
   const raftG = new THREE.Group(); group.add(raftG);

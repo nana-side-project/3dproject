@@ -74,7 +74,12 @@ const STORE: Record<string, () => Fits> = {
   raw_clay: () => [fit('tsuchi', 'lump')], bamboo: () => [fit('takezao', 'store')], reed: () => [fit('ashi', 'reed')], firewood: () => [fit('takigi', 'bundle')],
   coconut: () => [[-0.13, 0.093, 0, 0.4], [0.115, 0.093, 0.02, 2.2], [0.0, 0.262, 0.01, 1.2]].map(([x, y, z, r]) => fit('coconut', 'whole', M([x, y, z], [0, r + Math.PI / 2, 0]))),
 };
-export function dressStore(T: Things2, id: string, o: THREE.Object3D) { const f = STORE[id]?.(); if (f) T.wear(o, f.map((x) => ({ ...x, m: undo(o, x.m ?? new THREE.Matrix4()) })), meshes(o)); }
+export function dressStore(T: Things2, id: string, o: THREE.Object3D, ground: (x: number, z: number) => number) {
+  const f = STORE[id]?.(); if (!f) return;
+  // (the store's things are all put at one height, whatever the sand does under each: let down, or up, to lie on it)
+  const p = o.parent!; p.updateWorldMatrix(true, false); const w = p.localToWorld(new THREE.Vector3(o.position.x, 0, o.position.z)), up = ground(w.x, w.z) - w.y;
+  T.wear(o, f.map((x) => ({ ...x, m: undo(o, x.m ?? new THREE.Matrix4()), up })), meshes(o));
+}
 /** The woodpile, the pot fire, the pot on its three stones, the pot by the shelf (residents.ts makeCraft). */
 export function dressCraft(T: Things2, c: { stack: THREE.Group; logs: THREE.Mesh[]; heap: THREE.Group; firePot: THREE.Mesh; glow: THREE.Object3D; boil: THREE.Group; steam: THREE.Object3D[]; idle: THREE.Object3D }) {
   const logs = new Set<THREE.Object3D>(c.logs), steam = new Set(c.steam);
