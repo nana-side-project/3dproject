@@ -5,6 +5,7 @@
 // at110_200_0.05_0.07 (the lighter shapes from other distances).
 // Usage (a build served at PORT): node tools/lab/reef-look.cjs   (env PORT 4174, OUT reef, TAG now, TIER high, SIZE 640x360,
 // TIME 12:00, WX clear, EXTRA the URL's more — &sealevel=1.2 —, ONLY names, MODES off,off2,exact,on,front, SEA planet, LIST just the places, BREAK 1 what the rest is;
+// RAND 5 KIND low|land|high|uw|wl|mix SEED 2: places by chance; FOV 22: another lens; TIMEV names: the time the skipping itself takes;
 // CUTS 4: from place to place at once, turning, diving and coming up; each first frame saved: run it again with FIRST=off to compare)
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -66,6 +67,12 @@ const fs = require('fs');
     return out;
   });
   for (const k in poses) if (!poses[k]) delete poses[k];
+  if (E.RAND) Object.assign(poses, await p.evaluate(({n,seed,kind}) => { const s=window.seaglass,c=s.cur,g=(x,z)=>c.loc.f(x,z),out={}; let a=seed; const R=()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;}; const L=Math.min(560, c.loc.land?.far ? 640 : 250);
+    const sea=s.U.uSeaH.value;
+    for(let k=0;k<n;){ const x=(R()*2-1)*L,z=(R()*2-1)*L,h=g(x,z); const K=kind==='mix'?['land','low','high','uw','wl'][k%5]:kind; let y,sf;
+      if(K==='land'){ if(h<sea+0.6)continue; y=h+0.5+R()*3; } else if(K==='low'){ if(h>0||h<-12)continue; y=sea+1.2+R()*4; } else if(K==='high'){ if(h>0||h<-15)continue; y=sea+4+R()*14; } else if(K==='uw'){ if(h>sea-1.8)continue; y=Math.max(h+0.5,h+R()*(sea-0.6-h)); if(y>sea-0.6)continue; } else { if(h>-1.2||h<-9)continue; y=(R()*2-1)*0.45; sf=1; }
+      out[K+seed+'_'+k]={pos:[x,y,z],yaw:R()*6.283,pitch:(R()*2-1)*(K==='uw'?1.2:K==='wl'?0.9:0.35)-(K==='high'?0.1:0),sea:sf}; k++; } return out; }, {n:+E.RAND,seed:+(E.SEED||1),kind:E.KIND||'mix'}));
+  if (E.FOV) await p.evaluate((f)=>{const c=window.seaglass.camera; Object.defineProperty(c,'fov',{get:()=>f,set(){},configurable:true}); c.updateProjectionMatrix();}, +E.FOV);
   if (E.LIST) { console.log(JSON.stringify(poses)); await b.close(); return; }
   const go = (q, n) => p.evaluate(({ q, n }) => {
     const s = window.seaglass, c = s.cur; c.reef.on = true; const pos = q.pos.slice(); if (q.sea) pos[1] += s.swellAt(pos[0], pos[2]);
@@ -91,7 +98,9 @@ const fs = require('fs');
   const diff = (a, b) => p.evaluate(([a, b]) => { const A = window.__pix[a], B = window.__pix[b]; let n = 0, mx = 0, sum = 0; for (let i = 0; i < A.length; i += 4) { const d = Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])); if (d) n++; mx = Math.max(mx, d); sum += d; } return { pixels: n, max: mx, mean: +(4 * sum / A.length).toFixed(5) }; }, [a, b]);
   const say = (r) => `${r.calls} draws ${(r.tris / 1e6).toFixed(2)}M (coral ${r.coralN}:${(r.coral / 1e6).toFixed(2)} close ${r.closeN}:${(r.close / 1e6).toFixed(2)} far ${r.farN}:${(r.far / 1e6).toFixed(2)} rock ${r.rockN}:${(r.rock / 1e6).toFixed(2)} litter ${r.litterN}:${(r.litter / 1e6).toFixed(2)} ground ${r.groundN}:${(r.ground / 1e6).toFixed(2)})`;
   if (E.BREAK) await p.evaluate(() => { window.__break = 1; });
-  const rows = [], names = E.ONLY ? E.ONLY.split(',') : Object.keys(poses);
+  const rows = [], names = E.ONLY ? E.ONLY.split(',') : E.RAND ? Object.keys(poses).filter((k) => /_\d+$/.test(k)) : Object.keys(poses);
+  if (E.TIMEV) { for (const name of E.TIMEV.split(',')) { await go(poses[name], 1); await grab('on',3,'x'); console.log(name, JSON.stringify(await p.evaluate(()=>{ const s=window.seaglass,R=s.cur.reef,o=R.view,P=s.cur.T.cull,v=P.view; let t=[],q=[]; R.view=(...a)=>{const t0=window.__now();o(...a);t.push(window.__now()-t0);}; P.view=function(...a){const t0=window.__now();v.apply(P,a);q.push(window.__now()-t0);};
+      const yaw=s.drone.yaw,pos=[s.drone.pos.x,s.drone.pos.y,s.drone.pos.z]; const run=(mode,still)=>{ R.on=mode; t=[];q=[]; for(let k=0;k<12;k++){ if(!still) s.aim([pos[0]+0.05*k,pos[1],pos[2]],yaw+k*0.02,0); s.advance(1,0);} const m=(a)=>{a=a.slice().sort((x,y)=>x-y);return +a[a.length>>1].toFixed(2)}; return {reef:m(t),plants:m(q),perFrame:t.length/12}; }; run(true); const on=run(true),off=run(false),still=run(true,true); R.view=o;P.view=v;R.on=true; return {movingOn:on,off,still}; }))); } await b.close(); return; }
   if (E.CUTS) {   // (each place at once after the last: the first frame drawn there, with and without. A moment's step each, so the sea moves)
     await go(poses[names[0]], 20);
     for (let k = 0; k < +E.CUTS; k++) for (const name of names) {

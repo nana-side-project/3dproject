@@ -15,7 +15,7 @@ const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far)
 const fake = (): any => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }), addEventListener() {}, removeEventListener() {}, style: {} });
 const { buildOcean } = await import('../src/ocean/build');
 const { CORAL_GEO } = await import('../src/ocean/models') as any;
-const { LowGround } = await import('../src/ocean/reef-cull');
+const { LowGround, FAR } = await import('../src/ocean/reef-cull');
 const { frustumOf } = await import('../src/ocean/plant-cull');
 const { swellAt } = await import('../src/ocean/air');
 const { SplitView } = await import('../src/render/split');
@@ -72,6 +72,22 @@ for (let k = 0; k < 60; k++) {
 assert.equal(drew, 0, 'no random draws'); Math.random = draws;
 assert.ok(out > 5000 && hid > 200 && far > 50 && mound > 0 && tiles > 0, `the check saw too little: ${[out, hid, far, mound, tiles]}`);
 { reef.on = false; const c = new THREE.PerspectiveCamera(); c.updateMatrixWorld(); reef.view(c, surface); assert.equal(reef.stats.hidden, 0); assert.deepEqual(cells.map((e) => [e.mesh.visible, e.hi?.visible, e.far?.visible]), was); reef.done(); reef.on = true; }
+
+/* the lens: a longer one shows a coral bigger, so the lighter shapes start further off, by just as much */
+{
+  const from = (fov: number) => {   // (the nearest cell in a lighter shape, over every way round from places low over the lagoon)
+    let near = Infinity, some = 0; const c = new THREE.PerspectiveCamera(fov, 16 / 9, 0.08, 90000), r = mulberry32(12); surface.visible = false;
+    for (let k = 0; k < 24; k++) {
+      let x = 0, z = 0; do { x = home.x + (r() - 0.5) * 700; z = home.z + (r() - 0.5) * 700; } while (!(ground.at(x, z) < -1)); c.position.set(x, 1.5 + r() * 2, z);
+      for (let q = 0; q < 360 / fov; q++) { c.rotation.set(0, q * fov * Math.PI / 180, 0, 'YXZ'); c.updateMatrixWorld(); reef.view(c, surface);
+        for (const e of cells) { const m = !!(e.big ? e.clump?.rock : e.clump?.coral)?.visible; if (e.mesh.visible || !(e.far?.visible || m)) continue; some++; for (let i = 0; i < e.mesh.count; i++) { e.mesh.getMatrixAt(i, m4); near = Math.min(near, v.setFromMatrixPosition(m4).distanceTo(c.position)); } }
+        reef.done(); }
+    }
+    return { near, some };
+  }, off = (fov: number) => FAR * Math.tan(Math.PI / 6) / Math.tan(fov * Math.PI / 360), at = [70, 44, 22].map(from);
+  console.log('lighter shapes from', at.map((q) => `${q.near.toFixed(0)} m (${q.some})`).join(', '), 'at 70, 44, 22 degrees');
+  assert.ok(at[0].some > 100); [70, 44, 22].forEach((f, i) => assert.ok(at[i].near > off(f), `at ${f} degrees no nearer than ${off(f).toFixed(0)} m`));
+}
 
 /* the far shapes: as big as those they stand for, and the shapes places are worked out from as they were */
 {
