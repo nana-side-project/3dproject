@@ -11,3 +11,19 @@
 ## Needs from other parts
 
 - **Material (ground part)**: `glow` carries `_RING` (x: angle/pi, 0 up; y: height -1..1; z: radius; w: 1 ring, 2 dot) for a half-dark ring; the `dot` paint carries in the alpha of `COLOR_0` 1 less the share of the dial that may glow. Uniforms wanted for Lantern: `ring` 0..1, `up`, `low` (halves), `disc`. `art/objects/lantern/lab.js` has the few lines.
+
+## 地面（S-a）への要望
+
+- **腕になる前足の解き方**：`actor.ts` の `solve` は前足の付け根を目標の向きに回すので、仕事中の足が輪の前を横切り、足も常に真下しか向けない。`src/robots/acting/lantern-body.ts` の `leg(n, i, x, y, z, pole, sole)` を使ってほしい（ももの回し `JTurn*` まで使い、`pole` 1 で膝を外へ逃がす。入力は `JBody` の座標での足首と足裏の向き、戻り値は届かなかった長さ）。`pole` は手の目標の `w` × .75。そのまま入れられる形は `art/objects/lantern/act.js` の `Actor.prototype.solve` を参照。棒の体には `JTurn*` がないので、`rig.ts` の行にも足すか、ない時は今のままに。落ちる場面：`pick stone`（足が輪を隠す。`film.mjs "pick stone" --view front`、`?plain` で今の形）。
+- **坂での足裏**：足先を `restEnd` で立てているので、坂でも足裏が水平のまま（10度で縁が 8 mm 浮く・刺さる）。上の `leg` は足裏の向きをそのまま受ける。落ちる場面：`pick nut slope`。
+- **風の日の足幅**：嵐では足を 6 cm 広げたい（設計 2.2）。`Planter` に「立つ時の広がり」がない。いまは姿勢だけで表している。場面：`sign storm`。
+
+## 仕事と会話（S-b）への要望
+
+- `lantern.ts` の `task` は、渡された `props` に `settle` があれば（いまの `props.ts` の `Props`）`thing(key, shape).lies / .at(...).scaled` で物を置く。なければ何も描かない。`load` には `props` が渡らないので、`task` で受けたものを覚えて使う（鍵は `held`）。形の名前：`stone coconut bamboo blade cord jar wood pole leaf clay pot lantern-slate`。
+- `gesture` の `name` は `Frame.act` そのまま、結果の話は後ろに ` ok` / ` not` を付けてほしい（`tell-result not`）。`react` は遅れ .35 秒を自分で引くので、`age` は起きてからの秒のままで。`deed(name, age, at, ...)` を書き出してある。
+- `Snap.data` にほしい名前：`fetch` は `n`（拾う物の番号）と `kind`、`lab` は `op`（soak / knead / coil / watch）と `share`、`pit` は `share`（`pitDug` の割合）、`stackwood` は `n`。
+
+## 島の絵（気づいたこと）
+
+- 積み石：島の `buildCairns` は 22 cm ごとに置くので、上の段ほど石の間に最大 10 cm の隙間があく。演技では下の石に触れる高さに置くため、終わりに島の石へ替わる時に少し上がって見える。段の高さを石の大きさに合わせれば消える。
