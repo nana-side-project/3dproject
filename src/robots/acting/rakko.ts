@@ -402,9 +402,9 @@ export const rakko: Character = {
     const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt); c[B.bodyY] += seatOff.x;
     // breath: 2.5% at 3 s, quick for 20 s after a dive
     const T = lerp(1.4, 3, sm(12, 22, lastDive)); breathe = (breathe + dt / T) % 1; c[I.breath] += 0.5 - 0.5 * Math.cos(breathe * TAU);
-    if (w) { swimming(c, s, clamp(s.speed / 0.6)); return; }
+    if (w) { wk = 0; swimming(c, s, clamp(s.speed / 0.6)); return; }
     // the walk: the seat rolls 6 degrees and arrives late, the tail counters, the head stays quiet over it
-    const k = g.walk.k, a = TAU * (g.walk.phase - this.gait.duty / 2), S = Math.sin(a), C = Math.cos(a);
+    const k = wk = g.walk.k, a = TAU * (g.walk.phase - this.gait.duty / 2), S = Math.sin(a), C = Math.cos(a);
     c[B.bodyRoll] += 0.105 * C * k; c[B.bodyYaw] += 0.07 * S * k; c[I.waistYaw] += -0.10 * S * k; c[I.waistRoll] += -0.05 * C * k; c[B.chestRoll] += -0.08 * C * k; c[B.chestYaw] += 0.035 * S * k; c[B.headRoll] += 0.02 * C * k; c[I.tailYaw] += -0.26 * Math.sin(a - 0.7) * k; c[I.tailPitch] += 0.10 + 0.05 * Math.cos(2 * a) * k; c[I.tail2Pitch] += 0.08;
     c[B.bodyY] += 0.006 * Math.cos(2 * a) * k; c[B.chestPitch] += 0.02 * Math.cos(2 * a + 0.8) * k; c[B.headPitch] += -0.03 * k;
     c[B.bodyYaw] += 0; c[I.waistYaw] += clamp(s.turn * 0.10, -0.25, 0.25); c[B.chestYaw] += clamp(s.turn * 0.10, -0.25, 0.25); c[B.headYaw] += clamp(s.turn * 0.18, -0.45, 0.45) + (s.bendIn < 0.4 ? clamp(s.bendBy, -0.5, 0.5) * (1 - s.bendIn / 0.4) * 0.6 : 0);
@@ -512,6 +512,8 @@ export const rakko: Character = {
     C.set(c); cFore = c[B.fore]; const u = clamp(c[I.up], 0, 1.1) * (1 - sm(0, 0.55, c[B.fore])); upNow = u; const lo = clamp(c[I.low], 0, 1.2), cu = clamp(c[I.curl]), us = sm(0, 1, u);
     // up on its haunches: back over the hind feet, belly and seat settled, face kept level
     C[B.bodyPitch] -= 1.15 * u; C[B.bodyZ] -= 0.15 * us; C[B.bodyY] += 0.058 * u * (1 - u) + 0.012 * u; C[B.chestPitch] -= 0.10 * u; C[B.neckPitch] += 0.18 * u; C[B.headPitch] += 1.05 * u;
+    // walking so it leans into its load, or its seat would drag on the sand at each long step
+    { const q = LEAN * us * wk; C[B.bodyPitch] += q; C[B.headPitch] -= 0.7 * q; C[B.chestPitch] -= 0.2 * q; }
     // forehand down and ahead
     C[B.bodyPitch] += 0.12 * lo; C[B.bodyZ] += 0.015 * lo; C[B.chestPitch] += 0.10 * lo; C[B.neckPitch] -= 0.16 * lo;
     // a ball
@@ -519,7 +521,7 @@ export const rakko: Character = {
     applyBase(C, r); if (us > 1e-3) upright(C, J, us, c[I.waistPitch] - 0.04 * u + 0.55 * cu); const br = c[I.breath];
     set('JWaist', c[I.waistPitch] - 0.04 * u + 0.55 * cu, c[I.waistYaw], c[I.waistRoll]); { const n = J.JNeck?.rest.p; if (n) nodeOf(J.JNeck).position.set(n.x, n.y, n.z - 0.016 * us + C[B.neckSlide] / 1.2); }
     move('JChest', 0, 0, -0.030 * us); move('JHead', 0, -0.006 * us, -0.022 * us); scale('JChest', 1);
-    move('JSeat', 0, -0.035 * us, 0.012 * us); scale('JSeat', 1 + 0.24 * us); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
+    move('JSeat', 0, -0.035 * us, 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
     set('JTail', c[I.tailPitch] + 1.2 * u + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
       const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li, 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
@@ -547,6 +549,7 @@ function upright(C: Chan, J: Rig['joints'], us: number, waist: number) {
   }
 }
 const UP = ['JChest', 'JNeck', 'JHead'] as const;
+const LEAN = 0.15; let wk = 0;   // how much it walks
 const gave = { t: 9, x: 0, z: 0, head: 0 };
 const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;
