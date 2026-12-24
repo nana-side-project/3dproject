@@ -483,7 +483,7 @@ function neck(c: Chan, P: PartsOf) {
   let was = _w[0].identity(), now = _w[1];
   for (let i = 0; i < 4; i++) {
     const o = P.neck[i]; if (!o) continue; const j = three ? i : i === 0 ? 1 : 3;
-    if (j < 3) now.setFromEuler(_e.set(RAISE[j] * u + LOWER[j] * d, yaw * SHARE[j], c[CH.neckRoll] * SHARE[j] + BOW[j] * bend));
+    if (j < 3) now.setFromEuler(_e.set(RAISE[j] * u + LOWER[j] * d, yaw * SHARE[j], clamp(c[CH.neckRoll] * SHARE[j] + BOW[j] * bend, -0.29, 0.29)));
     else now.setFromEuler(_e.set(clamp(c[HP] + c[CH.neckPitch] + 0.12 * d, -1.05, 1), clamp(yaw + c[CH.headYaw], -1.5, 1.5), clamp(c[CH.neckRoll] + c[HR], -0.45, 0.45)));
     o.quaternion.copy(_inv.copy(was).invert()).multiply(now);
     if (three && i === 1) o.scale.setScalar(thin); else if (three && i === 3) o.scale.setScalar(1 / thin);
