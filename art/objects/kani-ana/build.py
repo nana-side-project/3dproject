@@ -6,9 +6,9 @@ SC=dict(ghost=1.,coconut=3.)
 def mouth(den,A,rings,clods,seed):
     rng=np.random.default_rng(seed); n=A; t=np.pi/2+np.arange(n)/n*2*np.pi; c,s=np.cos(t),np.sin(t)   # s: towards +z
     w=lambda k,a:a*np.sin(k*t+seed*1.7+k); fr=ss(s,-.15,.9)
-    if den: lip=.0222*(1+w(2,.10)+w(3,.08)+w(5,.06)); end=.0415*(1+w(2,.04)+w(3,.09)+w(5,.06)); hl=.0072*(1+w(2,.30)+w(3,.22)+w(7,.12))*(1-.62*ss(s,.05,.85)); heap=0*t
-    else: lip=.0195*(1+w(2,.05)+w(3,.05)); end=np.where(s>0,1/np.sqrt((c/.056)**2+(s/.111)**2),.0385)*(1+w(3,.03)+w(5,.02)); end=end*(1-.0*fr); hl=.0062*(1+w(2,.15)+w(3,.12))-.0022*ss(s,.6,1.); heap=.0115*ss(s,.0,.75)
-    wet=fr*(not den); mid=lip*1.13+(end-lip)*.40; R={ 'throat':((.0092+.002*fr)*(1+w(2,.10)+w(3,.08)),(.0018 if den else .0035)+0*t,-.0045,.0), 'wall':(lip*.78,np.where(den,.50*np.maximum(hl,.0034)+.0010,.0047+.0008*fr),-.0022,.13+.20*fr-.02*den), 'lip':(lip*1.13,np.maximum(hl,.0034 if den else .0060)+.0014,0,.88-.18*wet), 'heap':(mid,np.maximum(hl*.50,heap*(1+.30*np.sin(5*t+1)+.24*np.sin(8*t))),0,(.95-.38*wet)*(1+.07*np.sin(4*t))), 'toe':(mid+(end-mid)*(.76+.16*np.sin(3*t+2)+.10*np.sin(7*t)),np.maximum(hl*.03,heap*(.12+.09*np.sin(5*t+2))),0,(1-.05*wet)+0*t), 'under':(end*1.03,-.0090+.0015*wet,0,1.+0*t) }
+    if den: lip=.0222*(1+w(2,.10)+w(3,.08)+w(5,.06)); end=.0415*(1+w(2,.04)+w(3,.09)+w(5,.06)); hl=.0060*(1+w(2,.22)+w(3,.16)+w(5,.08))*(1-.62*ss(s,.05,.85)); heap=0*t
+    else: lip=.0195*(1+w(2,.05)+w(3,.05)); end=np.where(s>0,1/np.sqrt((c/.056)**2+(s/.111)**2),.0385)*(1+w(3,.03)+w(5,.02)); end=end*(1-.0*fr); hl=.0062*(1+w(2,.15)+w(3,.12))-.0022*ss(s,.6,1.); heap=.0104*ss(s,.0,.75)
+    wet=fr*(not den); mid=lip*1.13+(end-lip)*.40; R={ 'throat':((.0092+.002*fr)*(1+w(2,.10)+w(3,.08)),(.0018 if den else .0035)+0*t,-.0045,.0), 'wall':(lip*.78,np.where(den,.50*np.maximum(hl,.0034)+.0010,.0047+.0008*fr),-.0022,.13+.20*fr-.02*den), 'lip':(lip*1.13,np.maximum(hl,.0034 if den else .0060)+.0014,0,.88-.18*wet), 'heap':(mid,np.maximum(hl*.50,heap*(1+.16*np.sin(4*t+1)+.09*np.sin(7*t))),0,(.95-.38*wet)*(1+.07*np.sin(4*t))), 'toe':(mid+(end-mid)*(.76+.16*np.sin(3*t+2)+.10*np.sin(7*t)),np.maximum(hl*.03,heap*(.12+.09*np.sin(5*t+2))),0,(1-.05*wet)+0*t), 'under':(end*1.03,-.0034-.0050*(np.arange(n)==n//2),0,1.+0*t) }
     P=[[0,.0014 if den else .0032,-.006]];C=[.0];F=[]; prev=None
     for k in rings:
         r,y,dz,g=R[k]; b=len(P); P+=np.stack([r*c,y,r*s+dz],1).tolist(); C+=(g+0*t).tolist(); i=np.arange(n); j=(i+1)%n
