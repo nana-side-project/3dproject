@@ -14,6 +14,8 @@ import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
 import { LOOK2 } from '../render/look';
 import { OPEN2 } from '../render/open2';
 import { soilLook } from '../ocean/ground-bits';
+import * as D2 from './things2-table';
+import type { Things2 } from './things2';
 import { findPath as findPathRaw } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
 import { Solids, type Body, type Solid } from './solids';
@@ -329,7 +331,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   let studyFast = false;
   const L = { h: (x: number, z: number) => loc.f(x, z) };
   const kit = robotKit(mats()), ckit = creatureKit(cmats());
-  const group = new THREE.Group();
+  const group = new THREE.Group(), T2 = (T.things2 ?? null) as Things2 | null;   // (T2: look 2 alone — the models drawn where the things made here are: robots/things2.ts)
   const cover = (x: number, z: number) => T.landCover?.(x, z) ?? { can: 0, sand: 1 };
 
   /* ---------- things they make ---------- */
@@ -430,6 +432,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return { g, soil, crops, x: w.x, z: w.z, ok: y > 0.35, s: 0, at: 0 };   // s: 0 wild, 1 tilled, 2 sown
   });
   if (LOOK2) for (const pl of PLOTS) soilLook(pl.soil);   // (dug earth, heaped: the look only)
+  if (T2) for (const pl of PLOTS) D2.dressPlot(T2, pl);
   const GROW = islandWait(36 * 3600e3);   // a day and a half from seed to harvest, on the island's clock (ADR 0006)
   const growth = (pl: typeof PLOTS[0]) => (pl.s === 2 ? Math.min(1, (clockMs - pl.at) / GROW) : 0);
   function drawField() {
@@ -471,7 +474,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const yardBamboo = new THREE.Group(), yardClay = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 6), smat(0x8a6a4c, 0.0));
   { const w = atHouse(HW + 1.2, -0.6); yardBamboo.position.set(w.x, L.h(w.x, w.z), w.z); yardBamboo.rotation.y = houseG.rotation.y + Math.PI / 2; group.add(yardBamboo);
     for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 6), smat(0xa8b060, 0.18)); m.rotation.z = Math.PI / 2; m.position.set(0, 0.04 + Math.floor(k / 3) * 0.07, -0.08 + (k % 3) * 0.08); yardBamboo.add(m); }
-    const c = atHouse(HW + 1.2, 0.9); yardClay.position.set(c.x, L.h(c.x, c.z) + 0.05, c.z); yardClay.scale.y = 0.4; group.add(yardClay); }
+    const c = atHouse(HW + 1.2, 0.9); yardClay.position.set(c.x, L.h(c.x, c.z) + 0.05, c.z); yardClay.scale.y = 0.4; group.add(yardClay); if (T2) D2.dressYard(T2, yardBamboo, yardClay); }
   const grassGeo = new THREE.CylinderGeometry(0.12, 0.09, 0.9, 8), grassM = smat(0xb59a5a, 0.0);
   // the island's weather (Dot's world: replayed, set from outside); a typhoon stops what is done outdoors
   let wxNow: IslandWeather | null = null, stormSince = 0;
@@ -569,7 +572,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   { const w = atHut(3.2, -2.6); catchG.position.set(w.x, L.h(w.x, w.z), w.z);
     const bam = smat(0xa8b060, 0.18), leaf = smat(0x5f7d3a, 0.06, true);
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8), bam); m.position.set(-0.16 + k * 0.16, 0.35, 0); catchG.add(m); }
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.35, 10, 1, true), leaf); f.rotation.x = Math.PI; f.position.set(0, 0.95, 0); catchG.add(f); }
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.35, 10, 1, true), leaf); f.rotation.x = Math.PI; f.position.set(0, 0.95, 0); catchG.add(f); if (T2) D2.dressCatcher(T2, catchG); }
   const showCatcher = () => { catchG.visible = !!village.catcher; };
   // A flash of insight (ADR 0006, owner's decision ①): from what any engineer knows — the air's pressure falls before a
   // storm — Lantern guesses that its gauge, a sealed bulb whose marks rise as the air outside thins, will rise past
@@ -807,7 +810,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   };
   function drawStore() {
     storeG.clear();
-    [...new Set(shelfLots().map((l) => l.materialId))].forEach((id, k) => { const m = STORE_LOOK[id]?.(); if (m) { m.position.x += (k % 2) * 0.6; m.position.z += Math.floor(k / 2) * 0.5; storeG.add(m); } });
+    [...new Set(shelfLots().map((l) => l.materialId))].forEach((id, k) => { const m = STORE_LOOK[id]?.(); if (m) { m.position.x += (k % 2) * 0.6; m.position.z += Math.floor(k / 2) * 0.5; storeG.add(m); if (T2) D2.dressStore(T2, id, m); } });
   }
   // Dot's raft on the beach below the hut: pieces lashed side by side as they come (ADR 0006: the first crossing)
   const raftG = new THREE.Group(); group.add(raftG);
@@ -869,6 +872,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const sm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false });
     steam = [0, 1, 2].map((k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), sm); m.position.set(0, 0.5 + k * 0.18, 0); boilG!.add(m); return m; });
     idlePot = potMesh(0xb0603a, 1.0); const ip = atHut(2.4, -3.0); idlePot.position.set(ip.x, L.h(ip.x, ip.z), ip.z); idlePot.visible = false; craftG.add(idlePot);
+    if (T2) D2.dressCraft(T2, { stack: stackG, logs: stackLogs, heap: heapG, firePot, glow: potGlow, boil: boilG, steam, idle: idlePot });
   }
   const _hc = new THREE.Color();
   let craftShow: null | { fireC?: number; boil?: boolean } = null;   // (shots and checks only: show a pot fire or a boil without a run)
@@ -1094,7 +1098,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   let stoneGeo: THREE.BufferGeometry | null = null, coralM: THREE.Material | null = null, wallG: THREE.Group | null = null, nestG: THREE.Group | null = null, ledgeG: THREE.Group | null = null;
   function stoneMesh(i: number, sx: number, sy = sx) {
     stoneGeo ??= new THREE.DodecahedronGeometry(0.24); coralM ??= smat(0xd6cfbd, 0.05);
-    const m = new THREE.Mesh(stoneGeo, coralM); m.scale.set(sx * (0.9 + hash(i) * 0.35), sy * (0.75 + hash(i + 7) * 0.3), sx * (0.9 + hash(i + 3) * 0.3)); m.rotation.set(hash(i + 1) * 3, hash(i + 2) * 3, 0); return m;
+    const m = new THREE.Mesh(stoneGeo, coralM); m.scale.set(sx * (0.9 + hash(i) * 0.35), sy * (0.75 + hash(i + 7) * 0.3), sx * (0.9 + hash(i + 3) * 0.3)); m.rotation.set(hash(i + 1) * 3, hash(i + 2) * 3, 0); if (T2) D2.dressStone(T2, m, hash(i)); return m;
   }
   const clearG = (g: THREE.Group) => { while (g.children.length) g.remove(g.children[0]); };
   function drawWall() {
@@ -1122,7 +1126,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     clearG(spareG);
     boardGeo ??= new THREE.BoxGeometry(0.9, 0.06, 0.14); boardM ??= smat(0xb08a5e, 0.05);
     const w = atHut(-1.6, 1.0);
-    for (let i = 0; i < Math.min(village.spare, 12); i++) { const m = new THREE.Mesh(boardGeo, boardM); m.position.set(w.x + (i % 3 - 1) * 0.17, L.h(w.x, w.z) + 0.04 + Math.floor(i / 3) * 0.065, w.z); m.rotation.y = 0.3 + (Math.floor(i / 3) % 2) * 0.12; spareG.add(m); }
+    for (let i = 0; i < Math.min(village.spare, 12); i++) { const m = new THREE.Mesh(boardGeo, boardM); m.position.set(w.x + (i % 3 - 1) * 0.17, L.h(w.x, w.z) + 0.04 + Math.floor(i / 3) * 0.065, w.z); m.rotation.y = 0.3 + (Math.floor(i / 3) % 2) * 0.12; spareG.add(m); if (T2) D2.dressBoard(T2, m); }
   }
   // the driftwood set down beside the bench (to free the hands for the axe: science on #221, 11/3): logs as they lie on
   // the beach, side by side on the ground at the bench's far end — as many as there are, a few at most drawn
@@ -1134,7 +1138,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     driftGeo ??= driftwoodGeo();
     for (let i = 0; i < Math.min(village.benchWood, 6); i++) {
       const w = atHut(-3.2 - (i % 3) * 0.32, 1.0 + Math.floor(i / 3) * 0.5), m = new THREE.Mesh(driftGeo, itemMat.wood);
-      m.position.set(w.x, L.h(w.x, w.z) + 0.03 + Math.floor(i / 3) * 0.02, w.z); m.rotation.y = hut.rotation.y + 1.45 + (i % 2) * 0.12; benchWoodG.add(m);
+      m.position.set(w.x, L.h(w.x, w.z) + 0.03 + Math.floor(i / 3) * 0.02, w.z); m.rotation.y = hut.rotation.y + 1.45 + (i % 2) * 0.12; benchWoodG.add(m); if (T2) D2.dressLog(T2, m);
     }
   }
   function drawLedge() {
@@ -2298,7 +2302,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       pitG = new THREE.Group();
       const r = village.clayPit.diameterCm / 200, w = atHut(0.2, 0.1); pitG.position.set(w.x, L.h(w.x, w.z), w.z); group.add(pitG);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 6, 20), smat(0x8a6a4c, 0.0)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.03; pitG.add(rim);
-      const water = new THREE.Mesh(new THREE.CircleGeometry(r - 0.03, 20), smat(0x6a5a48, 0.42)); water.rotation.x = -Math.PI / 2; water.position.y = 0.01; pitG.add(water);
+      const water = new THREE.Mesh(new THREE.CircleGeometry(r - 0.03, 20), smat(0x6a5a48, 0.42)); water.rotation.x = -Math.PI / 2; water.position.y = 0.01; pitG.add(water); if (T2) D2.dressPit(T2, pitG, village.clayPit.diameterCm);
     }
     pitG.visible = true;
   }
@@ -2446,7 +2450,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!has) { if (lampG) lampG.visible = false; return; }
     if (!lampG) {
       lampG = new THREE.Group(); group.add(lampG);
-      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.04, 14), smat(0xa8653c, 0.05)); dish.position.y = 0.02; lampG.add(dish);
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.04, 14), smat(0xa8653c, 0.05)); dish.position.y = 0.02; lampG.add(dish); if (T2) D2.dressLamp(T2, lampG, dish);
       flame = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.95, depthWrite: false })); flame.scale.set(1, 1.8, 1); flame.position.set(0.05, 0.08, 0); flame.visible = false; lampG.add(flame);
       const tex = haloTex(); halo = [[0.32, 0.9], [1.9, 0.32]].map(([sz, op]) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(sz, sz, 1); h.position.set(0.05, 0.09, 0); h.userData.op = op; h.visible = false; lampG!.add(h); return h; });
       const w = atHut(0.9, -0.9); lampG.position.set(w.x, L.h(w.x, w.z) + 0.75, w.z);   // (on the hut's shelf board, under its roof)
@@ -3171,6 +3175,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     r.task = null;
   }
+  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer); D2.dressCarried(T2, grassGeo, planks[0].geometry); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
     const n = Math.min(80, byId.rakko.stats.shells);

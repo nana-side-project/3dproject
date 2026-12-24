@@ -43,6 +43,7 @@ import { due, drain } from '../core/slice';
 export { setSliceEnd } from '../core/slice';
 import { makeResidents } from '../robots/residents';
 import { makeCoirLook, coirLookTest } from '../robots/coir-look';
+import { makeThings2, dressCoir } from '../robots/things2-table';
 import { makeCrabLook, makeBurrowLook, crabLookTest, crabTestPoses } from './crab';
 import { makeCrabHost } from '../eco/crab-host';
 import { Bodies, bodyOf, type Body } from './substrate';
@@ -548,11 +549,13 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     const lanternStudy = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lantern-study');
     T.water = oc.water.at;   // (where the residents may go into the water: the sea, not a pool cut off from it)
     T.tideK = oc.water.tideK;   // (how much of the tide reaches each place on the island: the residents' own sea, robots/residents.ts)
+    if (l2) oc.things = T.things2 = makeThings2(group);   // (look 2: the things' new models, drawn where today's are)
     oc.residents = makeResidents(loc, T, loc.species.filter((s: any) => !s.big).map((s: any) => s.ja), (loc.birds || []).map((b: any) => b.ja), { lanternStudy });
     group.add(oc.residents.group);
     // what the husk-and-cord work leaves at its worksites, as it looks (robots/coir-look.ts: no world draws). The host
     // lays it out from its WorksiteLook; ?coirlook=wet|dry|bare|both|all|cord lays a test worksite by Dot's home (LAB)
     oc.coirLook = makeCoirLook(group, (x: number, z: number) => loc.f(x, z), T.plantLook?.mat);
+    if (oc.things) dressCoir(oc.things, oc.coirLook);
     const test = typeof location !== 'undefined' ? coirLookTest(location.search) : null;
     const dh = oc.residents.list.find((r: any) => r.id === 'dot')?.sp.home;
     // (each test site its own spot, in a line along the beach from the first)

@@ -158,6 +158,7 @@ function crowns(x: number, z: number) {
 // today's shapes and the made models that stand in for them (public/models, art/OBJECTS.md)
 const MADE: Record<string, Pick<ManyOpts, 'id' | 'state'>> = {
   naupaka: { id: 'kusatobera', state: 'whole' },
+  drift: { id: 'ryuboku', state: 'whole' },
   rock: { id: 'iwa', state: (_i, x, z) => 'abcd'[Math.floor(hash(x * 2.7 + 3, z * 1.9) * 4) & 3] },
 };
 

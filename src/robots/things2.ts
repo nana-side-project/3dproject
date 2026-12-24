@@ -1,160 +1,98 @@
-// Look 2 (render/look.ts): the beach's things, tools, food, fibre and daily things drawn as their new models
-// (public/models), wherever today's shapes stand for them. The look only.
-//
-// Today's meshes stay where they are and go on being moved, counted, shown and hidden by the same lines as ever: the
-// residents, the list of solids, the checks and the ray casts read them. Once the model of one is in, it is only no longer
-// drawn (on no camera's layer, and passed over by the shadow maps: userData.record), and the model is drawn where it is.
-// Which model stands for which mesh is said in things2-table.ts; here is how they are followed and drawn:
-//  - update(), once a frame when the island has moved everything: where each thing is, worked out from its places, turns
-//    and sizes up its parents. Nothing of the island's is written to but the layer.
-//  - view(), just before a camera draws (main.ts): what that camera sees, each at the level its distance asks for, packed
-//    into one instanced draw a shape, level and material. Shadows are thrown by meshes of their own that no camera draws,
-//    holding all of them, so that turning the camera changes no shadow.
-//  - While a file loads, or if it fails, today's shape goes on being drawn, thing by thing.
-//  - Every object of three.js is made with a stream of chance of its own (render/model-file.ts quietly).
-// Another drawing may have taken a mesh over (robots/acting: userData.record === true); that one is left alone.
+// Look 2 (render/look.ts): which made model stands for which of the residents' things now — the beach's finds, tools, food,
+// fibre, daily things. The drawing is render/models2.ts's (docs/look-models.md); what is added here is for things that
+// change what they are as they go (what is held, what flies, what is on the bench, a pot that is dry and then fired) or that
+// are drawn as several models, or stand a little higher or lower than today's.
+// Today's meshes stay, moved, counted, shown and hidden by the same lines as ever, and are what the island reads: they are
+// only not drawn, and only while every model for them is in. Once a frame (update, from main.ts) each is asked what it is,
+// and the models that say so are shown where it is: each hangs from a small empty object of its own under today's.
+// The look only: nothing here is read by the island. Three.js's ids come from a stream of their own (quietly).
 import * as THREE from 'three';
 import { quietly } from '../render/model-file';
-import { frustumOf, inView, LENS } from '../ocean/plant-cull';
-import { shapeOf, type Shape } from './things2-kit';
+import { look2Gone } from '../render/light2';
+import { bank, many, swap, type ManyOpts, type Swap } from '../render/models2';
 
-/** A model in the place of a mesh: which, in which state, and how it sits in the mesh's own frame (none: as the mesh does).
+/** A model in the place of a mesh: which, in which state, and how it sits in the mesh's own axes (none: as the mesh does).
  *  up: lifted so much in the world (m), where today's things hang over what they lie on. */
 export interface Fit { id: string; state: string; m?: THREE.Matrix4; up?: number }
 export type Fits = readonly Fit[];
-/** What a mesh is drawn as now; null: as it is today. */
+/** What a thing is drawn as now; null: as it is today; []: not at all. */
 export type Ask = () => Fits | null;
+interface Peg { peg: THREE.Object3D; swap: Swap; up: number }
+interface Worn { o: THREE.Object3D; ask: Ask; hides: THREE.Object3D[]; pegs: Map<string, Peg>; hid: boolean }
 
-interface Worn { o: THREE.Object3D; ask: Ask; hides: THREE.Object3D[]; moves: boolean }
-interface Each { mesh: THREE.InstancedMesh; ask: (i: number, m: THREE.Matrix4) => Fits | null; hides: THREE.Object3D[] }
-/** All the things of one shape: where they are (m, 16 a thing), and the meshes that draw them. */
-interface Pool { shape: Shape; n: number; m: Float32Array; ball: Float32Array; still: Uint8Array; levels: THREE.InstancedMesh[][]; casts: { still: THREE.InstancedMesh[]; moves: THREE.InstancedMesh[] } }
-
-const MARK = 'worn';
-const _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _b = new THREE.Box3(), _f = new THREE.Frustum(), _h = new THREE.Vector3();
-/** Smaller than this in the picture (its radius over its distance, through the usual lens) it is not drawn: half a pixel. */
-const SPECK = 0.0005;
+const ids = new WeakMap<THREE.Matrix4, number>(); let idN = 0;
+const keyOf = (f: Fit) => { let k = 0; if (f.m) { k = ids.get(f.m) ?? 0; if (!k) ids.set(f.m, k = ++idN); } return `${f.id}/${f.state}/${k}/${f.up ?? 0}`; };
+const _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _u = new THREE.Vector3();
 
 export class Things2 {
-  readonly group: THREE.Group;
-  private worn = new Map<THREE.Object3D, Worn>(); private eaches: Each[] = []; private pools = new Map<Shape, Pool>(); private ofGeo = new WeakMap<THREE.BufferGeometry, Fits>();
-  private at = new Map<THREE.Object3D, THREE.Matrix4>(); private spare: THREE.Matrix4[] = [];
-  /** LAB: switched off, today's shapes are drawn. */
+  private worn = new Set<Worn>(); private ofGeo = new WeakMap<THREE.BufferGeometry, Fits>(); private was = new WeakMap<THREE.Object3D, number>();
+  /** What else is to be seen to once a frame. */
+  ticks: (() => void)[] = [];
+  /** LAB: switched off, today's shapes are drawn (of what is asked for once a frame). */
   on = true;
-  constructor(readonly root: THREE.Object3D) { this.group = quietly(() => { const g = new THREE.Group(); g.name = 'things2'; g.matrixAutoUpdate = false; root.add(g); return g; }); }
+  /** root: the sea's own group; what is no longer under it is forgotten. */
+  constructor(readonly root: THREE.Object3D) {}
 
-  /* ---------- which model stands for what ---------- */
   /** This geometry, whatever mesh has it, is this model. */
   shape(geo: THREE.BufferGeometry, fits: Fits | Fit) { this.ofGeo.set(geo, Array.isArray(fits) ? fits : [fits as Fit]); }
   fitsOf(geo: THREE.BufferGeometry | undefined): Fits | null { return (geo && this.ofGeo.get(geo)) ?? null; }
-  /** This object is drawn as `ask` says. hides: what is not drawn then (none given: itself). moves: carried or in flight. */
-  wear(o: THREE.Object3D, ask: Fits | Ask, hides: THREE.Object3D[] = [o], moves = false) { this.worn.set(o, { o, ask: typeof ask === 'function' ? ask : () => ask, hides, moves }); }
-  /** As the geometry it has at the moment (what is held, in flight, on the bench); up: lifted so much. */
-  wearShape(o: THREE.Mesh, moves = false, up?: (f: Fit) => number) { this.wear(o, up ? () => { const f = this.fitsOf(o.geometry); return f && f.map((x) => ({ ...x, up: up(x) })); } : () => this.fitsOf(o.geometry), [o], moves); }
-  /** Each instance of an instanced mesh; `hides`: other meshes that are part of the same drawing. */
-  wearEach(mesh: THREE.InstancedMesh, ask: Each['ask'], hides: THREE.Object3D[] = []) { this.eaches.push({ mesh, ask, hides: [mesh, ...hides] }); }
-
-  /* ---------- where they are ---------- */
-  // (from the places as they are set, not from the matrices three.js keeps, which may be a frame old; and without writing
-  // to those). null: not shown, or no longer on the island
-  private where(o: THREE.Object3D): THREE.Matrix4 | null {
-    if (!o.visible) return null; const had = this.at.get(o); if (had) return had;
-    const p = o.parent; if (!p) return null; const up = p === this.root ? null : this.where(p); if (!up && p !== this.root) return null;
-    const m = this.spare.pop() ?? new THREE.Matrix4(); if (o.matrixAutoUpdate) m.compose(o.position, o.quaternion, o.scale); else m.copy(o.matrix);
-    if (up) m.premultiply(up); this.at.set(o, m); return m;
+  /** This object is drawn as `ask` says. hides: what is not drawn then (none given: itself). */
+  wear(o: THREE.Object3D, ask: Fits | Ask, hides: THREE.Object3D[] = [o]) {
+    const w: Worn = { o, ask: typeof ask === 'function' ? ask : () => ask, hides, pegs: new Map(), hid: false }; this.worn.add(w);
+    // (as it is now, at once: a thing made anew at a change is not seen in its old shape for a frame)
+    this.see(w);
   }
+  /** As the geometry it has at the moment (what is held, in flight, on the bench). */
+  wearShape(o: THREE.Mesh) { this.wear(o, () => this.fitsOf(o.geometry)); }
+  /** Each instance of an instanced mesh as a model; hides: other meshes that are part of the same drawing. */
+  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { many(mesh, o, () => { for (const h of hides) this.hush(h); }); }
+  /** The same, each instance put where `put` says from where it is in today's mesh (null: not one of these). */
+  wearMoved(mesh: THREE.InstancedMesh, o: ManyOpts, put: (m: THREE.Matrix4, i: number) => THREE.Matrix4 | null, hides: THREE.Object3D[] = []) {
+    // (places of its own, in a mesh nobody draws, filled again whenever today's has changed)
+    const own = quietly(() => { const m = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.instanceMatrix.count); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); return m; }), M = new THREE.Matrix4(); let ver = -1, n0 = -1;
+    const fill = () => { own.visible = mesh.visible; if (mesh.instanceMatrix.version === ver && mesh.count === n0) return; ver = mesh.instanceMatrix.version; n0 = mesh.count; let n = 0; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, M); const q = put(M, i); if (q) own.setMatrixAt(n++, q); } own.count = n; own.instanceMatrix.needsUpdate = true; };
+    fill(); mesh.parent!.add(own); this.ticks.push(fill); many(own, o, () => { for (const h of [mesh, ...hides]) this.hush(h); });
+  }
+
+  // (as render/models2.ts puts today's shape away: on no layer, and passed over by the shadows and the soft shade)
+  private hush(m: THREE.Object3D) { if (look2Gone.has(m)) return; this.was.set(m, m.layers.mask); m.layers.mask = 0; look2Gone.add(m); }
+  private back(m: THREE.Object3D) { const k = this.was.get(m); if (k === undefined) return; m.layers.mask = k; look2Gone.delete(m); this.was.delete(m); }
+  /** Another drawing has it (robots/acting: the old bodies; the hut's and the house's pieces): left alone. */
+  private taken(m: THREE.Object3D) { return !!m.userData.record || (look2Gone.has(m) && !this.was.has(m)); }
   private attached(o: THREE.Object3D) { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === this.root) return true; return false; }
-  private hide(hs: readonly THREE.Object3D[]) { for (const h of hs) if (h.userData.record === undefined) { h.userData.record = MARK; h.userData.mask = h.layers.mask; h.layers.mask = 0; } }
-  private show(hs: readonly THREE.Object3D[]) { for (const h of hs) if (h.userData.record === MARK) { delete h.userData.record; h.layers.mask = h.userData.mask; delete h.userData.mask; } }
-  private taken(o: THREE.Object3D) { return o.userData.record !== undefined && o.userData.record !== MARK; }
 
-  private put(fits: Fits, M: THREE.Matrix4, still: boolean) {
-    for (const f of fits) {
-      const s = shapeOf(f.id, f.state)!, p = this.pool(s), i = p.n++; if (p.m.length < p.n * 16) this.grow(p);
-      _w.copy(M); if (f.m) _w.multiply(f.m); if (f.up) _w.elements[13] += f.up; _w.toArray(p.m, i * 16); p.still[i] = still ? 1 : 0;
-      _c.copy(s.ball.center).applyMatrix4(_w); p.ball[i * 4] = _c.x; p.ball[i * 4 + 1] = _c.y; p.ball[i * 4 + 2] = _c.z; p.ball[i * 4 + 3] = s.ball.radius * _w.getMaxScaleOnAxis();
+  private see(w: Worn) {
+    const theirs = w.hides.length > 0 && w.hides.every((h) => this.taken(h)), fits = !this.on || theirs ? null : w.ask(), now = new Set<string>(); let all = !!fits;
+    if (fits) for (const f of fits) {
+      const k = keyOf(f); now.add(k); let p = w.pegs.get(k);
+      if (!p) { const peg = quietly(() => new THREE.Object3D()); peg.name = 'model'; peg.visible = false; w.o.add(peg); p = { peg, swap: swap(peg, { id: f.id, state: f.state, at: f.m, hide: [] }), up: f.up ?? 0 }; w.pegs.set(k, p); }
+      if (!p.swap.shown) all = false;
     }
+    for (const [k, p] of w.pegs) { p.peg.visible = all && now.has(k); if (p.up && p.peg.visible) this.lift(w.o, p); }
+    if (all !== w.hid || all) for (const h of w.hides) if (all) { if (!this.taken(h)) this.hush(h); } else this.back(h);
+    w.hid = all;
   }
-  /** Whether all of these are in: only then does the old shape go. */
-  private ready(fits: Fits | null) { if (!fits) return false; let all = true; for (const f of fits) if (!shapeOf(f.id, f.state)) all = false; return all; }
-
+  // (so much up in the world, in the turned and sized axes of what it hangs from; only turns and one size are above these)
+  private lift(o: THREE.Object3D, p: Peg) { o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_p, _q, _s); p.peg.position.copy(_u.set(0, p.up, 0).applyQuaternion(_q.invert()).divide(_s)); }
   /** Once a frame, after the island has moved everything. */
   update() {
-    for (const m of this.at.values()) this.spare.push(m); this.at.clear(); for (const p of this.pools.values()) p.n = 0;
-    for (const w of this.worn.values()) {
-      const M = this.where(w.o);
-      if (!M) { if (!this.attached(w.o)) this.worn.delete(w.o); continue; }   // (taken down: drawn anew, it is told anew)
-      if (this.taken(w.o)) continue; const fits = this.on ? w.ask() : null;
-      if (!this.ready(fits)) { this.show(w.hides); continue; }
-      this.hide(w.hides); this.put(fits!, M, !w.moves);
-    }
-    for (const e of this.eaches) {
-      const M = this.where(e.mesh); if (!M || this.taken(e.mesh)) continue; let all = this.on; const a = e.mesh.instanceMatrix.array as Float32Array, put: [Fits, THREE.Matrix4][] = [];
-      for (let i = 0; i < e.mesh.count && all; i++) { if (a[i * 16 + 15] === 0) continue; const m = new THREE.Matrix4().fromArray(a, i * 16); if (Math.abs(m.determinant()) < 1e-12) continue; const f = e.ask(i, m); if (this.ready(f)) put.push([f!, m.premultiply(M)]); else all = false; }
-      if (!all) { this.show(e.hides); continue; }   // (all of a mesh or none: its instances cannot be hidden one by one)
-      this.hide(e.hides); for (const [f, m] of put) this.put(f, m, true);
-    }
-    for (const p of this.pools.values()) { this.cast(p, 'still', 1); this.cast(p, 'moves', 0); }
+    for (const f of this.ticks) f();
+    for (const w of this.worn) { if (w.o.parent && this.attached(w.o)) this.see(w); else if (!w.o.parent) { for (const p of w.pegs.values()) p.swap.drop(); this.worn.delete(w); } }
   }
 
-  /* ---------- how they are drawn ---------- */
-  private pool(s: Shape): Pool {
-    let p = this.pools.get(s); if (p) return p;
-    p = quietly(() => {
-      const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, shade: boolean) => {
-        const m = new THREE.InstancedMesh(geo, mat, 1); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => {}; m.userData.decor = true;   // (decor: the old shapes stand for them in how much sky a place sees: render/open2.ts)
-        if (shade) { m.layers.disableAll(); m.userData.l2Near = s.ball.radius < 0.3; }
-        this.group.add(m); return m;
-      };
-      const casts = () => s.cast.map((q) => mesh(q.geo, q.mat, true));
-      return { shape: s, n: 0, m: new Float32Array(16 * 4), ball: new Float32Array(4 * 4), still: new Uint8Array(4), levels: s.levels.map((l) => l.map((q) => mesh(q.geo, q.mat, false))), casts: { still: casts(), moves: casts().map((m) => { m.userData.l2Near = true; return m; }) } };
-    });
-    this.pools.set(s, p); return p;
-  }
-  private grow(p: Pool) { const n = p.m.length / 8, m = new Float32Array(n * 16), b = new Float32Array(n * 4), s = new Uint8Array(n); m.set(p.m); b.set(p.ball); s.set(p.still); p.m = m; p.ball = b; p.still = s; }
-  /** These of a pool's things into these meshes; what they hold already is not sent again. */
-  private pack(p: Pool, ms: THREE.InstancedMesh[], pick: (i: number) => boolean) {
-    if (!ms.length) return; let q = ms[0].instanceMatrix, a = q.array as Float32Array, k = 0, same = true;
-    for (let i = 0; i < p.n; i++) {
-      if (!pick(i)) continue;
-      if (a.length < (k + 1) * 16) { const g = new Float32Array(a.length * 2); g.set(a); for (const m of ms) m.dispose(); q = new THREE.InstancedBufferAttribute(g, 16); q.setUsage(THREE.DynamicDrawUsage); a = g; same = false; }
-      for (let j = 0, o = i * 16, t = k * 16; j < 16; j++, o++, t++) if (a[t] !== p.m[o]) { a[t] = p.m[o]; same = false; }
-      k++;
-    }
-    if (!same) q.needsUpdate = true;
-    for (const m of ms) { m.instanceMatrix = q; m.count = k; m.visible = k > 0; }
-  }
-  private cast(p: Pool, which: 'still' | 'moves', is: number) { this.pack(p, p.casts[which], (i) => p.still[i] === is); }
-  /** Just before a camera draws the sea (main.ts, with the plants). hides: what stands in front of a box, all of it. */
-  view(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
-    frustumOf(cam, _f); const eye = _h.setFromMatrixPosition(cam.matrixWorld), lens = (cam as THREE.PerspectiveCamera).isPerspectiveCamera ? LENS / cam.projectionMatrix.elements[5] : 1;
-    for (const p of this.pools.values()) {
-      const B = p.ball, U = p.shape.upto, lv = p.shape.levels, of: number[] = [];
-      for (let i = 0; i < p.n; i++) {
-        const x = B[i * 4], y = B[i * 4 + 1], z = B[i * 4 + 2], r = B[i * 4 + 3], d = Math.max(0, Math.hypot(x - eye.x, y - eye.y, z - eye.z) - r) * lens; of[i] = -1;
-        if (r < SPECK * d) continue; _b.min.set(x - r, y - r, z - r); _b.max.set(x + r, y + r, z + r); if (!inView(_f, _b) || hides?.(_b)) continue;
-        // (a thing the island draws larger or smaller than it was made changes its level as much further off or nearer)
-        const e = d * p.shape.ball.radius / Math.max(r, 1e-4); of[i] = Math.min(lv.length - 1, e < U[0] ? 0 : e < U[1] ? 1 : 2);
-      }
-      lv.forEach((ms, l) => this.pack(p, ms, (i) => of[i] === l));
-    }
-  }
-
-  /* ---------- for a hand ---------- */
-  /** The drawn model of what this geometry stands for (or of a model by name and state): one object, its middle and turn as
-   *  the old shape's, the near level; null while it is not in. For whoever draws it in a hand: robots/acting. */
+  /** The model of what this geometry stands for (or of one by name and state), to be put in a hand: an empty object to hang
+   *  there, with today's middle and turn, in which the model is drawn wherever it goes; null: none is known for it. */
   model(of: THREE.BufferGeometry | Fit): THREE.Object3D | null {
-    const fits = (of as THREE.BufferGeometry).isBufferGeometry ? this.fitsOf(of as THREE.BufferGeometry) : [of as Fit]; if (!this.ready(fits)) return null;
-    return quietly(() => { const g = new THREE.Group(); for (const f of fits!) { const s = shapeOf(f.id, f.state)!, h = new THREE.Group(); if (f.m) f.m.decompose(h.position, h.quaternion, h.scale); for (const q of s.levels[0]) { const m = new THREE.Mesh(q.geo, q.mat); m.raycast = () => {}; h.add(m); } g.add(h); } return g; });
+    const fits = (of as THREE.BufferGeometry).isBufferGeometry ? this.fitsOf(of as THREE.BufferGeometry) : [of as Fit]; if (!fits) return null;
+    return quietly(() => { const g = new THREE.Group(); for (const f of fits) { const peg = new THREE.Object3D(); g.add(peg); swap(peg, { id: f.id, state: f.state, at: f.m, hide: [] }); } return g; });
   }
-  /** What the last camera was given (LAB): things, draws, triangles; draws and triangles of the shadows. */
-  stats() {
-    const t = { things: 0, draws: 0, tris: 0, shadowDraws: 0, shadowTris: 0, by: {} as Record<string, number[]> }, tri = (m: THREE.InstancedMesh) => (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 * m.count;
-    for (const p of this.pools.values()) {
-      t.things += p.n; const n = p.shape.levels.map(() => 0); p.levels.forEach((ms, l) => { n[l] = ms[0]?.count ?? 0; for (const m of ms) if (m.visible) { t.draws++; t.tris += tri(m); } });
-      for (const m of [...p.casts.still, ...p.casts.moves]) if (m.visible) { t.shadowDraws++; t.shadowTris += tri(m); } if (p.n) t.by[p.shape.name] = [p.n, ...n];
-    }
-    return t;
+  /** LAB: where each thing drawn as a model is: its name, and x, y, z, today's size about it. */
+  places() {
+    const out: Record<string, number[][]> = {}, seen = (o: THREE.Object3D | null): boolean => !o || (o.visible && seen(o.parent));
+    for (const w of this.worn) for (const [k, p] of w.pegs) if (p.peg.visible && seen(p.peg)) { p.peg.updateWorldMatrix(true, false); p.peg.matrixWorld.decompose(_p, _q, _s); const n = k.split('/').slice(0, 2).join('/'); (out[n] ??= []).push([_p.x, _p.y, _p.z, _s.x]); }
+    return out;
   }
 }
-void _m; void _q;
+/** Has the file of this model come in? */
+const seenIn = new Map<string, { yes: boolean }>();
+export const isIn = (id: string) => { let s = seenIn.get(id); if (!s) { const t = s = { yes: false }; seenIn.set(id, t); bank(id, () => { t.yes = true; }); } return s.yes; };
