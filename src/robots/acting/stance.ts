@@ -52,6 +52,8 @@ export class Stance {
       const g = Math.hypot(gx, gz); if (g > this.cap) { gx *= this.cap / g; gz *= this.cap / g; }
       near = s.arrived ? 1 : 1 - sm(0.25, 0.8, s.togo); face = wrap(W.face - s.head) * near;
     }
+    // (seen anew: it is where it would be by now)
+    if (s.jump && W && host.free(s.id, s.x + gx, s.z + gz)) { this.ox = gx; this.oz = gz; this.head = s.head + face; }
     // toward it no faster than a walk's own share; standing, by steps at its own pace, setting off and stopping softly
     const ex = gx - this.ox, ez = gz - this.oz, e = Math.hypot(ex, ez), far = Math.hypot(this.ox, this.oz);
     const waits = still && !s.arrived && s.togo > 0.02;    // (turning before it sets off, a halt on the way: it gains nothing standing)

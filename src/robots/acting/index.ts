@@ -9,7 +9,7 @@ import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
 import { loadBody, loadThings, type Level, type NewBody } from './bodies';
 import { dot, useStage } from './dot';
-import { kame, heldOf, onHim, FIND_R } from './kamemaru';
+import { kame, heldOf, thingAt } from './kamemaru';
 import type { Land } from './land';
 import { glow, lantern } from './lantern';
 import { chart } from './lantern-jobs';
@@ -19,6 +19,7 @@ import { plainTools, useStock, type Library } from './props';
 import { rakko, rakkoHolds } from './rakko';
 import { rigOf, type Body } from './rig';
 import { Soles, beamMat } from './soles';
+import { sm } from './math';
 import { Snapper, causeOf } from './snapshot';
 import { people } from './state';
 import { CH, type Acting, type Character, type Ev, type EvKind, type Grip, type Host, type Id, type V3 } from './types';
@@ -207,7 +208,7 @@ function stock(w: Land, id: Id, mine: Map<string, THREE.Object3D> | null) {
 
 /** What Rakko has between its paws and Kamemaru on its neck: they say where it is (rakko.ts, kamemaru.ts), drawn here. */
 class Extra {
-  readonly group = new THREE.Group(); private things = new Map<string, THREE.Object3D>(); private veil = -1; private host: Host | null = null; private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private a = new THREE.Vector3(); private lie = new THREE.Vector3(); private lies: V3 = { x: 0, y: 0, z: 0 }; private halves = false;
+  readonly group = new THREE.Group(); private things = new Map<string, THREE.Object3D>(); private veil = -1; private host: Host | null = null; private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private a = new THREE.Vector3();  private lies: V3 = { x: 0, y: 0, z: 0 }; private halves = false;
   constructor(readonly id: Id, private readonly w: Land, ishi: Map<string, THREE.Object3D> | null) {
     const S = w.shapes, put = (k: string, geo: THREE.BufferGeometry, mat: THREE.Material, size = 1) => { const o = new THREE.Group(), m = new THREE.Mesh(geo, mat); m.scale.setScalar(size); o.add(m); this.things.set(k, o); }, P = S.plain;
     if (id === 'rakko') {
@@ -236,9 +237,9 @@ class Extra {
       const v = h.kind && item >= 0 ? item : -1; if (v !== this.veil) { if (this.veil >= 0) o.host.veil(this.veil, false); if (v >= 0) o.host.veil(v, true); this.veil = v; }
       if (st.out > 0.02) this.set('own', 'at_hug', this.lies = { x: 0.05 * (1 - st.out), y: -0.055 - 0.05 * (1 - st.out), z: -0.005 - 0.02 * (1 - st.out) }, FLAT, 1, rig);
     } else {
-      const h = heldOf(s), k = Math.max(0, s.findKind); if (!h || s.holding && s.holding !== 'drift') return; const r = FIND_R[k] ?? 0.1; onHim(rig, h.q, r, this.a);
-      if (h.lies > 0) { const g = o.actor.ground; this.lie.set(s.tx + Math.sin(g.head) * 0.1 * h.push, o.host.ground(s.tx, s.tz) + r, s.tz + Math.cos(g.head) * 0.1 * h.push); if (h.push < 0.01) this.lie.y = this.w.findLies().position.y; this.a.lerp(this.lie, h.lies); }
-      if (h.put > 0) { const q = o.host.slot('shelf', k); if (q) this.a.lerp(this.lie.set(q.at.x, q.at.y, q.at.z), h.put); }
+      const h = heldOf(s), k = Math.max(0, s.findKind); if (!h || s.holding && s.holding !== 'drift') return; if (!thingAt(rig, s, o.actor.work, o.host, this.a)) return;
+      // (it lies a little sunk in the sand until his nose is under it)
+      if (h.lies > 0) this.a.y += (this.w.findLies().position.y - this.a.y) * h.lies * (1 - sm(1.5, 2.6, s.t));
       const n = this.things.get('find' + k); if (n) { n.visible = true; n.position.copy(this.a); n.quaternion.setFromAxisAngle(UP, o.actor.ground.head); if (k === 2) n.rotateZ(Math.PI / 2); if (h.lies > 0) n.quaternion.slerp(this.w.findLies().quaternion, h.lies); }   // (as it lay, until he has it on his nose)
     }
   }

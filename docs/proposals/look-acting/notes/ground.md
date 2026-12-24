@@ -40,3 +40,24 @@
 - For Rakko: the file's limit of `JHip` (x .6) is passed while it floats on its back (`groom`, `eat`): either `JBody` turns, or the limit goes. `JNeck` .7 to 1.19 and `JHead` 1.25 to 2.0 in `groom`, `eat crab`; `JChest`, `JWaist` in `shiver`.
 - For Dot: knees fold to 2.8 rad kneeling and sitting (`lash`, limit 2.3), `JTips` open to .28 (limit .1), thighs far past their range in `twist`, `worn`, `fibre-yarn`.
 - Ceilings of T7 for limbs that walk are set from the real lengths and the island's speeds: Dot's legs 18 rad/s, Rakko's 22, Kamemaru's flippers 5.5.
+
+## 2026-12-24, 18:50 UTC: after an independent reading, and on the island
+
+An independent reader looked for ways to break the ground part and found ten; all are repaired:
+
+1. A hut piece drawn in place 1.4 s early changed Dot's paths, as the island's obstacles are made from `.visible`. The flying piece now stands still at its place instead (`fly.still`), and its mesh appears when it always did. `scripts/acting-launch-check.ts` holds this.
+2. Hidden residents stayed among the people others look at. 3, 4. Things hidden while in hand stayed hidden when their holder went out of sight or failed. 5. The bench was empty in the eyes' view. 6. The flying piece was missing in the shadow pass. 7. A fault in a drawing could reach the island's own calls. 8. `turnedback` was never told. 9. Numbers of loose things could be given twice. 10. A `discard` stood before texture reads.
+
+Added since:
+
+- **Feet on the ground** (`soles.ts`): a soft dark under each sole and the trunk, one draw a resident; the shadow's foot now starts at the shoe. **The lamps' haze** has no edge any more.
+- **The washed-up thing** (`find`): the one in hand is of the kind that lay there, and it is not drawn twice (`Land.veilFind`, `findLies`).
+- **Own files are read one after another.** Two at once handed each other's lent chance back, and the island's own draws were lost: the long life check found it. Never call `loadModelFile` twice side by side.
+- A step in the air when the island stops a resident is led to its new place (Dot, Lantern). Dot's arm eases from hanging to reaching, so the elbow no longer swings round in one frame.
+- Storm: Dot and Lantern stand wider (`Actor.braced`).
+- For films: `tools/lab/acting-live.mts` (`WHO`, `DO`, `THEN`, `TIME`, `WX`, `AT`, `SIDE` …). `WX` is only the viewer's sky: for the residents' own weather call `res.setWeather(...)` in `DO`.
+- `scripts/shader-check.mjs --look 2` compiles the new look's shaders. Do not change files while it runs.
+
+Left open: the jobs' share of a coil (Lantern) is the plain share of the time; Dot does not try the ground with a foot before a step.
+
+From the others' lists, done: Kamemaru's fins lift once a stroke; he floats from half a metre of water on, as the island has it; his find goes by `thingAt`; a body seen anew stands where it would be by then (a shelf reached unseen); a slow step takes its time (Rakko turning about).
