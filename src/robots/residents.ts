@@ -855,7 +855,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     raftLogs.forEach((m, k) => (m.visible = k < village.raft.parts));
   }
   // (look 2: the hut, the house, the pier and the raft in their new models — read from the shapes above, which stay as they are)
-  const built2 = MODELS2 ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const }))] }) : null;
+  const built2 = MODELS2 ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const })), ...(acting?.loose ?? []).map((mesh) => ({ mesh, what: 'flight' as const }))] }) : null;
   /* ---------- what is made, as it is made (the woodpile under its roof, a pot fired in the open, oil boiling) ---------- */
   // Shown from the world's own ledger: the woodpile's roof once it stands, as many logs as there is firewood; while a pot
   // is fired the fire is heaped round it and the pot glows with the fire's heat (the run's own fire temperature); while
@@ -2880,6 +2880,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       thinking: (r) => { const t = agentOf(r)?.thinking; return t && !t.done ? Math.max(0, (Date.now() - t.since) / 1000) : -1; },
       light: LIGHT as any, beamGeo: BEAM_GEO as any, shade: shades[list.indexOf(byId.kame)] ?? null,
       old: (id) => id === 'dot' ? [byId.dot.model.root] : [byId[id].model.root], bench: () => [benchLog, benchPiece, chipsM],
+      made: T2 ? { things: T2, pieces: built2 ? { hut: HUT.map((m) => m.geometry), post: (houseLook.parts[0] as THREE.Mesh).geometry, rafter: (houseLook.parts[20] as THREE.Mesh).geometry, plank: planks[0].geometry } : null } : null,
       shapes: { geo: items.geo, mat: itemMat, wood, wood2, grass: grassGeo, grassM, plank: planks[0].geometry, finds: DRIFT, plain: (hex, k = 0.2) => rmat(hex, k) },
     };
   }

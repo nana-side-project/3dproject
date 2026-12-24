@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import type { Item, ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
 import type { Host, Id } from './types';
+import type { Made } from './made';
 
 export interface Land {
   group: THREE.Group; list: readonly Resident[];
@@ -21,5 +22,6 @@ export interface Land {
   /** The island's own drawing that a new body takes the place of (its model, what it holds, loose pieces). */
   old(id: Id): THREE.Object3D[]; bench(): THREE.Object3D[];   // (bench: what the old look shows of Dot's bench work beside his body)
   shade: THREE.Mesh | null;                        // Kamemaru's soft shade on the bottom
+  made: Made | null;                               // the island's made models, if they are on
   shapes: { geo: Readonly<Record<ItemKind, THREE.BufferGeometry>>; mat: Readonly<Record<ItemKind, THREE.Material>>; wood: THREE.Material; wood2: THREE.Material; grass: THREE.BufferGeometry; grassM: THREE.Material; plank: THREE.BufferGeometry; finds: readonly { geo: THREE.BufferGeometry; mat: THREE.Material }[]; plain(hex: number, shine?: number): THREE.Material };
 }

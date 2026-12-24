@@ -64,7 +64,7 @@ export class Things2 {
 
   // (as render/models2.ts puts today's shape away: on no layer, and passed over by the shadows and the soft shade)
   private hush(m: THREE.Object3D) { if (look2Gone.has(m)) return; this.was.set(m, m.layers.mask); m.layers.mask = 0; look2Gone.add(m); }
-  private back(m: THREE.Object3D) { const k = this.was.get(m); if (k === undefined) return; m.layers.mask = k; look2Gone.delete(m); this.was.delete(m); }
+  private back(m: THREE.Object3D) { const k = this.was.get(m); if (k === undefined) return; m.layers.mask = m.userData.record ? 0 : k; look2Gone.delete(m); this.was.delete(m); }   // (record: taken over since, robots/acting)
   /** Another drawing has it (robots/acting: the old bodies; the hut's and the house's pieces): left alone. */
   private taken(m: THREE.Object3D) { return !!m.userData.record || (look2Gone.has(m) && !this.was.has(m)); }
   private attached(o: THREE.Object3D) { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === this.root) return true; return false; }

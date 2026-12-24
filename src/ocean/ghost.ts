@@ -11,6 +11,7 @@
 //  - The look only: no plant is moved or taken away, nothing is saved, no random draws.
 import * as THREE from 'three';
 import { paintStand } from './plant-cull';
+import { LOOK2 } from '../render/look';
 
 /** In a plant's vertex shader: its amount, from its instance colour (0 when it has none). */
 export const GHOST_VS = /* glsl */ `
@@ -24,7 +25,13 @@ void ghostVs(){
 }`;
 /** In a plant's fragment shader: ghostCut(cover) before anything is drawn (left out where it is seen through and the
  *  scene is not multisampled); ghostCol(col) on the colour; ghostA(alpha) on the alpha. */
-export const GHOST_FS = /* glsl */ `
+export const GHOST_FS = LOOK2 ? /* glsl */ `
+// (look 2: such a plant is left out altogether, its shadow stays. Drawn at a third, leaves of true shapes and colours close to the lens
+// read as pale leaves lying on the sand. It goes, and comes back, pixel by pixel on a fine even screen, in its own colour throughout)
+varying float vGh;
+bool ghostCut(){ return vGh > 0.0 && 1.0 - vGh <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }
+vec3 ghostCol(vec3 col){ return col; }
+float ghostA(float a){ return a; }` : /* glsl */ `
 varying float vGh;
 const float GHOST_A = 0.3;   // (how strong a plant seen through is drawn)
 float ghostAlpha(){ return 1.0 - (1.0 - GHOST_A) * vGh; }

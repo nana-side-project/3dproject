@@ -216,7 +216,7 @@ const placed = (p: Piece) => { if (!p.at) return p.geo; let g = placedG.get(p); 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _m = new THREE.Matrix4(), _b = new THREE.Box3();
 const eye = () => U.uCamPos.value as THREE.Vector3;
 const hush = (m: THREE.Object3D, was: Map<THREE.Object3D, number>) => { if (!was.has(m)) { was.set(m, m.layers.mask); m.layers.mask = 0; look2Gone.add(m); } };
-const back = (was: Map<THREE.Object3D, number>) => { for (const [m, k] of was) { m.layers.mask = k; look2Gone.delete(m); } was.clear(); };
+const back = (was: Map<THREE.Object3D, number>) => { for (const [m, k] of was) { m.layers.mask = m.userData.record ? 0 : k; look2Gone.delete(m); } was.clear(); };
 
 /* ---------- one thing, wherever it goes ---------- */
 export interface SwapOpts extends Use, Reach {
@@ -347,7 +347,7 @@ export class Many {
   /** @internal What this camera sees of them; true: not what is laid out. */
   view(cam: THREE.Camera, v: Eye, f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean): boolean {
     this.sync(); if (!this.shown) return false;
-    let up = this.old.parent; while (up && up.visible) up = up.parent; const none = !this.old.visible || !!up;
+    let up = this.old.parent; while (up && up.visible) up = up.parent; const none = !this.old.visible || !!up || !!this.old.userData.record;   // (record: another drawing has it now, robots/acting)
     const e = eye(), M = this.mid, want = this.want, stand = standFor(this.old); let lod = this.lods.get(cam); if (!lod) { if (this.lods.size > 7) this.lods.clear(); this.lods.set(cam, lod = new Levels(this.n)); }
     let same = lod === this.lod && !lod.busy; lod.busy = false; this.lod = lod; want.fill(0);
     if (!none) for (const c of this.chunks) {
@@ -364,7 +364,7 @@ export class Many {
   /** @internal */
   lay(hot: Set<Draw>, v: Eye) {
     if (!this.shown || !this.lod) return; const lod = this.lod, want = this.code, stand = standFor(this.old);
-    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]]; if (hot.has(p.draw)) p.draw.put(lod.lv[i], lod.was[i], lod.how(i, v), p.mat, this.idx[i] * 16, this.o.plant && stand ? stand.col[i] : 0); }
+    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]], g = this.o.plant && stand ? stand.col[i] : 0; if (g < 1 && hot.has(p.draw)) p.draw.put(lod.lv[i], lod.was[i], lod.how(i, v), p.mat, this.idx[i] * 16, g); }   // (1: seen through altogether, ocean/ghost.ts)
   }
   /** What instance i casts its shadow with far off, for whoever keeps the far shadows' list (light2.ts look2Far); null: today's. */
   caster(name: string) { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p?.draw.shade[0] ?? null; }
