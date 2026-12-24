@@ -53,7 +53,7 @@ def staghorn(seed,ok):
             if k: C[1:-1]=(C[:-2]+2*C[1:-1]+C[2:])/4
             for i in range(1,n):
                 while not ok(C[i],.030-.018*i/(n-1)) and np.hypot(*C[i][:2])>.03: C[i][:2]*=.985
-        grow(f,e-f,L,.0275 if z<.85 else .029,0,0,1.,None,C)
+        grow(f,e-f,L,.0310 if z<.85 else .032,0,0,1.,None,C)
     return B
 def thicket(seed,ok):
     """a patch of a staghorn carpet: slender leaders side by side that fork low, cross and tangle, none taller than its neighbours by much"""
@@ -61,16 +61,6 @@ def thicket(seed,ok):
     for i in range(n):
         r=.62*math.sqrt((i+.4)/n); a=i*2.39996+rng.uniform(-.2,.2); f=np.array([math.cos(a)*r,math.sin(a)*r,-.02]); o_=(.15+.75*(r/.62)**2)+rng.uniform(-.1,.2); d=unit(np.array([math.cos(a)*o_,math.sin(a)*o_,1])+rng.normal(0,.22,3)*[1,1,0]); grow(f,d,rng.uniform(.46,.66)*(1.1-.12*r),rng.uniform(.0170,.0215),0,0,1.)
     return B
-def lattice(b,P,rim,low,foot_,cols,deep,tilt=.055,peak=.90,hollow=.40):
-    """a cushion of fingers as the lighter levels draw it: one closed skin with a point where fingers end and a hollow between. P: inner ends (n,3); rim: ends round the edge by turns with the notches between them (2k,3); low: how many hollows; foot_: ring it stands on"""
-    base,tip,dead=cols; n,k=len(P),len(rim); G=np.stack(np.meshgrid(np.linspace(-1,1,90),np.linspace(-1,1,90)),-1).reshape(-1,2); R_=np.hypot(rim[:,0],rim[:,1]).max(); A=np.arctan2(rim[:,1],rim[:,0]); o_=np.argsort(A); G=G[np.hypot(G[:,0],G[:,1])<np.interp(np.arctan2(G[:,1],G[:,0]),A[o_],np.hypot(rim[:,0],rim[:,1])[o_],period=2*np.pi)*.93]
-    X=np.concatenate([P[:,:2],rim[:,:2]]); Q=[]
-    for _ in range(low): d=np.min(np.linalg.norm(G[:,None]-X[None],axis=2),axis=1); q=G[d.argmax()]; Q.append(q); X=np.concatenate([X,[q]])   # each hollow as far as it can be from all there is
-    Q=np.array(Q); Z=np.concatenate([P,rim]); w=1/(np.linalg.norm(Q[:,None]-Z[None,:,:2],axis=2)**3+1e-6); Q=np.c_[Q,(w*Z[:,2]).sum(1)/w.sum(1)*deep]
-    v=np.concatenate([rim,P,Q]); vs,_,f,ov,_,_=delaunay([Vector(q[:2]) for q in v],[(i,(i+1)%k) for i in range(k)],[],1,1e-6); assert len(vs)==len(v); f=[tuple(ov[i][0] for i in t) for t in f]; f=[t if np.cross(v[t[1]]-v[t[0]],v[t[2]]-v[t[0]])[2]>0 else t[::-1] for t in f]
-    m=len(foot_); F_=[(len(v)+i,math.atan2(q[1],q[0])) for i,q in enumerate(foot_)]; I=[(i,math.atan2(q[1],q[0])) for i,q in enumerate(rim)]; un=lambda L:[(i,a+(2*np.pi if a<L[0][1]-1e-6 else 0)) for i,a in L]; f+=[t[::-1] for t in zip_(un(F_),un(I))]
-    r=np.random.default_rng(3); hi=np.r_[np.arange(k)%2==0,np.ones(n,bool),np.zeros(len(Q),bool)]; c=np.where(hi[:,None],mix(base,tip,peak)*r.uniform(.90,1.12,(len(v),1)),base*hollow); v=np.concatenate([v,foot_])
-    b.add(v,f,np.stack([v[:,0]+v[:,2]*.5,v[:,1]-v[:,2]],1)/tilt,np.concatenate([c,np.tile(dead*.7,(m,1))]),np.r_[np.where(hi,1.,.60),np.full(m,.3)]); return b
 def ends(seed,N,lod):
     """where the fingers of the cushion are and end: foot, end, radius, own dice"""
     o=[]
@@ -82,8 +72,8 @@ def corymbose(b,seed,n,lod,cols):
     """Acropora digitifera: a low cushion on a short foot, its fingers rising side by side to one even dome, shorter and leaning out at the rim; each tapers to a blue growing end"""
     rng=np.random.default_rng(seed); base,tip,dead=cols
     if lod=='far':
-        N,k,low,ft=7,6,9,6; P=np.array([e for e,_,_,_ in ends(seed,N,lod)]); P[:,:2]*=.78; a=np.arange(2*k)/(2*k)*2*np.pi+.1; hi=np.arange(2*k)%2==0; r=np.where(hi,.497,.40)*rng.uniform(.90,1.,2*k); rim=np.stack([np.cos(a)*r,np.sin(a)*r,np.where(hi,.150,.075)*rng.uniform(.85,1.15,2*k)],1)
-        P[:,2]=.318*(1-.42*(np.hypot(P[:,0],P[:,1])/.47)**2.4)*rng.uniform(.88,1.,N); a=np.arange(ft)/ft*2*np.pi; return lattice(b,P,rim,low,np.stack([.36*np.cos(a),.36*np.sin(a),0*a],1),cols,.50,peak=.42,hollow=.55)
+        D,T_,A,f=dome([7,13,14]); m=len(D); rr=np.hypot(D[:,0],D[:,1]); hi=np.arange(m)%2==0; low=np.arange(m)>=m-14; w=1+.05*np.sin(A*3+1)+.03*np.sin(A*7); v=np.stack([D[:,0]*.485*w,D[:,1]*.485*w,.05+.262*D[:,2]**.8],1)*np.where(hi,1.03,.95)[:,None]*rng.uniform(.985,1.015,(m,1)); v[low]=np.stack([D[low,0]*.43,D[low,1]*.43,0*D[low,2]],1)   # one even dome; every second point a bunch of finger ends, pale, the others the shade between
+        c=np.where(low[:,None],base*.30,np.where(hi[:,None],mix(base,tip,.78)*1.18,base*.62)); b.add(v,f,np.stack([np.cos(A),np.sin(A)],1)*(T_*.5)[:,None]/.055,c,np.where(low,.4,np.where(hi,1.,.66))); return b
     seg={'near':20,'mid':9,'shadow':8}[lod]; rows={'near':3,'mid':2,'shadow':2}[lod]; top={'near':.155,'mid':.19,'shadow':.26}[lod]; v=[];c=[];t=[]
     for k in range(rows):   # the plate the fingers spring from
         q=k/rows; e=q*math.pi/2
@@ -122,14 +112,15 @@ def on(b,u,lod): i,Q=simple(b,lod); s=i/(len(b['P'])-1); return np.array([np.int
 def draw(B,n,lod,cols,foot_=(.165,.085,-.023),wide=dict(mid=1.5,far=2.4,shadow=1.1)):
     s=Soup(); rng=np.random.default_rng(1)
     if lod=='far':   # from afar: one dark ragged heart, its points where the branches reach furthest, all round and on top
-        T_=np.array([b['P'][-1] for b in B]); carpet=len(cols)>3; k,n_=(9,24) if carpet else (6,16); zt=T_[:,2].max(); a=np.arange(k)/k*2*np.pi
-        if carpet: r=np.where(np.arange(k)%2,.64,.50); v=np.r_[np.stack([np.cos(a)*r,np.sin(a)*r,0*a-.02],1),np.stack([np.cos(a)*r*.9,np.sin(a)*r*.9,.08+.05*(np.arange(k)%2)],1),[[0,0,.13]]]; f=[q for i in range(k) for q in((i,(i+1)%k,k+i),((i+1)%k,k+(i+1)%k,k+i))][:2*k]+[(k+i,k+(i+1)%k,2*k) for i in range(k)]
+        T_=np.array([b['P'][-1] for b in B]); carpet=len(cols)>3; k,n_=(9,33) if carpet else (6,16); zt=T_[:,2].max(); a=np.arange(k)/k*2*np.pi
+        if carpet: r=np.where(np.arange(k)%2,.80,.64); v=np.r_[np.stack([np.cos(a)*r,np.sin(a)*r,0*a-.02],1),np.stack([np.cos(a)*r*.9,np.sin(a)*r*.9,.10+.08*(np.arange(k)%2)],1),[[0,0,.20]]]; f=[q for i in range(k) for q in((i,(i+1)%k,k+i),((i+1)%k,k+(i+1)%k,k+i))][:2*k]+[(k+i,k+(i+1)%k,2*k) for i in range(k)]
         else: v=np.r_[[[0,0,-.02]],np.stack([np.cos(a)*.27,np.sin(a)*.27,.26+.09*(np.arange(k)%2)],1),[[0,0,.42]]]; f=[q for i in range(k) for q in((0,1+(i+1)%k,1+i),(1+i,1+(i+1)%k,k+1))]
-        c=np.tile(mix(cols[0],cols[1],.25)*(.20 if carpet else .24),(len(v),1)); s.add(v,f,v[:,:2]/.12,c,np.clip(v[:,2]*1.4,.05,.6))   # a low dark heart, so that nobody looks through
+        c=np.tile(mix(cols[0],cols[1],.25)*(.21 if carpet else .30),(len(v),1))
+        if not carpet: s.add(v,f,v[:,:2]/.12,c,np.clip(v[:,2]*1.4,.05,.6))   # a low dark heart, so that nobody looks through
         Q=[int(np.argmax(np.hypot(T_[:,0],T_[:,1])))]; W=T_*[1,1,1.2]
         while len(Q)<n_: Q.append(int(np.argmax(np.min(np.linalg.norm(W[:,None]-W[Q][None],axis=2),axis=1)*(1+.5*(T_[:,2]>.45*zt)))))
         for j in Q:
-            e=T_[j]; o0=e*[.42,.42,.34] if not carpet else e*[.80,.80,0]+[0,0,.03]; d=e-o0; finger(s,[o0,e+unit(d)*.02],[.056 if not carpet else .046,.02],[.45,1.],3,np.stack([cols[0]*.75,mix(cols[0],cols[1],.95)]),tile=.12,spike=True)
+            e=T_[j]; o0=e*[.30,.30,.36] if not carpet else e*[.84,.84,0]+[0,0,-.01]; d=e-o0; finger(s,[o0,e+unit(d)*.02],[.056 if not carpet else .085,.02],[.45,1.],3,np.stack([cols[0]*.75,mix(cols[0],cols[1],.95)]),tile=.12,spike=True)
         return s
     if foot_ and lod!='far': foot(s,foot_[0],foot_[1],{'near':12,'mid':6,'far':4,'shadow':5}[lod],2 if lod=='near' else 1,foot_[2],st=7)
     for b in keep(B,n):

@@ -8,7 +8,7 @@
   "corymbose",
   "thicket"
  ],
- "bytes": 968116,
+ "bytes": 969444,
  "pictureBytes": 141604,
  "pictures": {
   "sango-eda/polyp_d.png": {
@@ -112,7 +112,7 @@
     ]
    },
    "far": {
-    "triangles": 60,
+    "triangles": 54,
     "draws": 1,
     "min": [
      -0.5,
@@ -211,14 +211,14 @@
  ],
  "matched": {
   "staghorn/mid": [
-   1.24,
-   1.29,
-   1.47
+   1.22,
+   1.27,
+   1.45
   ],
   "staghorn/far": [
-   1.48,
-   1.48,
-   1.6
+   1.32,
+   1.33,
+   1.44
   ],
   "corymbose/mid": [
    0.89,
@@ -226,9 +226,9 @@
    0.85
   ],
   "corymbose/far": [
-   0.64,
-   0.63,
-   0.61
+   0.6,
+   0.6,
+   0.6
   ],
   "thicket/mid": [
    1.15,
@@ -236,9 +236,9 @@
    1.32
   ],
   "thicket/far": [
-   1.6,
-   1.6,
-   1.6
+   1.21,
+   1.21,
+   1.23
   ]
  }
 }
