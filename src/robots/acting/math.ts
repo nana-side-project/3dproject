@@ -53,6 +53,8 @@ export const frameOf = (q: THREE.Quaternion, dir: THREE.Vector3, side: THREE.Vec
 export interface Bones { a: THREE.Vector3; b: THREE.Vector3; qa: THREE.Quaternion; qb: THREE.Quaternion; la: number; lb: number }
 /** poleA, poleB: where the joint between them points, each in the frame of its own bone as it lies at rest. */
 export const bonesOf = (a: THREE.Vector3, b: THREE.Vector3, poleA: THREE.Vector3, poleB = poleA): Bones => ({ a: a.clone(), b: b.clone(), qa: frameOf(new THREE.Quaternion(), a, poleA).invert(), qb: frameOf(new THREE.Quaternion(), b, poleB).invert(), la: a.length(), lb: b.length() });
+const H = new THREE.Vector3();
+const about = (q: THREE.Quaternion, dir: THREE.Vector3) => { Y.copy(dir).normalize(); Z.crossVectors(H, Y); q.setFromRotationMatrix(m4.makeBasis(H, Y, Z)); };
 export const SOFT = 0.06;
 /** Turns `up` and `lo` so that the end of the second bone is at `target`, the joint between them toward `pole`; both in the
  *  frame of up's parent. The pole is fixed on the body, never taken from the last pose. The last 6% of the reach is eased.
@@ -65,8 +67,9 @@ export function twoBone(up: THREE.Object3D, lo: THREE.Object3D, R: Bones, target
   const x = (la * la - lb * lb + d * d) / (2 * d), r = Math.sqrt(Math.max(0, la * la - x * x));
   P.copy(pole).addScaledVector(D, -pole.dot(D)); if (P.lengthSq() < 1e-8) P.set(0, 0, 1).addScaledVector(D, -D.z); P.normalize();
   M.copy(D).multiplyScalar(x).addScaledVector(P, r);
-  frameOf(qf, M, P); q0.copy(qf).multiply(R.qa); up.quaternion.copy(q0);
-  B.copy(D).multiplyScalar(d).sub(M); frameOf(qf, B, P); q1.copy(qf).multiply(R.qb); lo.quaternion.copy(q0).invert().multiply(q1);
+  // (both bones turned about the one hinge, D x P: a thigh that swings above level does not roll over)
+  H.crossVectors(D, P); about(qf, M); q0.copy(qf).multiply(R.qa); up.quaternion.copy(q0);
+  B.copy(D).multiplyScalar(d).sub(M); about(qf, B); q1.copy(qf).multiply(R.qb); lo.quaternion.copy(q0).invert().multiply(q1);
   return Math.max(0, want - d);
 }
 /** The longest reach that is met exactly (beyond it the end is eased short). */

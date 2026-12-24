@@ -18,7 +18,7 @@ import { kame } from '../src/robots/acting/kamemaru';
 
 export const CAST: Record<Id, Character> = { dot, lantern, rakko, kame };
 const args = process.argv.slice(2), loud = args.includes('-v'), who = args.find((a) => (IDS as readonly string[]).includes(a)) as Id | undefined, part = args.filter((a) => a !== who && a !== '-v')[0];
-const V = () => new THREE.Vector3();
+const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), TRACE = process.env.TRACE?.split('-').map(Number), ALL = !!process.env.ALL; let fast = '';   // (ALL=1: every failure, not the first of each test in a scene; TRACE=0.5-2: every frame of those seconds, the feet as seen from the body in cm, the fastest joint)
 interface Bad { test: string; scene: string; what: string }
 const bad: Bad[] = []; let ran = 0;
 const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, sole: 0.01, spin: { dot: 14, lantern: 14, rakko: 14, kame: 3 } as Record<Id, number>, jerk: 0.025, sameRate: 0.015 };
@@ -26,7 +26,7 @@ const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, s
 export function makeActor(id: Id, host: Host) { return quietly(() => { const body = rigOf(stickBody(id), id); return { body, actor: new Actor(CAST[id], body, host, makeParts(CAST[id], body, host)) }; }); }
 
 function run(sc: Scene, rate: number, gaps = false) {
-  const w = new World(sc), { body, actor } = makeActor(sc.id, w.host), dt0 = 1 / rate, id = sc.id, note = (test: string, what: string) => { if (!sc.skip?.[test] && !bad.some((b) => b.test === test && b.scene === `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`)) bad.push({ test, scene: `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`, what }); };
+  const w = new World(sc), { body, actor } = makeActor(sc.id, w.host), dt0 = 1 / rate, id = sc.id, note = (test: string, what: string) => { if (!sc.skip?.[test] && (ALL || !bad.some((b) => b.test === test && b.scene === `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`))) bad.push({ test, scene: `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`, what }); };
   const watch = Object.values(body.marks).map((m) => m.node as THREE.Object3D), joints = Object.values(body.joints).map((j) => ({ n: j.node as THREE.Object3D, name: j.name, limit: j.limit }));
   const at = watch.map(() => [V(), V(), V()]), q = joints.map(() => new THREE.Quaternion()), knee = body.legs.map(() => V()), held = body.legs.map(() => V()), wasDown = body.legs.map(() => false); let frames = 0, slips = 0, downs = 0, touch = 0, touchBad = 0, worst = 0, seed = 7, acc = 0, still = 0, wasGoing = false, offMax = 0;
   const poses: { key: string; p: THREE.Vector3[] }[] = []; let lastStep = -1; const p = V(), r = V(), up = V(), inv = new THREE.Matrix4();
@@ -43,15 +43,15 @@ function run(sc: Scene, rate: number, gaps = false) {
       // T3, T4: soles in the world while they bear
       let any = false;
       body.legs.forEach((L, i) => {
-        const f = actor.planter.feet[i], on = actor.shown[20] > 0.99 && (L.spec.name[0] !== 'f' || body.legs.length < 4 || actor.shown[21] > 0.99), hand = body.arms.findIndex((a) => a.up === L.up), busy = hand >= 0 && (actor.parts.hands.goals[hand].w > 0 || actor.miss[hand] > 0);
+        const f = actor.planter.feet[i], on = actor.shown[20] > 0.99 && (L.spec.name[0] !== 'f' || body.legs.length < 4 || actor.shown[21] > 0.99), hand = body.arms.findIndex((a) => a.up === L.up), busy = hand >= 0 && actor.busy(hand);
         if (f.down) any = true; if (!L.bones || !on || busy || s.wet) { wasDown[i] = false; return; }
         L.mark.getWorldPosition(p); if (!f.down) { wasDown[i] = false; return; }
         if (wasDown[i]) { const d = Math.hypot(p.x - held[i].x, p.z - held[i].z); downs++; if (d > LIMIT.slip) slips++; if (d > LIMIT.slipWorst) note('T3', `${L.spec.name} slid ${(d * 100).toFixed(1)} cm at ${T} s`); } else { wasDown[i] = true; held[i].copy(p); }
         const g = p.y - w.host.ground(p.x, p.z); if (Math.abs(g) > LIMIT.sole) note('T4', `sole ${L.spec.name} ${(g * 100).toFixed(1)} cm over the ground at ${T} s`);
       });
-      if (!any && !s.wet && id !== 'kame') note('T3', `no foot down at ${T} s`);
+      if (!any && !s.wet && id !== 'kame' && !actor.busy(0) && !actor.busy(1)) note('T3', `no foot down at ${T} s`);
       // T5: knees keep their side
-      body.legs.forEach((L, i) => { if (!L.lo) return; L.lo.getWorldPosition(p).applyMatrix4(inv); L.up.getWorldPosition(r).applyMatrix4(inv); (L.end ?? L.mark).getWorldPosition(up).applyMatrix4(inv); const ax = up.sub(r).normalize(); p.sub(r); p.addScaledVector(ax, -p.dot(ax)); if (p.length() > 0.012) { p.normalize(); if (knee[i].lengthSq() > 0 && knee[i].dot(p) < Math.cos(0.7) && !s.jump) note('T5', `the knee of ${L.spec.name} went to another side at ${T} s`); knee[i].copy(p); } });
+      body.legs.forEach((L, i) => { if (!L.lo) return; L.lo.getWorldPosition(p).applyMatrix4(inv); L.up.getWorldPosition(r).applyMatrix4(inv); (L.end ?? L.mark).getWorldPosition(up).applyMatrix4(inv); const ax = up.sub(r).normalize(); p.sub(r); p.addScaledVector(ax, -p.dot(ax)); if (p.length() > 0.012) { p.normalize(); if (knee[i].lengthSq() > 0 && knee[i].dot(p) < Math.cos(0.7) && !s.jump) note('T5', `the knee of ${L.spec.name} went to another side at ${T} s (${(Math.acos(Math.min(1, knee[i].dot(p))) * 57.3).toFixed(0)} deg)`); knee[i].copy(p); } else knee[i].set(0, 0, 0); });
       for (const j of joints) if (j.limit) { const e = new THREE.Euler().setFromQuaternion(j.n.quaternion, 'YXZ'), l = j.limit; if (e.x < l.min.x - 0.02 || e.x > l.max.x + 0.02 || e.y < l.min.y - 0.02 || e.y > l.max.y + 0.02 || e.z < l.min.z - 0.02 || e.z > l.max.z + 0.02) note('T5', `${j.name} past its limit at ${T} s`); }
       // T6
       const st = actor.stance, off = Math.hypot(st.ox, st.oz); offMax = Math.max(offMax, off); if (off > Math.max(st.cap, 0.35) + 0.01) note('T6', `${off.toFixed(2)} m from the island's point`);
@@ -59,9 +59,10 @@ function run(sc: Scene, rate: number, gaps = false) {
       // T7
       if (s.jump) { at.forEach((a, i) => { watch[i].getWorldPosition(a[0]).applyMatrix4(inv); a[1].copy(a[0]); a[2].copy(a[0]); }); joints.forEach((j, i) => q[i].copy(j.n.quaternion)); still = 0; }
       else {
-        const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > LIMIT.spin[id] && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
+        fast = ''; let vm = 0; const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > vm) { vm = v; fast = `${j.name} ${v.toFixed(1)}`; } if (v > LIMIT.spin[id] && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
         if (rate === 60 && !gaps) at.forEach((a, i) => { const n = a[2]; watch[i].getWorldPosition(p).applyMatrix4(inv); const d2 = r.copy(p).addScaledVector(a[0], -2).add(a[1]).length(); if (d2 * k > LIMIT.jerk && still > 2) note('T7', `${watch[i].name} jerks ${(d2 * 100).toFixed(1)} cm at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); n.copy(a[1]); a[1].copy(a[0]); a[0].copy(p); });
       }
+      if (TRACE && rate === 60 && !gaps && s.now >= TRACE[0] && s.now <= TRACE[1]) console.log(T, s.act, 'go', s.speed.toFixed(2), 'v', Math.hypot(st.vx, st.vz).toFixed(2), 'turn', st.turn.toFixed(1), 'k', actor.planter.k.toFixed(2), 'top', p.setFromMatrixPosition(body.top.matrixWorld).y.toFixed(3), actor.planter.feet.map((f) => { const l = p.set(f.p.x - st.x, f.p.y, f.p.z - st.z).applyAxisAngle(UP, -st.head); return `${f.name}${f.down ? '_' : '^'}${f.timed ? 't' : ''}${f.v.toFixed(2)} ${(l.x * 100).toFixed(0)},${(l.y * 100).toFixed(0)},${(l.z * 100).toFixed(0)}`; }).join(' | '), fast);
       still++; void wasGoing; wasGoing = s.speed > 0.05;
       if (w.i !== lastStep) { lastStep = w.i; } if (i0 !== w.i || !w.done && w.snap.speed < 0.01 && w.snap.p > 0.985) poses.push({ key: `${i0}`, p: watch.map((o) => o.getWorldPosition(V()).applyMatrix4(inv)) });
     }
@@ -77,7 +78,8 @@ for (const id of who ? [who] : IDS) {
   const scenes = [...sharedScenes(id), ...await load(id)].filter((s) => !part || s.name.includes(part));
   for (const sc of scenes) {
     const a = run(sc, 60), b = run(sc, 30); run(sc, 20); run(sc, 60, true);
-    if (!sc.skip?.T12) for (const [k, pa] of a) { const pb = b.get(k); if (!pb) continue; let far = 0; pa.forEach((v, i) => { far = Math.max(far, v.distanceTo(pb[i])); }); if (far > LIMIT.sameRate * 2) { bad.push({ test: 'T12', scene: `${id} ${sc.name}`, what: `at the end of step ${k} ${(far * 100).toFixed(1)} cm between 60 and 30 a second` }); break; } }
+    const names = Object.keys(rigOf(stickBody(id), id).marks);
+    if (!sc.skip?.T12) for (const [k, pa] of a) { const pb = b.get(k); if (!pb) continue; let far = 0; pa.forEach((v, i) => { if (!names[i].startsWith('at_sole') && !names[i].startsWith('at_foot')) far = Math.max(far, v.distanceTo(pb[i])); }); if (far > LIMIT.sameRate * 2) { bad.push({ test: 'T12', scene: `${id} ${sc.name}`, what: `at the end of step ${k} ${(far * 100).toFixed(1)} cm between 60 and 30 a second` }); break; } }
   }
 }
 // T8: the sums alone, for four

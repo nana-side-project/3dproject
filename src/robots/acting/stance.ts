@@ -4,7 +4,7 @@
 // where the thing would lie under its feet), and stands there as the island stops: one walk, one stop. What a short way
 // does not make up is finished by real steps after it. Nothing here is ever written back.
 import type { Host, Snap, V3, Work } from './types';
-import { clamp, lerp, sm, spring, wrap, type Spring } from './math';
+import { clamp, lerp, sm, wrap } from './math';
 
 export const LEAD = 0.2, BACK = 0.35, STOP = 0.59;     // faster by; walked off by (when far out); where move() stops (residents.ts:3250)
 export class Stance {
@@ -13,9 +13,9 @@ export class Stance {
   atWork = 0; toWork = 0;                               // it stands where the work is; metres left to there
   want: { x: number; z: number; face: number } | null = null;   // the work point
   cap = 0.35;
-  private dh: Spring = { x: 0, v: 0 }; private stopAt: V3 = { x: 0, y: 0, z: 0 }; private tmp: V3 = { x: 0, y: 0, z: 0 }; private key = ''; private ready = false; private lead = 0; private ly = 0;
+  private hv = 0; private stopAt: V3 = { x: 0, y: 0, z: 0 }; private tmp: V3 = { x: 0, y: 0, z: 0 }; private key = ''; private ready = false; private lead = 0; private ly = 0;
   constructor(readonly turnRate: number, readonly walkRate: number) {}
-  reset(s: Snap) { this.x = s.x; this.z = s.z; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.dh.x = this.dh.v = 0; this.want = null; this.key = ''; this.atWork = this.toWork = 0; this.ready = true; }
+  reset(s: Snap) { this.x = s.x; this.z = s.z; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.hv = 0; this.want = null; this.key = ''; this.atWork = this.toWork = 0; this.ready = true; }
   /** The work point of w, coming from where it is now: found once for a thing, kept while it is worked on. */
   private place(s: Snap, w: Work, host: Host) {
     const key = w.thing + '|' + w.at.x.toFixed(2) + '|' + w.at.z.toFixed(2); if (key === this.key && this.want) return; this.key = key; this.cap = w.cap;
@@ -54,7 +54,8 @@ export class Stance {
     }
     // toward it no faster than a walk's own share; standing, by steps at its own pace, setting off and stopping softly
     const ex = gx - this.ox, ez = gz - this.oz, e = Math.hypot(ex, ez), far = Math.hypot(this.ox, this.oz);
-    const top = still ? this.walkRate * clamp(e / 0.12, 0.25, 0.8) : s.speed * (W ? LEAD + 0.02 : far > 0.6 ? BACK : LEAD);
+    const waits = still && !s.arrived && s.togo > 0.02;    // (turning before it sets off, a halt on the way: it gains nothing standing)
+    const top = waits && far < 0.02 ? 0 : still ? (waits ? 0 : 1) * this.walkRate * clamp(e / 0.12, 0.25, 0.8) : s.speed * (W ? LEAD + 0.02 : far > 0.6 ? BACK : LEAD);
     this.ly += (top - this.ly) * (1 - Math.exp(-dt / 0.08)); const m = Math.min(e, (still ? Math.min(this.ly, top) : top) * dt);
     if (e > 1e-6) {
       const nx = this.ox + ex / e * m, nz = this.oz + ez / e * m;
@@ -62,9 +63,8 @@ export class Stance {
       if (far < 0.02 || host.free(s.id, s.x + nx, s.z + nz) || Math.hypot(nx, nz) < far) { this.ox = nx; this.oz = nz; } else { const b = Math.max(0, 1 - dt * 1.5); this.ox *= b; this.oz *= b; }
     }
     this.x = s.x + this.ox; this.z = s.z + this.oz;
-    const left = Math.max(-this.turnRate, Math.min(this.turnRate, 0)); void left; const was = this.dh.x; spring(this.dh, face, W ? clamp(0.5 / this.turnRate, 0.08, 0.6) : 0.15, dt);
-    const lim = this.turnRate * dt + Math.abs(s.turn) * dt; if (Math.abs(this.dh.x - was) > lim) { this.dh.x = was + Math.sign(this.dh.x - was) * lim; this.dh.v = Math.sign(this.dh.x - was) * this.turnRate; }
-    this.head = s.head + this.dh.x;
+    // the way it faces: the island turns in a moment, a body on its feet does not; no faster than its own rate, begun and ended softly
+    const err = wrap(s.head + face - this.head), top2 = clamp(err / 0.22, -this.turnRate, this.turnRate); this.hv += (top2 - this.hv) * (1 - Math.exp(-dt / 0.09)); if (Math.abs(this.hv * dt) > Math.abs(err)) this.hv = err / dt; this.head += this.hv * dt;
     this.toWork = W ? Math.hypot(W.x - this.x, W.z - this.z) : 0; const at = W && this.toWork < 0.05 && still ? 1 : 0; this.atWork = lerp(this.atWork, at, 1 - Math.exp(-dt / 0.06));
     if (s.jump) { this.vx = this.vz = this.turn = 0; } else { this.vx = (this.x - lx) / dt; this.vz = (this.z - lz) / dt; this.turn = wrap(this.head - lh) / dt; }
   }
