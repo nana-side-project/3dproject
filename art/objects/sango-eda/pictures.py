@@ -43,15 +43,16 @@ def cones(n,Q):
     return H,T,K
 def blur(a,s):
     n=a.shape[0]; f=np.exp(-2*(np.pi*s*np.hypot(np.fft.fftfreq(n)[:,None],np.fft.rfftfreq(n)[None]))**2); return np.fft.irfft2(np.fft.rfft2(a)*f,s=a.shape)
+NUBS=scatter(28,28,.24,21)
 def nubs(n=512):
-    """the turf of a table coral from above: tufts of short branchlets, the middle one tallest, side ones leaning out, each with a pale end; black depth between"""
-    r=np.random.default_rng(3); Q=[]
-    for x,y in scatter(10,8,.16,21):
-        k=r.uniform(.8,1.15); Q.append((x,y,.034*k,1.*k,0,0)); m=r.integers(5,8); p=r.uniform(0,6.28)
-        for j in range(m): a=p+j*6.283/m+r.normal(0,.2); q=r.uniform(.034,.052)*k; Q.append(((x+q*math.cos(a))%1,(y+q*math.sin(a))%1,.024*r.uniform(.7,1.2),r.uniform(.45,.85),math.cos(a),math.sin(a)))
-    H,T,K=cones(n,Q); gr=noise(n,20,.8,3,120); ao=np.clip(.62+(H-blur(H,11))*1.1,0,1.15); w=r.uniform(.88,1.12,len(Q))[K]; tip=ss(.52,.86,T); eye=ss(.90,.97,T)
-    c=(.44+.28*ao*ss(.0,.5,H+.05))*w+.17*ss(.60,.90,T)*(.6+.4*w)-.10*eye+.03*gr
-    t=np.clip(c,.1,1.0)[...,None]*(1-(1-ss(.1,.5,H))[...,None]*np.array([.0,.08,.22])); save('nubs_d.png',t); normal('nubs_n.png',H+.03*gr,n/512*7.)
+    """the turf of a table coral from above: one short branchlet beside the other, each a rosette of small cups round a pale growing end, tan flanks, brown depth between; taller and paler in loose patches"""
+    r=np.random.default_rng(3); lo=noise(n,2,1.2,9,12); at=lambda x,y:lo[int((1-y)*n)%n,int(x*n)%n]; Q=[(x,y,.0295*r.uniform(.80,1.16),.80+.13*np.clip(at(x,y),-1.4,1.4)+r.uniform(-.16,.16),r.normal(0,.22),r.normal(0,.22)) for x,y in NUBS]
+    for x,y in NUBS:   # the small cups on its flanks
+        m=r.integers(4,7); p=r.uniform(0,6.28)
+        for j in range(m): a=p+j*6.283/m+r.normal(0,.25); q=r.uniform(.0125,.0185); Q.append(((x+q*math.cos(a))%1,(y+q*math.sin(a))%1,.0088*r.uniform(.8,1.25),r.uniform(.52,.78),0,0))
+    H,T,K=cones(n,Q); H=np.maximum(H,.05); gr=noise(n,30,.6,3,160); big=K<len(NUBS); w=r.uniform(.90,1.10,len(Q))[K]; ao=np.clip(.50+(H-blur(H,7))*.95+.35*H,.0,1.15); tip=ss(.60,.90,T)*big
+    c=(.33+.33*ao)*w+.13*tip+.05*ss(.4,.8,T)*(1-big)+.02*gr
+    low=(1-ss(.08,.62,H))[...,None]; save('nubs_d.png',np.clip(c,.1,1.0)[...,None]*(1-low*np.array([.0,.07,.20]))); normal('nubs_n.png',blur(H+.02*gr,.6),n/512*5.)
 def brain(n=512):
     """a brain coral: long winding valleys between rounded ridges, fine septa across the ridges, a pale crest, green depth. The pattern grows out of noise (a band of one wavelength, pushed to black and white again and again), so the tile has no seam"""
     k0=17.; f=np.hypot(np.fft.fftfreq(n,1/n)[:,None],np.fft.rfftfreq(n,1/n)[None]); band=np.exp(-((f-k0)/3.6)**2); a=noise(n,8,.4,31,24)
