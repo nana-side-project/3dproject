@@ -81,7 +81,7 @@ export function plainGesture(id: Id, g: Gesture, age: number, s: Snap, c: Chan, 
     case 'ask': c[headR] += 0.35 * k; hand(V(-0.32, 0.62, 0.26)); break;
     case 'parts': case 'count': case 'beats': { const b = Math.max(1, g.beats), x = (u * b) % 1, dn = Math.sin(Math.PI * clamp(x * 1.6)); if (g.name === 'beats') { c[headP] += 0.08 * dn; break; } hand(V(-0.2, 0.68 - 0.1 * dn, 0.32), 1); c[headP] += 0.1 * dn; if (id === 'lantern') c[CH.bodyY] -= 0.05 * dn; break; }
     case 'unknown': if (id === 'dot' && f) { h.to(L, onBody('g', 'root', V(0.36, 0.56, 0.14), 'open'), k); h.to(R, onBody('g', 'root', V(-0.36, 0.56, 0.14), 'open'), k); } c[headR] += 0.3 * k; break;
-    case 'think': if (id === 'dot') { h.to(g.beats % 4 < 2 ? R : L, onBody('chin', 'at_look', V(g.beats % 4 < 2 ? -0.07 : 0.07, -0.13, 0.03), 'pinch'), clamp(age / 0.5)); c[CH.headPitch] += 0.3 * clamp(age / 0.4); c[CH.headRoll] += 0.12 * clamp(age / 0.4); } else if (id === 'rakko') c[CH.bodyYaw] += 0.3 * Math.sin(age * 0.4); break;
+    case 'think': if (id === 'dot') { h.to(g.beats % 4 < 2 ? R : L, onBody('chin', 'at_look', V(g.beats % 4 < 2 ? -0.05 : 0.05, -0.1, 0.045), 'pinch'), clamp(age / 0.5)); c[CH.headPitch] += 0.12 * clamp(age / 0.4); c[CH.headRoll] += 0.2 * clamp(age / 0.4); } else if (id === 'rakko') c[CH.bodyYaw] += 0.3 * Math.sin(age * 0.4); break;
     case 'ok': c[headP] += 0.3 * Math.sin(Math.PI * clamp(u)); break;
     case 'not': c[headY] += 0.5 * k; break;
   }

@@ -219,11 +219,16 @@ export function offer(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: { 
 /** For the one it is meant for, called in task or load whatever it does: puts its hands under the thing while it is held out, if it
  *  stands, is awake, has empty hands and can reach it. True while it does. */
 export function receive(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, grips?: readonly Grip[]): boolean {
-  const o = passed(s.id); if (!o || s.holding || s.speed > 0.05 || s.act === 'sleep' || s.wet) return false; const v = local(p, o.p, _w), far = Math.hypot(v.x, v.z); if (far > REACH_OUT[s.id] || v.z < 0) { if (far < 6) p.look(o.p, 0.9); return false; }
+  const o = passed(s.id); if (!o || s.holding || s.speed > 0.05 || s.act === 'sleep' || s.wet) return false; const v = local(p, o.p, _w), far = Math.hypot(v.x, v.z), side = Math.atan2(v.x, v.z); if (far > REACH_OUT[s.id] || Math.abs(side) > 2.3) { if (far < 6) p.look(o.p, 0.9); return false; }
+  // (the island turns nobody to the one who gives: its feet stay, hips, chest and head come round)
+  const tw = Math.abs(side) < 0.2 ? 0 : clamp((2.3 - o.left) / 0.9), bw = clamp(side * 0.5, -0.62, 0.62); c[CH.bodyYaw] += bw * smooth(tw, 0, 1); c[CH.chestYaw] += clamp(side - bw, -0.6, 0.6) * smooth(tw, 0, 1);
   p.look(o.p, 0.92); if (o.left > 1.6) return false; const cr = d.carry(o.kind, s), g = grips ?? (cr.grips.length ? cr.grips : p.grips(o.shape)), u = clamp((1.6 - o.left) / 1.1); if (!g.length) return false;
-  const [a, b] = swap(p, spot('', o.p, o.q), g); const W = (x: Grip, i: number): Target => { _w.set(x.p.x, x.p.y, x.p.z).multiplyScalar(o.size).applyQuaternion(_q.set(o.q.x, o.q.y, o.q.z, o.q.w)); const q = V(_w.x + o.p.x, _w.y + o.p.y, _w.z + o.p.z); _w.set(x.along.x, x.along.y, x.along.z).applyQuaternion(_q); const al = V(_w.x, _w.y, _w.z); _w.set(x.out.x, x.out.y, x.out.z).applyQuaternion(_q); void i; return inWorld('taking', q, 'flat', true, V(_w.x, _w.y, _w.z), al); };
+  // (no further than its arms go without its head coming into the other's face: the last bit the thing comes to it)
+  const near = Math.min(1, ARMS[s.id] / Math.max(0.01, far)), rx = p.body.root.position.x, rz = p.body.root.position.z, at = V(rx + (o.p.x - rx) * near, o.p.y, rz + (o.p.z - rz) * near);
+  const [a, b] = swap(p, spot('', at, o.q), g); const W = (x: Grip, i: number): Target => { _w.set(x.p.x, x.p.y, x.p.z).multiplyScalar(o.size).applyQuaternion(_q.set(o.q.x, o.q.y, o.q.z, o.q.w)); const q = V(_w.x + at.x, _w.y + at.y, _w.z + at.z); _w.set(x.along.x, x.along.y, x.along.z).applyQuaternion(_q); const al = V(_w.x, _w.y, _w.z); _w.set(x.out.x, x.out.y, x.out.z).applyQuaternion(_q); void i; return inWorld('taking', q, 'flat', true, V(_w.x, _w.y, _w.z), al); };
   h.to(L, W(a, 0), u, 0.03); if (cr.hands === 2) h.to(R, W(b, 1), u, 0.03); c[CH.bodyPitch] += 0.08 * u; return true;
 }
+const ARMS: Record<Id, number> = { dot: 0.38, lantern: 0.6, rakko: 0.26, kame: 1 };
 const REACH_OUT: Record<Id, number> = { dot: 0.75, lantern: 0.8, rakko: 0.6, kame: 1 };
 
 /* ---------- work above its head: the fork and the rope (3.4) ---------- */
