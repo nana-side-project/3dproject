@@ -3,7 +3,7 @@
 // pass, and which things take most. A saved island well on in its life; time and chance are the check's (life-guard/app-clock.js).
 // Usage (a build served at PORT): node tools/lab/whole-look.cjs
 //   env PORT 4174, OUT whole, TAG now, SIZE 960x540, TIER high, LOOK 2, EXTRA '&…', AT noon,eve,night,rain (see MOMENTS),
-//       PLACES home,house-s,… (see `places` below; default: all), TOP 8: so many of the costliest things a picture; PICTURES 0: counts alone, SAY 1: where the places are,
+//       PLACES home,house-s,… (see `places` below; default: all), TOP 8: so many of the costliest things a picture; PICTURES 0: counts alone, SAY 1: where the places are, SINCE file: only those not taken since that file was written (after a page died),
 //       MY 'name:x,y,z,tx,ty,tz;…': places of your own (y, ty over the ground, or the sea's own height with y < 0); DO: js run once (s at hand)
 const fs = require('fs'), path = require('path'), zlib = require('zlib'); const { chromium } = require('playwright'); const E = process.env;
 const MOMENTS = { noon: [12, 0, 'clear'], ten: [10, 0, 'clear'], after: [15, 30, 'clear'], eve: [17, 40, 'clear'], night: [22, 30, 'clear'], dawn: [6, 50, 'clear'], rain: [12, 0, 'rain'], raineve: [17, 0, 'rain'], storm: [14, 0, 'storm'], cloud: [12, 0, 'cloudy'] };
@@ -54,6 +54,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], ten: [10, 0, 'clear'], after: [15, 30,
     }, E.MY);
     said(`${sky}: the island, places ${Object.keys(places)}`); if (E.SAY) console.log(JSON.stringify(places));
     for (const m of ats.filter((m) => MOMENTS[m][2] === sky)) for (const name of (E.PLACES || Object.keys(places).filter((k) => k !== 'air').join()).split(',')) {
+      if (E.SINCE && fs.existsSync(`${OUT}/${TAG}-${m}-${name}.png`) && fs.statSync(`${OUT}/${TAG}-${m}-${name}.png`).mtimeMs > fs.statSync(E.SINCE).mtimeMs) continue;
       const q = places[name]; if (!q) { console.log('no place', name); continue; } const t = Date.now();
       const r = await p.evaluate(async ({ q, h, mi, W, H, top, pic }) => {
         const s = window.seaglass, c = s.cur, C = window.__c, tz = c.loc.tz * 3600000, day = Math.floor((s.clock.ms + tz) / 864e5) * 864e5, ms = day - tz + (h * 60 + mi) * 60000, turned = Math.abs(ms - s.clock.ms) > 6e5;

@@ -112,7 +112,7 @@ export function skyE(x: number, y: number, z: number) {
 // level or with no slope, and no sampler is handed to a function (ANGLE/D3D11).
 /** How deep the light's cameras look (m), and how far along the light, to and fro from its middle, the near square is read
  *  at all: past that the far one says (render/land-shadow.ts). */
-export const DEPTH2 = 420, NEAR2 = 46;
+export const DEPTH2 = 420, NEAR2 = 32;
 export const AIRLIT2 = /* glsl */ `
 #ifndef AIRLIT2_DEF
 #define AIRLIT2_DEF
