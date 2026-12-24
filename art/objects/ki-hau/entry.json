@@ -1,0 +1,214 @@
+{
+ "id": "ki-hau",
+ "name": "オオハマボウ (Hibiscus tiliaceus), grown",
+ "lane": "A",
+ "file": "models/ki-hau.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 3348592,
+ "pictureBytes": 1441360,
+ "pictures": {
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  }
+ },
+ "materials": [
+  "bark",
+  "hau",
+  "petal"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 15870,
+    "draws": 3,
+    "min": [
+     -0.7061,
+     -0.0569,
+     -0.7151
+    ],
+    "max": [
+     0.7371,
+     1.0,
+     0.603
+    ]
+   },
+   "mid": {
+    "triangles": 3834,
+    "draws": 3,
+    "min": [
+     -0.7061,
+     -0.0569,
+     -0.7151
+    ],
+    "max": [
+     0.7371,
+     1.0,
+     0.603
+    ]
+   },
+   "far": {
+    "triangles": 980,
+    "draws": 2,
+    "min": [
+     -0.7061,
+     -0.0569,
+     -0.7151
+    ],
+    "max": [
+     0.7371,
+     1.0,
+     0.603
+    ]
+   },
+   "shadow": {
+    "triangles": 398,
+    "draws": 1,
+    "min": [
+     -0.6848,
+     -0.0762,
+     -0.6936
+    ],
+    "max": [
+     0.7148,
+     0.9861,
+     0.585
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 15735,
+    "draws": 3,
+    "min": [
+     -0.759,
+     -0.0559,
+     -0.5901
+    ],
+    "max": [
+     0.7839,
+     1.0,
+     0.1311
+    ]
+   },
+   "mid": {
+    "triangles": 3824,
+    "draws": 3,
+    "min": [
+     -0.759,
+     -0.0559,
+     -0.5901
+    ],
+    "max": [
+     0.7839,
+     1.0,
+     0.1311
+    ]
+   },
+   "far": {
+    "triangles": 980,
+    "draws": 2,
+    "min": [
+     -0.759,
+     -0.0559,
+     -0.5901
+    ],
+    "max": [
+     0.7854,
+     1.0,
+     0.1311
+    ]
+   },
+   "shadow": {
+    "triangles": 398,
+    "draws": 1,
+    "min": [
+     -0.7363,
+     -0.0779,
+     -0.5723
+    ],
+    "max": [
+     0.7605,
+     0.9861,
+     0.127
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 12,
+  "mid": 35
+ },
+ "anchors": {
+  "a_trunk_base": {
+   "at": [
+    0.0,
+    -0.0569,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "a_trunk_top": {
+   "at": [
+    -0.1249,
+    0.3237,
+    -0.0987
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b_trunk_base": {
+   "at": [
+    0.0,
+    -0.0559,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b_trunk_top": {
+   "at": [
+    -0.2206,
+    0.2891,
+    -0.0504
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": true,
+ "sources": [
+  "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
+  "leaf pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {}
+}
