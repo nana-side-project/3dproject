@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 2581728,
+ "bytes": 2581924,
  "pictureBytes": 2433732,
  "pictures": {
   "bamboo_d.png": {
@@ -42,7 +42,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 2912,
+    "triangles": 2932,
     "draws": 3,
     "min": [
      -0.5,
@@ -56,7 +56,7 @@
     ]
    },
    "mid": {
-    "triangles": 668,
+    "triangles": 696,
     "draws": 3,
     "min": [
      -0.5,
@@ -87,14 +87,14 @@
     "triangles": 76,
     "draws": 1,
     "min": [
-     -0.4649,
-     -0.0917,
-     -0.4977
+     -0.4721,
+     -0.0915,
+     -0.4917
     ],
     "max": [
-     0.4522,
-     1.1191,
-     0.4581
+     0.4676,
+     1.1199,
+     0.4724
     ]
    }
   }
@@ -124,9 +124,9 @@
  ],
  "matched": {
   "whole/mid": [
-   0.95,
-   0.98,
-   0.95
+   0.96,
+   0.99,
+   0.96
   ],
   "whole/far": [
    0.77,
