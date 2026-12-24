@@ -1,0 +1,13 @@
+{
+ "id": "ki-gajumaru", "lane": "A", "name": "ガジュマル (Ficus microcarpa), grown",
+ "builder": "src/ocean/forest.ts:106-118 (treeGeo kind 3)",
+ "note": "Unit height, foot at the origin; the island scales it by the tree's height, and across by .85 of it. No trunk line (as today). The pillar roots and hanging roots get no collision (as today): somebody can walk through a pillar. Grown by ../ki-teriha/grow.py.",
+ "states": {
+  "a": { "frozen": { "min": [-0.74945, -0.05984, -0.73443], "max": [0.75989, 1, 0.87579], "tol": 0.01 } },
+  "b": { "frozen": { "min": [-0.86724, -0.06476, -0.78924], "max": [0.76065, 1, 0.8971], "tol": 0.01 } } },
+ "old": { "a": { "from": "src/ocean/forest.ts", "get": "treeGeo(3,false,32)" }, "b": { "from": "src/ocean/forest.ts", "get": "treeGeo(3,false,140)" } },
+ "triangles": { "near": 16000, "mid": 4000, "far": 1000, "shadow": 400 }, "upto": { "near": 12, "mid": 35 },
+ "materials": 3, "bytes": 2000000, "sway": "plant", "match": false,
+ "stage": { "scale": 4.5, "sample": "Bench" },
+ "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+}

@@ -39,10 +39,9 @@ export function dressBench(T: Things2, bench: THREE.Group, log: THREE.Mesh, piec
   T.wearShape(log); T.wearShape(flyer); for (const h of held) T.wearShape(h);
   T.wearEach(chips, { id: 'ita', state: 'chip', shadow: false });
 }
-/** The bundle of thatch and the plank as they are carried (the plank: the pier's, held at (.5, 1, .3) of its size: three boards). */
-export function dressCarried(T: Things2, grass: THREE.BufferGeometry, plank: THREE.BufferGeometry) {
+/** The bundle of thatch as it is carried. (A plank or a pole in the hand is a piece of the pier, the hut or the house on its way: drawn by whoever draws those.) */
+export function dressCarried(T: Things2, grass: THREE.BufferGeometry) {
   T.shape(grass, fit('ashi', 'thatch'));
-  T.shape(plank, [-1, 0, 1].map((k) => fit('ita', 'board', M([0, 0, 0], [0, 0, 0], [2, 1, 1 / 0.3]).multiply(M([0, 0, k * 0.127], [0, k * 0.02, 0], [0.64, 0.8, 0.88])))));
 }
 /** Shells and stones laid out one by one: Rakko's pile, Lantern's cairns. */
 const CAIRN_Y = [0.075, 0.2235, 0.339, 0.4215];

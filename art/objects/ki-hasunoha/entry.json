@@ -1,0 +1,214 @@
+{
+ "id": "ki-hasunoha",
+ "name": "ハスノハギリ (Hernandia nymphaeifolia), grown",
+ "lane": "A",
+ "file": "models/ki-hasunoha.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 3101904,
+ "pictureBytes": 1441360,
+ "pictures": {
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  }
+ },
+ "materials": [
+  "bark",
+  "hau",
+  "petal"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 14660,
+    "draws": 3,
+    "min": [
+     -0.3755,
+     -0.0461,
+     -0.2534
+    ],
+    "max": [
+     0.3899,
+     1.0,
+     0.3799
+    ]
+   },
+   "mid": {
+    "triangles": 3774,
+    "draws": 3,
+    "min": [
+     -0.3804,
+     -0.0461,
+     -0.252
+    ],
+    "max": [
+     0.3879,
+     1.0,
+     0.3799
+    ]
+   },
+   "far": {
+    "triangles": 950,
+    "draws": 2,
+    "min": [
+     -0.3845,
+     -0.0461,
+     -0.252
+    ],
+    "max": [
+     0.3972,
+     1.0,
+     0.3799
+    ]
+   },
+   "shadow": {
+    "triangles": 322,
+    "draws": 1,
+    "min": [
+     -0.3643,
+     -0.0569,
+     -0.2458
+    ],
+    "max": [
+     0.3782,
+     0.9905,
+     0.3687
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 14228,
+    "draws": 3,
+    "min": [
+     -0.2749,
+     -0.0449,
+     -0.321
+    ],
+    "max": [
+     0.291,
+     1.0,
+     0.3145
+    ]
+   },
+   "mid": {
+    "triangles": 3680,
+    "draws": 3,
+    "min": [
+     -0.2749,
+     -0.0449,
+     -0.3215
+    ],
+    "max": [
+     0.291,
+     1.0,
+     0.3135
+    ]
+   },
+   "far": {
+    "triangles": 950,
+    "draws": 2,
+    "min": [
+     -0.2751,
+     -0.0449,
+     -0.3218
+    ],
+    "max": [
+     0.291,
+     1.0,
+     0.3262
+    ]
+   },
+   "shadow": {
+    "triangles": 322,
+    "draws": 1,
+    "min": [
+     -0.2668,
+     -0.0562,
+     -0.3113
+    ],
+    "max": [
+     0.2822,
+     0.9905,
+     0.3049
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 12,
+  "mid": 35
+ },
+ "anchors": {
+  "a_trunk_base": {
+   "at": [
+    0.0,
+    -0.0461,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "a_trunk_top": {
+   "at": [
+    0.0077,
+    0.521,
+    0.0257
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b_trunk_base": {
+   "at": [
+    0.0,
+    -0.0448,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b_trunk_top": {
+   "at": [
+    -0.0204,
+    0.5273,
+    0.0387
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": true,
+ "sources": [
+  "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
+  "leaf pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {}
+}

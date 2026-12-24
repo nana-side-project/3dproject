@@ -1,0 +1,165 @@
+{
+ "id": "ki-gajumaru",
+ "name": "ガジュマル (Ficus microcarpa), grown",
+ "lane": "A",
+ "file": "models/ki-gajumaru.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 3349864,
+ "pictureBytes": 1445986,
+ "pictures": {
+  "calo_d.png": {
+   "px": 1024,
+   "bytes": 113656
+  },
+  "calo_n.png": {
+   "px": 1024,
+   "bytes": 394378
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  }
+ },
+ "materials": [
+  "bark",
+  "calo",
+  "petal"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 15772,
+    "draws": 3,
+    "min": [
+     -0.7495,
+     -0.0598,
+     -0.7344
+    ],
+    "max": [
+     0.76,
+     1.0,
+     0.8757
+    ]
+   },
+   "mid": {
+    "triangles": 3926,
+    "draws": 2,
+    "min": [
+     -0.7495,
+     -0.0598,
+     -0.7344
+    ],
+    "max": [
+     0.76,
+     1.0,
+     0.8757
+    ]
+   },
+   "far": {
+    "triangles": 987,
+    "draws": 2,
+    "min": [
+     -0.7495,
+     -0.0598,
+     -0.7344
+    ],
+    "max": [
+     0.76,
+     1.0,
+     0.877
+    ]
+   },
+   "shadow": {
+    "triangles": 382,
+    "draws": 1,
+    "min": [
+     -0.7271,
+     -0.1111,
+     -0.7124
+    ],
+    "max": [
+     0.7371,
+     0.988,
+     0.8496
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 15741,
+    "draws": 3,
+    "min": [
+     -0.8672,
+     -0.0647,
+     -0.7893
+    ],
+    "max": [
+     0.7607,
+     1.0,
+     0.8972
+    ]
+   },
+   "mid": {
+    "triangles": 3914,
+    "draws": 2,
+    "min": [
+     -0.8672,
+     -0.0647,
+     -0.7893
+    ],
+    "max": [
+     0.7607,
+     1.0,
+     0.8972
+    ]
+   },
+   "far": {
+    "triangles": 987,
+    "draws": 2,
+    "min": [
+     -0.8672,
+     -0.0647,
+     -0.7893
+    ],
+    "max": [
+     0.7607,
+     1.0,
+     0.8972
+    ]
+   },
+   "shadow": {
+    "triangles": 382,
+    "draws": 1,
+    "min": [
+     -0.8413,
+     -0.1111,
+     -0.7656
+    ],
+    "max": [
+     0.7378,
+     0.988,
+     0.8701
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 12,
+  "mid": 35
+ },
+ "anchors": {},
+ "sway": true,
+ "sources": [
+  "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
+  "leaf pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {}
+}

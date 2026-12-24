@@ -56,6 +56,7 @@ import { createLanternStudy } from './lantern-study';
 import { requestLanternDecision } from './lantern-brain';
 import type { StudyWorld, StudyPlace, StudyIntent } from './lantern-study-types';
 import { makeItems, type Item, type ItemKind, coconutGeo, driftwoodGeo } from './items';
+import { swap } from '../render/models2';
 import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA, houseLevel, houseCover, insideHouse, underHouseRoof, stepsBefore, HW, HD, EAVE as EAVE_H, type HouseStep } from './house';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
 const findPath = profed('道探し', findPathRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
@@ -406,13 +407,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const look = T.plantLook;
     // (Dot's world has no casuarina: there they are young オオハマボウ, as tall — ocean/shore.ts T.plantLook.sapling)
     const sap = look?.sapling, sw = sap ? 2.7 * sap.wide * 0.75 : 2.4;
-    if (look) { const m = new THREE.InstancedMesh(sap ? sap.geo : look.geo.casuarina, sap ? sap.mat : look.mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw))); m.frustumCulled = false; m.userData.shared = true; pivot.add(m); sameDraws(10); }
+    if (look) { const m = new THREE.InstancedMesh(sap ? sap.geo : look.geo.casuarina, sap ? sap.mat : look.mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw))); m.frustumCulled = false; m.userData.shared = true; pivot.add(m); sameDraws(10); if (sap) swap(m, { id: 'wakagi', state: 'hau', at: new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw)) }); }
     else {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 2.4, 7), wood2); trunk.position.y = 1.2; pivot.add(trunk);
       const crown = new THREE.Group(); crown.position.y = 2.3; pivot.add(crown);
       for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.42 - k * 0.05, 8, 6), leafM); b.position.set(Math.sin(k * 2.1 + i) * 0.25, k * 0.28 - 0.3, Math.cos(k * 2.1 + i) * 0.25); b.scale.y = 0.8; crown.add(b); }
     }
-    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.18, 7), wood2); stump.position.y = 0.09; stump.visible = false; g.add(stump);
+    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.18, 7), wood2); stump.position.y = 0.09; stump.visible = false; g.add(stump); swap(stump, { id: 'kirikabu', state: 'small' });
     const ok = L.h(w.x, w.z) > 0.35;
     if (!ok) g.visible = false;
     return { g, pivot, stump, x: w.x, z: w.z, ok, down: !ok, fallT: -1, dir: Math.random() * 6.28 };
@@ -910,16 +911,17 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const HELD_JA: Record<string, string> = { wood: '流木', shell: '貝殻', stone: '石', coconut: 'ヤシの実', piece: '部材', plank: '板', drift: '浜で見つけたもの', grass: '刈った草' };
   // (made when first needed: three.js draws an id for each thing it makes, and the residents' own draws come after)
   let stumpGeo: THREE.BufferGeometry | null = null, felledG: THREE.Group | null = null;
-  function drawStump(x: number, z: number) {
+  function drawStump(x: number, z: number, kind = 0) {
     if (!felledG) { felledG = new THREE.Group(); group.add(felledG); stumpGeo = new THREE.CylinderGeometry(0.17, 0.22, 0.28, 8); }
     const m = new THREE.Mesh(stumpGeo!, wood2); m.position.set(x, L.h(x, z) + 0.1, z); felledG.add(m);
+    swap(m, { id: 'kirikabu', state: ['teriha', 'hau', 'hasunoha', 'gajumaru'][kind] ?? 'teriha' });
   }
   const falling: { pivot: THREE.Group; t: number; dir: number }[] = [];
   function fallFrom(t: { x: number; z: number; y: number; h: number; kind?: number }, dir: number) {
     const g = new THREE.Group(); g.position.set(t.x, t.y, t.z); group.add(g);
     // (the tree as the forest drew it, coming down — owner 2026-10-10, nature team; else a trunk and rounded masses as before)
     const fl = T.forest?.look?.(t.kind ?? 0);
-    if (fl) { const m = new THREE.InstancedMesh(fl.geo, fl.mat, 1); const w = t.h * fl.wide * 0.88; m.setMatrixAt(0, new THREE.Matrix4().makeScale(w, t.h, w)); m.frustumCulled = false; m.userData.shared = true; g.add(m); sameDraws(11); }
+    if (fl) { const m = new THREE.InstancedMesh(fl.geo, fl.mat, 1); const w = t.h * fl.wide * 0.88; m.setMatrixAt(0, new THREE.Matrix4().makeScale(w, t.h, w)); m.frustumCulled = false; m.userData.shared = true; g.add(m); sameDraws(11); if (T.forest.model) { const { id, state } = T.forest.model(t.kind ?? 0, 0); swap(m, { id, state, at: new THREE.Matrix4().makeScale(w, t.h, w) }); } }
     else {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, t.h * 0.6, 7), wood2); trunk.position.y = t.h * 0.3; g.add(trunk);
       for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(t.h * (0.17 - k * 0.015), 8, 6), leafM); b.position.set(Math.sin(k * 2.1) * t.h * 0.12, t.h * (0.62 + k * 0.07), Math.cos(k * 2.1) * t.h * 0.12); g.add(b); }
@@ -3097,7 +3099,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         for (let k = 0; k < n; k++) items.addAt('wood', t.x + fx * (1.2 + k * 1.1), t.z + fz * (1.2 + k * 1.1));   // (the logs lie where it fell)
         { const mg = Math.round((6 + Math.random() * 6) * 1e6); addLot(lab, { materialId: 'firewood', amount: { value: mg, unit: 'mg' }, quality: { water_ppm: GREEN_WOOD_WATER }, location: 'shelf' }); drawStore(); }
         const fuel = !!tk.data.fuel;   // (felled to burn, its stump to be planted for: D-charcoal-pit §6.2; else, land opened)
-        village.felled.push({ x: t.x, z: t.z, h: +t.h.toFixed(1), kind: t.kind, at: clockMs, ...(fuel ? { fuel: 1 as const } : {}) }); drawStump(t.x, t.z); r.stats.felled++;
+        village.felled.push({ x: t.x, z: t.z, h: +t.h.toFixed(1), kind: t.kind, at: clockMs, ...(fuel ? { fuel: 1 as const } : {}) }); drawStump(t.x, t.z, t.kind); r.stats.felled++;
         const ww = windward(t.x, t.z);
         if (fuel) note(r, 'chop', {}, `薪にするため、林の${KIND_JA[t.kind] ?? '木'}を切り倒した（高さ約${Math.round(t.h)}m。丸太${n}本、枝は薪にして棚の脇へ）`);
         else note(r, 'chop', {}, `林の${KIND_JA[t.kind] ?? '木'}を切り倒した（高さ約${Math.round(t.h)}m。丸太${n}本、枝は薪にして棚の脇へ。まわりが開けた）${ww ? `。家の風上の木だった（風上で切った木 ${windbreakFelled()}本）` : ''}`);
@@ -3175,7 +3177,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     r.task = null;
   }
-  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer); D2.dressCarried(T2, grassGeo, planks[0].geometry); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
+  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
     const n = Math.min(80, byId.rakko.stats.shells);
@@ -3927,7 +3929,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     for (let i = 0; i < Math.min(byId.dot.stats.built, HUT.length); i++) HUT[i].visible = true;
     (s.trees || []).forEach((d: number, i: number) => { const t = TREES[i]; if (t && d && t.ok) { t.down = true; t.pivot.visible = false; t.stump.visible = true; } });
     (s.plots || []).forEach((d: number[], i: number) => { const pl = PLOTS[i]; if (pl) { pl.s = d[0]; pl.at = d[1]; } });
-    if (s.village) { Object.assign(village, s.village); village.labRuns ??= []; village.catcher ??= null; village.hypo ??= null; village.hypo2 ??= null; village.hypoHistory ??= []; village.mornings ??= 0; village.labDone ??= []; village.taught ??= {}; village.feedback ??= []; village.stormPrep ??= 0; village.heardOkAt ??= 0; village.swellGuess ??= { alarm: 0, hits: 0, falses: 0 }; village.prepBy ??= ''; village.prepSaved ??= []; village.heed ??= {}; village.onsetHunger ??= {}; village.stormLog ??= []; village.raft.hauled ??= false; village.raft.quick ??= false; village.prepTold ??= true; village.prepKnown ??= prepActive() ? list.map((r) => r.id) : []; village.swellSeen ??= null; village.house ??= { n: 0, rope: 0, bamboo: 0, clay: 0, lost: 0, weighed: false }; drawHouse(); village.felled ??= []; village.clayPit ??= null; drawPit(); village.wall ??= { n: 0, pile: 0 }; village.nest ??= { n: 0, at: null }; village.kameBed ??= null; village.ledge ??= { n: 0 }; village.spare ??= 0; village.benchWood ??= 0; village.lampLog ??= []; village.walks ??= {}; village.settle ??= null; for (const [id, h] of Object.entries(village.settle?.homes ?? {})) if (byId[id]) byId[id].sp.home = [h[0], h[1]]; drawWall(); drawNest(); drawLedge(); drawSpare(); drawBenchWood(); drawLamp(); for (const f of village.felled) { T.forest?.fell(f.x, f.z); drawStump(f.x, f.z); } }
+    if (s.village) { Object.assign(village, s.village); village.labRuns ??= []; village.catcher ??= null; village.hypo ??= null; village.hypo2 ??= null; village.hypoHistory ??= []; village.mornings ??= 0; village.labDone ??= []; village.taught ??= {}; village.feedback ??= []; village.stormPrep ??= 0; village.heardOkAt ??= 0; village.swellGuess ??= { alarm: 0, hits: 0, falses: 0 }; village.prepBy ??= ''; village.prepSaved ??= []; village.heed ??= {}; village.onsetHunger ??= {}; village.stormLog ??= []; village.raft.hauled ??= false; village.raft.quick ??= false; village.prepTold ??= true; village.prepKnown ??= prepActive() ? list.map((r) => r.id) : []; village.swellSeen ??= null; village.house ??= { n: 0, rope: 0, bamboo: 0, clay: 0, lost: 0, weighed: false }; drawHouse(); village.felled ??= []; village.clayPit ??= null; drawPit(); village.wall ??= { n: 0, pile: 0 }; village.nest ??= { n: 0, at: null }; village.kameBed ??= null; village.ledge ??= { n: 0 }; village.spare ??= 0; village.benchWood ??= 0; village.lampLog ??= []; village.walks ??= {}; village.settle ??= null; for (const [id, h] of Object.entries(village.settle?.homes ?? {})) if (byId[id]) byId[id].sp.home = [h[0], h[1]]; drawWall(); drawNest(); drawLedge(); drawSpare(); drawBenchWood(); drawLamp(); for (const f of village.felled) { T.forest?.fell(f.x, f.z); drawStump(f.x, f.z, f.kind); } }
     showCatcher();
     if (s.lab) Object.assign(lab, s.lab);
     else for (const l of (s.village?.store ?? []) as LotView[]) lab.lots[l.lotId] = l;   // (saved before the ledger: the shelf as it was)

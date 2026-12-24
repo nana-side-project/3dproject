@@ -146,6 +146,7 @@ export class OpenSky {
             at.push(k); n = (n + Math.imul(Math.round(x * 16), 73856093) + Math.imul(Math.round(z * 16), 19349663)) | 0;
           }
           if (plant) plants += at.length; else things += at.length;
+          if (at.length) n = (n + Math.imul(geo.getAttribute('position').count, 83492791)) | 0;   // (and in which shape: a made model comes in the place of today's, render/models2.ts)
           if (take && at.length) {
             const q = new THREE.InstancedMesh(geo, this.castMat(cast, true), at.length), b = q.instanceMatrix.array as Float32Array; at.forEach((k, i) => { for (let e = 0; e < 16; e++) b[i * 16 + e] = a[k + e]; });
             q.frustumCulled = false; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.matrixWorld.copy(m.matrixWorld); this.scene.add(q);
