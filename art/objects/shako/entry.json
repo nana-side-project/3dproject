@@ -9,7 +9,7 @@
   "whole-violet",
   "whole-green"
  ],
- "bytes": 225204,
+ "bytes": 225056,
  "pictureBytes": 78298,
  "pictures": {
   "sango-eda/mantle_d.png": {
@@ -36,7 +36,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 526,
+    "triangles": 525,
     "draws": 2,
     "min": [
      -0.5,
@@ -81,20 +81,20 @@
     "triangles": 48,
     "draws": 1,
     "min": [
-     -0.4685,
+     -0.4731,
      -0.09,
-     -0.2826
+     -0.2828
     ],
     "max": [
-     0.4686,
-     0.2016,
-     0.2711
+     0.475,
+     0.2094,
+     0.273
     ]
    }
   },
   "whole-teal": {
    "near": {
-    "triangles": 526,
+    "triangles": 525,
     "draws": 2,
     "min": [
      -0.5,
@@ -139,20 +139,20 @@
     "triangles": 48,
     "draws": 1,
     "min": [
-     -0.4685,
+     -0.4731,
      -0.09,
-     -0.2826
+     -0.2828
     ],
     "max": [
-     0.4686,
-     0.2016,
-     0.2711
+     0.475,
+     0.2094,
+     0.273
     ]
    }
   },
   "whole-violet": {
    "near": {
-    "triangles": 526,
+    "triangles": 525,
     "draws": 2,
     "min": [
      -0.5,
@@ -197,20 +197,20 @@
     "triangles": 48,
     "draws": 1,
     "min": [
-     -0.4685,
+     -0.4731,
      -0.09,
-     -0.2826
+     -0.2828
     ],
     "max": [
-     0.4686,
-     0.2016,
-     0.2711
+     0.475,
+     0.2094,
+     0.273
     ]
    }
   },
   "whole-green": {
    "near": {
-    "triangles": 526,
+    "triangles": 525,
     "draws": 2,
     "min": [
      -0.5,
@@ -255,14 +255,14 @@
     "triangles": 48,
     "draws": 1,
     "min": [
-     -0.4685,
+     -0.4731,
      -0.09,
-     -0.2826
+     -0.2828
     ],
     "max": [
-     0.4686,
-     0.2016,
-     0.2711
+     0.475,
+     0.2094,
+     0.273
     ]
    }
   }
@@ -277,46 +277,5 @@
   "crust and mantle pictures: own (sango-eda/pictures.py)",
   "shape: own, after Tridacna maxima and crocea"
  ],
- "matched": {
-  "whole/mid": [
-   1.37,
-   1.19,
-   1.05
-  ],
-  "whole/far": [
-   1.45,
-   1.14,
-   0.94
-  ],
-  "whole-teal/mid": [
-   1.33,
-   1.1,
-   1.08
-  ],
-  "whole-teal/far": [
-   1.38,
-   0.99,
-   0.97
-  ],
-  "whole-violet/mid": [
-   1.18,
-   1.24,
-   1.05
-  ],
-  "whole-violet/far": [
-   1.12,
-   1.2,
-   0.94
-  ],
-  "whole-green/mid": [
-   1.18,
-   1.11,
-   1.22
-  ],
-  "whole-green/far": [
-   1.12,
-   1.01,
-   1.18
-  ]
- }
+ "matched": {}
 }

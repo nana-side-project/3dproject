@@ -24,13 +24,13 @@ def clam(st,lod):
         a=A(n); x,y,h,w=lip(a); y0=y/(1+.24*w); return a,np.stack([x*fx,(y0+(y-y0)*wave)*fy,z(h,w) if callable(z) else np.full(n,z)],1)
     # the shell: a narrow foot, deep folds, an ivory lip that stands out under the hem of the mantle and turns in beneath it, so that no gap can open
     Z={'near':((12,.52,.52,-.09,.4,.62,0),(48,.86,.86,lambda h,w:h*.32,1.5,.85,.42),(48,.985,1.0,lambda h,w:h-.030,1.12,1.25,.9),(48,.935,.93,lambda h,w:h+.001,1.08,.55,1.05)),
-     'mid':((9,.50,.50,-.09,.4,.62,0),(24,.90,.90,lambda h,w:h*.42,1.4,.88,.5),(24,.965,.97,lambda h,w:h-.012,1.10,1.2,.9)),'far':((8,.62,.62,-.09,.4,.65,0),(10,1.01,1.03,lambda h,w:h+.002,1.0,1.1,.9))}.get(lod)
+     'mid':((9,.50,.50,-.09,.4,.80,0),(24,.90,.90,lambda h,w:h*.42,1.4,1.10,.5),(24,.965,.97,lambda h,w:h-.012,1.10,1.2,.9)),'far':((8,.62,.62,-.09,.4,1.05,0),(10,1.01,1.03,lambda h,w:h+.002,1.0,1.6,.9))}.get(lod)
     if lod=='shadow': R=[L(10,.5,.5,-.09),L(16,.95,1.04,lambda h,w:h-.02),L(6,.3,.15,.215)]; bands(shell,R,lambda v:v[:,:2],[np.ones(3)]*3,0.)
     else:
         R=[L(*q[:5]) for q in Z]; vv=np.concatenate([np.full(q[0],q[6]) for q in Z]); bands(shell,R,lambda v:np.stack([np.arctan2(np.abs(v[:,1])*1.8,v[:,0])/np.pi*4.67+.17,vv*1.1],1),[np.array([1.,.96,.88])*q[5] for q in Z],0.)
     if lod=='shadow': return shell,None
-    Q=dict(near=((48,1.0,1.03,lambda h,w:h-.012,1.12),(48,.91,.89,lambda h,w:h+.018,1.05),(26,.68,.56,lambda h,w:np.maximum(h,.17)+.044,.45),(12,.58,.12,.196,0),(12,.52,-.02,.135,0)),mid=((24,1.02,1.05,lambda h,w:h-.014,1.12),(24,.90,.88,lambda h,w:h+.028,.95),(12,.62,.40,.212,.2),(6,.5,-.03,.150,0)),far=((10,1.04,1.07,lambda h,w:h+.0,1.),(6,.55,.35,.215,.2),(4,.3,.02,.16,0)))[lod]
-    R=[L(*q) for q in Q]; C=dict(near=[rim,body*.75+rim*.25,body,body*.9,throat*.06],mid=[rim,body*.8+rim*.2,body,throat*.35],far=[rim*.4+body*.6,body,throat*.5])[lod]
+    Q=dict(near=((48,1.0,1.03,lambda h,w:h-.012,1.12),(48,.91,.89,lambda h,w:h+.018,1.05),(24,.68,.56,lambda h,w:np.maximum(h,.17)+.044,.45),(13,.585,.085,.200,0),(13,.55,-.01,.140,0)),mid=((24,1.02,1.05,lambda h,w:h-.014,1.12),(24,.90,.88,lambda h,w:h+.028,.95),(12,.62,.40,.212,.2),(6,.5,-.03,.150,0)),far=((10,1.04,1.07,lambda h,w:h+.0,1.),(6,.55,.35,.215,.2),(4,.3,.02,.16,0)))[lod]
+    R=[L(*q) for q in Q]; C=dict(near=[rim,body*.75+rim*.25,body,rim*.9+body*.12,throat*.02],mid=[rim,body*.8+rim*.2,body,throat*.35],far=[rim*.4+body*.6,body,throat*.5])[lod]
     uv=lambda v:np.stack([v[:,0]*2.3+.2,v[:,1]*2.3-(v[:,2]-.17)*1.3*np.tanh(v[:,1]/.05)],1); bands(m,R,uv,C,1.)
     if lod!='far':   # the spout through which it breathes out
         k=7 if lod=='near' else 5; a=A(k); P=[np.stack([-.135+np.cos(a)*r*1.15,np.sin(a)*r,np.full(k,z)],1) for r,z in((.066,.186),(.034,.238),(.020,.240),(.004,.200))[::1 if lod=='near' else 3]]
