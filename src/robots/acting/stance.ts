@@ -54,7 +54,8 @@ export class Stance {
     }
     // toward it no faster than a walk's own share; standing, by steps at its own pace, setting off and stopping softly
     const ex = gx - this.ox, ez = gz - this.oz, e = Math.hypot(ex, ez), far = Math.hypot(this.ox, this.oz);
-    const top = still ? this.walkRate * clamp(e / 0.12, 0.25, 0.8) : s.speed * (W ? LEAD + 0.02 : far > 0.6 ? BACK : LEAD);
+    const waits = still && !s.arrived && s.togo > 0.02;    // (turning before it sets off, a halt on the way: it gains nothing standing)
+    const top = waits && far < 0.02 ? 0 : still ? (waits ? 0 : 1) * this.walkRate * clamp(e / 0.12, 0.25, 0.8) : s.speed * (W ? LEAD + 0.02 : far > 0.6 ? BACK : LEAD);
     this.ly += (top - this.ly) * (1 - Math.exp(-dt / 0.08)); const m = Math.min(e, (still ? Math.min(this.ly, top) : top) * dt);
     if (e > 1e-6) {
       const nx = this.ox + ex / e * m, nz = this.oz + ez / e * m;
@@ -62,7 +63,7 @@ export class Stance {
       if (far < 0.02 || host.free(s.id, s.x + nx, s.z + nz) || Math.hypot(nx, nz) < far) { this.ox = nx; this.oz = nz; } else { const b = Math.max(0, 1 - dt * 1.5); this.ox *= b; this.oz *= b; }
     }
     this.x = s.x + this.ox; this.z = s.z + this.oz;
-    const left = Math.max(-this.turnRate, Math.min(this.turnRate, 0)); void left; const was = this.dh.x; spring(this.dh, face, W ? clamp(0.5 / this.turnRate, 0.08, 0.6) : 0.15, dt);
+    const was = this.dh.x; spring(this.dh, face, W ? clamp(0.5 / this.turnRate, 0.08, 0.6) : 0.15, dt);
     const lim = this.turnRate * dt + Math.abs(s.turn) * dt; if (Math.abs(this.dh.x - was) > lim) { this.dh.x = was + Math.sign(this.dh.x - was) * lim; this.dh.v = Math.sign(this.dh.x - was) * this.turnRate; }
     this.head = s.head + this.dh.x;
     this.toWork = W ? Math.hypot(W.x - this.x, W.z - this.z) : 0; const at = W && this.toWork < 0.05 && still ? 1 : 0; this.atWork = lerp(this.atWork, at, 1 - Math.exp(-dt / 0.06));
