@@ -1,0 +1,50 @@
+{
+ "id": "ie-yuka",
+ "lane": "G",
+ "name": "家の竹の寝床（raised bamboo floor）",
+ "builder": "src/robots/house.ts:130-132 (part 40)",
+ "note": "In the house's own space. Two bearers under the culms, which today lie on nothing.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -1.2,
+     -0.08,
+     -1.64
+    ],
+    "max": [
+     1.2,
+     0.35464,
+     -0.285
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[40]"
+  }
+ },
+ "triangles": {
+  "near": 4000,
+  "mid": 800,
+  "far": 80,
+  "shadow": 60
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 4,
+ "bytes": 600000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench"
+ },
+ "sources": [
+  "bamboo, wood and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}
