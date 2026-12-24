@@ -45,6 +45,7 @@ export function gripsOf(geo: THREE.BufferGeometry, as: Grip['as'] = 'under'): Gr
 const jerk = (u: number) => { const x = u <= 0 ? 0 : u >= 1 ? 1 : u; return x * x * x * (x * (x * 6 - 15) + 10); };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
+const LONG = new Set(['wood', 'piece', 'post', 'long']), HALF = [new THREE.Quaternion(0, 1, 0, 0), new THREE.Quaternion(1, 0, 0, 0), new THREE.Quaternion(0, 0, 1, 0)];
 export class Thing {
   key = ''; kind = ''; grips: Grip[] = [];
   /** What is drawn: right after the actor's reach. */
@@ -61,7 +62,7 @@ export class Thing {
   goes(a: Spot | null, b: Spot, u: number, arc = 0) {
     const f = this.f, first = !this.asked; this.asked = true; f.s = this.size; const way = a && u < 1 ? a : null, key = b.on + (way ? '<' + way.on : '');
     // (another place than before, without a way asked for: from where it was shown, the difference dying out)
-    if (!this.shown) this.age = 9; else if (first && this.last !== key && !(way && this.last === way.on) && !this.last.startsWith(b.on + '<')) { this.age = 0; const r = this.body.root; toRoot(b, this.body, _v, _q); this.fp.copy(this.lp).sub(_v); this.fq.copy(_q).invert().premultiply(this.lq); void r; }
+    if (!this.shown) this.age = 9; else if (first && this.last !== key && !(way && this.last === way.on) && !this.last.startsWith(b.on + '<')) { this.age = 0; this.fade = this.last === 'given' ? 0.45 : 0.25; const r = this.body.root; toRoot(b, this.body, _v, _q); if (this.last === 'given') this.keepEnds(_q); this.fp.copy(this.lp).sub(_v); this.fq.copy(_q).invert().premultiply(this.lq); void r; }
     if (first) { this.last = key; this.age += this.clock.dt; }
     if (!way && this.age >= this.fade) { f.on = b.on; f.p.set(b.p.x, b.p.y, b.p.z); f.q.set(b.q.x, b.q.y, b.q.z, b.q.w); return this; }
     if (way && way.on === '' && b.on === '' && this.age >= this.fade) { const e = jerk(u); f.on = ''; f.p.set(way.p.x, way.p.y, way.p.z).lerp(_v.set(b.p.x, b.p.y, b.p.z), e); f.p.y += arc * Math.sin(Math.PI * e); f.q.set(way.q.x, way.q.y, way.q.z, way.q.w).slerp(_q.set(b.q.x, b.q.y, b.q.z, b.q.w), e); return this; }
@@ -89,7 +90,13 @@ export class Thing {
   }
   /** It comes from here (another's hands): the difference dies out on its way to where it rides. */
   from(p: V3, q: Quat) { const r = this.body.root; this.lp.set(p.x, p.y, p.z); r.worldToLocal(this.lp); this.lq.set(q.x, q.y, q.z, q.w).premultiply(r.getWorldQuaternion(_r).invert()); this.shown = true; this.last = 'given'; this.age = 0; return this; }
-  hide() { if (this.shown) { this.shown = false; this.node.visible = false; this.last = ''; } }
+  /** A log given face to face has its ends the other way round in the taker's arms: which end is which is kept, or it would
+   *  swing half round in his hands. Only the drawing is turned; the grips are the same from both ends. */
+  private keepEnds(to: THREE.Quaternion) {
+    if (!this.mesh || !LONG.has(this.kind)) return; let best = Math.abs(this.lq.dot(to)), f = -1;
+    HALF.forEach((h, i) => { const d = Math.abs(_r.copy(this.lq).multiply(h).dot(to)); if (d > best + 0.05) { best = d; f = i; } }); if (f >= 0) { this.lq.multiply(HALF[f]); this.mesh.quaternion.copy(HALF[f]).invert(); }
+  }
+  hide() { if (this.shown) { this.mesh?.quaternion.identity(); this.shown = false; this.node.visible = false; this.last = ''; } }
 }
 /** A spot in the drawn body's own frame, as the body stood at the last update. */
 function toRoot(s: Spot, body: Body, p: THREE.Vector3, q: THREE.Quaternion) {

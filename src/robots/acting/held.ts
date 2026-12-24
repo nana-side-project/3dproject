@@ -40,6 +40,7 @@ export class Holds {
     const H = heldOf(s); if (!H) return; if (H.lies >= 1 && H.push <= 0) return;
     const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1, yaw = this.body.root.rotation.y || s.head; onHim(this.body, H.q, r, _p);
     if (H.lies > 0 && item) { const g = p.floor(item.x, item.z); _a.set(item.x + Math.sin(yaw) * 0.1 * H.push, g + r * 0.85, item.z + Math.cos(yaw) * 0.1 * H.push); _p.lerp(_a, clamp(H.lies)); }
+    _p.y = Math.max(_p.y, p.floor(_p.x, _p.z) + r * 0.94);   // (never pressed down into the sand)
     if (H.put > 0 && work) _p.lerp(_a.set(work.x, work.y, work.z), H.put);
     if (drawn && !s.holding && n >= 0) p.veil(n);
     _q.setFromAxisAngle(_y, (item && !s.holding ? item.ry : s.head)); if (H.push && item) _q.premultiply(_r.setFromAxisAngle(_a.set(Math.cos(yaw), 0, -Math.sin(yaw)), H.push * 0.1 / r));

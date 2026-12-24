@@ -51,3 +51,17 @@ The drawing is done in software: the tool says nothing about speed on the stream
 `--blind` leaves the title off, so that a strip can be shown to someone who is to say what it is. Rename the files to numbers first.
 
 `node --import tsx tools/lab/acting/long-watch.mts [hours]` goes through hours of the real island without drawing and tells for each of the four how the time was spent, which small deeds, reactions and lines were shown, and the longest stand without anything. `TIME=16:00`, `WX=`, `DT=`, `OUT=file.json`; `TAG=` when several run at once. It fails when a deed is shown too often.
+
+## The films to show
+
+`node tools/lab/acting/show/show.mjs` draws the residents on the kit's beach (`art/kit/stage`), with the real models of what they hold (taken from the objects' branch by its commit, see `OBJECTS` in the file), in twelve films written in `tools/lab/acting/show/films.js`. The movement is the real `Actor`, as everywhere.
+
+| | |
+|---|---|
+| `list` | the films and what they show |
+| `<film>`, `rakko*` or `all`, with `--strip --every .33 --from 2 --upto 4 --w 480 --cols 4` | a strip; about a minute for all |
+| the same with `--film` | mp4, 1280 by 720, 30 a second; about half an hour for all twelve |
+| the same with `--numbers` | missed hands, slipping soles, jumps |
+| `--out <folder>` `--jobs 3` | where to, how many pages at once |
+
+`node tools/lab/acting/show/join.mjs <folder> <out.mp4>` makes the joined film with the names. It needs `art/setup.sh` to have been run once.
