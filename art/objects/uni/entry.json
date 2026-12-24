@@ -6,8 +6,8 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1012776,
- "pictureBytes": 889486,
+ "bytes": 1061428,
+ "pictureBytes": 942974,
  "pictures": {
   "shell_d.png": {
    "px": 1024,
@@ -16,11 +16,19 @@
   "shell_n.png": {
    "px": 1024,
    "bytes": 697682
+  },
+  "uni/test_d.png": {
+   "px": 256,
+   "bytes": 19146
+  },
+  "uni/test_n.png": {
+   "px": 256,
+   "bytes": 34342
   }
  },
  "materials": [
   "shell",
-  "stem"
+  "urchin"
  ],
  "states": {
   "whole": {
@@ -103,18 +111,19 @@
  "sway": false,
  "sources": [
   "shell picture: own (art/kit/tex.py)",
+  "skin pictures: own (pictures.py here)",
   "shape: own"
  ],
  "matched": {
   "whole/mid": [
-   0.72,
-   0.79,
-   0.72
+   0.88,
+   0.91,
+   0.88
   ],
   "whole/far": [
-   0.6,
-   0.6,
-   0.6
+   1.19,
+   1.25,
+   1.19
   ]
  }
 }

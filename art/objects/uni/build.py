@@ -1,9 +1,11 @@
 from helpers import *
 S01=lambda x,a,b: (lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
+import mats
+SKIN=mats.extra('urchin',d='uni/test_d.png',n='uni/test_n.png',rough=.62,nstr=1.,spec=.6,px=256,tri=30.,note='knobs and rings, own pictures, colour by vertex')
 # A dark test and some hundred spines, long ones and short ones between, each a thin three-sided needle that leans a little.
 DEEP=np.array(lin('34142f')); TIP=np.array(lin('6a3a6c')); ROOT=np.array(lin('1c0a1c'))
 def test(name,sub,r,uvk=4,col=DEEP):
-    bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1); v=np.array([q.co[:] for q in bm.verts]); f=np.array([[q.index for q in p.verts] for p in bm.faces]); bm.free(); a=np.arctan2(v[:,1],v[:,0]); return add(name,v*[r,r,r*.78]*(1+.03*np.cos(5*a)*np.sqrt(np.clip(1-v[:,2]**2,0,1)))[:,None],f,'stem',uv=np.stack([a,v[:,2]*uvk],1),col=((.75+.25*np.cos(10*a))*np.random.default_rng(4).uniform(.65,1.45,len(v)))[:,None]*col*.95,smooth=180)
+    bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1); v=np.array([q.co[:] for q in bm.verts]); f=np.array([[q.index for q in p.verts] for p in bm.faces]); bm.free(); a=np.arctan2(v[:,1],v[:,0]); return add(name,v*[r,r,r*.78]*(1+.03*np.cos(5*a)*np.sqrt(np.clip(1-v[:,2]**2,0,1)))[:,None],f,SKIN,uv=np.stack([a,v[:,2]*uvk],1),col=((.75+.25*np.cos(10*a))*np.random.default_rng(4).uniform(.65,1.45,len(v)))[:,None]*col*1.45,smooth=180)
 def spines(name,n,w,seed=5,short=.0,sides=3,D=None,root=.0196):
     rng=np.random.default_rng(seed); g=np.arange(n)+.5; z=1-2*g/n; p=g*2.39996+rng.normal(0,.10,n); h=np.sqrt(1-z*z); D=unit(np.array(D,float)) if D is not None else unit(np.stack([np.cos(p)*h,np.sin(p)*h,z],1)+rng.normal(0,.05,(n,3))); b=Bag()
     for i,d in enumerate(D):

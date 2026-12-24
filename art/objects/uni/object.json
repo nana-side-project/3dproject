@@ -58,6 +58,7 @@
  },
  "sources": [
   "shell picture: own (art/kit/tex.py)",
+  "skin pictures: own (pictures.py here)",
   "shape: own"
  ]
 }
