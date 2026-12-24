@@ -82,6 +82,7 @@ export class Things2 {
       if (!p) { const peg = quietly(() => new THREE.Object3D()); peg.name = 'model'; peg.visible = false; w.o.add(peg); p = { peg, swap: swap(peg, { id: f.id, state: f.state, at: f.m, water: f.water, hide: [] }), up: f.up ?? 0 }; w.pegs.set(k, p); }
       if (!p.swap.shown) all = false;
     }
+    if (fits && !all && w.hid) return;   // (the new one is still on its way: the one before stays till then)
     for (const [k, p] of w.pegs) { p.peg.visible = all && now.has(k); if (p.up && p.peg.visible) this.lift(w.o, p); }
     if (all !== w.hid || all) for (const h of w.hides) if (all) { if (!this.taken(h)) this.hush(h); } else this.back(h);
     w.hid = all;

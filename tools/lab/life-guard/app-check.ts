@@ -7,6 +7,9 @@
 //   MS=50 the time from one frame to the next (20, a whole fraction of a second: with QUERY='live&tier=high&draw=30' every second one is drawn)
 //   THEN='…' the page asked for the second time, when it is not to be the same (TWICE with QUERY='live&tier=high&draw=60' and
 //   THEN='live&tier=high&draw=60&look=2': does the new look change the residents' days?)
+//   LATE=25,9 (with TWICE) the first page is 9 frames slower to load, held at its 25th (while its shaders are prepared). Two looks may need a different number of frames to
+//   load, as a slow machine and a fast one do; the timers begun with the page (the music's phrases, which draw chance) then
+//   fall at another moment of the island's. With LATE at that difference (the frames printed) only the look differs.
 //   Every frame goes through all the app's own work and three.js's; the picture is painted at the end only, 20 frames
 //   (check-results/life-guard/app-now.png), so what the app paints once while it starts is missing from it: not a picture to
 //   judge the look by. PAINT=all paints every frame (much slower).
@@ -23,7 +26,7 @@ const out = path.join(root, 'check-results/life-guard'), seconds = Number(proces
 const start = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(here, 'start.json.gz'))).toString()); start.sim += later * 3600e3;
 fs.mkdirSync(out, { recursive: true });
 
-async function lived(tree: string, name: string, query = asked): Promise<AppLife> {
+async function lived(tree: string, name: string, query = asked, late = '0,0'): Promise<AppLife> {
   const t0 = performance.now(), s = await serve(tree, path.join(out, `.vite-${name}`)), browser = await openBrowser();
   try {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 180 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }); await alone(ctx, s.base);
@@ -34,8 +37,8 @@ async function lived(tree: string, name: string, query = asked): Promise<AppLife
     await page.goto(`${s.base}/?${query}&debug#planet`, { waitUntil: 'load' }); await quiet();
     const marks: Mark[] = [], mark = async (at: string) => marks.push({ at, residents: '', where: '', ...(await page.evaluate('__guard.chance()')) });
     await mark('the page is loaded');
-    let frames = 0; const there = () => page.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))");
-    while (!(await there())) { if (++frames > 2000) throw Error(`the island was not reached: ${errors.join(' | ')}`); await page.evaluate(`__guard.step(${MS})`); await quiet(); }
+    let frames = 0; const [from, held] = late.split(',').map(Number), there = () => page.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))");
+    while (!(await there())) { if (++frames > 2000) throw Error(`the island was not reached: ${errors.join(' | ')}`); if (held && frames === from) await page.evaluate(`__guard.late = ${held}`); await page.evaluate(`__guard.step(${MS})`); await quiet(); }
     await mark('the island is built and entered');
     const per = 1000 / MS;
     for (let t = 1; t <= seconds; t++) marks.push(await page.evaluate(`(async () => {
@@ -53,7 +56,7 @@ async function lived(tree: string, name: string, query = asked): Promise<AppLife
   } finally { await browser.close(); await s.close(); }
 }
 const twice = process.argv[2] === 'TWICE'; let a: AppLife;
-if (twice) a = await lived(root, 'before');
+if (twice) a = await lived(root, 'before', asked, process.env.LATE);
 else {
   const sha = shaOf(process.argv[2]), measure = createHash('sha256').update(`${seconds} ${asked} ${later}${MS === 50 ? '' : ' ' + MS}`);
   for (const f of ['app-check.ts', 'app-clock.js', 'browser.ts', 'life.ts', 'start.json.gz']) measure.update(fs.readFileSync(path.join(here, f)));
