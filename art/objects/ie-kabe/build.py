@@ -1,5 +1,6 @@
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+"/../_house")
 from parts import *
+import mats
 # Clay thrown on the lattice from both sides and smeared by hand: thick and thin, rounded at every edge, damp at the foot, chopped straw showing. The door is cut soft, under a rough lintel.
 SIDES=dict(back=((-1.35,-1.8),(1.35,-1.8)),right=((1.35,-1.8),(1.35,1.8)),front=((1.35,1.8),(-1.35,1.8)),left=((-1.35,1.8),(-1.35,-1.8))); DOOR,DH=.45,1.45; T=.0355
 def lines(L,n,front,near):
@@ -12,7 +13,7 @@ def slab(name,at,n,L,front,nx,nz_,seed,near,far=False):
     if front: Z=[z for z in Z if abs(z-DH)>(.09 if near else .02)]+([DH,DH+.014,DH+.05] if near else [DH])
     Z=np.array(sorted(Z)); I,J=len(X),len(Z); rng=np.random.default_rng(seed)
     hole=lambda i,j: front and X[i]>=L/2-DOOR-1e-6 and X[i+1]<=L/2+DOOR+1e-6 and Z[j+1]<=DH+1e-6
-    vs=[];cc=[]
+    vs=[];cc=[];uv=[]
     for side in(1,-1):
         for i,t in enumerate(X):
             for j,z in enumerate(Z):
@@ -23,7 +24,7 @@ def slab(name,at,n,L,front,nx,nz_,seed,near,far=False):
                 f=.05*nz(u*1.2,v*1.2,seed+side) ; tt,zz=t,z
                 if near and .04<e and .04<z<2.0 and not(front and abs(t-L/2)<DOOR+.10 and z<DH+.12): tt+=rng.uniform(-.03,.03); zz+=rng.uniform(-.03,.03)
                 if front and near and z<DH and abs(abs(t-L/2)-DOOR)<.05: tt+=.016*(.5+.5*nz(z*5,seed,1.))*(1 if t>L/2 else -1)   # the jamb was shaped by hand
-                vs.append(at(tt,zz,side*(th-dp*k))); damp=np.clip(1-(z+.02-.10*nz(t*2.2,seed,2.))/.42,0,1); m=1.02*(1+.16*nz(u*.7,v*1.1,side+seed*2.)+.06*nz(u*2.3,v*2.9,side*2.+seed)); c=np.array([.84,.92,1.02])*m; c=c*(1-damp**.7*np.array([.50,.52,.52])); c*=(.90+.10*k)*(1-.16*np.clip((z-1.9)/.2,0,1)); cc.append(c)
+                vs.append(at(tt,zz,side*(th-dp*k))); uv.append(lay(tt,zz,seed,side,far)); damp=np.clip(1-(z+.02-.10*nz(t*2.2,seed,2.))/.42,0,1); m=1.02*(1+.16*nz(u*.7,v*1.1,side+seed*2.)+.06*nz(u*2.3,v*2.9,side*2.+seed)); c=np.array([.84,.92,1.02])*m; c=c*(1-damp**.7*np.array([.50,.52,.52])); c*=(.90+.10*k)*(1-.16*np.clip((z-1.9)/.2,0,1)); cc.append(c)
     vs=np.array(vs); G=lambda s,i,j:s*I*J+i*J+j; f=[]
     for i in range(I-1):
         for j in range(J-1):
@@ -35,8 +36,11 @@ def slab(name,at,n,L,front,nx,nz_,seed,near,far=False):
                 f.append((G(1,*a),G(1,*b),G(0,*b),G(0,*a)))
     f=np.array(f); fn=np.cross(vs[f[0][1]]-vs[f[0][0]],vs[f[0][2]]-vs[f[0][0]])
     if fn@n<0: f=f[:,::-1]
-    used=np.unique(f); re=np.zeros(len(vs),int); re[used]=np.arange(len(used)); return add(name,vs[used],re[f],'clay',uv=np.stack([vs[used]@np.abs(np.array([1,1,0])),vs[used][:,2]],1),col=np.array(cc)[used],smooth=180 if not far else 40)
+    used=np.unique(f); re=np.zeros(len(vs),int); re[used]=np.arange(len(used)); return add(name,vs[used],re[f],'claywall',uv=np.array(uv)[used],col=np.array(cc)[used],smooth=180 if not far else 40)
 si_=lambda s:s*3.1
+mats.extra('claywall',**mats.two('clay'),rough=.80,nstr=.7,spec=.5,note='the shared daub picture, laid on by uv: larger, turned and bent, so that its cracks do not come back in rows')
+def lay(t,z,seed,side,far):
+    a=(.62,-.95,.40,2.4)[seed]; k=.60; w=0 if far else .13; x=t+w*nz(t*.8+seed*3.,z*.8,1.)+.05*side; y=z+w*nz(t*.8,z*.8+seed*3.,7.)+.03*side; return (k*(x*math.cos(a)-y*math.sin(a))+seed*.37,k*(x*math.sin(a)+y*math.cos(a))+seed*.21)
 def build(o):
     for si,(s,(a,b)) in enumerate(SIDES.items()):
         A,B=V(a[0],-a[1],0),V(b[0],-b[1],0); L=np.linalg.norm(B-A); d=(B-A)/L; n=np.cross(d,[0,0,1.]); front=s=='front'; at=lambda t,z,e=0.: A+d*t+np.array([0,0,z])+n*e
@@ -52,4 +56,4 @@ def build(o):
         o.shape(s,'far'); slab(s+'f',at,n,L,front,2,2,si,False,1.); o.shape(s,'shadow'); slab(s+'s',at,n,L,front,2,2,si,False,1.)
         o.fit(s)
         for q in o.meshes(s,'shadow'):   # fit has stretched it onto the full thickness: draw it back under the hollows of near
-            for v in q.data.vertices: v.co-=Vector(n)*float((np.array(v.co)-A)@n)*.36
+            for v in q.data.vertices: v.co-=Vector(n)*float((np.array(v.co)-A)@n)*.52
