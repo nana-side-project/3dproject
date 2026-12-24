@@ -190,8 +190,8 @@ function stackwood(s: Snap, c: Chan, h: Hands) {
   const w = k, touch = t > a && t < e; if (t < a) p = way(i ? { ...dx } : A, cx, t / a, 0.12); else if (t < b) p = cx; else if (t < d) p = way(cx, dx, (t - b) / (d - b), 0.12); else if (t < e) p = dx; else p = way(dx, cx, clamp((t - e) / (f - e)), 0.1);
   const q = { ...p }; foot(h, 1, q, w > 0 ? 1 : 0, touch && w >= 1); open(c, 1, touch ? 0.3 : 0.9); hand(h, c, 0, 0.24, 0.06, 0.5, k, false, 0.2); three(c, 1, 0.3 * k); bow(c, k);
   const see1 = t < b ? 1 - sm(b * 0.8, b, t) : 0; c[CH.eyeX] -= 0.8 * see1 * k; c[CH.chestYaw] -= 0.3 * see1 * k; c[CH.bodyRoll] -= 0.03 * bump(t, b - 0.3, b, d - 0.4, d);
-  const down = 0.05; for (let j = 0; j < i; j++) { const r = row(j); world(r.x, r.y, 0.52, D); if (i - j < 6) lay('log' + j % 6, 'wood', D, me.g.head, 0.6); }
-  const held = t > b - 0.3 && t < e; if (held) hang('log' + i % 6, 'wood', 'at_foot_fr', -down, Math.PI / 4, 0.6); else { D.x = t < b ? cx.x : dx.x; D.y = (t < b ? cx.y : dx.y) - down; D.z = t < b ? cx.z : dx.z; lay('log' + i % 6, 'wood', D, me.g.head, 0.6); }
+  const down = 0.05; for (let j = 0; j < i; j++) { const r = row(j); world(r.x, r.y, 0.52, D); if (i - j < 6) lay('log' + j % 6, 'log' + j % 6, D, me.g.head + 0.12 * (hk(5, j) - 0.5)); }
+  const held = t > b - 0.3 && t < e; if (held) hang('log' + i % 6, 'log' + i % 6, 'at_foot_fr', -down, Math.PI / 4); else { D.x = t < b ? cx.x : dx.x; D.y = (t < b ? cx.y : dx.y) - down; D.z = t < b ? cx.z : dx.z; lay('log' + i % 6, 'log' + i % 6, D, me.g.head); }
   if (t >= e) { B.r = clamp((t - e) / (T - e)); B.side = i % 2 ? 1 : -1; inspect(B, c); }
 }
 /** The rain catcher: four poles from the tray set upright, then leaves laid over them. */
@@ -200,12 +200,13 @@ function catcher(s: Snap, c: Chan, h: Hands) {
   c[LC.tray] = sm(0.4, 1.4, s.t) * (1 - sm(16, 17, s.t)); trayAt(s, 0.05, C); const tr = { ...C }; world(X[i], i < 4 ? 0.3 : 0.36, Z[i], D); const to = { ...D }, e = t < 0.3 ? 0 : clamp((t - 0.36) / 0.36), done = s.t > 1.7 + 6 * T;
   home(side, A); const p = done ? A : t < 0.3 ? way(i < 2 ? A : tr, tr, t / 0.3, 0.05) : t < 0.8 ? way(tr, to, e, 0.12) : way(to, tr, (t - 0.8) / 0.2, 0.05), q = { ...p }; foot(h, side, q, k > 0 && !done ? sm(0, 0.1, s.t < 4.2 ? t : 1) : 0, t > 0.32 && t < 0.78 && k >= 1); open(c, side, t > 0.3 && t < 0.78 ? 0.2 : 0.8);
   c[CH.eyeX] += (side ? -0.5 : 0.5) * k; c[CH.chestYaw] += (side ? -1 : 1) * 0.1 * bump(t, 0.3, 0.5, 0.8, 1); c[CH.bodyY] -= 0.012 * bump(t, 0.7, 0.74, 0.76, 0.86);
-  for (let j = 0; j < 6; j++) { if (j > i || j === i && t < 0.3) continue; const lies = j < i || t >= 0.78, shape = j < 4 ? 'pole' : 'leaf'; if (lies) { world(X[j], j < 4 ? 0.15 : 0.31, Z[j], D); lay('part' + j, shape, D, me.g.head + (j > 3 ? (j - 4.5) * 0.5 : 0)); } else hang('part' + j, shape, side ? 'at_foot_fr' : 'at_foot_fl', j < 4 ? -0.15 : -0.03); }
+  for (let j = 0; j < 6; j++) { if (j > i || j === i && t < 0.3) continue; const lies = j < i || t >= 0.78, shape = j < 4 ? 'pole' + j : 'leaf' + (j - 4); if (lies) { world(X[j], j < 4 ? 0.15 : 0.31, Z[j], D); lay('part' + j, shape, D, me.g.head + (j > 3 ? (j - 4.5) * 0.5 : 0)); } else hang('part' + j, shape, side ? 'at_foot_fr' : 'at_foot_fl', j < 4 ? -0.15 : -0.03); }
 }
 /** Digging: both feet down into the hole, drawn back full, thrown out to the sides; the hole is as deep as the island has it. */
 function pit(s: Snap, c: Chan, h: Hands) {
-  me.busy = true; const share = clamp(Number(s.data.share ?? s.p)), deep = 0.03 + 0.16 * share, k = atIt(s), b = bout(Math.max(0, s.t - 2.2), 2.2, 7), u = b.u, on = b.r > 0 ? 0 : 1, in1 = on * bump(u, 0.05, 0.34, 0.5, 0.72), pull = on * (sm5(0.34, 0.62, u) - sm5(0.86, 1, u)), out = on * bump(u, 0.6, 0.76, 0.8, 0.98); bow(c, k);
-  for (const i of [0, 1] as const) { const x = (i ? -1 : 1) * (0.085 + 0.2 * out); hand(h, c, i, x, 0.09 + 0.05 * out - (0.09 + deep) * in1, 0.6 - 0.12 * pull, k, u > 0.32 && u < 0.36 && !!on, 0.7 * (1 - in1 * 0.4)); }
+  me.busy = true; const share = clamp(Number(s.data.share ?? s.p)), big = 0.45 + 0.55 * share, deep = 0, k = atIt(s), b = bout(Math.max(0, s.t - 2.2), 2.2, 7), u = b.u, on = b.r > 0 ? 0 : 1, in1 = on * bump(u, 0.05, 0.34, 0.5, 0.72), pull = on * (sm5(0.34, 0.62, u) - sm5(0.86, 1, u)), out = on * bump(u, 0.6, 0.76, 0.8, 0.98); bow(c, k);
+  for (const i of [0, 1] as const) { const x = (i ? -1 : 1) * (0.085 + 0.2 * out); hand(h, c, i, x, 0.09 + 0.05 * out - (0.09 + deep) * in1 + 0.012 * in1 + 0.1 * bump(u, 0.34, 0.5, 0.86, 1) * on * big, 0.62 - 0.13 * pull, k, u > 0.32 && u < 0.36 && !!on, 0.7 * (1 - in1 * 0.4)); }
+  world(0, 0, 0.62, D); lay('hole', 'hole', D, me.g.head, big); lay('pit', 'pit', D, me.g.head, big * 0.98);
   c[CH.bodyPitch] += 0.07 * in1 * k; c[CH.bodyZ] += 0.02 * in1 - 0.03 * pull; c[CH.bodyY] += 0.012 * pull; inspect(b, c); c[LC.lamp] = Math.max(c[LC.lamp], b.r > 0 ? 1 : 0);
   if (on && k >= 1 && stage?.bits && (u - s.dt / 2.2) < 0.74 && u >= 0.74) for (const i of [1, -1]) { world(i * 0.26, 0.12, 0.5, D); world(i * 0.7, 0.4, 0.3, C); stage.bits.fly(5, D, v(C.x - D.x, 0.9, C.z - D.z), v(0.035, 0.03, 0.035), 0xb9a688, me.g.y, b.i * 50 + b.n * 2 + (i > 0 ? 1 : 0), 0.7); }
 }
@@ -249,6 +250,8 @@ function draw(s: Snap, c: Chan, h: Hands) {
   const e = pause || done ? 1 : sm5(0.42, 0.95, u), a = MARKS[i], b = MARKS[to], x = pause ? MARKS[2][0] : lerp(a[0], b[0], e), z = pause ? MARKS[2][1] : lerp(a[1], b[1], e), w = sm5(1, 1.7, s.t) * (s.ends === 'time' ? sm5(1, 1.6, s.leftSeen) : 1);
   // a point set, a line drawn from it to the next: the petal rests on the slate all the while it draws; between two charts it lifts and the box goes up to the sky
   const sky = pause ? sm5(1.8, 2.8, s.t) : bump(q, 10.3, 11, 12.6, 13.6), up = pause ? sky : bump(q, 10, 10.5, 13.2, 14), tap = !pause && !done ? bump(u, 0.04, 0.12, 0.2, 0.28) : 0; trayAt(s, 0.024, C); const g = me.g, cs = Math.cos(g.head), sn = Math.sin(g.head), zz = z - 0.11; C.x += x * cs + zz * sn; C.z += -x * sn + zz * cs; C.y += 0.002 + 0.09 * up + 0.012 * tap; home(1, A); const p = { ...C };
-  foot(h, 1, way(A, p, w, 0.12), w > 0 ? sm5(0, 0.1, w) : 0, w >= 1 && up < 0.01 && tap < 0.05); open(c, 1, 0.12); three(c, 1, w); tip(c, (0.24 * (1 - sky) - 0.26 * sky) * k); c[CH.eyeX] += x * 5 * (1 - sky) * k; c[CH.eyeY] += (-0.9 * (1 - sky) + 0.8 * sky) * k; c[CH.chestYaw] += x * 0.9 * (1 - sky) * k;
+  // (one petal is the pen: the foot tipped forward on it, its middle back and up from the point by the petal's length)
+  const pen = 0.85 * w, aim = g.head + 0.5, back = 0.05 * Math.cos(pen), rise = 0.05 * Math.sin(pen); p.x -= Math.sin(aim) * back * w; p.z -= Math.cos(aim) * back * w; p.y += rise * w; const o = foot(h, 1, way(A, p, w, 0.12), w > 0 ? sm5(0, 0.1, w) : 0, w >= 1 && up < 0.01 && tap < 0.05);
+  o.along.x = Math.sin(aim) * Math.cos(pen); o.along.y = -Math.sin(pen); o.along.z = Math.cos(aim) * Math.cos(pen); o.out.x = -Math.sin(aim) * Math.sin(pen); o.out.y = -Math.cos(pen); o.out.z = -Math.cos(aim) * Math.sin(pen); open(c, 1, 0.12); three(c, 1, w); tip(c, (0.24 * (1 - sky) - 0.26 * sky) * k); c[CH.eyeX] += x * 5 * (1 - sky) * k; c[CH.eyeY] += (-0.9 * (1 - sky) + 0.8 * sky) * k; c[CH.chestYaw] += x * 0.9 * (1 - sky) * k;
   chart.stars = pause ? 3 : Math.min(6, i + (u > 0.2 ? 1 : 0)); chart.lines = pause ? 2 : Math.min(5, i + (u > 0.95 ? 1 : 0)); if (k > 0.55) hang('slate', 'lantern-slate', 'at_carry', 0.012);
 }

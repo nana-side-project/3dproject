@@ -6,6 +6,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { Actor } from '../../../src/robots/acting/actor.ts'
 import { rigOf } from '../../../src/robots/acting/rig.ts'
 import { lantern, glow as light, deed } from '../../../src/robots/acting/lantern.ts'
+import { shape, THINGS } from '../../../src/robots/acting/lantern-things.ts'
 import { chart, MARKS } from '../../../src/robots/acting/lantern-jobs.ts'
 import { leg, LEGS } from '../../../src/robots/acting/lantern-body.ts'
 import { plainParts } from '../../../src/robots/acting/plain.ts'
@@ -22,16 +23,13 @@ file.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = tru
   if (/mid|far|shadow/.test(o.name)) o.visible = false; if (w === 'warm') warm = o; if (w === 'glass') { o.material = new THREE.MeshStandardMaterial({ color: 0x9fc4cc, transparent: true, opacity: .12, roughness: .1 }); o.castShadow = false }
   if (w === 'glow') { o.castShadow = false; o.material = new THREE.MeshBasicMaterial({ color: 0x66ffee }); o.material.onBeforeCompile = s => { s.uniforms.uRing = glow; s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 _ring; varying vec4 vR;\nvoid main() { vR=_ring;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec4 uRing; varying vec4 vR;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vR.w<1.5?.06+1.25*uRing.x*uRing.x*mix(uRing.z,uRing.y,smoothstep(-.12,.12,vR.y)):1.5;') } } })
 const M = (c, r = .9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide })
-const cyl = (r, h, x = 0, z = 0) => { const g = new THREE.CylinderGeometry(r, r, h, 14); g.rotateX(x); g.rotateZ(z); return g }
 const H = Math.PI / 2
 const SHAPES = {
-  stone: () => [stoneGeo(), M(0x9a958a)], coconut: () => [coconutGeo(), M(0x6b4a2c)], bamboo: () => [cyl(.03, .5, 0, H), M(0xb9ad62)], blade: () => [new THREE.BoxGeometry(.012, .03, .07), M(0x55595e, .4)], cord: () => [cyl(.02, .2, H), M(0xcdb98a)],
+  stone: () => [stoneGeo(), M(0x9a958a)], coconut: () => [coconutGeo(), M(0x6b4a2c)],
   jar: () => { const g = new THREE.LatheGeometry([[.0, 0], [.09, 0], [.13, .07], [.13, .15], [.08, .21], [.09, .24], [.08, .24], [.07, .2]].map(p => new THREE.Vector2(...p)), 20); return [g, M(0xa8623c)] },
-  pot: () => { const g = new THREE.LatheGeometry([[.0, 0], [.08, 0], [.095, .06], [.09, .11], [.08, .11], [.08, .02], [0, .02]].map(p => new THREE.Vector2(...p)), 24); return [g, M(0x8d6a4c)] },
-  wood: () => [cyl(.045, .5, H, .3), M(0x8a7358)], clay: () => { const g = new THREE.SphereGeometry(.11, 20, 12); g.scale(1, .5, 1); return [g, M(0x8d6a4c)] }, pole: () => [cyl(.014, .3), M(0xb9ad62)], leaf: () => { const g = new THREE.SphereGeometry(.17, 14, 6); g.scale(1, .06, .5); return [g, M(0x557a3a)] },
   'lantern-slate': () => [new THREE.BoxGeometry(.27, .012, .235), M(0x2b3035, .6)],
 }
-const lib = { shape: n => { const f = SHAPES[n]; if (!f) return null; const [geo, mat] = f(); return { geo, mat } }, tool: () => null }
+const lib = { shape: n => { const f = SHAPES[n]; if (!f) return shape(n); const [geo, mat] = f(); return { geo, mat } }, tool: () => null }
 const ink = M(0xf0ece4), slate = new THREE.Group()
 MARKS.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 6), ink); d.position.set(x, .007, z - .11); d.name = 's' + i; slate.add(d); if (i) { const [a, b] = MARKS[i - 1], l = Math.hypot(x - a, z - b), m = new THREE.Mesh(new THREE.BoxGeometry(.003, .002, l), ink); m.position.set((x + a) / 2, .007, (z + b) / 2 - .11); m.rotation.y = Math.atan2(x - a, z - b); m.name = 'l' + (i - 1); slate.add(m) } })
 // The knee of a fore foot at work goes out to the side, clear of the face, and the foot may be turned: asked of actor.ts (notes/lantern.md); shown here as it would be.
@@ -41,7 +39,7 @@ MARKS.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.SphereGeometry
 const all = [...sharedScenes('lantern'), ...scenes]
 /** Parts with nothing but hands, things, and the scene's own calls: the event, the line, the deed (each held to the same delay as on the island). */
 const parts = (ch, body, host) => {
-  const P = plainParts(ch, body, host), props = new Props('lantern', lib, Object.keys(SHAPES), M(0xcdb98a), M(0xb9a688), 14); props.bind(body, body.root); stageGroup.add(props.group); let ev = null
+  const P = plainParts(ch, body, host), props = new Props('lantern', lib, [...Object.keys(SHAPES), ...Object.keys(THINGS)], M(0xcdb98a), M(0xb9a688), 14); props.bind(body, body.root); stageGroup.add(props.group); let ev = null
   props.meshes.get('lantern-slate').add(slate)
   return { ...P, props: Object.assign(props, { update(s, h) { props.settle(body, body.root); props.after(body, body.root) }, snap() { for (const t of props.pool) t.age = 9 }, start: 1 }), begin(s) { props.begin(s.dt); if (ev) ev.age += s.dt; return P.begin(s) }, event(e) { ev = { ...e } },
     gaze(s, c) { const L = s.line?.to === null || !s.look ? s.look : s.look; if (L && !s.arrived) { const a = Math.atan2(L.x - s.x, L.z - s.z) - s.head; c[7] += Math.max(-.4, Math.min(.4, Math.atan2(Math.sin(a), Math.cos(a)))) } },
