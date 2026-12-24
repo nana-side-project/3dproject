@@ -97,12 +97,12 @@ def body(f,m,uvb,lv,C):
         # the front: rings that close over the lips as a dome, the mouth's line running round it as a groove
         cy=np.array([0,f.gape(0),0]); j=[i for i in range(km+1,w) if X[i,0]<0 and abs(X[i,1]-X[km,1])<1e-9][0]; kj=[km,km+1,j]; nb=[km-1,km+2,j-1,j+1]; lp=b0*[1,1,0]-cy; lp[kj]=(b0[kj]+[[np.sign(x)*gv(0) ,0,0] for x in b0[kj,0]])*[1,1,0]-cy; uvk=UV[km,1]; dv=UV[:w,1]-uvk; u0=float(UV[km,0]); a=float(s[0]); dep=a*.96; base=0; lz=Mo.get('lip',.006)*.30
         for r_ in ((.965,.86,.68,.42) if C.get('lips') else (.72,)):
-            c_=np.sqrt(1-r_*r_); q=cy+lp*r_; q[:,1]+=np.where(lp[:,1]>0,-op*.35,op)*c_*r_*(np.abs(lp[:,1])>op*1.2); q[:,2]=a-dep*c_; q[kj,0]-=np.sign(q[kj,0])*gv(0)*r_; q[kj,2]+=gv(0)*c_*(1-.75*c_); q[nb,2]-=lz*c_*r_; o=len(X); X=np.vstack([X,q]); UV=np.vstack([UV,np.column_stack([np.full(w,u0*r_**1.5),uvk+dv*r_])]); B=np.vstack([B,B[:w]])
+            c_=np.sqrt(1-r_*r_); q=cy+lp*r_; q[:,1]+=np.where(lp[:,1]>0,-op*.35,op)*c_*r_*(np.abs(lp[:,1])>op*1.2); q[:,2]=a-dep*c_; q[kj,0]-=np.sign(q[kj,0])*gv(0)*r_; q[kj,2]+=gv(0)*c_*(1-(1-Mo.get('front',.25))*c_); q[nb,2]-=lz*c_*r_; o=len(X); X=np.vstack([X,q]); UV=np.vstack([UV,np.column_stack([np.full(w,u0*r_**1.5),uvk+dv*r_])]); B=np.vstack([B,B[:w]])
             pr=lambda i:base+i
             for a_ in range(w):
                 if a_!=km: p,q_=ring[a_],ring[a_+1]; F+=[(pr(q_),o+p,pr(p)),(pr(q_),o+q_,o+p)]
             base=o
-        X=np.vstack([X,cy+[0,0,a-dep+gv(0)*.2]]); UV=np.vstack([UV,[[0,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
+        X=np.vstack([X,cy+[0,0,a-dep+gv(0)*max(.2,Mo.get('front',0))]]); UV=np.vstack([UV,[[0,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
         for a_ in range(w):
             if a_!=km: F.append((base+ring[a_+1],c1,base+ring[a_]))
     else:
