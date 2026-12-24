@@ -4,6 +4,7 @@
 // time and chance under the check's hand (app-clock.js): on a base commit and on the code as it stands.
 // Usage: NODE_PATH=… node --import tsx tools/lab/life-guard/app-check.ts [BASE]      (BASE: origin/main; TWICE: this code against itself)
 //   SECONDS=30 of island life; LATER=12: opened so many hours after the save (which is an evening; 12: the morning); QUERY='live&tier=high' the page asked for; PORT, CHROME as in glb-check.ts
+//   MS=50 the time from one frame to the next (20, a whole fraction of a second: with QUERY='live&tier=high&draw=30' every second one is drawn)
 //   Every frame goes through all the app's own work and three.js's; the picture is painted at the end only, 20 frames
 //   (check-results/life-guard/app-now.png), so what the app paints once while it starts is missing from it: not a picture to
 //   judge the look by. PAINT=all paints every frame (much slower).
@@ -16,7 +17,7 @@ import { serve, openBrowser, alone } from './browser';
 
 interface Mark { at: string; draws: number; stream: string; residents: string; where: string }
 interface AppLife { marks: Mark[]; save: string; errors: string[]; frames: number }
-const out = path.join(root, 'check-results/life-guard'), seconds = Number(process.env.SECONDS ?? 30), query = process.env.QUERY ?? 'live&tier=high', later = Number(process.env.LATER ?? 0), MS = 50;
+const out = path.join(root, 'check-results/life-guard'), seconds = Number(process.env.SECONDS ?? 30), query = process.env.QUERY ?? 'live&tier=high', later = Number(process.env.LATER ?? 0), MS = Number(process.env.MS ?? 50);
 const start = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(here, 'start.json.gz'))).toString()); start.sim += later * 3600e3;
 fs.mkdirSync(out, { recursive: true });
 
@@ -52,7 +53,7 @@ async function lived(tree: string, name: string): Promise<AppLife> {
 const twice = process.argv[2] === 'TWICE'; let a: AppLife;
 if (twice) a = await lived(root, 'before');
 else {
-  const sha = shaOf(process.argv[2]), measure = createHash('sha256').update(`${seconds} ${query} ${later}`);
+  const sha = shaOf(process.argv[2]), measure = createHash('sha256').update(`${seconds} ${query} ${later}${MS === 50 ? '' : ' ' + MS}`);
   for (const f of ['app-check.ts', 'app-clock.js', 'browser.ts', 'life.ts', 'start.json.gz']) measure.update(fs.readFileSync(path.join(here, f)));
   const kept = path.join(out, `app-${sha.slice(0, 12)}-${measure.digest('hex').slice(0, 8)}.json`);
   if (!fs.existsSync(kept)) { console.log(`opening the app of ${sha.slice(0, 9)} (kept for next time) …`); const r = await withBase(sha, (tree) => lived(tree, 'before')); fs.writeFileSync(kept, JSON.stringify(r, null, 1)); }
