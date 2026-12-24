@@ -7,11 +7,33 @@
 // cells near the camera are drawn.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mat } from '../render/common';
+import { mat, COMMON } from '../render/common';
+import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
+import type { PlantCull } from './plant-cull';
 
 const CELL = 40;
+// look 2 (render/look.ts): how much sky each part sees goes to the sky's light alone, and the sun's shade comes from the
+// shadow maps — beyond them, from the painted flecks: never none of it, as these trees stand on the open beach too
+const TREE_LIT2 = /* glsl */ `float open = smoothstep(0.5, 1.0, vSh), fake = mix(L2_SH > 0 ? 0.4 : 0.65, 1.0, max(dapple(vWp, vWp.y + 6.0), open)), vis, occ;
+       if (vLeaf > 0.5) {
+         n = normalize(n + vec3(l1 - 0.5, (l2 - 0.5) * 0.5, vn2(vWp.zx * 3.3) - 0.5) * 1.1);
+         vec3 alb = mix(vCol * (0.75 + 0.7 * l2), vec3(0.44, 0.48, 0.22), smoothstep(0.78, 0.95, l1) * 0.22) * L2_LEAF;   // (new leaves, paler)
+         vis = l2Vis(vWp, n, 0.3, fake); occ = mix(0.5, 1.0, open) * mix(0.55, 1.0, smoothstep(-0.7, 0.8, vN.y)) * (0.75 + 0.4 * l2);
+         col = l2Sheen(airLit2(alb, n, vWp, 0.8, vis, occ), n, vWp, 0.55, 0.3, vis, occ);
+       } else {
+         float ridge = vn2(vec2(atan(vL.x, vL.z) * 3.0, vL.y * 40.0));
+         vec3 alb = vCol * (0.92 + 0.26 * ridge) * L2_BARK;
+         vis = l2Vis(vWp, n, 0.04, fake); occ = mix(0.6, 0.9, open) * (0.7 + 0.45 * ridge);
+         col = airLit2(alb, n, vWp, 0.0, vis, occ);
+       }`;
+// a tree in the shadow map: its leaf masses' edges as ragged as they are drawn, seen from the light
+const TREE_CAST = COMMON + /* glsl */ `uniform vec4 uL2Dir; varying vec3 vWp; varying vec3 vMn; varying float vLeaf;
+void main(){
+  float e2 = vn2(vWp.xz * 9.0 - vWp.y * 6.0 + 5.0);
+  if (vLeaf > 0.5 && abs(dot(normalize(vMn), uL2Dir.xyz)) < 0.32 * e2 + 0.06) discard;
+}`;
 const icoI = (detail = 1) => { const g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return mergeVertices(g); };
 
 // the kinds of tree in the coastal forest of a Yaeyama islet, and how each grows
@@ -174,10 +196,23 @@ function shrubGeo() {
   return g;
 }
 
+// a tree as it casts its shadow far off (look 2): the same points, each leaf mass (a ball of n points) as the
+// octahedron between its six outermost ones
+function castGeo(g: THREE.BufferGeometry, n: number) {
+  const P = g.attributes.position, L = g.attributes.aLeaf, ix = g.index!.array, I: number[] = [], AX = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+  for (let k = 0; k < ix.length; k += 3) if (L.getX(ix[k]) < 0.5) I.push(ix[k], ix[k + 1], ix[k + 2]);
+  for (let s = 0; s < P.count;) {
+    if (L.getX(s) < 0.5) { s++; continue; }
+    const o = AX.map(([x, y, z]) => { let b = s, d = -1e9; for (let k = s; k < s + n; k++) { const e = P.getX(k) * x + P.getY(k) * y + P.getZ(k) * z; if (e > d) { d = e; b = k; } } return b; });
+    for (let k = 0; k < 4; k++) I.push(o[k], o[(k + 1) % 4], o[4], o[k], o[(k + 1) % 4], o[5]);
+    s += n;
+  }
+  const c = new THREE.BufferGeometry(); for (const a in g.attributes) c.setAttribute(a, g.attributes[a]); c.setIndex(I); return c;
+}
 const rr2 = (x: number, z: number, a: number, b: number) => a + (b - a) * hash(x * 1.37 + 11, z * 0.71 - 5);
 
-export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts) {
-  const treeMat = mat(
+export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts, l2 = false, cull?: PlantCull) {   // (l2: look 2, render/look.ts)
+  const treeMat0 = mat(
     GHOST_VS + `attribute vec3 aTint; attribute float aSway; attribute float aLeaf; attribute float aSh; attribute vec3 aMn; varying vec3 vWp; varying vec3 vN; varying vec3 vMn; varying vec3 vCol; varying float vLeaf; varying vec3 vL; varying float vSh;
      void main(){
        vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -190,7 +225,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
        vWp = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
        vCol = aTint * (0.85 + 0.3 * fract(sin(ph * 12.9) * 43758.5)); vLeaf = aLeaf; vL = position; vSh = aSh; vMn = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * aMn); ghostVs();
        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    `${AIRLIT}${GHOST_FS}
+    `${AIRLIT}${l2 ? AIRLIT2 : ''}${GHOST_FS}
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying float vLeaf; varying vec3 vL; varying float vSh; varying vec3 vMn;
      void main(){
        if (ghostCut()) discard;   // (a tree seen through, between the camera and a resident being watched: ocean/ghost.ts)
@@ -203,7 +238,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
        float edge = abs(dot(normalize(vMn), V)) - (0.32 * l2 + 0.06), ew = max(fwidth(edge), 1e-4);
        float cover = mix(1.0, smoothstep(-ew, ew, edge), step(0.5, vLeaf));
        if (cover < mix(0.5, 0.02, uA2C)) discard;
-       if (vLeaf > 0.5) {
+       ${l2 ? TREE_LIT2 : `if (vLeaf > 0.5) {
          n = normalize(n + vec3(l1 - 0.5, (l2 - 0.5) * 0.5, vn2(vWp.zx * 3.3) - 0.5) * 1.1);
          vec3 alb = vCol * (0.75 + 0.7 * l2) * mix(0.62, 1.25, smoothstep(-0.2, 0.9, vN.y));   // (sunlit tops, shaded undersides)
          alb = mix(alb, vec3(0.44, 0.48, 0.22), smoothstep(0.78, 0.95, l1) * 0.4);            // (new leaves, paler)
@@ -215,18 +250,20 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
          alb = mix(alb, vec3(0.25, 0.3, 0.15), smoothstep(0.2, -0.6, dot(n, uAirSun)) * 0.35);
          col = airLit(alb, n, vWp, 0.0) + alb * vec3(0.16, 0.18, 0.13) * (1.0 - uNight * 0.8);   // (light thrown back from the leaves and the floor)
        }
-       col *= vSh + (1.0 - vSh) * 0.9 * dapple(vWp, vWp.y + 6.0);   // (shade inside the forest, flecks of sun)
+       col *= vSh + (1.0 - vSh) * 0.9 * dapple(vWp, vWp.y + 6.0);   // (shade inside the forest, flecks of sun)`}
        gl_FragColor = vec4(fogIt(ghostCol(col), vWp), ghostA(mix(1.0, cover, uA2C)));
      }`, { opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+  const treeMat = l2 ? look2Mat(treeMat0, { frag: TREE_CAST }) : treeMat0;
   // geometries: two of each kind of tree, a sapling of each, and the clump on the forest floor
   // (each twice: as drawn near the camera, and coarser for the cells further off)
   // (the island's original fine trees, owner 2026-10-10: three.js's ids for them drawn from a stream of their own, and
   // then the 300 of the world's Math.random draws the rounder trees took here, so the island's later draws stay as they were)
-  const geos: THREE.BufferGeometry[] = [], geosLo: THREE.BufferGeometry[] = [], keepM = Math.random; Math.random = mulberry32(0x74726565);
+  const geos: THREE.BufferGeometry[] = [], geosLo: THREE.BufferGeometry[] = [], geosCast: THREE.BufferGeometry[] = [], keepM = Math.random; Math.random = mulberry32(0x74726565);
   try {
     for (let k = 0; k < 4; k++) for (const sd of [11 + k * 7, 101 + k * 13]) { geos.push(treeGeo(k, false, sd)); geosLo.push(treeGeo(k, false, sd, true)); }
     for (let k = 0; k < 4; k++) { geos.push(treeGeo(k, true, 301 + k)); geosLo.push(treeGeo(k, true, 301 + k, true)); }
     geos.push(shrubGeo()); geosLo.push(geos[geos.length - 1]);
+    if (l2) geosLo.forEach((g, i) => geosCast.push(castGeo(g, i === geosLo.length - 1 ? 42 : 12)));   // (points in a leaf mass: icoI(1), icoI(0))
   } finally { Math.random = keepM; }
   for (let k = 0; k < 300; k++) Math.random();
   const YOUNG = 8, SHRUB = 12;
@@ -290,13 +327,14 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       let m = meshes[g];
       if (!list.length && !m) return;
       if (!m || m.instanceMatrix.count < list.length) {
-        if (m) { group.remove(m); m.dispose(); }
+        if (m) { cull?.drop(m); group.remove(m); m.dispose(); }
         m = new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
-        m.frustumCulled = false; group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
+        m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
+        cull?.track(m);
       }
       const arr = m.instanceMatrix.array as Float32Array;
       list.forEach((t, i) => arr.set(t.m, i * 16));
-      m.count = list.length; m.instanceMatrix.needsUpdate = true; n += list.length;
+      m.count = list.length; m.instanceMatrix.needsUpdate = true; n += list.length; cull?.refill(m);
       // (each drawn tree, for seeing it through: its trunk and crown as an upright cylinder, the crown about as wide as it
       // is drawn — its matrix's sideways scale)
       if (ghosts) list.forEach((t, i) => ghostList.push({ mesh: m!, i, key: tkey(t) + '/' + t.g, x: t.x, z: t.z, y0: t.y, y1: t.y + t.h, r: Math.max(0.6, 0.5 * Math.hypot(t.m[0], t.m[1], t.m[2])), g: 0, t: 0 }));
@@ -304,7 +342,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     count = n;
     if (ghosts) ghosts.setMoving(ghostList);
   };
-  let count = 0, key = '';
+  let count = 0, key = '', felledN = 0;
   let near = 85;
   return {
     get count() { return count; },
@@ -314,8 +352,20 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     /** A kind's shape as the forest has it — grown (variant 0 or 1, as the forest's own trees are) or a sapling —, its
      *  coarser one for far off, and how wide it grows: for trees of these kinds that stand outside the forest (ocean/shore.ts:
      *  the beach's trees in Dot's world). The forest's own: not to be disposed of. */
-    shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], mat: treeMat, wide: KINDS[k].wide }; },
+    shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], far: geosCast[i], mat: treeMat, wide: KINDS[k].wide }; },
     get near() { return near; },
+    /** How many times a tree has gone (or come): for what is kept of them elsewhere (the shadows far off). */
+    get changes() { return felledN; },
+    /** The trees and saplings standing within r of a place, drawn now or not, in the shapes they cast their shadows with
+     *  far off (look 2). Not the clumps on the forest's floor, in the trees' shade. */
+    casters(x: number, z: number, r: number, put: (geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial, m: Float32Array, o: number) => void) {
+      const lim = (v: number) => Math.max(-Math.ceil(E / CELL), Math.min(Math.ceil(E / CELL), Math.floor(v / CELL)));
+      for (let j = lim(z - r); j <= lim(z + r); j++) for (let i = lim(x - r); i <= lim(x + r); i++) {
+        const c = cellAt(i, j), near = (t: Tree) => (t.x - x) ** 2 + (t.z - z) ** 2 < r * r;
+        for (const t of c.trees) if (near(t) && standing(t)) put(geosCast[t.g], treeMat, t.m, 0);
+        for (const t of c.under) if (t.g < SHRUB && near(t) && !cleared(t.x, t.z)) put(geosCast[t.g], treeMat, t.m, 0);
+      }
+    },
     // which cells to draw: those reaching within `near` of the camera (the canopy surface fills in beyond)
     update(cam: THREE.Vector3, r: number) {
       near = r;
@@ -350,7 +400,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       this.trunks(x, z, 0.5, (t) => { const tt = t as Tree; if (!hit && (tt.x - x) ** 2 + (tt.z - z) ** 2 < 0.25) hit = tt; });
       if (!hit) return null;
       const t = hit as Tree;
-      felled.add(tkey(t)); clears.push({ x: t.x, z: t.z, r: Math.max(1.6, t.h * 0.22) }); key = '';   // (drawn again without it)
+      felled.add(tkey(t)); clears.push({ x: t.x, z: t.z, r: Math.max(1.6, t.h * 0.22) }); key = ''; felledN++;   // (drawn again without it)
       return { x: t.x, z: t.z, y: t.y, h: t.h, kind: t.g >> 1, clear: clears[clears.length - 1] };
     },
     cleared,

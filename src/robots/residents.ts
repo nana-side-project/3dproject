@@ -10,6 +10,10 @@
 import * as THREE from 'three';
 import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
+import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
+import { LOOK2 } from '../render/look';
+import { OPEN2 } from '../render/open2';
+import { soilLook } from '../ocean/ground-bits';
 import { findPath as findPathRaw } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
 import { Solids, type Body, type Solid } from './solids';
@@ -70,14 +74,14 @@ function smat(hex: number, spec = 0.05, both = false): THREE.Material {
   const m = rmat(hex, spec); if (both) m.side = THREE.DoubleSide; return m;
 }
 function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
-  return mat(
+  const m = mat(
     `varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
      void main(){ mat4 mm = modelMatrix;
        #ifdef USE_INSTANCING
        mm = mm * instanceMatrix;   // (what lies about, the shell pile, the chips: each where it is, not all at the origin)
        #endif
        vec4 w = mm * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(mm) * normal); vUv = uv; vLp = position; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    AIRLIT + `uniform vec3 uCol; uniform float uSpec; uniform float uGrid; uniform float uPat; uniform float uScl; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
+    AIRLIT + (LOOK2 ? AIRLIT2 + OPEN2 : '') + `uniform vec3 uCol; uniform float uSpec; uniform float uGrid; uniform float uPat; uniform float uScl; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
      vec2 h22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }   // (no sin of a large number: rough on phones)
      vec3 cells(vec2 p) {   // nearest cell distance, the gap to the next (the seams), and the cell's own random
        vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, id = 0.0;
@@ -133,7 +137,13 @@ function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
        else if (uPat > 1.5 && uPat < 2.5) { vec3 c = cells(vec2(vLp.x + vLp.y * 0.7, vLp.z - vLp.y * 0.4) * uScl); alb = mix(uCol * (0.75 + 0.5 * c.z), vec3(0.72, 0.64, 0.44), 1.0 - smoothstep(0.03, 0.09, c.y)); }
        else if (uPat > 2.5 && uPat < 3.5) { vec3 c = cells(vec2(vLp.x * 1.3 + vLp.z * 0.7, vLp.y * 1.3 - vLp.z * 0.5) * uScl); alb = uCol * (0.9 + 0.2 * c.z); }   // (a soft, fine unevenness in the pile)
        vec3 col;
+       ${LOOK2 ? `// (look 2, render/light2.ts: sun, sky and the sand's light, shadowed, and the sheen its smoothness gives)
+       float vis = l2Vis(vWp, n, 0.0, 1.0), rough = clamp(0.92 - 0.62 * uSpec, 0.22, 0.9), op = open2Face(open2At(vWp + n * 0.25), n); l2Amb = 0.0;
        if (vWp.y > 0.0) {
+         col = airLit2(alb, n, vWp, 0.12, vis, op); float am = l2Amb;
+         col = fogIt(l2Sheen(col, n, vWp, rough, min(1.0, 0.35 + uSpec), vis, op), vWp); l2Amb = am;
+       } else col = shade(alb, vWp, n, 0.5);
+       gl_FragColor = vec4(col, l2Alpha());` : `if (vWp.y > 0.0) {
          col = airLit(alb, n, vWp, 0.35);   // (light wraps a little round the curves)
          col += alb * sunAirCol() * max(uAirSun.y, 0.0) * (0.5 - 0.5 * n.y) * 0.3;   // warm light thrown back up by the sand
          vec3 H = normalize(uAirSun + V);
@@ -141,8 +151,9 @@ function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
          col += skyAir(reflect(-V, n), -1.0) * pow(1.0 - max(dot(n, V), 0.0), 4.0) * uSpec * 0.6;
          col = fogIt(col, vWp);
        } else col = shade(alb, vWp, n, 0.5);
-       gl_FragColor = vec4(col, 1.0);
+       gl_FragColor = vec4(col, 1.0);`}
      }`, { uniforms: { uCol: { value: new THREE.Color(hex) }, uSpec: { value: spec }, uGrid: { value: grid ? 1 : 0 }, uPat: { value: pat }, uScl: { value: scl } } });
+  return LOOK2 ? look2Mat(m, { shared: true }) : m;
 }
 let MATS: Mats | null = null;
 let CM: CMats | null = null;
@@ -418,6 +429,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     return { g, soil, crops, x: w.x, z: w.z, ok: y > 0.35, s: 0, at: 0 };   // s: 0 wild, 1 tilled, 2 sown
   });
+  if (LOOK2) for (const pl of PLOTS) soilLook(pl.soil);   // (dug earth, heaped: the look only)
   const GROW = islandWait(36 * 3600e3);   // a day and a half from seed to harvest, on the island's clock (ADR 0006)
   const growth = (pl: typeof PLOTS[0]) => (pl.s === 2 ? Math.min(1, (clockMs - pl.at) / GROW) : 0);
   function drawField() {
@@ -1283,7 +1295,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const list: Resident[] = SPECS.map((sp) => {
     const model = ((sp.living ? ckit : kit) as any)[sp.make]() as Robot;
     model.root.scale.setScalar(sp.scale);
-    group.add(model.root);
+    group.add(model.root); look2Movers.add(model.root);
     const r: Resident = {
       id: sp.id, v: VOICES[sp.id], sp: { ...sp, home: [...sp.home] as [number, number] }, model,   // (its own copy: where it lives may change)
       pos: new THREE.Vector3(sp.home[0], L.h(sp.home[0], sp.home[1]), sp.home[1]), head: Math.random() * 6.28, mo: { stride: 0, px: NaN, pz: 0, ph: 0, gait: 0, key: 0, t: 0, act: '', task: null, look: null, why: '', hold: 0, glance: 8 + Math.random() * 17, probe: -1, since: 0, fails: 0, bad: [], recheck: 0 }, battery: sp.living ? 1 : 0.8, hunger: 0.4, sleepy: 0.2, meal: {}, under: 0, body: sp.living ? bodyState(sp.id) : undefined,

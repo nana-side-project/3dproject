@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
+import { AIRLIT2, look2Mat } from '../render/light2';
+import { LOOK2 } from '../render/look';
 import { draw } from '../science/rng';
 
 import { WORKSITE_LOOK_FIXTURES, type WorksiteLook } from '../world/worksite-look';
@@ -239,7 +241,7 @@ function rackGeo(): THREE.BufferGeometry {
 // uWeave: a sail mat's woven face (aIn 1), two families of soft bands crossing on the diagonal, from aWv.
 type Tone = { out: number; inn: number; spec: number; streak?: number; twist?: number; weave?: number };
 function thingMat(t: Tone, far: number): THREE.Material {
-  return mat(
+  const m = mat(
     `uniform float uFar; uniform float uLod; attribute vec3 color; attribute float aIn; attribute float aTw; attribute vec2 aWv; varying vec3 vWp; varying vec3 vN; varying vec3 vC; varying float vIn; varying vec3 vLp; varying float vTw; varying vec2 vWv;
      void main(){ mat4 mm = modelMatrix;
        #ifdef USE_INSTANCING
@@ -248,7 +250,7 @@ function thingMat(t: Tone, far: number): THREE.Material {
        vec4 w = mm * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(mm) * normal); vC = color; vIn = aIn; vLp = position; vTw = aTw; vWv = aWv; gl_Position = projectionMatrix * viewMatrix * w;
        float isFar = step(uLod, distance(uCamPos, (mm * vec4(0.0, 0.0, 0.0, 1.0)).xyz));
        if (uFar > -0.5 && abs(isFar - uFar) > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
-    AIRLIT + `uniform vec3 uOut; uniform vec3 uIn; uniform float uSpec; uniform float uStreak; uniform float uTwist; uniform float uWeave; varying vec3 vWp; varying vec3 vN; varying vec3 vC; varying float vIn; varying vec3 vLp; varying float vTw; varying vec2 vWv;
+    AIRLIT + (LOOK2 ? AIRLIT2 : '') + `uniform vec3 uOut; uniform vec3 uIn; uniform float uSpec; uniform float uStreak; uniform float uTwist; uniform float uWeave; varying vec3 vWp; varying vec3 vN; varying vec3 vC; varying float vIn; varying vec3 vLp; varying float vTw; varying vec2 vWv;
      void main(){
        vec3 n = normalize(vN), V = normalize(uCamPos - vWp); if (!gl_FrontFacing) n = -n;
        if (n.y < 0.0) n = normalize(n + vec3(0.0, 0.8, 0.0));   // (a fibre's underside still faces the thing's own light)
@@ -261,14 +263,18 @@ function thingMat(t: Tone, far: number): THREE.Material {
        float ws = (vWv.x + vWv.y) * 35.7, wt = (vWv.x - vWv.y) * 35.7, wa = clamp(1.0 - length(fwidth(vWv)) * 35.7 * 0.8, 0.0, 1.0);
        float weave = 1.0 - uWeave * vIn * wa * (0.55 * (0.5 + 0.5 * cos(6.2832 * ws)) + 0.45 * (0.5 + 0.5 * cos(6.2832 * wt)));
        vec3 alb = mix(uOut, uIn, vIn) * vC * streak * twist * weave;
-       vec3 col = airLit(alb, n, vWp, 0.45);
+       ${LOOK2 ? `float vis = l2Vis(vWp, n, 0.0, 1.0);
+       vec3 col = airLit2(alb, n, vWp, 0.15, vis, 1.0); float am = l2Amb;
+       col = fogIt(l2Sheen(col, n, vWp, 0.45, min(1.0, uSpec * 2.0), vis, 1.0), vWp); l2Amb = am;
+       gl_FragColor = vec4(col, l2Alpha());` : `vec3 col = airLit(alb, n, vWp, 0.45);
        col += alb * sunAirCol() * max(uAirSun.y, 0.0) * 0.12;   // light thrown back up by the sand
        vec3 H = normalize(uAirSun + V);
        col += sunAirCol() * pow(max(dot(n, H), 0.0), 24.0) * uSpec * (1.0 - 0.7 * uCloud);   // wet: a soft sheen
        col = fogIt(col, vWp);
-       gl_FragColor = vec4(col, 1.0);
+       gl_FragColor = vec4(col, 1.0);`}
      }`,
     { uniforms: { uOut: { value: new THREE.Color(t.out) }, uIn: { value: new THREE.Color(t.inn) }, uSpec: { value: t.spec }, uStreak: { value: t.streak ?? 0 }, uTwist: { value: t.twist ?? 0 }, uWeave: { value: t.weave ?? 0 }, uFar: { value: far }, uLod: { value: LOD_M } }, opts: { side: THREE.DoubleSide } });
+  return LOOK2 ? look2Mat(m, {}) : m;
 }
 
 // what each kind looks like in each of its states, and how wide it lies (for laying them side by side)

@@ -18,9 +18,9 @@ const fast = [
   'manual-husk-work',
   'manual-husk-separation',
   'ai-pool', 'assembly', 'body', 'chapter1', 'chapter2', 'shelve', 'weather-pot', 'brain-weather', 'gauge-epoch', 'gauge-hypothesis', 'house', 'hypo', 'island-science', 'island-time', 'journal', 'tide', 'crabs', 'sea-level', 'tide-reach', 'husk-tide', 'no-way', 'residents-water',
-  'lamp', 'spawn',
+  'lamp', 'look2', 'spawn', 'plant-cull', 'reef-cull',
   'lantern', 'lantern-brain', 'lantern-residents', 'lantern-sky', 'lantern-study',
-  'lumau', 'map', 'mind', 'nav', 'pottery-host', 'process-runner',
+  'lumau', 'map', 'mind', 'model-size', 'nav', 'pottery-host', 'process-runner',
   'science-barometer-pot', 'science-charcoal', 'science-clay-prep',
   'science-fired-pot-assembly', 'science-firewood', 'science-integration',
   'science-oil-lamp', 'science-pit-fire', 'science-pottery', 'science-vessel',
@@ -28,7 +28,7 @@ const fast = [
 ];
 
 const slow = [
-  'appear', 'astra-wreck', 'bait', 'bird', 'carpet', 'carpet-stuck', 'cave', 'circle',
+  'advanced-life', 'appear', 'astra-wreck', 'bait', 'bird', 'carpet', 'carpet-stuck', 'cave', 'circle',
   'clay-chain', 'clip', 'coral-depth', 'coral-overlap', 'coral-rock',
   'cruise-motion', 'day-lot', 'director', 'director-pingpong', 'dolphin',
   'eagleray', 'fell', 'firewood-habit', 'first-load', 'float', 'hunt', 'iguana', 'jacks', 'jitter', 'kame-shore', 'offer', 'remark',
