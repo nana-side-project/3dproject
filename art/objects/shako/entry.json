@@ -9,8 +9,8 @@
   "whole-violet",
   "whole-green"
  ],
- "bytes": 253944,
- "pictureBytes": 105896,
+ "bytes": 225204,
+ "pictureBytes": 78298,
  "pictures": {
   "sango-eda/mantle_d.png": {
    "px": 256,
@@ -20,23 +20,23 @@
    "px": 256,
    "bytes": 14294
   },
-  "sango-eda/crust_d.png": {
+  "sango-eda/scute_d.png": {
    "px": 256,
-   "bytes": 24924
+   "bytes": 12048
   },
-  "sango-eda/crust_n.png": {
+  "sango-eda/scute_n.png": {
    "px": 256,
-   "bytes": 38700
+   "bytes": 23978
   }
  },
  "materials": [
   "mantle",
-  "reefrock"
+  "scute"
  ],
  "states": {
   "whole": {
    "near": {
-    "triangles": 490,
+    "triangles": 526,
     "draws": 2,
     "min": [
      -0.5,
@@ -50,7 +50,7 @@
     ]
    },
    "mid": {
-    "triangles": 188,
+    "triangles": 193,
     "draws": 2,
     "min": [
      -0.5,
@@ -82,19 +82,19 @@
     "draws": 1,
     "min": [
      -0.4685,
-     -0.0887,
-     -0.2821
+     -0.09,
+     -0.2826
     ],
     "max": [
-     0.4659,
-     0.2023,
-     0.2688
+     0.4686,
+     0.2016,
+     0.2711
     ]
    }
   },
   "whole-teal": {
    "near": {
-    "triangles": 490,
+    "triangles": 526,
     "draws": 2,
     "min": [
      -0.5,
@@ -108,7 +108,7 @@
     ]
    },
    "mid": {
-    "triangles": 188,
+    "triangles": 193,
     "draws": 2,
     "min": [
      -0.5,
@@ -140,19 +140,19 @@
     "draws": 1,
     "min": [
      -0.4685,
-     -0.0887,
-     -0.2821
+     -0.09,
+     -0.2826
     ],
     "max": [
-     0.4659,
-     0.2023,
-     0.2688
+     0.4686,
+     0.2016,
+     0.2711
     ]
    }
   },
   "whole-violet": {
    "near": {
-    "triangles": 490,
+    "triangles": 526,
     "draws": 2,
     "min": [
      -0.5,
@@ -166,7 +166,7 @@
     ]
    },
    "mid": {
-    "triangles": 188,
+    "triangles": 193,
     "draws": 2,
     "min": [
      -0.5,
@@ -198,19 +198,19 @@
     "draws": 1,
     "min": [
      -0.4685,
-     -0.0887,
-     -0.2821
+     -0.09,
+     -0.2826
     ],
     "max": [
-     0.4659,
-     0.2023,
-     0.2688
+     0.4686,
+     0.2016,
+     0.2711
     ]
    }
   },
   "whole-green": {
    "near": {
-    "triangles": 490,
+    "triangles": 526,
     "draws": 2,
     "min": [
      -0.5,
@@ -224,7 +224,7 @@
     ]
    },
    "mid": {
-    "triangles": 188,
+    "triangles": 193,
     "draws": 2,
     "min": [
      -0.5,
@@ -256,13 +256,13 @@
     "draws": 1,
     "min": [
      -0.4685,
-     -0.0887,
-     -0.2821
+     -0.09,
+     -0.2826
     ],
     "max": [
-     0.4659,
-     0.2023,
-     0.2688
+     0.4686,
+     0.2016,
+     0.2711
     ]
    }
   }
@@ -279,44 +279,44 @@
  ],
  "matched": {
   "whole/mid": [
-   0.9,
-   0.99,
-   1.04
+   1.37,
+   1.19,
+   1.05
   ],
   "whole/far": [
-   0.75,
-   0.83,
-   0.89
+   1.45,
+   1.14,
+   0.94
   ],
   "whole-teal/mid": [
-   0.92,
-   1.03,
-   1.03
+   1.33,
+   1.1,
+   1.08
   ],
   "whole-teal/far": [
-   0.77,
-   0.87,
-   0.88
+   1.38,
+   0.99,
+   0.97
   ],
   "whole-violet/mid": [
-   0.98,
-   0.97,
-   1.04
+   1.18,
+   1.24,
+   1.05
   ],
   "whole-violet/far": [
-   0.83,
-   0.81,
-   0.89
+   1.12,
+   1.2,
+   0.94
   ],
   "whole-green/mid": [
-   0.98,
-   1.02,
-   0.98
+   1.18,
+   1.11,
+   1.22
   ],
   "whole-green/far": [
-   0.83,
-   0.86,
-   0.82
+   1.12,
+   1.01,
+   1.18
   ]
  }
 }

@@ -5,6 +5,7 @@ brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari
 crust : reef rock with what grows on it. umi-iwa, shako
 mantle : the lip of a clam. shako
 atra, linckia : a black sea cucumber, a blue star. namako-hitode
+scute : a giant clam's shell. shako
 shell, rubble : worn sea shells, worn coral. umi-kakera
 soft, twig : open polyps on flesh, a strand of a sea fan. sango-yawaraka"""
 import sys,os,math; import numpy as np
@@ -111,6 +112,11 @@ def rubble(n=256):
     keep=ss(-.9,1.4,lo+.5*md)*left; mound=(1-ss(.5,1.6,d/R))*keep; cup=(1-ss(.15,.75,d/R))*keep; H=blur(.5*mound-.55*cup+.28*md,.8)+.03*gr
     m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]; c=(.79+.035*md+.022*gr+.05*mound-.20*cup)[...,None]*np.array([1.,.97,.90]); c=m(c,[.56,.57,.42],ss(.2,1.7,noise(n,2,1.3,116,24)+.2*gr)*.55); c=m(c,[.78,.67,.65],ss(1.0,1.5,noise(n,2,1.4,117,20)+.15*gr)*.7)
     save('rubble_d.png',c); normal('rubble_n.png',H,n/512*4.)
+def scute(n=256):
+    """the outside of a giant clam's shell: broad soft ribs, crossed by worn growth ledges that bow over each rib, ivory where new, stained where old"""
+    y,x=np.mgrid[0:n,0:n]/n; lo=noise(n,2,1.2,121,14); md=noise(n,7,.9,122,60); gr=noise(n,28,.5,123,120); rib=.5+.5*np.cos(x*2*np.pi*3); bow=y*5+.22*rib+.05*lo+.03*md; q=bow%1; led=ss(0,.75,q)*(1-ss(.86,1.,q)); lvl=.75+.25*np.sin(np.floor(bow)*2.1)
+    H=blur(rib*.9+led*.42*lvl*(.4+.6*rib),.9)+.05*md+.02*gr; c=(.66+.17*led*lvl+.10*rib+.03*md+.02*gr)[...,None]*np.array([1.,.96,.88]); m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]
+    c=m(c,[.42,.40,.26],np.clip((1-rib)*.45*(1-led*.5)+.22*ss(.3,1.4,lo+.4*md),0,.75)); c=m(c,[.72,.50,.50],ss(1.2,1.9,noise(n,2,1.2,124,24)+.2*gr)*.4); save('scute_d.png',c); normal('scute_n.png',H,n/512*4.6)
 def soft(n=512):
     """the skin of a leather coral: smooth flesh set with open polyps, each a little star of eight feathery arms round a dark mouth"""
     P=scatter(18,16,.20,17); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(11); q=r.uniform(.7,1.15,len(P))[k]; op=(r.random(len(P))<.86)[k]; R=.0285*q; u=d/R; ph=r.uniform(0,6.28,len(P))[k]; th=np.arctan2(vy,vx)+ph
@@ -125,6 +131,6 @@ def twig(n=256):
         for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
     gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
     H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
-ALL=dict(rubble=rubble,shell=shell,atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
+ALL=dict(scute=scute,rubble=rubble,shell=shell,atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)
