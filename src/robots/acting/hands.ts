@@ -1,146 +1,93 @@
-// Hands: where each goes, how it gets there without a jump, and the arm that follows (DESIGN.md 1.4 layer 10, 3.1).
+// Hands: where each goes, how it gets there without a jump (DESIGN.md 1.4 layer 10, 3.1). The arm itself is solved by the
+// actor, last of all (actor.ts, hand()): this says where the hand's marker has to be.
 //
 // A job never sets an arm. It says each update where a hand should be: on a thing's grip, at a point of the world, or at a
 // place on the body; and how far it has come on its way there (u, 0..1, from the job's own clock). At u = 1 the hand is
-// exactly there, whatever the springs did to the body: that is what makes a touch a touch. A hand nobody asks for this
-// update goes back to the arm's own swing.
+// exactly there, whatever the springs did to the body. A hand nobody asks for goes back to the arm's own swing.
 //
-//   hands.begin(dt)                       at the start of an update
-//   hands.to(L, onThing('log', grip), u)  from character.task / load / gesture / react (the last one to ask wins)
-//   hands.solve(rig, props)               after the body's joints and the things are set (props.settle): two-bone, last
+//   const h = handsOf(h0), p = propsOf(p0)     in character.task / load / gesture / react: the same objects, with all they can do
+//   h.to(L, onThing('held', grip), u, .04)     the last one to ask wins
 import * as THREE from 'three';
-import type { Grip, Id, Rig, V3 } from './types';
-import { restOf, twoBone, type LimbRest } from './math';
+import type { Grip, HandGoal, Hands, Rig, Shape, Side, V3 } from './types';
+import { frameOf, sm5 } from './math';
+import type { Body } from './rig';
 
-export type Side = 0 | 1;
-/** The body's left (+x) and right (-x). */
-export const L: Side = 0, R: Side = 1;
-export type Shape = 'open' | 'flat' | 'round' | 'hook' | 'pinch';
+/** The body's left (+x) and right (-x), and the snout. */
+export const L = 0 as const, R = 1 as const, SNOUT = 2 as const;
 export interface Target {
   key: string;                     // the same key: the same place, still going there or on it. Another: off on a new way
-  on: string;                      // 'world', 'root' (the drawn body on the ground, turned with it), a joint or marker, or 'thing:' + its key
-  p: V3; along: V3 | null; out: V3 | null;   // in that frame. along: the bar toward the thumb. out: from the thing toward the palm's back... the way the hand comes from
+  on: string;                      // '' the world, 'root' (the drawn body on the ground, turned with it), a joint or marker
+  p: V3; along: V3 | null; out: V3 | null;   // in that frame. along: the bar toward the thumb. out: where the palm looks (from below: up)
   shape: Shape; r: number;
   claim: boolean;                  // it touches (T1 measures it); false while it only hovers, waves or points
 }
-const V = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
-export const SHAPE_OF: Record<Grip['as'], Shape> = { bar: 'round', edge: 'hook', under: 'flat', rim: 'hook', pinch: 'pinch' };
-/** On a grip of a thing this resident's props hold. */
+const SHAPE_OF: Record<Grip['as'], Shape> = { bar: 'round', edge: 'hook', under: 'flat', rim: 'hook', pinch: 'pinch' };
+/** A grip of a thing the props hold. `thing:` is looked up by the props when the hand is sent. */
 export const onThing = (thing: string, g: Grip, tag = ''): Target => ({ key: thing + tag, on: 'thing:' + thing, p: g.p, along: g.along, out: g.out, shape: SHAPE_OF[g.as], r: g.r, claim: true });
-export const inWorld = (key: string, p: V3, shape: Shape = 'open', claim = false, out: V3 | null = null, along: V3 | null = null): Target => ({ key, on: 'world', p, along, out, shape, r: 0.02, claim });
+export const inWorld = (key: string, p: V3, shape: Shape = 'open', claim = false, out: V3 | null = null, along: V3 | null = null): Target => ({ key, on: '', p, along, out, shape, r: 0.02, claim });
 export const onBody = (key: string, joint: string, p: V3, shape: Shape = 'open', claim = false, out: V3 | null = null, along: V3 | null = null): Target => ({ key, on: joint, p, along, out, shape, r: 0.02, claim });
+/** Where a thing is in the frame it leads in: given by the props. */
+export interface Places { frame(thing: string): { on: string; p: THREE.Vector3; q: THREE.Quaternion; s: number } | null }
 
-/** The bones of each pair of hands: upper, lower, end, and the marker that touches. */
-export const ARMS: Record<Id, [string, string, string, string][]> = {
-  dot: [['JArmL', 'JForeL', 'JHandL', 'at_hand_l'], ['JArmR', 'JForeR', 'JHandR', 'at_hand_r']],
-  lantern: [['JThighFL', 'JShinFL', 'JFootFL', 'at_foot_fl'], ['JThighFR', 'JShinFR', 'JFootFR', 'at_foot_fr']],
-  rakko: [['JArmL', 'JElbowL', 'JPawL', 'at_paw_l'], ['JArmR', 'JElbowR', 'JPawR', 'at_paw_r']],
-  kame: [['JFrontL', 'JWristL', 'at_flip_l', 'at_flip_l'], ['JFrontR', 'JWristR', 'at_flip_r', 'at_flip_r']],
-};
-const FADE: Record<Id, number> = { dot: 0.25, rakko: 0.22, lantern: 0.45, kame: 0.7 };
-const jerk = (u: number) => { const x = u <= 0 ? 0 : u >= 1 ? 1 : u; return x * x * x * (x * (x * 6 - 15) + 10); };
+const goal = (): HandGoal => ({ w: 0, turn: 1, on: '', p: { x: 0, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: 1 }, shape: 'open', close: 0, claims: false });
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const _p = V(), _y = V(), _z = V(), _q = Q(), _q2 = Q(), _s = V(), _w = V(), set = (o: V3, v: V3) => { o.x = v.x; o.y = v.y; o.z = v.z; };
+const FADE: Record<string, number> = { dot: 0.25, rakko: 0.22, lantern: 0.45, kame: 0.7 };
+interface Way { key: string; age: number; from: THREE.Vector3; turn: THREE.Quaternion; asked: boolean; u: number; free: number }
 
-export interface Hand {
-  side: Side; want: Target | null; u: number; arc: number;
-  now: Target | null; age: number; free: number;   // free: seconds since nobody asks for it
-  from: THREE.Vector3; v0: THREE.Vector3; vel: THREE.Vector3; at: THREE.Vector3; goal: THREE.Vector3;   // from, v0 (as it set off), vel, at: in the root's frame; goal: in the world
-  ok: boolean; miss: number;      // how far the marker ended from what was asked (0 while on its way)
-  on: string;        // the thing it truly holds this update, '' if none: what T1 and T2 read
-  shape: Shape; close: number; r: number;   // for the character's fingers
-}
-const _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-
-export interface Finder { find(name: string): THREE.Object3D | null }   // props: where a thing is ('thing:…')
-
-export class Hands {
-  readonly hand: [Hand, Hand];
-  private rest: (LimbRest & { hand: THREE.Vector3; pole: THREE.Vector3 })[] | null = null;
-  private dt = 0;
-  /** By how much the hands could not reach what they claim, in the root's frame, gathered over the last moments: see lend() in jobs.ts. */
-  readonly short = { x: 0, y: 0, z: 0 };
-  constructor(readonly id: Id) { this.hand = [this.make(L), this.make(R)]; }
-  private make(side: Side): Hand { return { side, want: null, u: 0, arc: 0, now: null, age: 0, free: 9, from: new THREE.Vector3(), v0: new THREE.Vector3(), vel: new THREE.Vector3(), at: new THREE.Vector3(), goal: new THREE.Vector3(), ok: false, miss: 0, on: '', shape: 'open', close: 0, r: 0.02 }; }
-  begin(dt: number) { this.dt = dt; for (const h of this.hand) h.want = null; }
-  /** Send a hand. u: how far along its way (0..1, on the job's clock); arc: metres its way bows upward. */
-  to(side: Side, t: Target, u = 1, arc = 0) { const h = this.hand[side]; h.want = t; h.u = u; h.arc = arc; }
-  /** Both hands to a thing's first two grips. The first grip is for the left hand. */
-  both(thing: string, g: readonly Grip[], u = 1, arc = 0) { this.to(L, onThing(thing, g[0]), u, arc); this.to(R, onThing(thing, g[1]), u, arc); }
-  /** Is this hand asked for by anyone so far this update? */
-  busy(side: Side) { return this.hand[side].want !== null; }
-  /** Everything at its goal at once (Snap.jump). */
-  jump() { this.short.x = this.short.y = this.short.z = 0; for (const h of this.hand) { h.now = null; h.free = 9; h.ok = false; h.age = 9; } }
-
-  private measure(rig: Rig) {
-    const j = rig.joints;
-    this.rest = ARMS[this.id].map(([, lo, end, mark], k) => {
-      const A = j[lo].rest.p, B = end === mark ? rig.marks[mark].rest.p : j[end].rest.p, H = end === mark ? V() : rig.marks[mark].rest.p, s = k ? -1 : 1;
-      const p = j[lo].pole ?? (this.id === 'dot' ? V(s * 0.55, -0.35, -1) : this.id === 'rakko' ? V(s * 1, -0.5, -0.3) : this.id === 'lantern' ? V(s * 0.8, 1, 0.2) : V(s, 0.2, 0.3)), pole = new THREE.Vector3(p.x, p.y, p.z).normalize();
-      return { ...restOf(new THREE.Vector3(A.x, A.y, A.z), new THREE.Vector3(B.x, B.y, B.z), pole), hand: new THREE.Vector3(H.x, H.y, H.z), pole };
+export class JobHands implements Hands {
+  readonly goals: readonly [HandGoal, HandGoal, HandGoal] = [goal(), goal(), goal()];
+  /** How far each marker stayed from what it claimed at the last update, in the drawn body's own frame (m). For lend(). */
+  readonly short: V3 = { x: 0, y: 0, z: 0 };
+  /** Set by the props: where things are. */
+  places: Places | null = null;
+  private way: Way[] = [0, 1, 2].map(() => ({ key: '', age: 9, from: V(), turn: Q(), asked: false, u: 0, free: 9 }));
+  private dt = 0; private root: THREE.Object3D; private mark: (THREE.Object3D | null)[]; private fade: number; private scale: number;
+  constructor(readonly rig: Rig) {
+    const b = rig as Body; this.root = b.root; this.scale = b.scale; this.mark = [b.arms[0]?.mark ?? null, b.arms[1]?.mark ?? null, (rig.marks.at_nose?.node as THREE.Object3D) ?? null]; this.fade = FADE[rig.id];
+  }
+  /** First of all in an update. */
+  begin(dt: number, jump: boolean) {
+    this.dt = dt; const s = this.short, k = Math.exp(-dt * 1.2); s.x *= k; s.y *= k; s.z *= k; if (jump) s.x = s.y = s.z = 0;
+    this.way.forEach((w, i) => {
+      const g = this.goals[i], m = this.mark[i]; if (jump) { w.key = ''; w.age = 9; w.free = 9; }
+      if (!jump && g.w > 0.99 && w.u > 0.8 && w.asked && m && i < 2) {
+        _p.set(g.p.x, g.p.y, g.p.z); if (g.on) (this.rig as Body).node(g.on)?.localToWorld(_p); this.root.worldToLocal(_p).multiplyScalar(this.scale);
+        m.getWorldPosition(_w); this.root.worldToLocal(_w).multiplyScalar(this.scale); _p.sub(_w); if (_p.length() > 0.004 && _p.length() < 0.5) { const e = Math.min(1, dt * 12); s.x += _p.x * e; s.y += _p.y * e; s.z += _p.z * e; }
+      }
+      if (!w.asked) { w.key = ''; w.free += dt; } else w.free = 0; w.asked = false; w.age += dt;
     });
   }
-  /** Where a target is now, in the world. */
-  private place(t: Target, rig: Rig, root: THREE.Object3D, things: Finder, out: THREE.Vector3): THREE.Object3D | null {
-    out.set(t.p.x, t.p.y, t.p.z);
-    if (t.on === 'world') return null;
-    const n = t.on === 'root' ? root : t.on.startsWith('thing:') ? things.find(t.on) : (rig.joints[t.on] ?? rig.marks[t.on])?.node as THREE.Object3D;
-    if (n) out.applyMatrix4(n.matrixWorld);
-    return n ?? null;
+  clear() { for (const g of this.goals) { g.w = 0; g.claims = false; g.on = ''; g.turn = 1; g.close = 0; g.shape = 'open'; } }
+  /** Send a hand. u: how far along its way (0..1, on the job's clock); arc: metres its way bows upward; gap: how far off the place it stops until the last fifth of the way. */
+  to(side: Side, t: Target, u = 1, arc = 0, gap = 0.03) {
+    const g = this.goals[side], w = this.way[side], m = this.mark[side]; let on = t.on; _p.set(t.p.x, t.p.y, t.p.z); const oriented = !!(t.along && t.out);
+    if (oriented) { _y.set(t.along!.x, t.along!.y, t.along!.z); _z.set(t.out!.x, t.out!.y, t.out!.z); }
+    if (on.startsWith('thing:')) { const f = this.places?.frame(on.slice(6)); if (!f) return; on = f.on; _p.multiplyScalar(f.s).applyQuaternion(f.q).add(f.p); if (oriented) { _y.applyQuaternion(f.q); _z.applyQuaternion(f.q); } }
+    if (w.key !== t.key) { w.key = t.key; w.age = 0; if (m) { m.getWorldPosition(w.from); this.root.worldToLocal(w.from); m.getWorldQuaternion(w.turn); this.root.getWorldQuaternion(_q); w.turn.premultiply(_q.invert()); } }
+    w.asked = true; w.u = u;
+    const e = sm5(0, 1, Math.min(u, w.age > this.fade ? 1 : u < 1 ? 1 : w.age / this.fade));
+    g.w = 1; g.claims = false; g.shape = t.shape; g.close = e >= 1 ? Math.min(1, g.close + 1) : 0;
+    if (e >= 1) { g.on = on; set(g.p, _p); g.turn = oriented ? 1 : 0; if (oriented) { set(g.along, _y); set(g.out, _z); } g.claims = t.claim; return; }
+    // on its way: from where it was on the body, over a small arc, stopping a finger's breadth off, then closing
+    const f = on ? (this.rig as Body).node(on) : null; if (f) { f.localToWorld(_p); f.getWorldQuaternion(_q); if (oriented) { _y.applyQuaternion(_q); _z.applyQuaternion(_q); } }
+    if (t.out) _p.addScaledVector(_z, -gap * (1 - sm5(0.8, 1, u)) * Math.min(1, u * 3));
+    this.root.worldToLocal(_p); _s.copy(w.from).lerp(_p, e); _s.y += arc / this.scale * Math.sin(Math.PI * e); g.on = 'root'; set(g.p, _s);
+    g.turn = oriented ? 1 : 0;
+    if (oriented) { frameOf(_q2, _y, _z); this.root.getWorldQuaternion(_q); _q2.premultiply(_q.invert()); _q.copy(w.turn).slerp(_q2, sm5(0.1, 0.95, e)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }
   }
-  /** Bring the arms to the hands. The body's joints and the things must stand where they will be drawn (matrices up to date). */
-  solve(rig: Rig, root: THREE.Object3D, things: Finder) {
-    if (!this.rest) this.measure(rig);
-    const dt = this.dt, fade = FADE[this.id], sh = this.short, leak = Math.exp(-dt * 1.2); sh.x *= leak; sh.y *= leak; sh.z *= leak;
-    for (const h of this.hand) {
-      const [upN, loN, endN, markN] = ARMS[this.id][h.side], up = rig.joints[upN].node as THREE.Object3D, lo = rig.joints[loN].node as THREE.Object3D, end = (rig.joints[endN] ?? rig.marks[endN]).node as THREE.Object3D, mark = rig.marks[markN].node as THREE.Object3D, rest = this.rest![h.side];
-      h.on = ''; h.miss = 0;
-      // (where the arm's own swing would have it: the character has already set the arm's joints for this)
-      mark.getWorldPosition(_a); const free = _f.copy(root.worldToLocal(_a));
-      if (!h.ok) { h.ok = true; h.at.copy(free); h.vel.set(0, 0, 0); }
-      const t = h.want;
-      if (t) {
-        if (!h.now || h.now.key !== t.key || h.now.on !== t.on) { h.from.copy(h.at); h.v0.copy(h.vel); h.age = 0; }
-        else h.age += dt;
-        h.now = t; h.free = 0;
-        const n = this.place(t, rig, root, things, _b);
-        // (on its way: from where it was, over a small arc, stopping a finger's breadth off, then closing. A job that asks
-        // for the end at once still gets a short way)
-        const u = Math.min(h.u, h.age > 1.2 * fade ? 1 : jerk(h.age / (1.2 * fade)) + (h.u < 1 ? 1 : 0)), e = jerk(u);
-        if (t.out && u < 1) { _c.set(t.out.x, t.out.y, t.out.z); if (n) _c.transformDirection(n.matrixWorld); _b.addScaledVector(_c, 0.03 * (1 - jerk((u - 0.8) / 0.2)) * Math.min(1, u * 3)); }
-        const goal = root.worldToLocal(_b);
-        const d = Math.exp(-h.age * 14);
-        _a.copy(h.from).lerp(goal, e).addScaledVector(h.v0, h.age * d * (1 - e)); _a.y += h.arc * Math.sin(Math.PI * e);
-        h.shape = t.shape; h.r = t.r; h.close = u >= 1 ? Math.min(1, h.close + dt / 0.12) : Math.max(0, 1 - u * 2) * h.close;
-        if (u >= 1 && t.claim) h.on = t.on === 'world' ? t.key : t.on.replace('thing:', '');
-      } else {
-        // let go: back to the arm's own swing
-        if (h.free === 0) { h.from.copy(h.at); h.v0.copy(h.vel); }
-        h.free += dt; h.now = null; h.close = Math.max(0, h.close - dt / 0.15);
-        const w = jerk(h.free / (fade * 1.4));
-        if (w >= 1) { this.track(h, free, dt); h.goal.copy(free); root.localToWorld(h.goal); continue; }
-        _a.copy(h.from).lerp(free, w).addScaledVector(h.v0, h.free * Math.exp(-h.free * 14) * (1 - w));
-      }
-      // the hand's own turn: palm and thumb as the grip asks, else in line with the forearm
-      h.goal.copy(_a); root.localToWorld(h.goal);
-      const parent = up.parent!; _b.copy(h.goal); parent.worldToLocal(_b);
-      const oriented = !!(t && t.along && t.out && endN !== markN);
-      if (oriented) {
-        const n = this.place(t!, rig, root, things, _c);
-        _y.set(t!.along!.x, t!.along!.y, t!.along!.z); _z.set(-t!.out!.x, -t!.out!.y, -t!.out!.z); if (n) { _y.transformDirection(n.matrixWorld); _z.transformDirection(n.matrixWorld); }
-        _x.crossVectors(_y, _z).normalize(); _z.crossVectors(_x, _y).normalize(); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
-        parent.getWorldQuaternion(_q2).invert(); _q.premultiply(_q2);      // (in the frame of the arm's parent)
-        const k = jerk(Math.min(1, h.u) * 1.3 - 0.3); _q2.identity().slerp(_q, k); _q.copy(_q2);
-        const mq = rig.marks[markN].rest.q; _q2.set(mq.x, mq.y, mq.z, mq.w).invert(); _q.multiply(_q2);
-        _c.copy(rest.hand).applyQuaternion(_q); _b.sub(_c); twoBone(up, lo, rest, _b, rest.pole);
-        _q2.copy(up.quaternion).multiply(lo.quaternion).invert(); end.quaternion.copy(_q2.multiply(_q));
-      } else {
-        // (the hand is a straight end of the forearm here: found in three rounds)
-        _y.copy(_b); if (endN !== markN) { const jr = rig.joints[endN].rest.q; end.quaternion.set(jr.x, jr.y, jr.z, jr.w); }
-        for (let i = 0; i < 4; i++) { twoBone(up, lo, rest, _y, rest.pole); if (!rest.hand.lengthSq()) break; _q.copy(up.quaternion).multiply(lo.quaternion).multiply(end.quaternion); _c.copy(rest.hand).applyQuaternion(_q); _y.copy(_b).sub(_c); }
-      }
-      up.updateMatrixWorld(true);
-      mark.getWorldPosition(_a); h.miss = _a.distanceTo(h.goal); root.worldToLocal(_a);
-      if (t?.claim && h.u > 0.8 && h.miss > 0.004) { _c.copy(h.goal); root.worldToLocal(_c).sub(_a); const k = Math.min(1, dt * 14); sh.x += _c.x * k; sh.y += _c.y * k; sh.z += _c.z * k; } this.track(h, _a, dt);
-    }
-  }
-  private track(h: Hand, at: THREE.Vector3, dt: number) { if (dt > 0) { _c.copy(at).sub(h.at).divideScalar(dt); if (_c.lengthSq() < 25) h.vel.copy(_c); else h.vel.set(0, 0, 0); } h.at.copy(at); }
+  /** Both hands to two grips of a thing: the first for the left. */
+  both(thing: string, g: readonly Grip[], u = 1, arc = 0) { this.to(L, onThing(thing, g[0]), u, arc); this.to(R, onThing(thing, g[1] ?? g[0]), u, arc); }
+  /** Is this hand asked for by anyone so far in this update? */
+  busy(side: Side) { return this.goals[side].w > 0; }
+  /** Seconds this hand has been left to itself. */
+  idle(side: Side) { return this.way[side].free; }
+
+  /* the plain ones of the contract: no way of their own, w and gap are the caller's */
+  reach(side: Side, gr: Grip, gap: number, w: number) { const g = this.goals[side]; g.w = w; g.turn = 1; g.on = ''; g.p.x = gr.p.x - gr.out.x * gap; g.p.y = gr.p.y - gr.out.y * gap; g.p.z = gr.p.z - gr.out.z * gap; set(g.along, gr.along); set(g.out, gr.out); g.shape = SHAPE_OF[gr.as]; g.close = gap < 0.01 ? 1 : 0; g.claims = w > 0.99 && gap < 0.004; }
+  body(side: Side, mark: string, off: V3 | null, w: number) { const g = this.goals[side]; g.w = w; g.turn = 1; g.on = mark; g.p.x = off?.x ?? 0; g.p.y = off?.y ?? 0; g.p.z = off?.z ?? 0; g.along.x = 1; g.along.y = g.along.z = 0; g.out.x = g.out.z = 0; g.out.y = 1; g.shape = 'flat'; g.close = 0; g.claims = w > 0.99; }
+  off(side: Side) { const g = this.goals[side]; g.w = 0; g.claims = false; }
+  free(side: Side) { return this.goals[side].w === 0; }
 }
+/** The hands a character is given, with all they can do (parts.ts always makes these). */
+export const handsOf = (h: Hands) => h as JobHands;

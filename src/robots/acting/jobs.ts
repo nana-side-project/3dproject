@@ -4,27 +4,22 @@
 // springs follow them), says where a thing is, and sends the hands. It keeps nothing, so it can be entered at any moment and
 // left at any moment.
 import * as THREE from 'three';
-import type { Chan, Grip, Id, Quat, Snap, Timing, V3 } from './types';
+import { CH, type Chan, type Grip, type Host, type Id, type Quat, type Side, type Snap, type Timing, type V3, type Work } from './types';
 import { hk, noise } from './math';
-import { L, R, onThing, type Hands, type Side } from './hands';
-import { WEIGHT, forkLength, spot, type Props, type Spot } from './props';
+import { L, R, onThing, type JobHands } from './hands';
+import { WEIGHT, forkLength, spot, type JobProps, type Spot } from './props';
 
-/* ---------- channels all four share ---------- */
-// Radians and metres, goals before the springs. X: bends forward. Y: turns to its left. Z: tilts to its right.
-//   hipX, hipZ   the hips beside / ahead of the middle of the feet      drop   the hips lower than standing
-//   wide, stagger  the feet further apart / the left foot ahead          body*, chest*, neck*, head*   joints, from below upward
-//   eyeX, eyeY   the look inside the head      lids 0..1 shut      light 0..1 (ring, screen, antenna)
-//   arm[L|R]X, Z, fore[L|R]   the free arm: forward (minus), out to the side, elbow bent
-export const CORE = ['hipX', 'hipZ', 'drop', 'wide', 'stagger', 'bodyX', 'bodyY', 'bodyZ', 'chestX', 'chestY', 'chestZ', 'neckX', 'neckY', 'neckZ', 'headX', 'headY', 'headZ', 'eyeX', 'eyeY', 'lids', 'light', 'armLX', 'armLZ', 'foreL', 'armRX', 'armRZ', 'foreR'] as const;
-export type Core = typeof CORE[number];
-export type Index = Readonly<Record<string, number>>;
-export const indexOf = (names: readonly string[]): Index => Object.fromEntries(names.map((n, i) => [n, i]));
-
-/** Sizes of a body the blocks count with (metres, standing, from the rest pose). */
-export interface Size { hip: number; hipZ: number; toChest: number; toShoulder: number; arm: number; down: number; bend: [number, number]; height: number }
-/** Who does it: the character's own numbers, handed to every block. */
-export interface Doer { id: Id; ch: Index; timing: Timing; size: Size; carry(kind: string, s: Snap): Carry }
-/** How a kind of thing rides: where on the body, which grips, how far back it makes the body lean. */
+/** Who does it: the character's own numbers and ways, handed to every block. dollOf(id) in this file gives a plain one. */
+export interface Doer {
+  id: Id; timing: Timing;
+  /** How a kind of thing rides: where on the body, which grips. */
+  carry(kind: string, s: Snap): Carry;
+  /** Going down to a point y above the ground and `ahead` of its feet; k 0..1. Dot needs none: the actor bends him by the hands' goals. */
+  down?(c: Chan, y: number, ahead: number, k: number, s: Snap): void;
+  /** Leaning against a weight w (0..1). */
+  weigh?(c: Chan, w: number, s: Snap): void;
+}
+/** How a kind of thing rides: where on the body, which grips, how many hands. */
 export interface Carry { spot: Spot; grips: readonly Grip[]; hands: 1 | 2; side: Side; shape: string; size: number }
 
 /* ---------- clocks ---------- */
@@ -89,76 +84,63 @@ export function chapter(s: Snap, names: readonly string[], weights: readonly num
 
 /* ---------- the body toward a thing ---------- */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion();
-export interface Stoop { drop: number; body: number; chest: number; k: number }
-/** How low and how far forward it must go for its hands to reach a point y above the ground and d ahead of its middle: hips
- *  down and back first, then the back. Standing (k = 0) if the arm is long enough as it is. */
-export function stoop(d: Doer, y: number, ahead: number, across = 0): Stoop {
-  const z = d.size, at = (k: number) => { const drop = z.down * k, b = z.bend[0] * k, c = z.bend[1] * k, sy = z.hip - drop + z.toChest * Math.cos(b) + z.toShoulder * Math.cos(b + c), sz = z.hipZ * k + z.toChest * Math.sin(b) + z.toShoulder * Math.sin(b + c); return Math.hypot(y - sy, ahead - sz, across * 0.6); };
-  let lo = 0, hi = 1; const want = z.arm * 0.88;
-  if (at(0) <= want) hi = 0; else if (at(1) > want) lo = 1; else for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (at(m) <= want) hi = m; else lo = m; }
-  const k = hi === 0 ? 0 : lo === 1 ? 1 : hi; return { drop: z.down * k, body: z.bend[0] * k, chest: z.bend[1] * k, k };
+/** A point of the world in the drawn body's own frame (metres: x to its left, z ahead, y above its feet). */
+export function local(p: JobProps, at: V3, out = _v) { return p.root.worldToLocal(out.set(at.x, at.y, at.z)).multiplyScalar(p.body.scale); }
+/** Weight in the arms: leans against it, sinks a little. */
+export function burden(d: Doer, s: Snap, c: Chan, kind: string, w = 1) {
+  const k = (WEIGHT[kind] ?? 0.4) * w; if (d.weigh) { d.weigh(c, k, s); return; }
+  if (d.id === 'dot') { c[CH.chestPitch] -= 0.2 * k; c[CH.bodyPitch] -= 0.045 * k; c[CH.headPitch] += 0.2 * k; c[CH.bodyY] -= 0.018 * k; } else if (d.id === 'lantern') c[CH.bodyY] -= 0.03 * k; else if (d.id === 'rakko') c[CH.bodyPitch] -= 0.12 * k;
 }
-export function bend(d: Doer, c: Chan, st: Stoop, w = 1) { const i = d.ch; c[i.drop] += st.drop * w; c[i.bodyX] += st.body * w; c[i.chestX] += st.chest * w; c[i.hipZ] += d.size.hipZ * st.k * w; }
-/** A point of the world in the drawn body's own frame (x to its left, z ahead, y above its root). */
-export function local(p: Props, at: V3, out = _v) { out.set(at.x, at.y, at.z); return p.root ? p.root.worldToLocal(out) : out; }
-/** Turn head (and some chest) toward a point of the world. share: how much of the look it may take (1.4 layer 5). */
-export function lookAt(d: Doer, c: Chan, p: Props, at: V3, w = 1, share = 1) {
-  const i = d.ch, v = local(p, at, _w), eye = d.size.height * 0.82, yaw = Math.atan2(v.x, v.z), pitch = -Math.atan2(v.y - (eye - c[i.drop]), Math.max(0.15, Math.hypot(v.x, v.z))), body = c[i.bodyX] + c[i.chestX];
-  const y = clamp(yaw, -1.9, 1.9), over = Math.sign(y) * Math.max(0, Math.abs(y) - 0.61);
-  c[i.chestY] += over * 0.45 * w * share; c[i.headY] += clamp(y - over * 0.45 - c[i.chestY] * 0.0, -1.2, 1.2) * w * share; const px = pitch - body, back = Math.min(0, px + 0.3); c[i.chestX] += clamp(back * 0.35, -0.16, 0) * w * share; c[i.headX] += clamp(px, -0.42, 0.75) * w * share;
-  c[i.eyeX] += clamp(pitch - body, -0.6, 0.6) * w; c[i.eyeY] += clamp(y, -0.6, 0.6) * w;
-}
-
-/** What the arms fell short of last time, lent by the body: hips and back go toward it (1.4: a goal out of reach moves the
- *  body first). The actor calls this after all layers, before the springs. */
-export function lend(d: Doer, c: Chan, h: Hands) { const i = d.ch, a = h.short, z = clamp(a.z, -0.16, 0.2), y = clamp(a.y, -0.14, 0.05); c[i.hipX] += clamp(a.x, -0.08, 0.08); c[i.hipZ] += z * 0.45; c[i.bodyX] += z * 1.3; c[i.drop] -= y; c[i.chestX] -= Math.min(0, y) * 1.2; }
 
 /* ---------- blocks ---------- */
-/** Weight in the arms: leans against it, sinks a little, and it swings late. */
-export function burden(d: Doer, s: Snap, c: Chan, kind: string, w = 1) {
-  const i = d.ch, k = (WEIGHT[kind] ?? 0.4) * w; c[i.chestX] -= 0.2 * k; c[i.bodyX] -= 0.045 * k; c[i.headX] += 0.2 * k; c[i.drop] += 0.018 * k; c[i.wide] += 0.02 * k;
-}
-/** What it holds, whatever else it does (layer 4). Leaves a hand alone that a gesture has already asked for only if one is enough. */
-export function carry(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, kind = s.holding) {
-  if (!kind) return; const k = d.carry(kind, s), th = p.thing('held', k.shape).scaled(k.size); th.at(k.spot.on, k.spot.p, k.spot.q);
+/** What it holds, whatever else it does (layer 4). A job that has already said where the held thing is keeps it. */
+export function carry(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, kind = s.holding) {
+  if (!kind || p.frame('held')) return; const k = d.carry(kind, s), th = p.it('held', k.shape).scaled(k.size); th.at(k.spot.on, k.spot.p, k.spot.q); th.by = 'hand';
   burden(d, s, c, kind);
-  const g = k.grips.length ? k.grips : th.grips; if (k.hands === 2) { h.to(L, onThing('held', g[0])); h.to(R, onThing('held', g[1] ?? g[0])); } else h.to(k.side, onThing('held', g[0]));
+  const g = k.grips.length ? k.grips : th.grips; if (!g.length) return; if (k.hands === 2) { if (!h.busy(L)) h.to(L, onThing('held', g[0])); if (!h.busy(R)) h.to(R, onThing('held', g[1] ?? g[0])); } else if (!h.busy(k.side)) h.to(k.side, onThing('held', g[0]));
 }
 /** What lies there: which thing, where, how big, and the island's number for it (so its own drawing can be hidden from the touch on). */
 export interface Lying { key?: string; kind: string; shape: string; lie: Spot; size: number; item?: number }
-/** PICK (3.1): looks, reaches, grips, lifts from the ground to where it is carried. Returns its clock. */
-export function pick(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Lying, t = s.t, dur = s.dur): PickClock {
-  const i = d.ch, heavy = WEIGHT[w.kind] ?? 0.4, k = pickClock(d, t, dur, heavy), cr = d.carry(w.kind, s), mid = w.lie.p;
-  const v = local(p, mid, _w), st = stoop(d, v.y, Math.hypot(v.x, v.z)), down = jerk(k.reach, 0, 0.85), up = jerk(k.lift, 0.12 * heavy, 1);
+/** PICK (3.1): looks, reaches, grips, lifts from the ground to where it is carried. Returns its clock. Until the grip nothing
+ *  of ours is drawn when the island has the thing itself (`item`): one image of a thing at a time. */
+export function pick(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Lying, t = s.t, dur = s.dur): PickClock {
+  const heavy = WEIGHT[w.kind] ?? 0.4, k = pickClock(d, t, dur, heavy), cr = d.carry(w.kind, s), mid = w.lie.p, key = w.key ?? 'held', v = local(p, mid, _w), y = v.y, far = Math.hypot(v.x, v.z);
   // (first try: the arms go straight and the hips sink before anything heavy leaves the ground)
-  const strain = heavy * plateau(k.lift, 0, 0.12, 0.3, 0.6);
-  bend(d, c, st, down * (1 - up)); c[i.drop] += 0.02 * strain; c[i.chestX] += 0.06 * strain;
-  burden(d, s, c, w.kind, up); c[i.drop] += 0.03 * heavy * Math.sin(Math.PI * k.settle) * (k.settle < 1 ? 1 : 0);
-  lookAt(d, c, p, mid, 1 - up * 0.8);
-  const th = p.thing(w.key ?? 'held', w.shape).scaled(w.size), rise = span(k.lift, 0.18 * heavy, 1);
+  const down = jerk(k.reach, 0, 0.85), up = jerk(k.lift, 0.12 * heavy, 1), strain = heavy * plateau(k.lift, 0, 0.12, 0.3, 0.6);
+  d.down?.(c, y, far, down * (1 - up), s); c[CH.bodyY] -= 0.02 * strain * down;
+  burden(d, s, c, w.kind, up); c[CH.bodyY] -= 0.03 * heavy * Math.sin(Math.PI * k.settle);
+  p.look(mid, 1 - up * 0.8);
+  const th = p.it(key, w.shape).scaled(w.size), rise = span(k.lift, 0.18 * heavy, 1); th.by = 'hand';
   if (rise > 0) th.goes(w.lie, cr.spot, rise, 0.03); else th.at(w.lie.on, w.lie.p, w.lie.q);
-  if (cr.size !== w.size) th.scaled(w.size);          // (one thing, one size, from the ground to its place)
   const g = cr.grips.length ? cr.grips : th.grips;
-  if (cr.hands === 2) { const [a, b] = swap(p, w.lie, g); h.to(L, onThing(w.key ?? 'held', a), k.reach, 0.04); h.to(R, onThing(w.key ?? 'held', b), k.reach, 0.04); } else h.to(cr.side, onThing(w.key ?? 'held', g[0]), k.reach, 0.04);
-  if (w.item !== undefined) p.veil(w.item, k.held);
-  if (!k.held) th.asked = th.asked && w.item === undefined;   // (until the touch the island's own drawing is the thing)
+  if (cr.hands === 2) { const [a, b] = swap(p, w.lie, g); h.to(L, onThing(key, a), k.reach, 0.04); h.to(R, onThing(key, b), k.reach, 0.04); } else if (g.length) h.to(cr.side, onThing(key, g[0]), k.reach, 0.04);
+  if (w.item !== undefined) { if (k.held) p.veil(w.item); else th.unseen(); }
   return k;
 }
 /** Two grips so that the left hand has the one on its own side as the thing lies. */
-export function swap(p: Props, lie: Spot, g: readonly Grip[]): [Grip, Grip] {
-  if (g.length < 2) return [g[0], g[0]]; const x = (a: Grip) => { _w.set(a.p.x, a.p.y, a.p.z).applyQuaternion(_q.set(lie.q.x, lie.q.y, lie.q.z, lie.q.w)); _w.x += lie.p.x; _w.y += lie.p.y; _w.z += lie.p.z; return lie.on === 'world' && p.root ? p.root.worldToLocal(_w).x : _w.x; };
-  const a = x(g[0]), b = x(g[1]); return a >= b ? [g[0], g[1]] : [g[1], g[0]];
+const pair2: [Grip, Grip] = [null as any, null as any];
+export function swap(p: JobProps, lie: Spot, g: readonly Grip[]): [Grip, Grip] {
+  pair2[0] = g[0]; pair2[1] = g[1] ?? g[0]; if (g.length < 2) return pair2;
+  const x = (a: Grip) => { _w.set(a.p.x, a.p.y, a.p.z).applyQuaternion(_q.set(lie.q.x, lie.q.y, lie.q.z, lie.q.w)); _w.x += lie.p.x; _w.y += lie.p.y; _w.z += lie.p.z; return lie.on === '' ? p.root.worldToLocal(_w).x : _w.x; };
+  if (x(g[0]) < x(g[1])) { pair2[0] = g[1]; pair2[1] = g[0]; } return pair2;
 }
 /** PUT (3.1): from where it is carried to its place, knees first; hands stay, open, come away. */
-export function put(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, kind: string, to: Spot, t = s.t, dur = s.dur, size?: number): PutClock {
-  const i = d.ch, heavy = WEIGHT[kind] ?? 0.4, k = putClock(d, t, dur), cr = d.carry(kind, s), v = local(p, to.p, _w), st = stoop(d, v.y, Math.hypot(v.x, v.z)), low = jerk(k.lower, 0, 0.9), up = jerk(k.off * 0.5 + k.after * 0.5);
-  bend(d, c, st, low * (1 - up)); burden(d, s, c, kind, 1 - low); c[i.drop] -= 0.012 * heavy * plateau(k.after, 0.1, 0.4, 0.6, 1);
-  lookAt(d, c, p, to.p, smooth(k.look) * (1 - 0.7 * k.after));
-  const th = p.thing('held', cr.shape).scaled(size ?? cr.size); if (k.lower > 0) th.goes(cr.spot, to, k.lower, 0.02); else th.at(cr.spot.on, cr.spot.p, cr.spot.q);
-  const g = cr.grips.length ? cr.grips : th.grips, on = k.open < 1;
-  if (on) { if (cr.hands === 2) { const [a, b] = swap(p, to, g); h.to(L, onThing('held', a)); h.to(R, onThing('held', b)); } else h.to(cr.side, onThing('held', g[0])); }
+export function put(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, kind: string, to: Spot, t = s.t, dur = s.dur, size?: number): PutClock {
+  const heavy = WEIGHT[kind] ?? 0.4, k = putClock(d, t, dur), cr = d.carry(kind, s), v = local(p, to.p, _w), y = v.y, far = Math.hypot(v.x, v.z), low = jerk(k.lower, 0, 0.9), up = jerk(k.off * 0.5 + k.after * 0.5);
+  d.down?.(c, y, far, low * (1 - up), s); burden(d, s, c, kind, 1 - low); c[CH.bodyY] -= 0.012 * heavy * plateau(k.after, 0.1, 0.4, 0.6, 1);
+  p.look(to.p, smooth(k.look) * (1 - 0.7 * k.after));
+  const th = p.it('held', cr.shape).scaled(size ?? cr.size); th.by = k.open < 1 ? 'hand' : 'stand-in'; if (k.lower > 0) th.goes(cr.spot, to, k.lower, 0.02); else th.at(cr.spot.on, cr.spot.p, cr.spot.q);
+  const g = cr.grips.length ? cr.grips : th.grips;
+  if (k.open < 1 && g.length) { if (cr.hands === 2) { const [a, b] = swap(p, to, g); h.to(L, onThing('held', a)); h.to(R, onThing('held', b)); } else h.to(cr.side, onThing('held', g[0])); }
   return k;
 }
+/** The Work of a thing that lies or will lie at `at` (character.work): its grips in the world, where to stand. */
+export function workAt(thing: string, g: readonly Grip[], at: Spot, size: number, stand: number, cap: number, more: Partial<Work> = {}): Work {
+  _q.set(at.q.x, at.q.y, at.q.z, at.q.w); const turn = (a: V3): V3 => { _w.set(a.x, a.y, a.z).applyQuaternion(_q); return V(_w.x, _w.y, _w.z); };
+  return { thing, at: at.p, q: at.q, grips: g.map((x) => { const v = turn(x.p); return { p: V(at.p.x + v.x * size, at.p.y + v.y * size, at.p.z + v.z * size), along: turn(x.along), out: turn(x.out), r: x.r * size, as: x.as }; }), mark: null, count: 0, tool: null, stand, cap, appears: 'now', ...more };
+}
+/** The thing of the island's own list that lies nearest the task's place: its number, or -1. The list is asked, never searched for more. */
+export function lyingAt(host: Host, s: Snap, kinds: string, reach = 0.8, upto = 400): number { let best = -1, d = reach; for (let i = 0; i < upto; i++) { const it = host.item(i); if (!it) continue; if (it.by || !kinds.includes(it.kind)) continue; const e = Math.hypot(it.x - s.tx, it.z - s.tz); if (e < d) { d = e; best = i; } } return best; }
 
 /* ---------- work above its head: the fork and the rope (3.4) ---------- */
 const V = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
@@ -167,11 +149,11 @@ const up2 = new THREE.Vector3(0, 1, 0), _t = new THREE.Vector3(), _qq = new THRE
 /** The turn that lays y along the way from a to b. */
 export function along(a: V3, b: V3): Quat { _t.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize(); _qq.setFromUnitVectors(up2, _t); return { x: _qq.x, y: _qq.y, z: _qq.z, w: _qq.w }; }
 export interface Raise { shape: string; size: number; place: Spot; half: number; tail: boolean; pushes?: number }
-const rodGrip = (y: number): Grip => ({ p: V(0, y, 0), along: V(0, 1, 0), out: V(0, 0, -1), r: 0.018, as: 'bar' });
+const rodGrip = (y: number): Grip => ({ p: V(0, y, 0), along: V(0, 1, 0), out: V(0, 0, 1), r: 0.018, as: 'bar' });
 /** A piece up to about 2 m: from the shoulder onto the shut fork, the fork's foot on the ground; pushed open hand over hand;
  *  the whole leaned in with three pushes; the fork let down and stowed; the rope's end pulled twice; a look along it. */
-export function forkRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Raise, ground: number) {
-  const i = d.ch, u = s.t / s.dur, root = p.root!, cr = d.carry('piece', s), T = w.place.p;
+export function forkRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Raise, ground: number) {
+  const u = s.t / s.dur, root = p.root, cr = d.carry('piece', s), T = w.place.p;
   const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.29;
   const foot = root.localToWorld(_w.set(fx * near, 0, fz * near)), F = V(foot.x, ground, foot.z);
   // the cradle's way: up over the foot, then in over the place, in three pushes
@@ -182,13 +164,13 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Rais
   const settle = smooth(u, 0.70, 0.73), home = u >= 0.73, down = jerk(u, 0.745, 0.83), away = jerk(u, 0.83, 0.9);
   const hx = (T.x - F.x) * inn, hz = (T.z - F.z) * inn, headY = FORK0 + (over - F.y - FORK0) * open - 0.05 * settle;
   const reachH = Math.hypot(hx, hz), len = Math.hypot(headY, reachH), tip = V(F.x + hx, F.y + headY, F.z + hz), shut = len + (FORK0 - len) * down;
-  const rodQ = along(F, tip), rod = p.thing('fork', 'fork');
+  const rodQ = along(F, tip), rod = p.it('fork', 'fork');
   // where the fork is: out of the pack, on its foot, back into the pack
-  if (u < 0.08) rod.at('at_stow'); else if (away > 0) rod.goes(spot('world', F, rodQ), spot('at_stow'), away, 0.06); else rod.goes(spot('at_stow'), spot('world', F, rodQ), out, 0.08);
+  if (u < 0.08) rod.at('at_stow'); else if (away > 0) rod.goes(spot('', F, rodQ), spot('at_stow'), away, 0.06); else rod.goes(spot('at_stow'), spot('', F, rodQ), out, 0.08);
   forkLength(rod.mesh, shut);
   // the piece: on the shoulder, over onto the cradle, up with it, home
-  const q = w.place.q, on = spot('world', V(tip.x, tip.y + w.half, tip.z), q), th = p.thing('held', w.shape).scaled(w.size);
-  if (home) th.at('world', T, q); else if (take < 1) th.goes(cr.spot, on, take, 0.05); else th.at('world', on.p, on.q);
+  const q = w.place.q, on = spot('', V(tip.x, tip.y + w.half, tip.z), q), th = p.it('held', w.shape).scaled(w.size);
+  if (home) th.at('', T, q); else if (take < 1) th.goes(cr.spot, on, take, 0.05); else th.at('', on.p, on.q);
   // hands. While it is still on the shoulder: left on the piece, right for the fork
   const g = cr.grips.length ? cr.grips : th.grips;
   const lowG = rodGrip(0.36), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
@@ -197,11 +179,10 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Rais
   if (u > 0.03 && away < 0.3) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.03, 0.15));
   // the body: to the pack, under the piece, up with the rod, into each push
   const low = plateau(u, 0.12, 0.24, 0.3, 0.42);
-  c[i.drop] += 0.09 * low; c[i.chestX] += 0.22 * low; c[i.hipZ] -= 0.03 * low;
+  c[CH.bodyY] -= 0.09 * low; c[CH.chestPitch] += 0.22 * low; c[CH.bodyZ] -= 0.03 * low;
   burden(d, s, c, 'piece', 1 - take);
-  c[i.drop] += 0.03 * (P > 0 && P < 1 ? 1 - smooth(stroke, 0.1, 0.8) : 0); c[i.chestX] -= 0.05 * plateau(u, 0.36, 0.42, 0.55, 0.6);
-  c[i.stagger] += 0.09 * plateau(u, 0.3, 0.36, 0.72, 0.78); c[i.wide] += 0.02;
-  c[i.bodyX] += 0.2 * shove + 0.07 * plateau(u, 0.55, 0.6, 0.71, 0.76); c[i.hipZ] += 0.07 * shove; c[i.chestX] += 0.1 * shove;
+  c[CH.bodyY] -= 0.03 * (P > 0 && P < 1 ? 1 - smooth(stroke, 0.1, 0.8) : 0); c[CH.chestPitch] -= 0.05 * plateau(u, 0.36, 0.42, 0.55, 0.6);
+  c[CH.bodyPitch] += 0.2 * shove + 0.07 * plateau(u, 0.55, 0.6, 0.71, 0.76); c[CH.bodyZ] += 0.07 * shove; c[CH.chestPitch] += 0.1 * shove;
   // the tail of its rope hangs down where a hand can have it: two pulls
   const tie = span(u, 0.86, 0.955), pull = tie > 0 && tie < 1 ? Math.max(0, Math.sin(clamp(tie * 1.25 - 0.25) * Math.PI * 2 * 1)) : 0, two = tie <= 0.25 ? 0 : tie >= 1 ? 0 : Math.abs(Math.sin((tie - 0.25) / 0.75 * Math.PI * 2));
   if (w.tail) {
@@ -209,13 +190,13 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Rais
     if (home) { knot.x = T.x; knot.y = T.y - w.half; knot.z = T.z; }
     const e = jerk(u, 0.86, 0.9) * (1 - jerk(u, 0.955, 1)), hang = V(knot.x, Math.max(ground + 0.02, knot.y - 0.78), knot.z), hand = V(base.x, ground + 0.76 - 0.13 * two, base.z), end = mix(hang, hand, e);
     p.ropes[0].start(knot).to(end, 0.02 + 0.1 * e * (1 - two)); if (e > 0.02) p.ropes[0].to(V(end.x, Math.max(ground + 0.02, end.y - 0.16 - 0.12 * two), end.z + 0.02), 0);
-    if (u > 0.84 && u < 0.965) { h.to(L, { key: 'tail', on: 'world', p: end, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, span(u, 0.84, 0.895)); }
-    c[i.drop] += 0.045 * two; c[i.chestX] += 0.07 * two;
+    if (u > 0.84 && u < 0.965) { h.to(L, { key: 'tail', on: '', p: end, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, span(u, 0.84, 0.895)); }
+    c[CH.bodyY] -= 0.045 * two; c[CH.chestPitch] += 0.07 * two;
   }
   void pull;
   // the look: the place, the cradle, up with the piece, and at the end along it from one end to the other
   const end = smooth(u, 0.93, 0.97), eye = V(tip.x, tip.y + 0.05, tip.z), along2 = (span(u, 0.93, 1) - 0.5) * 1.3; _t.set(0, along2, 0).applyQuaternion(_qq.set(q.x, q.y, q.z, q.w));
-  const goal = u < 0.09 ? T : mix(eye, T, home ? 1 : 0); lookAt(d, c, p, V(goal.x + _t.x * end, goal.y + _t.y * end, goal.z + _t.z * end), 1);
+  const goal = u < 0.09 ? T : mix(eye, T, home ? 1 : 0); p.look(V(goal.x + _t.x * end, goal.y + _t.y * end, goal.z + _t.z * end), 1);
   return { home, u, tip };
 }
 const FORK0 = 0.55;
@@ -237,15 +218,15 @@ export function hauls(t: number, t0: number, t1: number, n: number, seed: number
 export interface Hoist { shape: string; size: number; a: V3; b: V3; lie: { a: V3; b: V3 }; over: V3 }
 /** A long piece by the rope the job really uses (3.4): the rope from its upper end over the frame and back down to the hands.
  *  a: its lower end in place, b: its upper end in place; lie: the same two as it lies on the ground; over: where the rope runs. */
-export function ropeRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Hoist, ground: number) {
-  const i = d.ch, dur = s.dur, t = s.t, t0 = Math.max(1.2, dur * 0.6 - 0) , t1 = dur - 3, pullN = 5, o = hauls(t, t0, t1, pullN, s.spell + 5), root = p.root!;
+export function ropeRaise(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, w: Hoist, ground: number) {
+  const dur = s.dur, t = s.t, t0 = Math.max(1.2, dur * 0.6 - 0) , t1 = dur - 3, pullN = 5, o = hauls(t, t0, t1, pullN, s.spell + 5), root = p.root;
   const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y, w.b.z - w.a.z), q = t >= t1 ? 1 : o.q, two = t > t1 ? Math.abs(Math.sin(clamp((t - t1 - 0.3) / 1.5) * Math.PI * 2)) : 0;
   // the upper end goes toward where the rope runs, bowing outside the frame; the lower end drags until it hangs
   const over = w.over, mid = V(w.lie.b.x + (over.x - w.lie.b.x) * 0.12, over.y * 0.62 + ground * 0.38, w.lie.b.z + (over.z - w.lie.b.z) * 0.12), m1 = mix(w.lie.b, mid, q), m2 = mix(mid, w.b, q), B = mix(m1, m2, q);
   const ox = w.lie.a.x - over.x, oz = w.lie.a.z - over.z, ol = Math.hypot(ox, oz) || 1, hy = B.y - ground, run = Math.sqrt(Math.max(0.01, len * len - hy * hy));
   const drag = V(B.x + ox / ol * run, ground + 0.035, B.z + oz / ol * run), A = mix(drag, w.a, smooth(q, 0.5, 1)); if (hy > len) { A.y = B.y - len; }
   { const l = Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z); A.x = B.x + (A.x - B.x) * len / l; A.y = B.y + (A.y - B.y) * len / l; A.z = B.z + (A.z - B.z) * len / l; }
-  const C = mix(A, B, 0.5), swing = (1 - q) * q * 0.5 * Math.sin(t * 2.3) * 0.06; p.thing('hoist', w.shape).lies(V(C.x, C.y, C.z + swing), along(A, B), w.size);
+  const C = mix(A, B, 0.5), swing = (1 - q) * q * 0.5 * Math.sin(t * 2.3) * 0.06; p.it('hoist', w.shape).lies(V(C.x, C.y, C.z + swing), along(A, B), w.size);
   // before the pull: tie the rope to its end and throw it over
   const facing = local(p, over, _v), fx = facing.x / Math.hypot(facing.x, facing.z), fz = facing.z / Math.hypot(facing.x, facing.z), lean = Math.max(o.heave * (t > t0 && t < t1 ? 1 : 0), 0.7 * two);
   const at = (f: number, y: number, x = 0) => { const v = root.localToWorld(_t.set(fx * (f - 0.13 * lean) + fz * x, 0, fz * (f - 0.13 * lean) - fx * x)); return V(v.x, ground + y, v.z); };
@@ -261,12 +242,12 @@ export function ropeRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Hois
     const top = A1.y >= A2.y ? A1 : A2, bot = top === A1 ? A2 : A1, offRope = go > 0.02 && go < 0.98;
     const rope = p.ropes[0].start(B).to(over, 0.03 * (1 - q)); if (offRope) rope.to(A1, 0.02 * (1 - lean)); else rope.to(top, 0.05 * (1 - lean)).to(bot);
     const heap = at(0.16, 0.012, 0.12); rope.to(heap, -0.03).to(V(heap.x + 0.09, ground + 0.012, heap.z + 0.05)).to(V(heap.x + 0.02, ground + 0.014 + 0.02 * q, heap.z + 0.12));
-    h.to(act, { key: t >= t1 ? 'tight' : 'rope' + o.k, on: 'world', p: A1, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, first);
-    h.to(idle, { key: t >= t1 ? 'tight' : 'rope' + (o.k + 1), on: 'world', p: free, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: !offRope }, first);
-    c[i.bodyX] -= 0.34 * lean; c[i.hipZ] -= 0.11 * lean; c[i.drop] += 0.05 * lean + 0.02; c[i.chestX] += 0.12 * lean * (1 - e); c[i.stagger] += 0.12; c[i.wide] += 0.03;
-    c[i.chestY] += (act === L ? 1 : -1) * 0.22 * (0.5 - e) * (live ? 1 : 0.4);
-    if (o.slip && live) { c[i.stagger] -= 0.1 * o.slip; c[i.bodyX] += 0.22 * o.slip; }
-    lookAt(d, c, p, mix(B, w.b, 0.3), 0.85);
+    h.to(act, { key: t >= t1 ? 'tight' : 'rope' + o.k, on: '', p: A1, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, first);
+    h.to(idle, { key: t >= t1 ? 'tight' : 'rope' + (o.k + 1), on: '', p: free, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: !offRope }, first);
+    c[CH.bodyPitch] -= 0.34 * lean; c[CH.bodyZ] -= 0.11 * lean; c[CH.bodyY] -= 0.05 * lean + 0.02; c[CH.chestPitch] += 0.12 * lean * (1 - e);
+    c[CH.chestYaw] += (act === L ? 1 : -1) * 0.22 * (0.5 - e) * (live ? 1 : 0.4);
+    if (o.slip && live) { c[CH.bodyPitch] += 0.22 * o.slip; }
+    p.look(mix(B, w.b, 0.3), 0.85);
   }
   return { q, pulling, o, A, B };
 }
