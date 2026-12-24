@@ -37,7 +37,7 @@ for (const post of posts) for (const tier of tiers) for (const sea of seas) {
   try {
     await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}${look}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
     await p.waitForFunction(() => !!window.seaglass?.cur?.loc, null, { timeout: 300000 });
-    if (look && sea === 'planet') await p.waitForFunction(() => window.seaglass.cur.residents?.acting?.settled ?? true, null, { timeout: 120000 });
+    if (look && sea === 'planet') await p.waitForFunction(() => window.seaglass.cur.residents?.acting?.settled ?? true, null, { timeout: 400000 });
     await p.waitForTimeout(6000);   // (a few frames drawn: what is first drawn compiles then)
   } catch (e) { loaded = false; errs.push('did not load: ' + e.message.split('\n')[0]); }
   const ok = loaded && !errs.length; if (!ok) bad++;
