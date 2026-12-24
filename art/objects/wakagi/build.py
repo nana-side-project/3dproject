@@ -8,8 +8,8 @@
 import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','ki-teriha'))
 from grow import *
 A_=np.array; UP=A_([0,0,1.])
-OUT['calo'].update({6:[(.10,.30),(.42,.50),(.82,.40)],4:[(.22,.44),(.72,.46)],3:[(.44,.52),(.93,.15)]})   # (three triangles: a narrow end instead of a broad one, or the leaf reads as a pentagon)
-OUT['fig'].update({4:[(.26,.43),(.68,.43)],3:[(.44,.52),(.92,.12)]}); OUT['hau'][3]=[(.20,.56),(.88,.12)]; OUT['hern'][4]=[(.12,.42),(.52,.47)]
+OUT['calo'].update({6:[(.12,.33),(.48,.51),(.88,.33)],4:[(.24,.45),(.80,.42)],3:[(.46,.53),(.95,.20)]})   # (three triangles: a narrow end instead of a broad one, or the leaf reads as a pentagon)
+OUT['fig'].update({6:[(.13,.32),(.46,.49),(.84,.32)],4:[(.24,.43),(.74,.43)],3:[(.44,.52),(.92,.14)]}); OUT['hau'][3]=[(.20,.56),(.88,.12)]; OUT['hern'][4]=[(.12,.42),(.52,.47)]
 BOX=dict(teriha=(-.53578,.46803,-.40574,.43241,1.,-.05732),hau=(-.0242,.78996,-.17113,.65334,1.,-.06989),hasunoha=(-.33968,.40628,-.27129,.3108,1.,-.05173),gajumaru=(-.5962,.77037,-.79384,.70569,1.,-.06214))
 class Sap:
     """wood: [(points, radii, order)], order 0 stem, 1 bough, 2 side shoot; leaves: place, direction, upper side, size, age, shoot"""
@@ -53,17 +53,17 @@ def teriha():
     while z<.86:
         t=(z-.20)/.66; L=.40*(1-t**2.)**.8+.12; az=12+63*k+s.rng.uniform(-8,8)
         for q in(0,180):
-            a=C[np.argmin(np.abs(C[:,2]-z-(.012 if q else 0)))]; u=math.radians(16+44*t+s.rng.uniform(-5,5)); w=math.radians(az+q); l=L*s.rng.uniform(.90,1.06)*(1.12 if k==0 else .86); B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],l,.0070-.0034*t,.42,.036,'pair',1.,.30,1,crook=.16); D=catmull(B_,41)
-            for f in ((.30,.56,.80) if l>.30 else (.40,.70) if l>.2 else (.5,)):
+            a=C[np.argmin(np.abs(C[:,2]-z-(.012 if q else 0)))]; u=math.radians(16+44*t+s.rng.uniform(-5,5)); w=math.radians(az+q); l=L*s.rng.uniform(.90,1.06)*(1.12 if k==0 else .86); B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],l,.0070-.0034*t,.42,.036,'pair',1.,.17,1,crook=.16); D=catmull(B_,41)
+            for f in ((.22,.48,.74) if l>.30 else (.34,.66) if l>.2 else (.5,)):
                 for g in(1,-1): p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.55+y*.75+UP*s.rng.uniform(.0,.7),max(.09,l*(.46-.28*f))*s.rng.uniform(.85,1.2),.0028,.34,.036,'pair',.95,.30,end=2)
         z+=.098; k+=1
     s.dress(X[-3:],.25,.036,'pair',.9,.2); s.ease(BOX['teriha'],0.17,0.062); return s.done(A_([-.02,.01,.52]),A_([.50,.42,.48])),dict(shape='calo',mat='calo',L=.076,wide=.52,z0=.17,dark=(.80,.44),tint=(1.12,1.04,.78),col=[1,1,1],bend=(.04,.20),stalk=.10,near=((6,.25),(4,.45),(3,.30)),big=(1.,1.26,1.68),sides=7)
 def hau():
     s=Sap(23); X=s.stem([[0,0,-.075],[.045,.03,.09],[.12,.085,.24],[.225,.155,.37],[.35,.24,.47],[.48,.32,.54],[.60,.40,.575]],[.0230,.0205,.0180,.0152,.0122,.0092,.0058]); C=catmull(X,100)
-    for i,(t,az,L,u) in enumerate([(.40,150,.46,74),(.47,-55,.40,58),(.55,95,.42,60),(.62,-25,.42,62),(.68,160,.42,70),(.75,20,.38,66),(.82,-70,.36,46),(.86,105,.36,50),(.95,10,.30,48),(.99,75,.26,34),(.99,-30,.24,24)]):
+    for i,(t,az,L,u) in enumerate([(.36,150,.47,66),(.45,-62,.38,48),(.50,88,.44,56),(.63,-32,.45,68),(.66,172,.38,60),(.77,34,.40,74),(.80,-78,.36,40),(.88,112,.35,44),(.95,10,.30,48),(.99,75,.26,34),(.99,-30,.24,24)]):
         a=C[int(t*99)]; u,w=math.radians(u),math.radians(az); L*=s.rng.uniform(.92,1.05); B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],L,.0092-.0040*t,.10,.026,'turn',1.,.34,1,el=.35,flat=.6,crook=.20); D=catmull(B_,41)
         for f,g in ((.36,1),(.52,-1),(.68,1),(.82,-1)): p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=unit(np.cross([.1,.2,1],h))*g; s.shoot(p,h*.55+y*.85+UP*.1,L*(.46-.22*f)*s.rng.uniform(.85,1.2),.0034,.30,.026,'turn',.95,.25,el=.35,flat=.6,end=2)
-    s.ease(BOX['hau'],0.26,0.05); return s.done(A_([.38,.25,.68]),A_([.40,.40,.33])),dict(shape='hau',mat='hau',L=.066,wide=1.,z0=.26,dark=(.72,.44),tint=(1,1,.95),col=[1.12,1.16,1.22],bend=(.10,.30),stalk=.55,droop=.45,near=((8,.35),(6,.40),(3,.25)),big=(1.,1.20,1.32),sides=7,flowers=4)
+    s.ease(BOX['hau'],0.26,0.05); return s.done(A_([.38,.25,.68]),A_([.40,.40,.33])),dict(shape='hau',mat='hau',L=.066,wide=1.,z0=.26,dark=(.72,.44),tint=(1,1,.95),col=[1.12,1.16,1.22],bend=(.10,.30),stalk=.55,droop=.45,near=((8,.40),(6,.45),(4,.15)),big=(1.,1.20,1.32),sides=7,flowers=4)
 def hasunoha():
     s=Sap(61); X=s.stem([[0,0,-.06],[.004,.002,.12],[0,-.004,.32],[.010,.002,.54],[.006,.006,.70],[.012,0,.84],[.010,.004,.93]],[.0180,.0155,.0135,.0115,.0088,.0062,.0044]); C=catmull(X,200); k=0
     for z,n,L,u in ((.36,3,.30,22),(.50,3,.29,26),(.63,3,.25,32),(.75,3,.19,40),(.85,3,.13,50)):
@@ -72,20 +72,20 @@ def hasunoha():
             if l>.2:
                 for f,g in ((.42,1),(.60,-1)): p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.6+y*.8+UP*.25,l*.36,.0040,.4,.0165,'turn',.92,.35,el=.30,flat=.7,end=2)
         k+=1
-    s.dress(X[-3:],.2,.022,'turn',.95,.3,.35,.7); s.ease(BOX['hasunoha'],0.27,0.085); return s.done(A_([.02,.02,.62]),A_([.36,.30,.36])),dict(shape='hern',mat='hau',L=.100,wide=.76,z0=.27,dark=(.78,.44),tint=(.97,1.06,.85),col=[1.20,1.55,2.04],bend=(.05,.22),stalk=.42,droop=.30,second=.15,near=((8,.45),(6,.35),(4,.20)),big=(1.,1.14,1.22),sides=7,into=.2)
+    s.dress(X[-3:],.2,.022,'turn',.95,.3,.35,.7); s.ease(BOX['hasunoha'],0.27,0.085); return s.done(A_([.02,.02,.62]),A_([.36,.30,.36])),dict(shape='hern',mat='hau',L=.100,wide=.76,z0=.27,dark=(.78,.44),tint=(.97,1.06,.85),col=[1.20,1.55,2.04],bend=(.05,.22),stalk=.42,droop=.30,second=.15,near=((8,.55),(6,.35),(4,.10)),big=(1.,1.14,1.22),sides=7,into=.2)
 def gajumaru():
     s=Sap(80); X=s.stem([[0,0,-.07],[.006,0,.06],[-.004,.004,.16],[.006,0,.27],[.03,.02,.42],[.02,0,.58],[.03,.02,.74]],[.0235,.0200,.0180,.0165,.0105,.0080,.0045]); C=catmull(X,200)
-    for i,(z,az,L,u,r) in enumerate([(.25,6,.66,30,.0090),(.23,88,.60,34,.0086),(.26,146,.46,42,.0080),(.24,198,.54,36,.0082),(.25,262,.66,30,.0090),(.27,318,.46,42,.0080),(.32,44,.46,58,.0062),(.35,118,.43,62,.0062),(.38,180,.42,60,.0060),(.33,232,.44,60,.0062),(.41,300,.42,58,.0060),(.52,20,.33,56,.0050),(.55,200,.32,58,.0050)]):
-        a=C[np.argmin(np.abs(C[:,2]-z))]; u,w=math.radians(u),math.radians(az); big=i<6; B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],L,r,-.18 if big else -.25,.018,'turn',1.,.42 if big else .3,1,el=.45,flat=.6,crook=.22); D=catmull(B_,41)
-        for j,f in enumerate((.40,.60,.80) if big else (.30,.48,.66,.84)):
-            g=1 if j%2 else -1; p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.45+y*.8+UP*s.rng.uniform(.25,.9),max(.15,L*(.44-.22*f))*s.rng.uniform(.8,1.25),.0028,.15,.0125,'turn',.95,.15,el=.45,flat=.65,end=2)
+    for i,(z,az,L,u,r) in enumerate([(.23,6,.60,34,.0096),(.19,88,.58,38,.0092),(.30,146,.46,40,.0084),(.21,198,.52,40,.0088),(.27,262,.62,34,.0096),(.33,318,.46,40,.0084),(.32,44,.46,58,.0062),(.35,118,.43,62,.0062),(.38,180,.42,60,.0060),(.33,232,.44,60,.0062),(.41,300,.42,58,.0060),(.52,20,.33,56,.0050),(.55,200,.32,58,.0050)]):
+        a=C[np.argmin(np.abs(C[:,2]-z))]; u,w=math.radians(u),math.radians(az); big=i<6; B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],L,r,-.30 if big else -.45,.018,'turn',1.,.26 if big else .2,1,el=.45,flat=.6,crook=.30 if big else .22); D=catmull(B_,41)
+        for j,f in enumerate((.30,.48,.66,.84) if big else (.30,.50,.70,.88)):
+            g=1 if j%2 else -1; p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.45+y*.8+UP*s.rng.uniform(.15,.7),max(.13,L*(.42-.22*f))*s.rng.uniform(.8,1.15),.0028,.05,.0125,'turn',.95,.15,el=.45,flat=.65,end=2)
     s.ease(BOX['gajumaru'],0.3,0.055)
-    for i in range(2): D=catmull(s.wood[1+[0,4][i]][0],41)[[19,22][i]]; s.stem([D,[D[0]+.006,D[1],D[2]*.55],[D[0]+.002,D[1]+.006,-.08]],[.0048,.0042,.0068],3)
-    return s.done(A_([.06,-.02,.40]),A_([.72,.77,.58])),dict(shape='fig',mat='calo',L=.069,wide=.64,z0=.30,dark=(.74,.44),tint=(1.10,1.05,.80),col=[1.00,1.23,1.56],bend=(.03,.16),stalk=.14,fine=True,near=((6,.10),(4,.30),(3,.60)),big=(1.,1.42,1.85),sides=8,strand=True)
+    for i in range(2): D=catmull(s.wood[1+[0,4][i]][0],41)[[19,22][i]]; s.stem([D,[D[0]+.013,D[1]-.004,D[2]*.72],[D[0]-.004,D[1]+.009,D[2]*.42],[D[0]+.009,D[1]+.004,D[2]*.13],[D[0]+.004,D[1]+.008,-.08]],[.0040,.0052,.0038,.0056,.0125],3)
+    return s.done(A_([.06,-.02,.40]),A_([.72,.77,.58])),dict(shape='fig',mat='calo',L=.069,wide=.62,z0=.30,dark=(.74,.44),tint=(1.10,1.05,.80),col=[1.00,1.23,1.56],bend=(.03,.16),stalk=.05,near=((4,.52),(3,.48)),big=(1.,1.42,1.85),sides=8,strand=True)
 def build(o):
     for g,(st,mk) in enumerate(dict(teriha=teriha,hau=hau,hasunoha=hasunoha,gajumaru=gajumaru).items()):
         s,S=mk(); b=BOX[st]; col=A_(S['col']); u=(.40/M5,)*2; bud={k:o.spec['triangles'][k]-4 for k in LV}; ft=A_([0,0,b[5]]); r0=s.wood[0][1][0]
-        rt=roots(ft,r0*(.7 if st=='hau' else 1),4,31+g,2.0,.05,.04,.55)
+        rt=roots(ft,r0*(.7 if st=='hau' else 1.15),4,31+g,2.2 if st=='hau' else 2.6,.05,.05,.62)
         if S.get('strand'): rt=[(A_([math.cos(a)*.030,math.sin(a)*.030,-.07]),A_([math.cos(a+.6)*.014,math.sin(a+.6)*.014,.20]),.0125,.0095) for a in (0.3,1.9,3.3,4.9)]
         P0,r_=s.wood[0][:2]; C=catmull(P0,24); rr=np.interp(np.linspace(0,len(P0)-1,24),np.arange(len(P0)),r_); caps=[(C[i],C[i+1],rr[i],rr[i+1],0) for i in range(23)]+[(A_(a,float),A_(c,float),x,y,1+i) for i,(a,c,x,y) in enumerate(rt)]; bk=barkskin(.010,1.5,.7)
         rng=np.random.default_rng(5); n=len(s.P); lum=rng.uniform(.88,1.12,n); age=rng.random(n); fo=rng.uniform(.04,.10,n); bd=rng.uniform(*S['bend'],n); wi=rng.uniform(.9,1.1,n); drp=S.get('droop',.16)*rng.uniform(.5,1.3,n); tw=rng.normal(0,.22,(n,3)); print(st,'places',n,'shoots',len(s.wood))
@@ -94,21 +94,26 @@ def build(o):
             o.shape(st,l); w,bg=Bag(),Bag()
             for i,(P,r,k) in enumerate(s.wood):
                 if k==0: ring(P,r,(8 if st=='gajumaru' else 9,6,4,3)[q],(S['sides'],5,3,3)[q],w,col*(1,.9,.9,1)[q],u,bk if q==0 else None,caps if q<2 else None)
-                elif k==3 and q<3: ring(P,r*(1,1,1.2)[q],(4,3,3)[q],3,w,col*(.9,.8,.8)[q],u)
+                elif k==3 and q<3: ring(P,r*(1,1,1.2)[q],(8,4,3)[q],(4,3,3)[q],w,col*(.9,.8,.8)[q],u)
                 elif k==1 and i in thick[:(99,12,5,3)[q]]: ring(P,r,(4,3,2,2)[q],3 if q else 4 if max(r)>.0075 else 3,w,col*(.88,.8,.8,1)[q],u,flare=.45 if q<2 else 0)
                 elif k==2 and q==0: spike(w,P,max(r[0],.0028)*1.1,col*.66)
             if S.get('strand') and q<2:
                 rg=np.random.default_rng(5)
-                for i in range(5): c=catmull(s.wood[1+i%6][0],30)[int(rg.uniform(7,20))]; d=c-[*rg.normal(0,.008,2),rg.uniform(.06,.17)]; cone(w,c,(c+d)/2,d,.0032 if q==0 else .0044,[1.0,.88,.78],bend=False)
+                for i in range(5): c=catmull(s.wood[1+i%6][0],30)[int(rg.uniform(7,20))]; d=c-[*rg.normal(0,.008,2),rg.uniform(.06,.17)]; cone(w,c,(c+d)/2+[*rg.normal(0,.010,2),0],d,.0026 if q==0 else .0040,[1.0,.88,.78],bend=q==0)
             left=bud[l]-w.tris(); fl=Bag()
             if S.get('flowers') and q<2:
                 for k in [k for k in range(n) if s.dep[k]>.80 and s.o[k][2]>.0][:S['flowers']]:
-                    c=s.P[k]+s.o[k]*.050; F=np.array(frame(c,unit(s.o[k]+[0,-.5,.1])))[:3,:3]; m=10 if q==0 else 5; a=np.arange(m)*2*np.pi/m; R_=.030*(1 if m==5 else np.where(np.arange(m)%2,.86,1.)); fl.add(np.vstack([c-F[:,2]*.016,c+(F[:,0]*np.cos(a)[:,None]+F[:,1]*np.sin(a)[:,None])*np.reshape(R_*np.ones(m),(-1,1))]),[[0,1+j,1+(j+1)%m] for j in range(m)],np.zeros((m+1,2)),np.vstack([hexv('4a0d14')*2,np.tile(hexv('ffe23a')*1.1,(m,1))]))
+                    c=s.P[k]+s.o[k]*.050; F=np.array(frame(c,unit(s.o[k]+[0,-.5,.1])))[:3,:3];
+                    R_=.030; w_=hexv('4a0d14'); y_=hexv('ffe23a')*1.1
+                    if q: a=np.arange(5)*2*np.pi/5; fl.add(np.vstack([c-F[:,2]*.016,c+(F[:,0]*np.cos(a)[:,None]+F[:,1]*np.sin(a)[:,None])*R_]),[[0,1+j,1+(j+1)%5] for j in range(5)],np.zeros((6,2)),np.vstack([w_*2,np.tile(y_,(5,1))])); continue
+                    for j in range(5):   # five petals, each lying over the next: from the dark throat out to a round edge
+                        z=j*2*np.pi/5; X_=lambda ang,rad,up_: c+F[:,2]*up_+(F[:,0]*math.cos(z+ang)+F[:,1]*math.sin(z+ang))*rad
+                        fl.add([c-F[:,2]*.017,X_(-.42,.013,-.006),X_(.42,.013,-.007),X_(-.66,R_*.90,.003),X_(-.02,R_*1.06,.0045),X_(.62,R_*.92,-.002)],[[0,1,2],[1,3,4],[1,4,2],[2,4,5]],np.zeros((6,2)),[w_*.6,w_*.6+y_*.12,w_*.6+y_*.12,y_,y_,y_*.90])
                 left-=fl.tris(); fl.out('flowers','petal',smooth=0)
             # how many leaves the rest of the budget pays for, and how each is drawn: the outer ones with the rounder outline
-            stk=.0016 if S['stalk']>.3 and q==0 else 0
+            stk=.0020 if S['stalk']>.3 and q==0 else 0
             if q==0:
-                (d1,h1),(d2,h2),(d3,h3)=S['near']; N=min(n,int(left/(d1*h1+d2*h2+d3*h3+(1 if stk else 0)))); r_=np.argsort(np.argsort(-(s.dep[:N]+.25*s.o[:N,2])))/N; det=np.where(r_<h1-1.5/N,d1,np.where(r_<h1+h2-1.5/N,d2,d3))
+                (d1,h1),(d2,h2),(d3,h3)=(*S['near'],(3,0.))[:3]; N=min(n,int(left/(d1*h1+d2*h2+d3*h3+(1 if stk else 0)))); r_=np.argsort(np.argsort(-(s.dep[:N]+.25*s.o[:N,2])))/N; det=np.where(r_<h1-1.5/N,d1,np.where(r_<h1+h2-1.5/N,d2,d3))
             else: D_=(0,2,1,1)[q]; N=min(n,left//D_); det=np.full(N,D_)
             big=S['big'][q]*S['L'] if q<3 else .175 if st=='gajumaru' else .150; K=np.arange(N); d=s.D[K]-UP*drp[K,None]; d=unit(d); sz=big*s.S[K]*np.where(s.Y[K]>0,1,1.); up=unit(UP*S.get('sky',.55)+s.o[K]*.80+s.U[K]*.2+tw[K]*1.5); up=up if q<3 else UP+up*.35; base=s.P[K]+d*S['stalk']*S['L']*s.S[K][:,None]*(1 if q<2 else .5)
             c=np.where(age[K]<S.get('second',.40),1,0); c=np.where((s.Y[K]>0)&(s.dep[K]>.5),2,c); c=np.where((age[K]>.992)&(s.Y[K]<1)&(q==0),3,c)
