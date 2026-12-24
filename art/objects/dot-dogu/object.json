@@ -1,0 +1,21 @@
+{
+ "id": "dot-dogu", "lane": "C", "name": "ドットの道具 (Dot's hammer, axe, hoe)",
+ "builder": "src/robots/models.ts:128-133",
+ "note": "Handle along z, grip at the origin, the working end away from the hand; +y as in the hand today. hammer: the frozen head (.05 x .05 x .1) runs ALONG the handle, so it is a straw mallet (yokozuchi), which strikes with its side, the way Dot's arm swings. hammer-cross: the sample's own hammer, the same head turned a quarter; not in the table, offered for the owner to choose. axe: the frozen blade points to +y, away from the blow (Dot's arm brings -y down first): turn the axe half round z when wiring.",
+ "states": {
+  "hammer": { "frozen": { "min": [-0.025, -0.025, -0.03], "max": [0.025, 0.025, 0.22], "tol": 0.002 } },
+  "axe": { "frozen": { "min": [-0.012, -0.012, -0.051], "max": [0.012, 0.09, 0.309], "tol": 0.002 } },
+  "hoe": { "frozen": { "min": [-0.06, -0.036, -0.075], "max": [0.06, 0.012, 0.45], "tol": 0.002 } },
+  "hammer-cross": { "frozen": { "min": [null, -0.05, -0.03], "max": [null, 0.05, null], "tol": 0.002 } }
+ },
+ "old": {
+  "hammer": { "from": "art/objects/dot-dogu/old.js", "get": "hammer()", "tint": "4a4a4a" },
+  "axe": { "from": "art/objects/dot-dogu/old.js", "get": "axe()", "tint": "4a4a4a" },
+  "hoe": { "from": "art/objects/dot-dogu/old.js", "get": "hoe()", "tint": "4a4a4a" }
+ },
+ "triangles": { "near": 2500, "mid": 500, "far": 80, "shadow": 60 }, "upto": { "near": 6, "mid": 20 },
+ "materials": 3, "bytes": 300000,
+ "anchors": { "grip": { "at": [0, 0, 0] } }, "needs": ["grip"],
+ "stage": { "sample": "Bench", "rest": "lie" },
+ "sources": [ "wood, end and metal pictures: own (art/kit/tex.py)", "shapes: own, after the sample's hammer" ]
+}
