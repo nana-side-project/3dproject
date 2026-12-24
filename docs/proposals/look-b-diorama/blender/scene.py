@@ -13,7 +13,7 @@ a=math.radians(YAW)
 feet={1:(.088,-.045,8),-1:(-.088,.030,-10)}
 N.PRINTS+=[(*lw(x,y-.02),a+math.radians(w),.088,.060,.007) for x,y,w in feet.values()]
 for i in range(9): # he walked in from the right
-    s=1 if i%2 else -1; px=.38+.30+i*.235; py=.16-.05*i+.02*math.sin(i)+s*.075; N.PRINTS.append((px,py,-math.pi/2+.2,.095,.060,.030))
+    s=1 if i%2 else -1; px=.38+.30+i*.235; py=.16-.05*i+.02*math.sin(i)+s*.075; N.PRINTS.append((px,py,-math.pi/2+.2,.095,.060,.015))
 if only!='dot':
     N.terrain(); N.lagoon()
     spec=dict(leaf=.145,limbs=[
@@ -21,17 +21,17 @@ if only!='dot':
       ([(.03,.0,.74),(.12,.0,1.08),(.48,.03,1.42),(1.0,.02,1.60),(1.70,-.10,1.80)],[.20,.205,.165,.12,.07]),
       ([(.0,.0,.72),(.05,.0,1.04),(-.24,.02,1.40),(-.62,-.05,1.70),(-.95,-.10,1.92)],[.20,.195,.155,.115,.07]),
       ([(.12,-.01,1.0),(.17,-.02,1.28),(.28,.05,1.70),(.45,.08,2.08),(.6,.05,2.36)],[.2,.19,.145,.105,.07]),
-      ([(.76,.02,1.53),(.98,-.36,1.78),(1.12,-.76,1.92)],[.09,.07,.05]),
+      ([(.76,.02,1.53),(.98,-.36,1.78),(1.13,-.90,2.12)],[.09,.066,.020]),
       ([(.06,.02,.86),(.10,.05,1.12),(.25,.42,1.48),(.45,.80,1.76)],[.16,.15,.11,.07]),
       ([(-.40,.0,1.54),(-.5,-.42,1.80),(-.62,-.80,1.92)],[.09,.07,.05]),
       ([(.10,-.02,.88),(.14,-.08,1.18),(.18,-.42,1.60),(.27,-.70,2.42)],[.15,.14,.10,.075]),
       ([(.24,-.66,2.02),(.12,-1.2,2.22),(-.10,-1.75,2.30)],[.075,.055,.035])],
      roots=[([(.05*math.cos(t),.05*math.sin(t),.34),(.26*math.cos(t),.26*math.sin(t),.12),(.46*math.cos(t+.15),.46*math.sin(t+.15),.0),(l*math.cos(t+.3*q),l*math.sin(t+.3*q),-.09)],[.16,.13,.085,.045]) for t,l,q in((-.35,.95,1),(-1.35,.85,-1),(-2.4,.9,1),(2.9,.8,1),(1.9,.8,-1),(.8,.85,1))],
      pads=[((2.02,-.12,1.98),(.62,.50,.25),1,1.15),((1.14,-.96,2.10),(.54,.48,.25),4,.95),((1.25,.12,2.22),(.56,.52,.27),1,.8),((.62,.06,2.60),(.64,.60,.33),3,.8),((-1.02,-.10,2.12),(.60,.56,.29),2,.95),((.50,.95,2.00),(.58,.50,.28),5,.75),
-           ((-.66,-.90,2.10),(.54,.50,.26),6,.95),((-.12,-.10,2.48),(.58,.56,.30),3,.65),((2.62,.04,1.84),(.36,.36,.18),1,.5),((-1.48,.10,1.84),(.44,.44,.22),2,.55),((.28,-.84,2.40),(.56,.52,.42),7,.95),((.12,-1.80,2.46),(.62,.46,.22),8,.62),((-.42,-2.25,2.44),(.60,.46,.22),8,.62)],
+           ((-.66,-.90,2.10),(.54,.50,.26),6,.95),((-.12,-.10,2.48),(.58,.56,.30),3,.65),((2.62,.04,1.84),(.36,.36,.18),1,.5),((-1.48,.10,1.84),(.44,.44,.22),2,.55),((.28,-.84,2.40),(.56,.52,.42),7,.95),((.12,-1.80,2.46),(.62,.46,.22),8,.62),((-.42,-2.25,2.44),(.60,.46,.22),8,.62),((1.10,-.80,2.02),(.32,.25,.17),4,.62)],
      # a break in the crown lets the sun onto Dot's head and hands
      clear=[(V(DOT[0]-.03,DOT[1]-.05,.86)-V(*TREE,N.ground(*TREE)),.34),(V(DOT[0]-.10,DOT[1]-.2,.56)-V(*TREE,N.ground(*TREE)),.24)],sun=V(math.cos(math.radians(SUN_AZ))*math.cos(math.radians(SUN_EL)),math.sin(math.radians(SUN_AZ))*math.cos(math.radians(SUN_EL)),math.sin(math.radians(SUN_EL))))
-    tr=N.tree(3,at=(*TREE,N.ground(*TREE)),spec=spec,leafs=4480,seg=96,rings=52)
+    tr=N.tree(3,at=(*TREE,N.ground(*TREE)),spec=spec,leafs=4480*(sum(p[3] for p in spec['pads']))/(sum(p[3] for p in spec['pads'])-.62),seg=168,rings=120)
     # forest edge behind: the same tree's cheaper brothers
     bs=dict(leaf=.24,dark=.92,limbs=[([(0,0,-.1),(.05,0,.7),(0,.05,1.4),(.1,0,2.0)],[.16,.13,.11,.08]),([(0,.05,1.3),(-.4,.1,1.8),(-.7,0,2.1)],[.08,.06,.04]),([(0,0,1.1),(.4,-.1,1.6),(.75,-.1,1.9)],[.08,.06,.04])],roots=[],
       pads=[((.1,0,2.5),(.8,.8,.5),0,1),((-.75,0,2.2),(.7,.7,.45),1,.9),((.8,-.1,2.05),(.7,.7,.42),2,.9),((0,-.5,1.75),(.7,.55,.4),0,.8),((-.3,-.5,1.1),(.7,.5,.4),1,.6)])
@@ -99,7 +99,7 @@ sc.render.resolution_x,sc.render.resolution_y=Wd,Hd; sc.render.threads_mode='FIX
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=float(arg.get('ev',.12)); sc.render.image_settings.file_format='PNG'; sc.render.filepath=OUT+NAME+'.png'
 print('TRIS',{k:v for k,v in sorted(TRIS.items(),key=lambda q:-q[1])}); print('build',round(time.time()-t0,1))
 if 'save' in arg:
-    bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=OUT+'../style-B.blend',compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=OUT+'sunB.blend',compress=True)
 if 'glb' in arg: bpy.ops.export_scene.gltf(filepath=OUT+'test.glb',export_apply=False,use_selection=False)
 if 'norender' not in arg: bpy.ops.render.render(write_still=True)
 print('total',round(time.time()-t0,1))

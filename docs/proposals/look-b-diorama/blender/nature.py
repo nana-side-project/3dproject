@@ -75,14 +75,15 @@ def lagoon():
         for i in range(n): a=i*4; f+=[(a,a+4,a+5,a+1),(a+2,a+6,a+7,a+3)]
         # flat colour per band
         add(f'Islet{sd}',P,np.array(f),'stem',col=cc,smooth=180)
-def bark_disp(A,F,stain=1.):
-    """deep, rounded furrows that wander up the limb"""
+def bark_disp(A,F,fade=None):
+    """old Calophyllum bark: long plates parted by narrow, forking fissures; grey plates, dark warm cracks"""
     def f(th,s,R,p):
         c,q=math.cos(th),math.sin(th); w=.35*nz(p[0]*3,p[1]*3,p[2]*2.2); u=F
         n=mn.noise(Vector((c*u+w,q*u+w,s*1.55)))+.42*mn.noise(Vector((c*u*2.0,q*u*2.0+7,s*3.4)))
-        g=abs(n); v=min(1,g/.26); v=v*v*(3-2*v); amp=A*min(1,R/.2)
-        z=p[2]; low=max(0,min(1,(.16-z)/.2)); li=max(0,min(1,(nz(p[0]*5,p[1]*5,p[2]*3.2)-.18)*5))
-        sh=(.22+.86*v)*(1+.16*li); return (v-.72)*amp,sh
+        g=abs(n); v=min(1,g/.20); v=v*v*(3-2*v); amp=A*min(1,R/.2)*(1 if fade is None else 1-.62*max(0,min(1,(p[2]-fade[0])/(fade[1]-fade[0]))))
+        w2=.16*nz(p[0]*7+3,p[1]*7,p[2]*5); m=mn.noise(Vector((c*u*2.7+w2+9,q*u*2.7+w2,s*4.4+w2*2)))+.35*mn.noise(Vector((c*u*5.5,q*u*5.5+3,s*8.5))); k=min(1,abs(m)/.17); k=k*k*(3-2*k)
+        li=max(0,min(1,(nz(p[0]*5,p[1]*5,p[2]*3.2)-.10)*4))
+        sh=(.26+.74*v)*(.40+.66*k)*(1+.22*li)*(1+.16*nz(p[0]*11,p[1]*11,p[2]*3)); top=0 if fade is None else max(0,min(1,(p[2]-fade[0])/(fade[1]-fade[0]))); return (v-.72)*amp*.86+(k-.8)*amp*.40-.026*top*top*(3-2*top),sh
     return f
 def tree(seed=3,scale=1.,at=(0,0,0),spec=None,leafs=5200,name='Tree',seg=84,rings=74):
     rng=np.random.default_rng(seed); S=spec; caps=[]; limbs=S['limbs']
@@ -91,7 +92,7 @@ def tree(seed=3,scale=1.,at=(0,0,0),spec=None,leafs=5200,name='Tree',seg=84,ring
     bark=Bag(); b_uv=(.62,.62)
     for i,(P,r) in enumerate(limbs):
         big=i==0; n=rings if big else 22; sg=seg if big else (min(seg,26) if r[0]>.11 else min(seg,14))
-        v,f,uv,c=tube(P,r,n,sg,caps,.055 if big else .04,bark_disp(.046 if big else .026,4.4 if big else 2.4),shrink=1 if big else .985,uvs=b_uv,dive=.14 if big else .06,dive0=0 if big else .16); bark.add(v,f,uv,c)
+        v,f,uv,c=tube(P,r,n,sg,caps,.055 if big else .04,bark_disp(.046 if big else .026,4.4 if big else 2.4,(.34,.70) if big else None),shrink=1 if big else .985,uvs=b_uv,dive=.14 if big else .06,dive0=0 if big else .16); bark.add(v,f,uv,c)
     for P,r in S['roots']: v,f,uv,c=tube(P,r,15,18,caps,.05,bark_disp(.024,2.2),shrink=.985,uvs=b_uv); bark.add(v,f,uv,c)
     # pads of foliage; each fed by a branch from the nearest limb end
     lb=Bag(); ends=[(np.asarray(P[-1],float),np.asarray(P[-1],float)-np.asarray(P[-2],float),r[-1]) for P,r in limbs]
@@ -111,7 +112,7 @@ def tree(seed=3,scale=1.,at=(0,0,0),spec=None,leafs=5200,name='Tree',seg=84,ring
             pos,dirs,dep=pos[keep],dirs[keep],dep[keep]; nr=len(pos)
             if nr==0: continue
         for q in range(0,nr,3):
-            o=root+(pos[q]-root)*.25; v,f,uv,c=tube([root,o+[0,0,.03],pos[q]],[r0*.20,r0*.12,.0035],4,4,uvs=b_uv); bark.add(v,f,uv,c*.36)
+            o=root+(pos[q]-root)*.25; v,f,uv,c=tube([root,o+[0,0,.03],pos[q]],[r0*.13,r0*.085,.0035],4,4,uvs=b_uv); bark.add(v,f,uv,c*.36)
         axis=unit(dirs*[1,1,.8]+[0,0,.55]+rng.normal(0,.18,(nr,3)))
         n=9; t1=unit(np.cross(axis,rng.normal(0,1,(nr,3)))); t2=np.cross(axis,t1); P=[];D=[];U=[];L=[];W=[];B=[];K=[];C=[];So=[]
         for j in range(n):

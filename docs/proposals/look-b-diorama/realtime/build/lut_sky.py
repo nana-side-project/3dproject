@@ -1,7 +1,7 @@
 # exact colour transform of the .blend as a 3D LUT, and the sky as an 8-bit sqrt-encoded equirect
 import bpy,numpy as np
 from PIL import Image
-S='/tmp/claude-0/s/752797339573/scratchpad/style-B/'; O=S+'live/page/assets/'
+S='WORK/style-B/'; O=S+'live/page/assets/'
 bpy.ops.wm.open_mainfile(filepath=S+'style-B.blend'); sc=bpy.context.scene
 print(sc.view_settings.view_transform,sc.view_settings.look,sc.view_settings.exposure,sc.view_settings.gamma)
 N=64; LO,HI=-10.,5.; v=2**(LO+(HI-LO)*np.arange(N)/(N-1)); a=np.ones((N,N*N,4),np.float32)

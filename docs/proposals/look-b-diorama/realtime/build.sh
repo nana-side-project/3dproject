@@ -1,1 +1,0 @@
-cd /tmp/claude-0/s/752797339573/scratchpad/style-B/live && node build/pack.mjs build/raw.glb page/assets/scene.glb && NODE_PATH=$PWD/build/node_modules /home/user/3dproject/node_modules/.bin/esbuild src/main.js --bundle --minify --format=esm --target=es2022 --outfile=page/main.js --log-level=warning

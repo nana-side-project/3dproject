@@ -1,0 +1,18 @@
+{
+ "id": "coconut", "lane": "B", "name": "ヤシの実 (coconut in its husk), washed up on the beach",
+ "builder": "src/robots/items.ts:75 (coconutGeo); drift find src/robots/residents.ts:764; three on the shelf :793",
+ "note": "Lies along x, stalk end at +x, origin in its middle (the island lifts it by .1 when it lies). Used as it is for: lying, carried, three in the store, find.",
+ "states": {
+  "whole": { "frozen": { "min": [-0.148, -0.0925, -0.107], "max": [0.15, 0.1043, 0.107], "tol": 0.002 } },
+  "find": { "frozen": { "min": [-0.12, -0.12, -0.1141], "max": [0.12, 0.12, 0.1141], "tol": 0.003 } }
+ },
+ "old": {
+  "whole": { "from": "src/robots/items.ts", "get": "coconutGeo()", "tint": "8a6640" },
+  "find": { "from": "src/robots/items.ts", "get": "new THREE.SphereGeometry(0.12, 10, 8)", "tint": "6b4a2b" }
+ },
+ "triangles": { "near": 2000, "mid": 500, "far": 100, "shadow": 80 }, "upto": { "near": 6, "mid": 20 },
+ "materials": 1, "textures": { "husk": 512 }, "bytes": 400000,
+ "anchors": { "grip": { "at": [0, 0, 0] }, "stalk": { "at": [0.15, 0.006, 0], "turn": [0, 0, -90] } }, "needs": ["grip"],
+ "stage": { "sample": "Coconut", "rest": "lie" },
+ "sources": [ "husk pictures: own (art/kit/tex.py)", "shape: own" ]
+}

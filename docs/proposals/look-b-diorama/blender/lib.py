@@ -1,7 +1,7 @@
 import bpy, numpy as np, math
 from mathutils import Matrix, Vector, noise as mn
-T='/tmp/claude-0/s/752797339573/scratchpad/style-B/tex/'; PH=T+'ph/'
-OUT='/tmp/claude-0/s/752797339573/scratchpad/style-B/out/'
+T='WORK/style-B/tex/'; PH=T+'ph/'
+OUT='WORK/sunB/tmp/'
 MATS={}; TRIS={}
 def V(*a): return np.array(a,float)
 def lin(h):
