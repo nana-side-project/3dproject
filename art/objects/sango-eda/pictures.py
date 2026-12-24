@@ -27,13 +27,14 @@ def near(n,P):
         dx=(x-px+.5)%1-.5; dy=(y-py+.5)%1-.5; d=np.hypot(dx,dy); c=d<a; b=np.where(c,a,np.minimum(b,d)); a=np.where(c,d,a); k=np.where(c,i,k); vx=np.where(c,dx,vx); vy=np.where(c,dy,vy)
     return vx,vy,a,b,k
 def polyp(n=512):
-    P=scatter(12,10,.12,4); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(8); R=(.041*r.uniform(.80,1.15,len(P)))[k]   # tubes of unlike size
-    body=1-ss(.55,1.12,d/R); hx,hy=vx,vy-.16*R; h=np.hypot(hx,hy)/R; cup=1-ss(.30,.52,h); rim=ss(.30,.52,h)*(1-ss(.62,.95,d/R)); lip=np.clip(.75-.45*vy/R,.3,1.3)   # the lower lip stands out furthest, as a nose
-    th=np.arctan2(vy,vx); rib=.5+.5*np.cos(th*11); gr=noise(n,12,.9,3,90); lo=noise(n,2,1.4,5)
-    H=body*lip*1.0-cup*.95+.10*rib*(1-body)*ss(1.9,1.0,d/R)+.02*gr
-    c=.76+.018*gr+.03*lo+.16*rim*lip+.05*body-.36*cup-.13*(1-body)*ss(1.9,1.05,d/R)-.04*rib*(1-body)
-    q=np.clip(c,.12,1.05)[...,None]*np.array([1,1,1.]); q=q*(1-cup[...,None]*np.array([.0,.16,.34]))   # the cup: the polyp's own brown
-    save('polyp_d.png',q); normal('polyp_n.png',H,n/512*4.6)
+    """Acropora skin: each cup a short tube pressed against the branch, its lower lip standing out like a nose and pale, its mouth a small shadow under the tip side; between them the bare skeleton, finely ribbed and spined"""
+    P=scatter(13,11,.17,4); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(8); R=(.040*r.uniform(.72,1.18,len(P)))[k]   # tubes of unlike size
+    u=np.hypot(vx,(vy+.10*R)*.84)/R; body=(1-ss(.30,1.08,u))*ss(.0,.22,(d2-d)/R); up_=np.clip(-vy/R,-1,1); lip=np.clip(.72+.55*up_,.2,1.25)*body; hy=vy-.26*R; h=np.hypot(vx,hy*1.15)/R; cup=1-ss(.20,.44,h); edge=np.exp(-((h-.50)/.13)**2)*body
+    th=np.arctan2(vy,vx); rib=.5+.5*np.cos(th*9+k); gr=noise(n,14,.8,3,120); lo=noise(n,2,1.4,5); gap=ss(1.15,.75,(d2-d)*12)*(1-body); spin=ss(.6,1.6,noise(n,34,.4,6,120))*(1-body)
+    H=lip*1.15+.28*edge-.75*cup+.10*rib*(1-body)+.10*spin+.03*gr
+    c=.685+.022*gr+.035*lo+.13*ss(.35,1.0,lip)+.09*edge-.25*cup-.11*(1-body)+.03*rib*(1-body)+.05*spin
+    q=np.clip(c,.12,1.05)[...,None]*np.array([1,1,1.]); q=q*(1-cup[...,None]*np.array([.0,.14,.30]))*(1-((1-body)*.5)[...,None]*np.array([0,.03,.10]))   # the mouth and the living skin between: a little browner
+    save('polyp_d.png',q); normal('polyp_n.png',blur(H,.8),n/512*5.4)
 def cones(n,Q):
     """heights of many small cones on a tile: Q rows of x, y, radius, height, lean x, lean y. Returns the height, how near its own point each texel is (1 at the point), and which cone"""
     y,x=np.mgrid[0:n,0:n]; x=(x+.5)/n; y=1-(y+.5)/n; H=np.zeros((n,n)); T=H.copy(); K=np.zeros((n,n),int)
