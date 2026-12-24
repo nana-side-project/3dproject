@@ -26,13 +26,13 @@ Whole frame, all passes and shadows, 1280x720, tier high, software drawing. **No
 | Yard, evening | 523 | 2.21 M | 153 / 0.85 M |
 | Yard, full moon | 527 | 1.74 M | 153 / 0.85 M |
 | Yard, rain or no moon (no shadows) | 304 | 1.33 M | 154 / 0.85 M |
-| Towards the sea, noon | 483 | 2.08 M | 104 / 0.73 M |
+| Towards the sea, noon | 515 | 2.14 M | 104 / 0.75 M |
 | Wood, noon | 490 | 2.18 M | 145 / 0.72 M |
 | Reef edge, noon | 458 | 1.29 M | 109 / 0.58 M |
 
 - Triangles: every place is under the 2.5 M peak. Three are over the 2.0 M aim (evening, sea, wood).
 - **Draws: the aim of about 400 is not met with shadows on.** Most of what is left is the residents' old bodies, many small parts drawn once for the eye and again for each shadow. That is another branch's work.
-- The bank's own shaders use at most 7 textures.
+- The bank's own shaders use at most 8 textures.
 - Each number is one frame. They move by some tens as residents and animals move.
 
 ## The light around the house
@@ -52,17 +52,30 @@ Noon is near the sample: single leaves with veins, dappled shade, pale sand. Cha
 
 ## Checks
 
-CHECKS
+On the final code:
+
+| Check | Result |
+|---|---|
+| `tsc`, `npm run build` | pass |
+| `npm run check:fast` (110 checks) | pass |
+| Shaders compile, look 2, both tiers, with and without finish | pass, at most 16 textures (the ground) |
+| Shaders compile, look off, same | pass, at most 13 textures |
+| `check:look`, look off against main | pass |
+| `check:look:app`, look off against main | pass |
+| `check:look:app`, look off against look 2 (`LATE=25,9`) | pass: chance, residents and save the same over 30 s on the island |
+| Residents' photograph rays, look off against look 2 | the same (one merge earlier) |
+| Flicker, yard at noon | **more than before**: 2.0 % of the picture, against 1.1 % with today's plants in look 2 (1280x720; strongly: 0.24 % against 0.17 %) |
 
 About the life check between the looks: look 2 takes 9 more frames to load, so one phrase of the background music, which also draws chance, falls at another moment of the island's life. Run plainly, the check therefore reports a difference (the residents' positions are the same). This was so before the bank. With the page without look 2 held back by the same 9 frames (`LATE=25,9`, new), everything is the same. In the app, loading time differs between any two visits in the same way.
 
 `plant-cull-check` was already failing on the base branch (its setup lacked the drawn ground). It is mended.
 
-**Not done**: a real Windows GPU, the streaming PC with OBS, a run of days, the flicker tool, a pixel comparison with look 2 off.
+**Not done**: a real Windows GPU, the streaming PC with OBS, a run of days, a pixel comparison with look 2 off.
 
 ## What still looks wrong
 
 - The residents are still the old bodies.
 - Shrubs made see-through right in front of the camera look like washed-out leaves on the sand (see "towards the sea" and "wood"). It was so before.
 - Trees beyond about 55 m look a little chunky, though their leaves are still single shapes.
+- Leaf edges twinkle more when the camera moves: every leaf has an outline of its own now. The leaves' insides are quiet. It should be looked at on the stream itself.
 - Rain does not make the sand look wet.
