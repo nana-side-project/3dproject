@@ -61,10 +61,11 @@ def shape(l):
     if C['eye']:
         for sx in (-1,1):
             na,nb=(15,9) if C['eye']==1 else (7,4); a,b=np.meshgrid(np.linspace(0,2*np.pi,na),np.linspace(0,np.pi/2 if C['eye']==1 else np.pi/2,nb),indexing='ij'); k=np.sin(b)   # a: round, b: from the pupil's axis outward
-            lid=1+0*a; q=np.stack([sx*(.172+.026*np.cos(b)*(1-.0*k)),.007+.0195*np.sin(a)*k,.2650+.034*np.cos(a)*k-.010*k],-1)
-            if C['eye']==1: q[...,0]-=sx*.0070*np.exp(-(k/.40)**6)   # the socket
-            m.add(q,uv('mound',.5+.5*np.cos(a)*k,.5+.5*np.sin(a)*k),grid(na,nb,sx>0),6,sx)
-            if C['eye']==1: ga,gb=np.meshgrid(np.linspace(0,2*np.pi,13),np.linspace(0,np.pi/2,5),indexing='ij'); k=np.sin(gb); q=np.stack([sx*(.1950+.0100*np.cos(gb)),.0072+.0104*np.sin(ga)*k,.2655+.0130*np.cos(ga)*k],-1); m.add(q,uv('eye',.5+.5*np.cos(ga)*k,.5+.5*np.sin(ga)*k),grid(13,5,sx>0),5,sx)
+            ax=unit(np.array([.80,.40,.44])); e2=unit(np.array([0,1.,0])-ax*ax[1]); e1=np.cross(ax,e2)*-1; c0=np.array([.1865,.0085,.2560])   # it looks out, a little up and forward, clear of the wing's front edge
+            at=lambda g,k,ra,rb,h,fl:(lambda w:(c0+(np.cos(g)*k*ra)[...,None]*e1+(np.sin(g)*k*rb)[...,None]*e2+h[...,None]*ax)*[sx,1,1])(0)
+            h=.0215*np.cos(b)**.8-.004*k; h=h-(.0060*np.exp(-(k/.42)**6) if C['eye']==1 else 0)   # the socket
+            m.add(at(a,k,.034,.0190,h,0),uv('mound',.5+.5*np.cos(a)*k,.5+.5*np.sin(a)*k),grid(na,nb,sx>0),6,sx)
+            if C['eye']==1: ga,gb=np.meshgrid(np.linspace(0,2*np.pi,13),np.linspace(0,np.pi/2,5),indexing='ij'); k=np.sin(gb); m.add(at(ga,k,.0104,.0086,.0140+.0072*np.cos(gb),0),uv('eye',.5+.5*np.cos(ga)*k,.5+.5*np.sin(ga)*k),grid(13,5,sx>0),5,sx)
     # tail: a whip, a little flattened, rooted in the back of the body
     nt,na=C['tail']; t,a=np.meshgrid(np.linspace(-.10,1,nt)**1.0,np.linspace(0,2*np.pi,na+1),indexing='ij'); tt=np.clip(t,0,1); r=.0125*(1-tt)**1.25+.0013+.011*S(.03,-.10,t); r=np.where(t>.999,.00001,r); P=np.stack([np.cos(a)*r*1.12,.003+np.sin(a)*r*.92+.004*S(.05,-.1,t),-.38-.77*t],-1); m.add(P,uv('tail',tt,a/2/np.pi),grid(nt,na+1,False),1)
     nf,nr=C['fin']
