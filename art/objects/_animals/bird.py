@@ -16,7 +16,8 @@ class Bird:
     def tv(s,v): return (np.asarray(v,float)-.04)/.93   # .04 closes the tail end, the last .03 the brow under the bill's root
     def body(s,u,v):
         v=np.asarray(v,float); t=s.tv(v); w,h,y=s.prof(np.clip(t,0,1)); a=np.asarray(u,float)*T2; c,n=np.cos(a),np.sin(a); e=np.clip(v/.04,0,1); r=np.sqrt(np.clip(1-(1-e)**2,0,1)); keel=1+.05*bump(t,.5,.16)
-        yy=np.where(n>0,np.abs(n)**.92*h,-np.abs(n)**1.02*h*keel); fc=np.clip((v-.97)/.03,0,1); lipr=.70 if s.kind=='tern' else .91; r=r*np.where(fc<.5,1-(1-lipr)*fc*2,lipr*(1-fc)*2); br=1-.06*bump(t,.89,.06)*np.where(n<0,1,0)*np.abs(n); return np.stack([c*w*r*br,y+yy*r,s.z(np.clip(t,0,1))-(1-e)*s.f['w']*.35+np.minimum(fc*2,1)*s.f['bh']*.50-np.maximum(fc-.5,0)*s.f['bh']*.4],-1)
+        yy=np.where(n>0,np.abs(n)**.92*h,-np.abs(n)**1.02*h*keel); fc=np.clip((v-.97)/.03,0,1); lw,lh=(.755,.83) if s.kind=='tern' else (.95,.98); k1=np.clip(fc*2,0,1); k2=np.where(fc<.5,1,(1-fc)*2); w=w*(1-(1-lw)*k1)*k2; h=h*(1-(1-lh)*k1)*k2; y=y-.03*s.f['bh']*k1;   # (its last ring stands a hair outside the bill all round: closer, and the bill's corners come through)
+        br=1-.06*bump(t,.89,.06)*np.where(n<0,1,0)*np.abs(n); return np.stack([c*w*r*br,y+yy*r,s.z(np.clip(t,0,1))-(1-e)*s.f['w']*.35+np.minimum(fc*2,1)*s.f['bh']*.50-np.maximum(fc-.5,0)*s.f['bh']*.4],-1)
     # ---- wing, the right one; v runs from the hind edge below (0) round the front (VB) to the hind edge above (1)
     def sec(s,v): v=np.asarray(v,float); return np.where(v<VB,-(VB-v)/VB,(v-VB)/(1-VB))
     def feath(s,st):   # which feather's tip stands at st (0..1 along the wing): secondaries 0..18, primaries 18..28
@@ -44,12 +45,12 @@ class Bird:
             v=np.asarray(v,float); q=2*np.asarray(u,float)-1; k=np.abs(2*(((q+1)*6)%1)-1); L=s.tlen(q)*(1-(.05 if f['shape']=='wedge' else .03)*k**1.5*v*ss(np.abs(q),1.,.93)*ss(np.abs(q),.02,.12)); wide=w0*.8+(f['tailW']-w0*.8)*v*(1-(.35*v*np.abs(q) if f['shape']=='fork' else 0)); return np.stack([q*wide,y0+side*.0012*(1-v)+.004*(1-q*q)*v+side*.0002,z0-v*L],-1)
         return g
     def foot(s,side):
-        L=s.f['feet']; hx=.32*s.f['w']; hy=s.hip[2]-1.0*s.hip[1]; hz=s.z(.3)
+        L=s.f['feet']; hx=(.32 if s.kind=='tern' else .20)*s.f['w']; hy=s.hip[2]-1.0*s.hip[1]; hz=s.z(.3)
         def g(u,v):
-            v=np.asarray(v,float); q=2*np.asarray(u,float)-1; k=ss(v,.28,1.); toe=np.abs(np.sin(q*np.pi)); l=np.where(v<.3,v,.3+(v-.3)*(1-.16*toe*k)); wd=.075-.02*bump(v,.15,.1)+(.29 if s.kind=='tern' else .17)*np.clip((v-.3)/.7,0,1)**.9; return np.stack([hx+q*wd*L,hy+.32*s.hip[1]*np.clip(1-v/.30,0,1)**1.5+side*L*(.045*(1-k)+.018*(1-toe)*(1-v))*np.sqrt(np.clip(1-q*q,0,1))+side*.0002+(0 if s.kind=='tern' else .20*l*L),hz-l*L],-1)
+            v=np.asarray(v,float); q=2*np.asarray(u,float)-1; k=ss(v,.28,1.); toe=np.abs(np.sin(q*np.pi)); l=np.where(v<.3,v,.3+(v-.3)*(1-.16*toe*k)); wd=.075-.02*bump(v,.15,.1)+(.29 if s.kind=='tern' else .12)*np.clip((v-.3)/.7,0,1)**.9; return np.stack([hx+q*wd*L,hy+.32*s.hip[1]*np.clip(1-v/.30,0,1)**1.5+side*L*(.045*(1-k)+.018*(1-toe)*(1-v))*np.sqrt(np.clip(1-q*q,0,1))+side*.0002+(0 if s.kind=='tern' else .20*l*L),hz-l*L],-1)
         return g
     def eyef(s,u,v):
-        r=s.er*1.0; a=np.asarray(u,float)*T2; v=np.asarray(v,float); o=unit(np.array([.80,.50,.28])); X=unit(np.cross([0,1.,0],o)); Yy=np.cross(o,X); rr=r*np.sin((1-v)*np.pi*.5); hh=r*.62*np.cos((1-v)*np.pi*.5); c=s.eye-o*r*.42; return c+X*(np.cos(a)*rr)[...,None]+Yy*(np.sin(a)*rr)[...,None]+o*hh[...,None]
+        r=s.er*1.0; a=np.asarray(u,float)*T2; v=np.asarray(v,float); o=unit(np.array([.68,.46,.56] if s.kind=='tern' else [.75,.51,.42])); X=unit(np.cross([0,1.,0],o)); Yy=np.cross(o,X); rr=r*np.sin((1-v)*np.pi*.5); hh=r*.60*np.cos((1-v)*np.pi*.5); c=s.eye-o*r*.38; return c+X*(np.cos(a)*rr)[...,None]+Yy*(np.sin(a)*rr)[...,None]+o*hh[...,None]
     # ---- the feathers of a wing: number, place across it, base..tip, coverts or not
     def plume(s,S,q):
         f=s.f; c0=keys(S,list(zip(S10,f['ch']))); u=np.abs(q)**1.5*s.chord(S)[1]/c0; u0=.46-.46*ss(S,.56,.86); w=np.clip((u-u0)/(1-u0),0,1); st=s.tipof(S,w); n=s.feath(np.clip(st,0,.9999)); return dict(u=u,u0=u0,w=w,st=st,n=np.floor(n),fr=n%1,cov=ss(u-u0,.012,-.012))

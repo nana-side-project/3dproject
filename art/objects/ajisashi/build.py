@@ -35,7 +35,7 @@ def p_foot(ros):
     def g(u,v,P,N):
         q=2*u-1; toe=np.abs(np.cos(q*np.pi)); n1=fbm(uvp(u*8,v*14),1,3,9); web=ss(v,.32,.5)*(1-toe**3); c=hexc('cf3f24') if ros else hexc('1f2023'); c=c*np.ones(P.shape); sc=ss(np.abs(((v*34)%1)-.5),.5,.3)*(1-web); c=c*(.82+.14*sc+.1*n1-.12*web)[...,None]; c=mixc(c,hexc('16110f'),ss(v,.965,.985)*(1-web)*.8); return c,.00010*sc+.0002*(1-web)
     return g
-def p_eye(u,v,P,N): d=1-v; c=mixc(hexc('0a090a')*np.ones(P.shape),hexc('1d1613'),ss(d,.42,.55)*ss(d,.95,.8)); return c,0*v
+def p_eye(u,v,P,N): d=1-v; c=mixc(hexc('0a090a')*np.ones(P.shape),hexc('0f0c0b'),ss(d,.42,.55)*ss(d,.95,.8)); return c,0*v
 def build(o):
     K=Skin('ajisashi',1024,rough=.72,nstr=1.,spec=.55); K.patch('wing',(0,0,1,.40),B.wing,p_wing,flip=None)
     for k,x,ros in(('body',.0,0),('bodyR',.30,1)): K.patch(k,(x,.40,.30,.42),B.body,p_body(ros),wrap=True)

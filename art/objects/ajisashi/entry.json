@@ -7,16 +7,16 @@
   "whole",
   "roseate"
  ],
- "bytes": 311640,
- "pictureBytes": 146346,
+ "bytes": 310980,
+ "pictureBytes": 145630,
  "pictures": {
   "ajisashi_d.png": {
    "px": 1024,
-   "bytes": 56776
+   "bytes": 56636
   },
   "ajisashi_n.png": {
    "px": 1024,
-   "bytes": 89570
+   "bytes": 88994
   }
  },
  "materials": [
