@@ -48,6 +48,11 @@ def strandend(bag,t,K,sg,rng,l,open_):
         for k in range(4): hair(bag,P[2]-unit(P[2]-P[1])*.004,unit(P[2]-P[1])+rng.normal(0,.35,3),rng.uniform(.010,.022),.0005,rng,K['col']*1.12,two=False)
 def flat(bag,t0,t1,K,n,wide=1.,z=1.7):
     C,s=along(t0,t1,n+1,K); D,S,U=axes(C); R=K['R']*wide; i=np.arange(n); q=C*[1,1,0]+[0,0,K['R']*z]; v=np.concatenate([q-S*R,q+S*R]); f=np.stack([i,i+n+1,i+n+2,i+1],1); w=np.cross(v[f[0,1]]-v[f[0,0]],v[f[0,3]]-v[f[0,0]]); bag.add(v,f if w[2]>0 else f[:,::-1],np.concatenate([np.column_stack([s*0,s/.16]),np.column_stack([s*0+.12,s/.16])]),np.tile(K['col']*.85,(2*n+2,1)),np.tile([0,0,1.],(2*n+2,1)))
+def twist(bag,t0,t1,K,n):
+    """the rope a few steps off: a roof of two slopes whose light and dark run aslant, as the plies do"""
+    C,s=along(t0,t1,n+1,K); D,S,U=axes(C); R=K['R']; m=n+1; i=np.arange(n); per=max(3.0,n/(s[-1]-s[0])*K['lay']/K['plies']); w=[np.cos(2*np.pi*np.arange(m)/per)]*3; full=along(0,1,3000,K); dl=K['lay']/K['plies']*.42; pt=lambda q: np.stack([np.interp(np.clip(q,s[0],s[-1]),full[1],full[0][:,x]) for x in range(3)],1); Cl,Cr=pt(s-dl),pt(s+dl); Sl,Sr=axes(Cl)[1],axes(Cr)[1]
+    v=np.concatenate([Cl-Sl*(R*(1.0+.13*w[0]))[:,None]-U*R*.6,C+U*(R*(.95+.10*w[1]))[:,None],Cr+Sr*(R*(1.0+.13*w[2]))[:,None]-U*R*.6]); v[:,2]=np.maximum(v[:,2],.0004); f=np.concatenate([np.stack([i+k*m,i+k*m+m,i+k*m+m+1,i+k*m+1],1) for k in(0,1)]); x=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,3]]-v[f[:,0]]).sum(0)
+    c=np.concatenate([(b*(1+.50*q))[:,None]*K['col'] for b,q in zip((.66,.92,.66),w)]); bag.add(v,f if x[2]>0 else f[:,::-1],np.concatenate([np.column_stack([s*0+.07*k,s/.16]) for k in range(3)]),c,np.concatenate([unit(U*.45-S+D*w[0][:,None]*.35),unit(U+D*w[1][:,None]*.45),unit(U*.45+S+D*w[2][:,None]*.35)]))
 def ridge(bag,t0,t1,K,n):
     """the rope from far away: a low roof of two slopes, so that it does not vanish when seen from the side"""
     C,s=along(t0,t1,n+1,K); D,S,U=axes(C); R=K['R']; m=n+1; i=np.arange(n); q=C*[1,1,0]; v=np.concatenate([q-S*R*1.15+[0,0,R*.5],q+[0,0,R*2.7],q+S*R*1.15+[0,0,R*.5]]); f=np.concatenate([np.stack([i+k*m,i+k*m+m,i+k*m+m+1,i+k*m+1],1) for k in(0,1)]); w=np.cross(v[f[0,1]]-v[f[0,0]],v[f[0,3]]-v[f[0,0]]); up=np.tile([0,0,1.],(m,1)); bag.add(v,f if w[2]>0 else f[:,::-1],np.concatenate([np.column_stack([s*0+.06*k,s/.16]) for k in range(3)]),np.repeat([.66,1.0,.66],m)[:,None]*K['col']*.92,np.concatenate([unit(up-S),up,unit(up+S)]))
@@ -58,22 +63,22 @@ def build(o):
             o.shape(st,lod); b=Bag(); rng=np.random.default_rng(dict(fuzzy=1,smooth=2,rope=3,frayed=4,broken=5)[st])
             if lod=='near':
                 C,s=along(0,1,2,K); worn=[.17,.47,.80]
-                thin=(lambda s: 1-.30*sum(np.exp(-((s/1.03-q)/.022)**2) for q in worn)) if st=='frayed' else None
-                for t0,t1 in parts: laid(b,t0,t1,K,8.9 if K['plies']==3 else 6.6,rng,thin=thin,rough=.20 if st=='fuzzy' else .05,ends=(t0==0,t1==1) if st=='broken' else (True,True))
+                thin=(lambda s: 1-.52*sum(np.exp(-((s/1.03-q)/.026)**2) for q in worn)) if st=='frayed' else None
+                for t0,t1 in parts: laid(b,t0,t1,K,(7.6 if st in('frayed','broken') else 8.9) if K['plies']==3 else 6.6,rng,thin=thin,rough=.20 if st=='fuzzy' else .05,ends=(t0==0,t1==1) if st=='broken' else (True,True))
                 left=2480-b.tris(); 
                 for t,sg in((0,-1),(1,1)): tuft(b,t,K,sg,12,rng,(.010,.022) if K['plies']==3 else (.006,.014),.45)
-                if st=='fuzzy': K=dict(K,col=K['col']*1.10); fuzz(b,0,1,K,150,rng,(.012,.024),.00055,two=True); fuzz(b,0,1,K,2435-b.tris(),rng,(.009,.019),.0005)
+                if st=='fuzzy': K=dict(K,col=K['col']*1.10); fuzz(b,0,1,K,150,rng,(.012,.024),.00055,two=True); fuzz(b,0,1,K,2390-b.tris(),rng,(.009,.019),.0005)
                 elif st=='smooth': fuzz(b,0,1,K,110,rng,(.004,.008),.0003)
-                elif st=='rope': fuzz(b,0,1,K,250,rng,(.006,.015),.00042)
+                elif st=='rope': fuzz(b,0,1,K,215,rng,(.006,.015),.00042)
                 elif st=='frayed':
-                    for q in worn: fuzz(b,0,1,K,30,rng,(.014,.034),.0006,at=lambda r,q=q: np.clip(q+r.normal(0,.016),0,1),two=True)
-                    fuzz(b,0,1,K,2435-b.tris(),rng,(.007,.017),.00045)
+                    for q in worn: fuzz(b,0,1,K,62,rng,(.014,.036),.0008,at=lambda r,q=q: np.clip(q+r.normal(0,.016),0,1),two=True)
+                    fuzz(b,0,1,K,2390-b.tris(),rng,(.007,.017),.00045)
                 else:
-                    for t,sg in((.55,1),(.60,-1)): strandend(b,t,K,sg,rng,.016,.6); tuft(b,t,K,sg,22,rng,(.008,.018),.8)
+                    for t,sg in((.55,1),(.60,-1)): strandend(b,t,K,sg,rng,.016,.6); tuft(b,t,K,sg,46,rng,(.012,.028),.75,.0007)
                     fuzz(b,0,.55,K,70,rng,(.006,.014),.00042); fuzz(b,.60,1,K,30,rng,(.006,.014),.00042)
             elif lod=='mid':
                 for t0,t1 in parts:
-                    n=int(52*(t1-t0)); C,s=along(t0,t1,n+1,K); D,S,U=axes(C); R=K['R']; v=np.concatenate([C-S*R*.95-U*R*.55,C-S*R*.55+U*R*.80,C+S*R*.55+U*R*.80,C+S*R*.95-U*R*.55]); v[:,2]=np.maximum(v[:,2],.0004); m=n+1; i=np.arange(n); f=np.concatenate([np.stack([i+q*m,i+q*m+m,i+q*m+m+1,i+q*m+1],1) for q in range(3)]); w=np.cross(v[f[n,1]]-v[f[n,0]],v[f[n,3]]-v[f[n,0]]); f=f if w[2]>0 else f[:,::-1]; tw=.82+.22*np.sin(np.arange(m)*2.1); c=np.concatenate([tw*.62,tw*1.05,tw*1.05,tw*.62])[:,None]*K['col']; bag_uv=np.concatenate([np.column_stack([s*0+q*.05,s/.16]) for q in range(4)]); b.add(v,f,bag_uv,c,np.concatenate([unit(-S+U*.2),unit(-S*.4+U),unit(S*.4+U),unit(S+U*.2)]))
+                    twist(b,t0,t1,K,int((74 if K['plies']==2 else 100)*(t1-t0)+.5))
                 q=dict(fuzzy=60,smooth=0,rope=24,frayed=40,broken=0)[st]
                 if q: fuzz(b,0,1,K,q,rng,(.012,.024) if st!='rope' else (.008,.016),.0014)
                 if st=='broken': [tuft(b,t,K,sg,9,rng,(.018,.032),.8,.0018) for t,sg in((.55,1),(.60,-1))]
