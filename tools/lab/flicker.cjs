@@ -7,7 +7,7 @@
 // 0.25 (0..1 brightness), by where it is (upper half, lower half), and a heat map PNG (the frame, with the
 // flickering pixels painted red by how much).
 // Usage (a build served at PORT): node tools/lab/flicker.cjs   (env PORT 4174, SEA planet, WATCH dot, T 20 (s to run
-// first), TIME 17:20, N 8, SIZE 1280x720, OUT flicker, TAG name, TIER lite; POSE 'x,y,z,yaw,pitch' to hold the camera
+// first), TIME 17:20, N 8, SIZE 1280x720, OUT flicker, TAG name, TIER lite, EXTRA more of the address, as '&look=2'; POSE 'x,y,z,yaw,pitch' to hold the camera
 // there instead (the pose used is printed, to measure the same view again), or POSE land: on the island's sand,
 // a walker's height up, looking a little down along it)
 const { chromium } = require('playwright');
@@ -19,13 +19,15 @@ const fs = require('fs');
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage();
   p.setDefaultTimeout(1800000); p.on('pageerror', (e) => console.log('ERR', e.message));
-  await p.goto(`http://localhost:${process.env.PORT || 4174}/?tier=${process.env.TIER || 'lite'}&debug&lab&time=${process.env.TIME || '17:20'}&wx=clear#${SEA}`, { waitUntil: 'commit' });
+  await p.goto(`http://localhost:${process.env.PORT || 4174}/?tier=${process.env.TIER || 'lite'}&debug&lab&time=${process.env.TIME || '17:20'}&wx=clear${process.env.EXTRA || ''}#${SEA}`, { waitUntil: 'commit' });
   await p.waitForFunction(() => !!(window.seaglass && window.seaglass.cur && window.seaglass.cur.eco), null, { timeout: 350000 });
   const POSE = process.env.POSE || '';
   const res = await p.evaluate(async ({ WATCH, T, N, POSE }) => {
     const s = window.seaglass; s.endOpening?.();
     if (WATCH) s.startWatch(WATCH);
     s.hold(true); s.advance(Math.max(1, Math.round(T / 0.25)), 0.25);
+    // (made models of look 2: till they have come — EXTRA='&look=2')
+    for (let k = 0, m; k < 600 && (m = s.models2?.()) && (m.waiting || !m.files.length); k++) { s.advance(1, 0.05); await new Promise((ok) => setTimeout(ok, 100)); }
     // the pose to hold: where the camera is now, or as given
     const c = s.camera; let pos = c.position.clone(), yaw = c.rotation.y, pitch = c.rotation.x;
     if (POSE === 'land') {
