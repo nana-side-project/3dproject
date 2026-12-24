@@ -14,6 +14,7 @@ try {
   await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.labReady && window.ready, null, { timeout: 120000 })
   for (const [n, f] of Object.entries(job.bodies ?? {})) await p.evaluate(([n, f]) => addBody(n, f), [n, f])
   if (job.old) await p.evaluate(() => addOld('/docs/proposals/look-acting/cast/rakko/rakko.glb'))
-  const u = await p.evaluate(([rows, w]) => { const R = rows.map(r => r.map(o => { const c = snapR(o); if (o.say) console.log('> ' + (o.words ?? '') + ' lowest/top ' + lowest(o.body).map(v => (v - heightAt(bodies[o.body].root.position.x, bodies[o.body].root.position.z)).toFixed(3))); return [c, o.words ?? ''] })); return sheet(R, w, .9) }, [job.rows, +(process.argv[4] ?? 1600)])
-  fs.writeFileSync(out, Buffer.from(u.split(',')[1], 'base64')); console.log(out, ((Date.now() - t0) / 1000).toFixed(1) + 's')
+  if (job.numbers) { await p.evaluate(n => numbers(n), job.numbers); for (const f of job.frames ?? []) await p.evaluate(f => frames(...f), f) } else {
+  const u = job.act ? await p.evaluate(([L, w]) => sheet(L.map(o => act(o)), w, .9), [job.act, +(process.argv[4] ?? 1600)]) : await p.evaluate(([rows, w]) => { const R = rows.map(r => r.map(o => { const c = snapR(o); if (o.say) console.log('> ' + (o.words ?? '') + ' lowest/top ' + lowest(o.body).map(v => (v - heightAt(bodies[o.body].root.position.x, bodies[o.body].root.position.z)).toFixed(3))); return [c, o.words ?? ''] })); return sheet(R, w, .9) }, [job.rows, +(process.argv[4] ?? 1600)])
+  fs.writeFileSync(out, Buffer.from(u.split(',')[1], 'base64')); console.log(out, ((Date.now() - t0) / 1000).toFixed(1) + 's') }
 } finally { await br.close(); srv.close() } if (bad) process.exit(1)
