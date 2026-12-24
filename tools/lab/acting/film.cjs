@@ -2,7 +2,7 @@
 // Strips and films of the residents' acting: docs/proposals/look-acting/FILM.md
 //   node tools/lab/acting/film.cjs list
 //   node tools/lab/acting/film.cjs sheet <dot|lantern|rakko|kame> [--n 7] [--out dir]
-//   node tools/lab/acting/film.cjs <film…> [--strip] [--film] [--shade] [--trace] [--at 10] [--side 0] [--stick] [--doll] [--grey] [--out dir]
+//   node tools/lab/acting/film.cjs <film…> [--strip] [--film] [--shade] [--trace] [--at 10] [--side 0] [--stick] [--doll] [--grey] [--blind] [--out dir]
 const path = require('path'), fs = require('fs'), http = require('http'), { spawn } = require('child_process'), os = require('os');
 const root = path.resolve(__dirname, '../../..'), a = process.argv.slice(2), flag = (n) => a.includes('--' + n), val = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const words = []; for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) { if (['at', 'side', 'out', 'zoom', 'crop', 'slope', 'hz', 'fps', 'from', 'upto', 'n', 'frames', 'jobs', 'why'].includes(a[i].slice(2))) i++; } else words.push(a[i]); }
@@ -41,7 +41,7 @@ async function one(browser, url, scene, out) {
   const load = (x) => page.evaluate((v) => window.film.load(v), { ...o, ...x }), said = {}, name = (k, e) => path.join(out, `${scene.replace(/[^\w-]+/g, '-')}${k ? '-' + k : ''}.${e}`);
   const any = flag('strip') || flag('film') || flag('shade') || flag('trace');
   const times = (i) => { if (val('frames')) return val('frames').split(',').map(Number); const n = +val('n', 12), a0 = +val('from', i.start), b0 = +val('upto', i.dur); return i.frames && !val('from') && !val('upto') ? i.frames : Array.from({ length: n }, (_, k) => a0 + (b0 - a0) * (k + 0.5) / n); };
-  const strip = async (k, x) => { const i = await load(x), ts = times(i), u = []; for (const t of ts) { await page.evaluate((t) => window.film.to(t), t); u.push(await page.evaluate(() => window.film.shot())); } const s = await page.evaluate(([u, n, t]) => window.film.strip(u, 4, n, t), [u, ts.map((t) => t.toFixed(1) + ' s'), x.shade ? '' : `${i.about} — seen from ${x.at ?? at} m, 70° lens`]); fs.writeFileSync(name(k, 'jpg'), png(s)); return i; };
+  const strip = async (k, x) => { const i = await load(x), ts = times(i), u = []; for (const t of ts) { await page.evaluate((t) => window.film.to(t), t); u.push(await page.evaluate(() => window.film.shot())); } const s = await page.evaluate(([u, n, t]) => window.film.strip(u, 4, n, t), [u, ts.map((t) => t.toFixed(1) + ' s'), x.shade || flag('blind') ? '' : `${i.about} — seen from ${x.at ?? at} m, 70° lens`]); fs.writeFileSync(name(k, 'jpg'), png(s)); return i; };
   try {
     if (flag('strip') || !any) { for (const m of val('at') ? [at] : [5, 12]) { const z = m <= 6 ? 0.75 : 2; await strip(`strip-${m}m`, { at: m, zoom: +val('zoom', z), ...(w ? {} : m <= 6 ? { w: 1000, h: 640 } : {}) }); } }
     if (flag('shade') || !any) await strip('shade-15m', { at: 15, zoom: 3, shade: true, ...(w ? {} : { w: 220, h: 160 }) });
