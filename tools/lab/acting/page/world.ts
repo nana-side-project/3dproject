@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { coconutGeo, driftwoodGeo, shellGeo, stoneGeo } from '../../../../src/robots/items';
 import { makeHouseLook } from '../../../../src/robots/house';
 import { plainTools, type Library } from '../../../../src/robots/acting/props';
+import { THINGS, shape as small } from '../../../../src/robots/acting/lantern-things';
 import type { Grip } from '../../../../src/robots/acting/types';
 
 const M: Record<string, THREE.Material> = {}; const std = (n: string, color: number, r = 0.85, both = false) => M[n] ??= new THREE.MeshStandardMaterial({ color, roughness: r, side: both ? THREE.DoubleSide : THREE.FrontSide });
@@ -16,8 +17,8 @@ export const matOf = (k: string) => k === 'drift0' ? mats.coconut : k === 'drift
 const SHAPES = ['drift0', 'drift1', 'drift2', 'drift3', 'urchin', 'crab', 'clam', 'wood', 'stone', 'coconut', 'shell', 'piece', 'post', 'long', 'plank', 'grass'];
 const side = (y: number, s: number, z = 0): Grip => ({ p: { x: 0, y, z }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: s }, r: 0.045, as: 'bar' });
 const GRIPS: Record<string, Grip[]> = { piece: [side(0.32, -1, -0.045), side(-0.32, -1, -0.045)], post: [side(-0.28, -1, -0.055), side(0.02, -1, -0.055)] };
-export const lib: Library = { shape: (n) => SHAPES.includes(n) ? { geo: geo(n), mat: matOf(n), grips: GRIPS[n] } : null, tool: (n) => plainTools(mats.wood2, mats.iron, mats.pad)[n] ?? null };
-export const NAMES = [...SHAPES, 'fork', 'axe', 'hoe', 'hammer', 'mallet', 'sickle', 'plane', 'blade'];
+export const lib: Library = { shape: (n) => SHAPES.includes(n) ? { geo: geo(n), mat: matOf(n), grips: GRIPS[n] } : THINGS[n] ? { ...small(n)!, grips: undefined } : null, tool: (n) => plainTools(mats.wood2, mats.iron, mats.pad)[n] ?? null };
+export const NAMES = [...SHAPES, ...Object.keys(THINGS).filter((n) => n !== 'blade'), 'fork', 'axe', 'hoe', 'hammer', 'mallet', 'sickle', 'plane', 'blade'];
 
 /** Dot's hut as far as piece n (residents.ts 334-353), round its own middle. */
 export function hutParts(): THREE.Mesh[] {

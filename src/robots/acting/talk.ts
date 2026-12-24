@@ -34,7 +34,16 @@ export function meaning(act: string, f: any): { name: string; beats: number; why
 /** Whom a line concerns: the one it is said to, else the ones it names. */
 export function concerns(l: Line): Id[] { const f = l.frame as any, out: Id[] = []; const add = (x: any) => { if (x && x !== l.who && !out.includes(x)) out.push(x); }; add(l.to); add(f?.to); add(f?.from); if (Array.isArray(f?.parts)) for (const p of f.parts) add(p.who); if (Array.isArray(f?.who)) for (const w of f.who) add(w); return out.slice(0, 2); }
 
+// Each character names its strokes its own way: Lantern and Kamemaru by the act of the line, Rakko by a few of its own.
+const RAKKO: Record<string, string> = { yes: 'nod', no: 'refuse', 'look-round': 'where', ok: 'result', not: 'result', unknown: 'dont-know', give: 'handover', take: 'handover' };
+/** The name under which this character draws it. '' : it has no stroke of its own for that. */
+export function spoken(id: Id, name: string, act: string): string {
+  if (id === 'dot') return name; if (id === 'rakko') return RAKKO[name] ?? (/^(hungry|sleepy|full-hands|not-seen|busy)$/.test(name) ? '' : name);
+  if (name === 'yes') return 'accept'; if (name === 'ok' || name === 'not') return act + ' ' + name; if (name === 'full-hands') return id === 'lantern' ? 'full' : ''; if (/^(hungry|sleepy|not-seen|busy)$/.test(name)) return ''; return act || name;
+}
+
 export class Talk {
+  private act = '';
   private g: Gesture = { name: 'still', main: 0.3, dur: 1, beats: 1, at: null, carry: false }; private why: Gesture = { name: '', main: 0.4, dur: 1, beats: 1, at: null, carry: false }; private last: Line | null = null; private role: 'say' | 'hear' | '' = ''; private start = 0; private t = 0; private answers = false; private conv = -1; private on = false; private causeAt: V3 | null = null; private cause: V3 = { x: 0, y: 0, z: 0 }; private think: Gesture = { name: 'think', main: 0, dur: 99, beats: 0, at: null, carry: true };
   /** It speaks or listens (so smaller things wait). */
   busy = false;
@@ -42,7 +51,7 @@ export class Talk {
   begin(s: Snap) {
     const l = s.line ?? s.hears, role = s.line ? 'say' : s.hears ? 'hear' : ''; this.busy = !!l; this.t += s.dt;
     if (l && (l !== this.last || role !== this.role)) {
-      const slow = this.ch.timing.answer === 'exchange'; this.last = l; this.role = role;
+      const slow = this.ch.timing.answer === 'exchange'; this.last = l; this.role = role; this.act = role === 'say' ? l.act : '';
       if (role === 'say') { const m = meaning(l.act, l.frame); this.set(m.name, m.beats, l.dur, 0.3, l.at, slow); this.start = this.ch.timing.delay * 0.3; this.t = l.age; this.on = !(slow && this.conv === l.conv && m.name === 'beats'); this.why.name = m.why ?? ''; }
       else {
         // (one or two answer a line, never two within .4 s of each other; the rest are still and look)
@@ -58,15 +67,17 @@ export class Talk {
   private set(name: string, beats: number, dur: number, main: number, at: V3 | null, carry: boolean) { const g = this.g; g.name = name; g.beats = beats; g.dur = carry ? Math.max(3, dur) : Math.max(0.7, dur); g.main = main; g.at = at; g.carry = carry; }
   apply(s: Snap, c: Chan, h: JobHands) {
     if (!this.on) return false; const age = this.t - this.start, g = this.g; if (age < 0 || age > g.dur) return this.busy;
-    if (this.why.name && age > g.dur * 0.5) { this.why.dur = g.dur * 0.5; this.why.at = g.at; this.ch.gesture(this.why, age - g.dur * 0.5, s, c, h); } else this.ch.gesture(g, age, s, c, h); return true;
+    const id = this.ch.id; if (this.why.name && age > g.dur * 0.5 && spoken(id, this.why.name, this.act)) { this.why.dur = g.dur * 0.5; this.why.at = g.at; this.out(this.why, age - g.dur * 0.5, s, c, h); } else this.out(g, age, s, c, h); return true;
   }
+  private shown: Gesture = { name: '', main: 0, dur: 1, beats: 1, at: null, carry: false };
+  private out(g: Gesture, age: number, s: Snap, c: Chan, h: JobHands) { const o = Object.assign(this.shown, g); o.name = spoken(this.ch.id, g.name, this.act); if (o.name) this.ch.gesture(o, age, s, c, h); }
   /** Waiting for its own answer (2, "Thinking"): the cause first, a second of it; then the pose, with a glance back now and then. */
   thinking(s: Snap, c: Chan, h: JobHands, lastWork: V3 | null) {
     if (s.thinking < 0) { this.causeAt = null; return false; }
     if (!this.causeAt) { const w = s.thinkWhy, p = w === 'heard' || w === 'asked' ? this.nearest(s) : w === 'storm' ? { x: s.x + s.windX * 5 + 2, y: s.y + 6, z: s.z + s.windZ * 5 + 2 } : w === 'none' ? null : s.look ?? lastWork; if (p) { this.cause.x = p.x; this.cause.y = p.y; this.cause.z = p.z; this.causeAt = this.cause; } }
     const t = s.thinking, seed = s.spell * 7 + 3; let at = 1, n = 0; while (at < t) { at += 4 + 3 * hk(seed, n++); } const since = t - (at - (4 + 3 * hk(seed, Math.max(0, n - 1))));
     const glance = t < 1.1 || (n > 1 && since < 0.9); if (glance && this.causeAt) this.gaze.look(this.causeAt, 0.98, 'cause');
-    this.think.at = this.causeAt; this.think.beats = n; if (t > 0.9) this.ch.gesture(this.think, t - 0.9, s, c, h); return true;
+    this.think.at = this.causeAt; this.think.beats = n; if (t > 0.9 && s.id === 'dot') this.ch.gesture(this.think, t - 0.9, s, c, h); return true;
   }
   private nearest(s: Snap): V3 | null { let b: V3 | null = null, d = 8; for (const [id, p] of people) { if (id === s.id) continue; const e = Math.hypot(p.x - s.x, p.z - s.z); if (e < d) { d = e; b = p; } } return b; }
 }

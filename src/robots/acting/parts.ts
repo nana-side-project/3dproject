@@ -9,7 +9,10 @@ import { State } from './state';
 import { Gaze } from './gaze';
 import { React } from './react';
 import { Talk } from './talk';
-import { Deeds } from './deeds';
+import { Deeds, deedOf } from './deeds';
+import { rakkoDeed } from './rakko';
+import { deed as lanternDeed } from './lantern';
+import { deed as kameDeed } from './kamemaru';
 import { Holds } from './held';
 import { clamp } from './math';
 
@@ -33,6 +36,8 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
     },
     gaze(s, c, tint) { gaze.apply(s, c, tint); },
     talk(s, c) {
+      // (a small deed is drawn by its owner's own hand)
+      const d = deedOf(s.id); if (d) { if (s.id === 'rakko') rakkoDeed(d.name, d.u, s, c, hands); else if (s.id === 'lantern') lanternDeed(d.name, d.t, d.at, s, c, hands); else if (s.id === 'kame') kameDeed(d.name, d.t, d.at, s, c); }
       const said = talk.apply(s, c, hands); if (!said || react.now && !talk.busy) react.apply(s, c, hands); if (!talk.busy && !react.now) talk.thinking(s, c, hands, worked ? work : null);
       // what the arms fell short of last time, lent by the body (1.4: a goal out of reach moves the body first)
       const a = hands.short, z = clamp(a.z, -0.1, 0.16), y = clamp(a.y, -0.12, 0.05), x = clamp(a.x, -0.06, 0.06);

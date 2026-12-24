@@ -208,6 +208,8 @@ export class JobProps implements Props, Places {
   thing(id: string, shape: string): Thing; thing(id: Id): { p: V3; q: Quat; kind: string; by: 'hand' | 'world' | 'stand-in' | 'none' } | null;
   thing(id: string, shape?: string): any { if (shape !== undefined) return this.it(id, shape); for (const t of this.pool) if (t.key === this.main && t.asked) { const o = this.out, n = t.node; o.p.x = n.position.x; o.p.y = n.position.y; o.p.z = n.position.z; o.q.x = n.quaternion.x; o.q.y = n.quaternion.y; o.q.z = n.quaternion.z; o.q.w = n.quaternion.w; o.kind = t.kind; o.by = t.by; return o; } return null; }
   update(_s?: Snap, _h?: Hands) { for (const t of this.pool) if (t.asked) t.draw(); else t.hide(); for (const r of this.ropes) r.draw(); this.bits.step(this.clock.dt); for (const [k, on] of this.veils) if (!on) { this.host.veil(k, false); this.veils.delete(k); } }
+  /** A thing at its place at once, without its way from where it was shown before. */
+  settle(key: string) { for (const t of this.pool) if (t.key === key) t.age = 9; }
   snap() { for (const t of this.pool) t.age = 9; }
   each(f: (t: Thing) => void) { for (const t of this.pool) if (t.shown) f(t); }
 }
