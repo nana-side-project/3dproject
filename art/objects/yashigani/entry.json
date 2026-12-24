@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 378840,
- "pictureBytes": 291004,
+ "bytes": 383256,
+ "pictureBytes": 295342,
  "pictures": {
   "yashigani_d.png": {
    "px": 1024,
-   "bytes": 105748
+   "bytes": 107980
   },
   "yashigani_n.png": {
    "px": 1024,
-   "bytes": 185256
+   "bytes": 187362
   }
  },
  "materials": [
@@ -24,7 +24,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 2796,
+    "triangles": 2786,
     "draws": 1,
     "min": [
      -0.2506,
@@ -38,7 +38,7 @@
     ]
    },
    "mid": {
-    "triangles": 627,
+    "triangles": 631,
     "draws": 1,
     "min": [
      -0.2506,
@@ -79,9 +79,9 @@
  ],
  "matched": {
   "whole/mid": [
-   1.03,
-   1.03,
-   1.03
+   1.02,
+   1.02,
+   1.02
   ]
  }
 }
