@@ -27,7 +27,7 @@ const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const mem = {
   g: { x: 0, y: 0, z: 0, head: 0, walk: 0, phase: 0, at: 0, to: 0 }, work: null as Work | null, host: null as Host | null, spell: -1,
   chest: new THREE.Matrix4(), chestQ: new THREE.Quaternion(),     // his chest as it was drawn last, in the root's frame
-  headM: new THREE.Matrix4(), n: 0, next: '', far: v3(), raft: null as V3 | null, shown: false, body: null as Body | null, settled: 0, hands: null as Hands | null, calm: 1, hits: 0, dt: 0.016, jump: false, fork: 0.55, wasWalk: 0, item: -1, veiled: false,
+  headM: new THREE.Matrix4(), n: 0, next: '', far: v3(), raft: null as V3 | null, shown: false, body: null as Body | null, settled: 0, hands: null as Hands | null, calm: 1, straight: false, hits: 0, dt: 0.016, jump: false, fork: 0.55, wasWalk: 0, item: -1, veiled: false,
 };
 const REST = { hip: 0.34, chest: 0.376 };                         // joints over the ground, standing (dot.glb)
 
@@ -366,10 +366,10 @@ const chop: Act = (s, c, h, props, w, m) => {
 };
 /** Hoe: over the head, into the row, and the pull toward him; half a step back each bout is the work point's. */
 const till: Act = (s, c, h, props, w, m) => {
-  const k = kitOf(s, 0.5), S = (t: number) => { const q = strokes(t, 1.6, s.ends === 'world' ? 1e9 : s.dur - 2.6 * s.rate, 1.25, s.spell, [4, 7], 1.2); return q.hit && q.since < 0.55 ? { ...q, up: 0 } : q; }, st = S(s.t), up = S(s.t + AHEAD).up, pull = st.hit ? sm(0.02, 0.4, st.since) * (1 - sm(0.42, 0.6, st.since)) : 0, x = m.x + 0.16 * Math.sin(st.bout * 1.9) + st.off * 0.05, work = sm(0.7, 1.5, s.t) * sm(0.6, 1.6, left(s));
-  _E.set(x, m.y - 0.035, m.z + 0.03 - 0.2 * pull); _A0.set(0, -0.72, 0.69); _B0.set(0, -0.7, -0.72); _H1.set(0.03, 0.55, 0.3); _A1.set(0, 0.9, 0.45); swing(_T, 'hoe', st, V(0, 0.2, 1));
+  const k = kitOf(s, 0.5), S = (t: number) => { const q = strokes(t, 1.6, s.ends === 'world' ? 1e9 : s.dur - 2.6 * s.rate, 1.25, s.spell, [4, 7], 1.2); return q.hit && q.since < 0.55 ? { ...q, up: 0 } : q; }, st = S(s.t), up = 1 - clamp(1 - S(s.t + 0.13).up) ** 2.6, pull = st.hit ? sm(0.02, 0.4, st.since) * (1 - sm(0.42, 0.6, st.since)) : 0, x = m.x + 0.05 + 0.07 * Math.sin(st.bout * 1.9) + st.off * 0.03, work = sm(0.7, 1.5, s.t) * sm(0.6, 1.6, left(s));
+  _E.set(x, m.y - 0.035, m.z + 0.03 - 0.2 * pull); _A0.set(0, -0.72, 0.69); _B0.set(0, -0.7, -0.72); _H1.set(0.03, 0.55, 0.3); _A1.set(0, 0.9, 0.45); swing(_T, 'hoe', st, V(0, 0.2, 1)); _T.p.z += 0.28 * st.up * (1 - st.up);   // (out and round, clear of his face)
   hipAt(c, 0, -0.05 * work * (1 - up), -0.06 * work * (1 - up * 0.8) - 0.03 * pull); hips(c, lerp(24, 0, up) * work); chest(c, lerp(16, -7, up) * work); knock(c, st.since);
-  wield(c, h, props, 'hoe', _T, k, true); strike(c, h, 'hoe', true, (1 - up) * work * sm(0.95, 1, k.k)); for (const q of BOTH) elbow(c, q, 0.9, -0.6, -0.4, work); lookAt(c, x, m.y, m.z, sm(0, 0.4, s.t) * lerp(1, 0.6, up));
+  wield(c, h, props, 'hoe', _T, k, true); strike(c, h, 'hoe', true, (1 - up) * work * sm(0.95, 1, k.k)); for (const q of BOTH) elbow(c, q, 1, -0.5, -0.05, work); lookAt(c, x, lerp(m.y, 0.25, up), lerp(m.z, 0.6, up), sm(0, 0.4, s.t) * lerp(1, 0.7, up));   // (up before the handle and down after it: it never meets his face)
   chips(props, s, st.hit, _E.x, m.y + 0.02, _E.z, 0, 0.7, -1.1, 5, CLOD, SOIL, 0.6);
 };
 /** Hammer in the left hand, the right one holds: blows on a point; n of them if the job counts them. */
@@ -408,7 +408,10 @@ const craft: Act = (s, c, h, props, w, m) => {
   if (kit.reach > 0 || kit.has) { if (kit.reach > 0) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); if (!kit.has) { palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, kit.reach); } elbow(c, 1, 0.8, 0.9, 0.35, kit.reach); }
     if (kit.has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.11, -1.2, 0, 0)); mixPose(P3, P4, o, kit.k, 0.05); const T = show(props, 'tool', 'plane', P3), z = _a.set(0, 0, 1).applyQuaternion(P3.q), y = _b.set(0, 1, 0).applyQuaternion(P3.q), g = _c.copy(P3.p).addScaledVector(z, -0.05).addScaledVector(y, 0.052); palm(h, 1, g.x, g.y, g.z, z.x * 0.75 - 0.0, -0.15 + z.y, z.z + 0.6, -y.x, -y.y, -y.z, 1, true); fingers(c, 1, 'hook'); elbow(c, 1, 0.9, 0.1, -0.7, on); if (kit.k < 1) { loose(h, T, P3, true, false); freeThing.help = 0; } } }
   // (the crooked log takes the length and thickness of what is made of it stroke by stroke: nothing changes between two pictures when he takes it up)
-  if (away <= 0) show(props, 'held', 'wood', log)?.mesh?.scale.set(lerp(1, (made?.len ?? 0.9) / 0.84, grown), half / 0.038, made?.flat ? lerp(1, 2.2, grown) : half / 0.038);
+  // (once turned over it is the straight one: changed while it rolls in his hands, at the length it has then)
+  if (CH1.i < 1 || CH1.i === 1 && turn < 0.5) { if (p < 0.5) mem.straight = false; } else mem.straight = true;
+  if (away <= 0) { const len = lerp(0.84, made?.len ?? 0.9, grown); if (mem.straight && made && !made.flat) { const o = pose(); o.p.copy(log.p); o.q.copy(log.q).multiply(LIES); show(props, 'held', rideOf('piece').shape, o)?.mesh?.scale.multiply(_b.set(half / 0.045, len / made.len!, half / 0.045)); }
+    else show(props, 'held', 'wood', log)?.mesh?.scale.set(len / 0.84, half / 0.038, made?.flat ? lerp(1, 2.2, grown) : half / 0.038); }
   const hx = m.x - axis.x * 0.27, hz = m.z - axis.z * 0.27; palm(h, -1, hx, bed + half * 2 + (look1 ? 0.07 * look1 : 0), hz, 0.15, -0.1, 1, 0, -1, 0, 1, look1 === 0); fingers(c, -1, 'hook'); elbow(c, -1, 0.9, 0.1, -0.6);
   if (turn > 0 && turn < 1) { const t2 = Math.sin(turn * Math.PI); chest(c, 0, 0, 0); h.goals[1].p.y += 0.015 * t2; }
   if (look1 > 0) { hipAt(c, 0, -0.03 * look1, -0.02 * look1); head(c, 0, 0, -9 * look1); eyes(c, 1 - 0.35 * look1); lookAt(c, m.x + 0.25, bed + 0.2, m.z, look1); } else lookAt(c, m.x + axis.x * along * 0.8 * on, bed + 0.05, m.z, 1);
@@ -479,7 +482,7 @@ const place: Act = (s, c, h, props, w, m) => {
     lookAt(c, x * 0.7, lerp(lerp(0.3, 0.72, sm(1, 2, t)), 1.45, span(t, 5.3, 5.7, 5.9, 6.2)), z + 0.15, sm(0, 0.3, t));
   } else if (n < 18) {
     // the fork out of the pack, the piece down into it, up, three shoves, the fork away, two pulls at the lashing, a look along it
-    const out = sm5(0.45, 1.0, t), on = sm5(1.0, 1.95, t), up = sm5(2.05, 3.15, t), sh = t > 3.2 && t < 4.7 ? Math.max(0, Math.sin((t - 3.2) / 1.5 * 3 * Math.PI)) ** 2 : 0, home = sm(3.2, 4.6, t), off = sm5(4.8, 5.4, t), x = slot.p.x, top = V(x, lerp(0.57, slot.p.y - 0.05, up), lerp(0.42, slot.p.z, up)); top.y -= 0.035 * (1 - home) - 0.014 * sh;
+    const out = sm5(0.45, 1.0, t), on = sm5(1.0, 1.95, t), up = sm(1.95, 3.2, t), sh = t > 3.2 && t < 4.7 ? Math.max(0, Math.sin((t - 3.2) / 1.5 * 3 * Math.PI)) ** 2 : 0, home = sm(3.2, 4.6, t), off = sm5(4.8, 5.4, t), x = slot.p.x, top = V(x, lerp(0.57, slot.p.y - 0.05, up), lerp(0.42, slot.p.z, up)); top.y -= 0.035 * (1 - home) - 0.014 * sh;
     onChest(P2, RIDE.piece.at); const from = { p: P2.p.clone(), q: P2.q.clone() }, mid = toRight({ p: V(top.x, top.y + 0.05, top.z), q: slot.q.clone() }), o = pose(); toRight(slot); if (from.q.dot(mid.q) < 0) from.q.set(-from.q.x, -from.q.y, -from.q.z, -from.q.w); mixPose(o, from, mid, on, 0.05); if (home > 0) o.p.lerp(slot.p, home); show(props, 'held', shape, o); burden(c, RIDE.piece, 1 - on);
     const k = Math.min(out, 1 - off); if (t > 0.42 && t < 5.4) forkTo(c, h, props, x * 0.7, 0.27, top, k, up); { const e = span(t, 0.05, 0.4, 0.45, 0.8) + span(t, 4.9, 5.3, 5.4, 5.7); if (e > 0) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, e); elbow(c, 1, 0.8, 0.9, 0.35, e); fingers(c, 1, 'hook', e); chest(c, -3 * e, -8 * e); } }
     const lay = span(t, 0.8, 1.05, 1.95, 2.15); if (lay > 0) { const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(), q = _c.copy(o.p).addScaledVector(y, lerp(-0.02, -0.1, on)); palm(h, 1, q.x, q.y - 0.045, q.z, -0.7, 0.1, 0.5, 0, 1, -0.1, lay, lay >= 1); fingers(c, 1, 'hook', lay); elbow(c, 1, 0.8, -0.8, -0.2, lay); }
@@ -713,7 +716,7 @@ function state(s: Snap, c: Chan) {
   }
   const idle = !busyHands && !s.holding, stand = (1 - mem.g.walk) * (self.sat ? 0 : 1);
   // low charge: hands on the thighs, bent at the hips, the head level
-  const low = s.charge >= 0 ? sm(0.31, 0.27, s.charge) : 0; if (low > 0 && idle && stand > 0 && !sits) { const k = low * stand; hipAt(c, 0, -0.03 * k, -0.02 * k); hips(c, 17 * k); chest(c, 7 * k); head(c, -22 * k); for (const q of BOTH) { free(c, q, 23, -6, 5, 20, k); fingers(c, q, 'flat', k); } }
+  const low = s.charge >= 0 ? sm(0.31, 0.27, s.charge) : 0; if (low > 0 && idle && stand > 0 && !sits) { const k = low * stand; hipAt(c, 0, -0.03 * k, -0.02 * k); hips(c, 15 * k); chest(c, 5 * k); head(c, -27 * k); for (const q of BOTH) { free(c, q, 23, -6, 5, 20, k); fingers(c, q, 'flat', k); } }
   // the wind: leaned into it, face to it; in a gust, for less than a second, an arm before the screen
   const blow = sm(9, 13, s.wind) * (s.roofed ? 0 : 1); if (s.wind > 3) {
     const l = Math.hypot(s.windX, s.windZ) || 1; turnBack(_z, s.windX / l, s.windZ / l); const wx = _z.x, wz = _z.z, k = clamp(s.wind / 14); c[F.antX] += wz * 0.5 * k * (1 + 0.25 * noise(s.now * 3, 41)); c[F.antZ] -= wx * 0.5 * k * (1 + 0.25 * noise(s.now * 3, 42));
