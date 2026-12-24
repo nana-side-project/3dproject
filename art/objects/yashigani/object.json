@@ -1,0 +1,11 @@
+{
+ "id": "yashigani", "lane": "I", "name": "ヤシガニ (coconut crab, Birgus latro)",
+ "builder": "src/ocean/crab.ts:119,139-172 (coconutGeo), material and movement :176-, drawn :230-262",
+ "note": "Metres, head at +z, feet on y 0. Moves by today's shader: _APART _ALEG _AROOT _AT carry aPart aLeg aRoot aT with the same meaning at every level, the shadow too. The file stands as aCr = (0,0,0,1): still, eyes up. Colour from one to another (aCr2.z, purple-brown to rust) is a tint over the picture. The third pair of legs is the short one with small pincers, as in the animal; the fifth pair is hidden under the shell in life and is not made. No far: the island folds the legs beyond its distance.",
+ "states": { "whole": { "frozen": { "min": [-0.2511, 0.0002, -0.079], "max": [0.2511, 0.1013, 0.2602], "tol": 0.003 }, "without": ["far"] } },
+ "old": { "whole": { "from": "src/ocean/crab.ts", "get": "coconutGeo()", "tint": "4d2b3d" } },
+ "triangles": { "near": 2800, "mid": 700, "far": 200, "shadow": 60 }, "upto": { "near": 4, "mid": 24 },
+ "materials": 1, "bytes": 700000, "shade": "part",
+ "stage": { "sample": "Coconut", "cam": { "yaw": 24, "tilt": 26, "fill": 0.8 }, "close": { "yaw": 18, "tilt": 32, "fill": 1.3 } },
+ "sources": [ "shape and pictures: own (build.py, art/objects/_animals/skin.py)", "anatomy checked against: en.wikipedia.org/wiki/Coconut_crab and research-grade photographs on inaturalist.org (looked at only, nothing taken)" ]
+}
