@@ -213,7 +213,10 @@ void main(){
   vec3 L1 = mix(uAirMoon, uAirSun, uL2Dir.w); dirL += mix(uL2Moon, uL2Sun, uL2Dir.w) * max(dot(n, L1), 0.0);
   float lit = mix(0.45, 1.0, smoothstep(0.25, 0.85, all));
   vec3 E = V * l2Sky(bn) / max(0.5 + 0.5 * bn.y, 0.3) + g * uL2Gnd * lit + nb * (up * 0.42 + S * lit * (0.10 + 0.20 * (0.5 - 0.5 * dot(n, L))));
-  E *= 1.0 - tr + tr * through;
+  // (what comes through a leaf from the bright side counts with a sun behind it; under cloud and at night a leaf is no
+  // brighter than what it stands on)
+  float sunny = dot(S, vec3(0.3, 0.55, 0.15)); sunny /= sunny + dot(up, vec3(0.3, 0.55, 0.15)) * 0.6 + 1e-4;
+  E *= mix(vec3(1.0 - 0.45 * tr), 1.0 - tr + tr * through, sunny);
   float occ = clamp(V + g * 0.6 + dot(nb, vec3(0.5)), 0.0, 1.0);
   vec3 amb = A * E + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
   vec3 lm = lamp(vec3(1.0), vWp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
@@ -221,7 +224,7 @@ void main(){
   #ifdef M_WARM
   lm += A * 2.2 * vec3(1.0, 0.32, 0.03);
   #endif
-  vec3 c = A * dirL + amb + lm;
+  vec3 c = A * dirL + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm;   // (by moon and stars colours are half gone; not where a lamp shines)
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5); float am = l2Amb * 0.6;   // (its own hollows are worked out: the screen's shade takes less)
   vec3 col = l2Sheen(l2Enc(c), n, vWp, clamp(rough, 0.12, 1.0), uM2.y * (1.0 - tr * 0.6), vis, occ * occ);
   #ifdef M_WATER
