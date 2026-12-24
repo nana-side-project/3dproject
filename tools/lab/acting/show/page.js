@@ -48,7 +48,7 @@ function stock() {
   const names = [...Object.keys(HELD), ...Object.keys(THINGS).filter(n => n !== 'blade'), ...TOOLS, 'fork']
   for (const n of Object.keys(HELD)) if (!TOOL_GRIPS[n]) { const b = new THREE.Box3().setFromObject(HELD[n]()), z = b.getSize(V()), c = b.getCenter(V()); TOOL_GRIPS[n] = gripsOf(new THREE.BoxGeometry(z.x, z.y, z.z).translate(c.x, c.y, c.z)) }
   const tool = n => { if (HELD[n]) return HELD[n](); const o = things['dot-dogu/' + n]; if (o && n !== 'fork') return o.children[0].clone(true); return plain[n]?.clone() ?? null }
-  useStock({ lib: { shape: n => HELD[n] || TOOLS.includes(n) || n === 'fork' ? null : made[n] ??= { ...small(n), grips: undefined }, tool }, names, rope: M(0xb79a62), bits: M(0xffffff) }); drawHolds(true)
+  useStock({ lib: { shape: n => HELD[n] || TOOLS.includes(n) || n === 'fork' ? null : made[n] ??= { ...small(n), grips: undefined }, tool }, names, rope: M(0xb79a62), bits: new THREE.MeshBasicMaterial({ color: 0xe8dcc6 }) }); drawHolds(true)
 }
 
 /* ---------- the four in the kit's light ---------- */

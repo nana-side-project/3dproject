@@ -72,7 +72,7 @@ function clasp(h: Hands, w = 1, gap = 0, l = 1, r = 1) {
 }
 const setHeld = (kind: string, on: string, x: number, y: number, z: number, pitch = 0, yaw = 0, rl = 0) => { held.kind = kind; held.on = on; held.p.x = x; held.p.y = y; held.p.z = z; const q = euler(pitch, yaw, rl); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w; };
 /** Where a thing rides before its chest: marker at_hug, its y toward the head, its z out of the chest. */
-const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.032 : -0.02, sizeOf(k)[1] - 0.024] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
+const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.032 : -0.02, sizeOf(k)[1] - 0.024] : k === 'shell' ? [-0.012, 0.022] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
 /** The thing on its way between where it lies (world) and its chest: e 0 there .. 1 here, over a small arc. */
 function between(kind: string, at: V3, lift: number, e: number, yaw: number) {
   const [oy, oz] = HOLD(kind); worldOf('at_hug', 0, oy, oz, _a); const n = nodeAt('at_hug'); if (n) n.getWorldQuaternion(_q); else _q.identity(); _q.multiply(_r.setFromEuler(_e.set(-Math.PI / 2, 0, 0)));
@@ -220,6 +220,8 @@ function take(s: Snap, c: Chan, h: Hands) {
   const [a, b, g, l] = TIMING.rakko.pick, kind = WHAT(s), heavy = sizeOf(kind)[2], u = s.p, end = g + (l - g) * (1 + 0.4 * heavy), y = place.y + sizeOf(kind)[1] * 1.2;
   const e = sm5(g + 0.02 * heavy, lerp(g, end, heavy > 0.5 ? 0.86 : 0.62), u), late = heavy > 0.5 ? 0.22 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
+  // (its eyes on the sand just before the thing: that lies right under its chin, and the head would turn round after it)
+  if (things) { const f = 0.16 * (1 - up); _g1.x = place.x + Math.sin(head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(head) * f; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
   if (heavy > 0.5) { c[B.bodyPitch] += 0.10 * plateau(u, g, g + 0.05, g + 0.14, g + 0.26); c[B.chestPitch] += (0.16 + 0.22 * plateau(u, end - 0.04, end + 0.03, end + 0.05, end + 0.16)) * up; c[B.bodyPitch] -= 0.26 * sm(end - 0.02, 0.96, u) * heavy / 0.6 * 0.6; c[B.headPitch] += 0.10 * heavy * sm(end - 0.02, 0.96, u); }
