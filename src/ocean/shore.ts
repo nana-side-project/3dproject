@@ -3,6 +3,7 @@
 // Yaeyama beach, placed where the photograph shows them: casuarina (モクマオウ) and screw pine (アダン)
 // along the forest edge (in Dot's world, which has no casuarina, the beach forest's own テリハボク and ハスノハギリ
 // there instead), beach naupaka (クサトベラ) and tree heliotrope (モンパノキ) on the upper beach.
+import { RayToday } from './ray-today';
 import { many, models2Root, models2Still, type Many, type ManyOpts } from '../render/models2';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -410,14 +411,18 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     // (as made models, each with its own levels by distance: all of them in the near mesh from then on)
     const asMade = new Map<number, Many>();
     if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v) }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
+    const rays = new Map(meshes.filter((o) => l2 && !o.lo).map((o) => { const k = o.kind * 2 + o.v, sh = forest.shape(o.kind, o.v), R = new RayToday(sh.geo, sh.lo, sh.mat, () => !!asMade.get(k)?.shown); R.on(o.mesh); return [k, R] as const; }));
     { const plain = beachCast; beachCast = (kind, v) => asMade.get(kind * 2 + v)?.caster('ab'[v]) ?? plain(kind, v); }
+    for (const R of rays.values()) { R.holds(0, () => [], true); R.holds(1, () => [], true); }
     nativeUpdate = (c: THREE.Vector3, now = false) => {
       if (!now && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 15 * 15) return;
       at.copy(c);
       const seen: GhostPlant[] = [];   // (each as the forest's own: its trunk's girth wide, as tall as it stands)
       for (const o of meshes) {
-        let n = 0;
-        for (const t of natives) if (t.kind === o.kind && t.v === o.v && ((t.it.x - c.x) ** 2 + (t.it.z - c.z) ** 2 < NEAR * NEAR || !!asMade.get(o.kind * 2 + o.v)?.shown) !== o.lo) {
+        const R = rays.get(o.kind * 2 + o.v), nigh = (t: (typeof natives)[number]) => (t.it.x - c.x) ** 2 + (t.it.z - c.z) ** 2 < NEAR * NEAR, own = natives.filter((t) => t.kind === o.kind && t.v === o.v), as = own.filter((t) => nigh(t) !== o.lo); let n = 0;
+        R?.holds(o.lo ? 1 : 0, () => as.map((t) => t.m.elements), false); if (!o.lo) R?.split(as.length);
+        // (as made models: those far off, which today are in the other mesh, come last)
+        for (const t of asMade.get(o.kind * 2 + o.v)?.shown ? (o.lo ? [] : as.concat(own.filter((t) => !nigh(t)))) : as) {
           seen.push({ mesh: o.mesh, i: n, key: 'beach' + natives.indexOf(t), x: t.it.x, z: t.it.z, y0: t.it.y - 0.1, y1: t.it.y - 0.1 + t.it.s, r: Math.max(0.6, 0.5 * Math.hypot(t.m.elements[0], t.m.elements[2])), g: 0, t: 0 });
           o.mesh.setMatrixAt(n++, t.m);
         }

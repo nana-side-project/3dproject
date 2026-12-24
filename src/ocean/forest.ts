@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { quietly } from '../render/model-file';
+import { RayToday } from './ray-today';
 import { many, type Many, type ManyOpts } from '../render/models2';
 import { mat, COMMON } from '../render/common';
 import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
@@ -330,17 +331,19 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
   const shownAs = (g: number) => !!bank[g]?.shown;
   let modelN = 0; const room: number[] = new Array(G * 2).fill(0);
   const casting = (g: number) => (g < SHRUB && bank[g]?.caster(model(g).state as string)) || { geo: geosCast[g], mat: treeMat };
+  const rays = models ? geos.map((g, i) => new RayToday(g, geosLo[i], treeMat, () => shownAs(i))) : [];   // (a ray meets today's shapes)
   const fill = (on: { trees: Tree[]; under: Tree[] }[], hi: boolean[]) => {
-    const by: Tree[][] = meshes.map(() => []), ghostList: GhostPlant[] = [];
-    on.forEach((c, i) => { const o = hi[i] ? 0 : G, put = (t: Tree) => by[shownAs(t.g) ? t.g : t.g + o].push(t); for (const t of c.trees) if (standing(t)) put(t); for (const t of c.under) if (!clears.length || !cleared(t.x, t.z)) put(t); });
+    const by: Tree[][] = meshes.map(() => []), off: Tree[][] = meshes.map(() => []), ghostList: GhostPlant[] = [];
+    on.forEach((c, i) => { const o = hi[i] ? 0 : G, put = (t: Tree) => (o && shownAs(t.g) ? off[t.g] : by[t.g + o]).push(t); for (const t of c.trees) if (standing(t)) put(t); for (const t of c.under) if (!clears.length || !cleared(t.x, t.z)) put(t); });
     // (three.js draws an id for each mesh from the world's dice: with the models other meshes are made than today, so theirs
     // come from a stream of their own, and what today's would have drawn is drawn all the same)
     if (models) {
-      const c = new Array(G * 2).fill(0); on.forEach((q, i) => { const o = hi[i] ? 0 : G; for (const t of q.trees) if (standing(t)) c[t.g + o]++; for (const t of q.under) if (!clears.length || !cleared(t.x, t.z)) c[t.g + o]++; });
-      c.forEach((k, g) => { if (k > room[g]) { room[g] = Math.max(16, Math.ceil(k * 1.4)); THREE.MathUtils.generateUUID(); } });
+      const c: Tree[][] = Array.from({ length: G * 2 }, () => []); on.forEach((q, i) => { const o = hi[i] ? 0 : G; for (const t of q.trees) if (standing(t)) c[t.g + o].push(t); for (const t of q.under) if (!clears.length || !cleared(t.x, t.z)) c[t.g + o].push(t); });
+      c.forEach((l, g) => { const k = l.length, made = k > room[g]; if (made) { room[g] = Math.max(16, Math.ceil(k * 1.4)); THREE.MathUtils.generateUUID(); } rays[g % G].holds(g < G ? 0 : 1, () => l.map((t) => t.m), made); });
     }
     let n = 0;
     by.forEach((list, g) => {
+      const nigh = list.length; if (off[g].length) list = list.concat(off[g]);   // (those far off, which today would have in their coarser shape, come last)
       let m = meshes[g];
       if (!list.length && !m && !(models && g < G && by[g + G].length)) return;   // (a kind that stands only far off: its model has to be sent for all the same)
       if (!m || m.instanceMatrix.count < list.length) {
@@ -350,7 +353,9 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
         m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
         cull?.track(m);
         if (models && g < G) { if (bank[g]) bank[g]!.onto(m); else bank[g] = many(m, model(g), () => { key = ''; modelN++; }); }
+        if (models && g < G) rays[g].on(m);
       }
+      if (models && g < G) rays[g].split(nigh);
       const arr = m.instanceMatrix.array as Float32Array;
       list.forEach((t, i) => arr.set(t.m, i * 16));
       m.count = list.length; m.instanceMatrix.needsUpdate = true; n += list.length; cull?.refill(m);
