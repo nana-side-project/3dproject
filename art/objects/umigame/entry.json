@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 941320,
- "pictureBytes": 684160,
+ "bytes": 933192,
+ "pictureBytes": 676108,
  "pictures": {
   "umigame_d.png": {
    "px": 1792,
-   "bytes": 336392
+   "bytes": 335266
   },
   "umigame_n.png": {
    "px": 1792,
-   "bytes": 347768
+   "bytes": 340842
   }
  },
  "materials": [

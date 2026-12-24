@@ -33,15 +33,13 @@ def p_top(u,v,P,N):
     gr=.5+.5*np.sin(s*300+6*n2); c=c*(1-.05*gr*ss(s,.09,.02))[...,None]   # growth rings
     alg=ss(fbm(P,9,4,21)+.5*ss(z,.1,-1)-.25,.12,.45); c=mixc(c,hexc('5c6238'),.38*alg); c=mixc(c,hexc('8c8466'),.20*ss(fbm(P,30,3,22),.25,.6)*ss(N[...,1],.5,.9))
     edge=ss(s,.016,.005); c=mixc(c,DUSK,.45*edge); w=ss(s,.0062,.0030)*(.55+.45*ss(n2,-.5,.4)); c=mixc(c,SEAM,.72*w); c=mixc(c,hexc('cdb87f'),.55*ss(rho,.978,.996))
-    # a few long scratches
-    q=P[...,[0,2]]@np.array([[.8,-.6],[.6,.8]]); l=np.abs(((q[...,0]*7+.25*noise(P,5,31))%1)-.5); sc=ss(l,.010,.004)*ss(noise(np.stack([np.floor(q[...,0]*7),q[...,1]*5,q[...,0]*0],-1),1,33),.35,.6); c=mixc(c,hexc('b0a37e'),.35*sc)
-    return c,.0034*ss(s,.0,.022)+.00022*gr*ss(s,.09,.02)+.0002*R3*out+.00016*n3-.0005*sc
+    return c,.0034*ss(s,.0,.022)+.00022*gr*ss(s,.09,.02)+.0002*R3*out+.00016*n3
 def p_bot(u,v,P,N):
     x,z=un(u,v); ax=np.abs(x+.012*fbm(P,12,2,3)); n1=fbm(P,7,4,1); n2=fbm(P,50,3,2); zz=z+.07*ax*ax+.012*fbm(P,14,2,4); cut=np.array([.83,.60,.31,.0,-.34,-.70]); s=np.abs(zz[...,None]-cut).min(-1); side=.60+.05*z; inn=ax<side; cen=np.where(zz>.83,.5,ax); infr=np.abs(((z-.62)*3.1)%1-.5); infr=.5-infr
     s=np.where(inn,np.minimum(np.minimum(s,cen),side-ax),np.minimum(ax-side,np.where(np.abs(z)<.68,infr/3.1,.5))); s=np.where(ax>.86,np.minimum(np.abs(ax-.86),(.5-np.abs(((np.arctan2(*disc(x,z))/np.pi*12.5)%1)-.5))*.25),s); s=np.minimum(s,np.abs(ax-.86)+.0)
     c=mixc(hexc('d9c994'),hexc('cdb676'),ss(n1,-.4,.5)); c=mixc(c,hexc('b99f66'),.45*ss(n2+n1,.3,.8)); c=mixc(c,hexc('8d8160'),.30*ss(fbm(P,16,3,8),.25,.6)); w=ss(s,.013+.004*n2,.003); c=mixc(c,hexc('efe3bd'),.45*ss(s,.05,.13)*inn); c=mixc(c,hexc('8f7a4c'),.42*w*(.6+.5*ss(n1,-.4,.4))); c=mixc(c,mixc(OLIVE,AMBER,.4+.4*n2),.75*ss(ax,.88,.95)); return c*(.97+.06*n2)[...,None],.0016*ss(s,0,.016)+.0002*n2
 # ---- neck and head in one skin: half width, top, underside at z
-HK=[(.36,(.170,.030,-.026)),(.40,(.158,.036,-.041)),(.44,(.125,.046,-.055)),(.48,(.095,.052,-.061)),(.52,(.080,.054,-.062)),(.555,(.081,.062,-.061)),(.60,(.0875,.076,-.061)),(.645,(.0855,.080,-.060)),(.68,(.0765,.074,-.057)),(.71,(.064,.063,-.054)),(.735,(.052,.050,-.050)),(.75,(.045,.040,-.046))]
+HK=[(.36,(.165,.030,-.026)),(.40,(.150,.036,-.037)),(.44,(.122,.046,-.047)),(.48,(.095,.052,-.056)),(.52,(.080,.054,-.062)),(.555,(.081,.062,-.061)),(.60,(.0875,.076,-.061)),(.645,(.0855,.080,-.060)),(.68,(.0765,.074,-.057)),(.71,(.064,.063,-.054)),(.735,(.052,.050,-.050)),(.75,(.045,.040,-.046))]
 gapez=lambda z:-.0215+.010*ss(z,.69,.655)-.006*ss(z,.715,.75)   # height of the mouth's line
 def headz(v): v=np.asarray(v,float); return .36+.39*(1-(1-np.clip(v,0,1))**1.35)
 def head(u,v):
@@ -61,10 +59,10 @@ def p_head(u,v,P,N):
     f1,f2,o=cells(P*[1,1,1.25],72,4); e=f2-f1; nk=mixc(hexc('4a4536'),hexc('2f2c24'),ss(o,.3,.9)); nk=mixc(nk,hexc('b5a77c'),ss(e,.22,.06)*.75); up=ss(N[...,1]+.25*n1,-.45,.35); nk=mixc(mixc(hexc('cfc095'),hexc('a8976b'),ss(e,.16,.03)*.6+.25*ss(n1,0,.6)),nk,up); fold=np.sin(z*235+1.2*np.sin(u*T2*2)+.8*np.sin(u*T2*3+1)); nk=nk*(.90+.10*fold)[...,None]
     zh=z+.007*n1+.004*np.sin(u*T2*9); hd=ss(zh,.574,.576); c=mixc(nk,c,hd); c=mixc(c,CREAM,.8*ss(np.abs(zh-.5755),.0028,.0012)*(1-low)); h=np.where(hd>.5,h,.0010*ss(e,.0,.3)+.0007*fold)
     # the beak: horn over both jaws
-    bk=ss(z+.0025*n1-.25*np.maximum(ax-.03,0)+.10*np.maximum(-y-.01,0),.7285,.7325)*ss(y,.047,.040); g=gapez(z); hu=mixc(hexc('6f5a38'),hexc('a3864f'),ss(n1+.4*n2,-.3,.5)); hu=mixc(hu,hexc('3a3020'),.5*ss(noise(np.stack([ax*240,y*20,z*0],-1),1,41),.0,.7)); hu=mixc(hu,PALE,.55*ss(y,g+.010,g+.002)); hl=mixc(hexc('c9b884'),hexc('8d7a4e'),ss(n2,-.2,.6)); c=mixc(c,np.where((y>g)[...,None],hu,hl),bk*.92)
+    bk=ss(z+.0045*n1+.002*n2-.25*np.maximum(ax-.03,0)+.10*np.maximum(-y-.01,0)-.35*np.maximum(y-.012,0),.7185,.7315)*ss(y,.047,.040); g=gapez(z); hu=mixc(hexc('6f5a38'),hexc('a3864f'),ss(n1+.4*n2,-.3,.5)); hu=mixc(hu,hexc('3a3020'),.5*ss(noise(np.stack([ax*240,y*20,z*0],-1),1,41),.0,.7)); hu=mixc(hu,PALE,.55*ss(y,g+.010,g+.002)); hl=mixc(hexc('c9b884'),hexc('8d7a4e'),ss(n2,-.2,.6)); c=mixc(c,np.where((y>g)[...,None],hu,hl),bk*.92)
     ln=np.exp(-((y-g)/.0011)**2)*ss(z,.655,.668); c=mixc(c,hexc('17120c'),.88*ln); h=h-.0016*ln; c=mixc(c,PALE,.35*ss(np.abs(y-g-.0045),.004,.001)*ss(z,.66,.68))
     ns=np.exp(-(((ax-.0095)/.0028)**2+((y-.0345)/.0024)**2)**1.5)*ss(z,.72,.735); c=mixc(c,hexc('0d0a07'),.92*ns); h=h-.0014*ns
-    d=np.linalg.norm((np.stack([ax,y,z],-1)-(EP+[.012,0,0]))*[.5,1.15,.9],axis=-1); c=mixc(c,mixc(CREAM,hexc('8d8159'),ss(n2,-.3,.6)),.80*ss(d,.0275,.0225)); return c,h
+    d=np.linalg.norm((np.stack([ax,y,z],-1)-(EP+[.012,0,0]))*[.5,1.15,.9],axis=-1); c=mixc(c,mixc(CREAM,hexc('8d8159'),ss(n2,-.3,.6)),.80*ss(d,.0275,.0225)); c=mixc(c,hexc('100c08'),ss(d,.0165,.0135)); return c,h   # (dark under the eyeball: at far, without one, that is the eye)
 # ---- the eye and its lids: a leaf-shaped opening in the head's own skin
 def near(p):   # the place (u,v) on the head nearest to p
     U,Vv=np.meshgrid(np.linspace(0,.25,101),np.linspace(.4,.98,161),indexing='ij'); k=np.unravel_index(((head(U,Vv)-p)**2).sum(-1).argmin(),U.shape); return U[k],Vv[k]
