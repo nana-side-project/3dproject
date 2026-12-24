@@ -6,7 +6,7 @@ import type { Gaze } from './gaze';
 
 const RANK: Partial<Record<EvKind, number>> = { stormcall: 9, blocked: 8, weak: 8, cold: 8, stuck: 8, doze: 8, woke: 7, confirmed: 6, refuted: 6, milestone: 6, failed: 5, empty: 5, badnut: 5, snapped: 5, turnedback: 5, lost: 5, gone: 5, noway: 5, nowhere: 5, timeout: 4, unavailable: 4, refused: 4, 'steps-done': 4, 'not-yet': 4, felled: 4, first: 3, alarm: 6, swell: 6, hit: 5, miss: 5, note: 3 };
 /** How long each size is shown (s), before the character's own slowness. */
-const LONG: Record<Id, [number, number, number]> = { dot: [0.5, 0.9, 1.6], lantern: [0.8, 1.4, 2], rakko: [0.4, 0.8, 1.4], kame: [2, 2.8, 4] };
+const LONG: Record<Id, [number, number, number]> = { dot: [0.7, 1.6, 2.3], lantern: [0.8, 1.4, 2], rakko: [0.4, 0.8, 1.4], kame: [2, 2.8, 4] };
 const SETBACK = /^(gone|noway|nowhere|blocked|timeout|unavailable|refused)$/;
 /** Told by the acting to a character: the event with `age` counted from the first moment of its showing, u 0..1 through it. */
 export interface Shown { e: Ev; t: number; dur: number; u: number }
