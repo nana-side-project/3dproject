@@ -81,3 +81,29 @@ def outward(P,F):
 def at_heights(P,Z,n=600):
     """the smooth line through P cut at these heights (P rising)"""
     C=catmull(np.column_stack([P,np.zeros(len(P))]),n)[:,:2]; return np.stack([np.interp(Z,C[:,1],C[:,0]),Z],1)
+def cord(name,P,r,n,seg,m='rope',colour=None,dr=None):
+    """a twisted cord whose colour and thickness may change along it"""
+    v,f,uv,c=tube(P,[r]*len(P),n,seg); h=np.repeat(np.linspace(0,1,n),seg+1); C=np.repeat(catmull(P,n),seg+1,0)
+    v=np.where(((h<1e-6)|(h>1-1e-6))[:,None],C,v)   # both ends drawn to a point, so they are closed
+    if dr is not None: v=C+(v-C)*dr(h)[:,None]
+    L=np.linalg.norm(np.diff(catmull(P,60),axis=0),axis=1).sum(); uv=np.stack([np.tile(np.linspace(0,1,seg+1),n),h*L/(r*7)],1); b=Bag(); b.add(v,f,uv,c if colour is None else colour(v,h)); return b.out(name,m,smooth=180)
+def xlash(name,at,a1,R1,a2,R2,r=.006,turns=2,per=8,seg=5,seed=0,tail=True,**k):
+    """helpers.bind with few triangles: an X of rope round two poles that touch at `at`; a1,R1 the pole on the side of cross(a1,a2). 2*turns*per*seg*2 triangles"""
+    a1,a2=unit(V(*a1)),unit(V(*a2)); N_=unit(np.cross(a1,a2)); c=V(*at); o=[]; rng=np.random.default_rng(seed); w=np.linspace(0,2*np.pi,48,endpoint=False)
+    for q,sg in enumerate((1,-1)):
+        D=unit(a1+sg*a2); E=np.cross(N_,D); sl=lambda x: 1/max(.45,abs(x@E)); k1,k2=1/max(.45,np.linalg.norm(np.cross(a1,D))),1/max(.45,np.linalg.norm(np.cross(a2,D)))   # the rope lies as if pulled tight: round the hull of both poles, cut along its own plane
+        g=r*(.85+q*1.0); Q=np.vstack([np.column_stack([np.cos(w)*(R1*k1+g),R1+np.sin(w)*(R1+g)]),np.column_stack([np.cos(w)*(R2*k2+g),-R2+np.sin(w)*(R2+g)])]); H=[]
+        for t in np.linspace(0,2*np.pi,180,endpoint=False): u=np.array([math.cos(t),math.sin(t)]); H.append(Q[(Q@u).argmax()])
+        H=np.array(H+[H[0]]); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1)+1e-9)]); n=int(turns*per)+1; t=(np.arange(n)/per+.06); tt=(t%1)*L[-1]; h=(np.arange(n)/per-turns/2)*r*2.05+rng.normal(0,r*.10,n)
+        P=c+E*np.interp(tt,L,H[:,0])[:,None]+N_*np.interp(tt,L,H[:,1])[:,None]+D*h[:,None]
+        if tail and q: P=np.vstack([P,P[-1]+unit(P[-1]-c)*r*1.5+[0,0,-r*3],P[-1]+unit(P[-1]-c)*r*2+D*r*2+[0,0,-r*9]])
+        o.append(cord(f'{name}{q}',P,r,len(P),seg,**k))
+    return o
+def board(name,L,W,h,seed,nx=12,k=2,m='drift',end='end',col=(1,1,1),ends=(1,1,1),live=.05,r=.010,M=None,taper=0.,bow=.0,s=(.7,1.5),bump=.0010):
+    """a split board along x about its middle: live edges that wander, worn corners, a flat upper side within `bump`; two cut ends. nx rings, k rounds of a corner"""
+    rng=np.random.default_rng(seed); a,b=rng.uniform(0,50,2); rs=[]; ph=rng.uniform(0,6.28)
+    for i in range(nx):
+        x=-L/2+L*i/(nx-1); e=min(i,nx-1-i); f=[.965,1,1][min(e,2)] if nx>3 else 1; w=W*(1-taper*i/(nx-1)); q=rrect(w,h,min(r,h*.42),k) if k else np.array([(w/2,h/2),(-w/2,h/2),(-w/2,-h/2),(w/2,-h/2)]); up=q[:,0]>0; q[:,0]+=np.where(up,1,-1)*0+w*live*np.where(up,nz(x*4.3+a,1.)+.5*nz(x*11+a,4.),nz(x*4.1+b,7.)+.5*nz(x*12+b,2.)); q[:,1]+=np.where(q[:,1]>0,-abs(bump*nz(x*7+a,3.)),bump*2.*nz(x*5+b,9.)); q*=[1-(1-f)*.4,f]; q[:,0]+=bow*math.sin(math.pi*i/(nx-1)+ph*0); rs.append(np.column_stack([np.full(len(q),x+(0 if e else 0)),q]))
+    v,f=loft(rs,False,False); n=len(rs[0]); n1=NZ(v*[1.,3.,3.],5.,seed*1.7); n2=NZ(v*[1.,6.,6.],9.,seed+5.); edge=S(np.abs(v[:,1])/(W/2),.86,1.0); c=(1+.13*n1+.08*n2+.10*edge*(v[:,2]>0)-.22*(v[:,2]<-h*.2))[:,None]*np.asarray(col,float); u=boxuv(v,f,1.)*list(s)+[a,b]; o=[add(name,v,np.array(f),m,uv=u,col=c,M=M,smooth=50)]
+    for i in (0,nx-1): q=rs[i]; o.append(add(f'{name}_e{i}',q,np.array([(0,j,j+1) if i else (0,j+1,j) for j in range(1,n-1)]),end,uv=np.column_stack([q[:,1]*1.7+.5+.2*nz(a,1.),q[:,2]*1.7+.80]),col=np.full((n,3),1.)*np.asarray(ends,float),M=M,smooth=30))
+    return o
