@@ -1,0 +1,128 @@
+{
+ "id": "maruta",
+ "name": "流木の丸太 (loose driftwood log)",
+ "lane": "B",
+ "file": "models/maruta.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 1023968,
+ "pictureBytes": 933380,
+ "pictures": {
+  "drift_d.png": {
+   "px": 1024,
+   "bytes": 39328
+  },
+  "drift_n.png": {
+   "px": 1024,
+   "bytes": 226576
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "drift",
+  "end"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1980,
+    "draws": 2,
+    "min": [
+     -0.4301,
+     -0.045,
+     -0.043
+    ],
+    "max": [
+     0.4229,
+     0.0897,
+     0.0742
+    ]
+   },
+   "mid": {
+    "triangles": 490,
+    "draws": 2,
+    "min": [
+     -0.4301,
+     -0.045,
+     -0.043
+    ],
+    "max": [
+     0.4228,
+     0.0897,
+     0.0742
+    ]
+   },
+   "far": {
+    "triangles": 76,
+    "draws": 1,
+    "min": [
+     -0.4301,
+     -0.045,
+     -0.043
+    ],
+    "max": [
+     0.4229,
+     0.0897,
+     0.0742
+    ]
+   },
+   "shadow": {
+    "triangles": 76,
+    "draws": 1,
+    "min": [
+     -0.4216,
+     -0.0269,
+     -0.0361
+    ],
+    "max": [
+     0.4096,
+     0.0857,
+     0.0689
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "driftwood and cut end pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "whole/far": [
+   1.01,
+   0.98,
+   0.92
+  ]
+ }
+}
