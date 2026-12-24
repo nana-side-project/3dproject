@@ -10,7 +10,7 @@ import { people } from '../../../../src/robots/acting/state';
 import { loadModelFile, quietly } from '../../../../src/render/model-file';
 import { World, type Scene } from '../../../../scripts/fixtures/acting/shared';
 import { CAST, OWN_SCENES } from 'virtual:cast';
-import { bindProps, doll, LIFT } from './dolls';
+import { bindProps, doll, LIFT, plainGesture, plainReact } from './dolls';
 import { SHEETS } from './sheets';
 import { FILMS, FROM_TESTS, type Film } from './scenes';
 import { NAMES, furniture, geo, lib, matOf, mats, stage } from './world';
@@ -23,8 +23,8 @@ const FILES: Record<Id, string> = { dot: 'dot', lantern: 'lantern', rakko: 'rakk
 let R3: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, st: ReturnType<typeof stage>, cast: One[] = [], film: Film, opt: Opt, T = 0, aim = new THREE.Vector3(), log: any[] = [], change: any = {}, group: THREE.Group, frozen: { one: number; mesh: THREE.Object3D }[] = [], lastItem: number[] = [];
 const black = new THREE.MeshBasicMaterial({ color: 0 }), gone: Partial<Record<Id, string>> = {};
 
-/** Dot's own file does not hold these yet: until it does the stand-in plays them (drop this as soon as it does). */
-const wants = (sc: Scene) => sc.steps.some((s: any) => /^(place|house|give|fire)$/.test(s.job ?? '') || s.line || s.hears || s.event || s.set?.thinking !== undefined) || false;
+/** Dot's own file has no gestures and no reactions yet: plain ones stand in for them (drop this as soon as it has). */
+const lent = (own: Character): Character => own.id !== 'dot' || own.signs.length ? own : { ...own, gesture: (g, age, s, c, h) => plainGesture('dot', g, age, s, c, h as never), react: (e, _s, c) => plainReact('dot', e, c) };
 /** The body of a resident: its file, or sticks where there is none (or a joint is missing: said in the report). */
 async function bodyOf(id: Id, o: Opt): Promise<THREE.Object3D> {
   if (!o.stick && !o.grey) try {
@@ -42,7 +42,7 @@ async function load(o: Opt) {
     const sc: Scene = o.slope && !sc0.ground ? { ...sc0, slope: Math.atan(o.slope) } : sc0, id = sc.id, root = await bodyOf(id, o), world = new World(sc);
     const items = (sc.items ?? []).map((it) => { const m = new THREE.Mesh(geo(it.kind), matOf(it.kind)), s = it.s ?? 1; m.position.set(it.x, world.ground(it.x, it.z) + (LIFT[it.kind] ?? 0.05) * s, it.z); m.rotation.y = it.ry ?? 0; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; group.add(m); return m; });
     const host: Host = { ...world.host, veil: (n, on) => { if (items[n] && !items[n].userData.gone) items[n].visible = !on; } };
-    const own = (CAST as Record<Id, Character>)[id], ch = o.doll || id === 'dot' && wants(sc) ? doll(id) : own; group.add(furniture(sc));
+    const own = (CAST as Record<Id, Character>)[id], ch = o.doll ? doll(id) : lent(own); group.add(furniture(sc));
     const one = quietly(() => { const body = rigOf(root, id), parts = makeParts(ch, body, host) as JobParts; bindProps(parts.hands, parts.props); return { id, world, body, parts, actor: new Actor(ch, body, host, parts), items }; }); cast.push(one); st.scene.add(root, one.parts.props.group);
   }
   // (a hilly scene: the ground drawn as the scene has it)
@@ -60,6 +60,8 @@ const wp = (o: any) => { const v = new THREE.Vector3(); o.getWorldPosition(v); r
 /** How deep a dive is at a share of it (the island moves it so). */
 const under = (p: number) => { const e = (a: number, b: number) => { const x = Math.min(1, Math.max(0, (p - a) / (b - a))); return x * x * (3 - 2 * x); }; return e(0.06, 0.2) * (1 - e(0.8, 0.9)); };
 function tick(dt: number) {
+  // (a talk: who speaks, who hears, and both look at each other; else at what they were looking at)
+  if (film.talk) { const say = film.talk.find((l) => T >= l.at && T < l.at + 3.8); for (const c of cast) { const s = c.world.snap, l = say?.line, st = c.world.sc.steps[c.world.i]; const mine = !!l && l.who === c.id; if (l) l.age = T - say!.at; s.line = mine ? l! : null; s.hears = l && !mine ? l : null; const o = l && cast.find((q) => q.id === (mine ? l.to : l.who)); s.look = o ? { x: o.world.snap.x, y: 0.7, z: o.world.snap.z } : st?.look ?? null; } }
   cast.forEach((c, i) => {
     const w = c.world, i0 = w.i, was = w.snap.holding, laid = !!was && lastThing(c); if (w.snap.id === 'rakko' && w.snap.kind === 'forage') w.snap.under = under(w.snap.p); w.step(dt); if (w.snap.thinking >= 0) w.snap.thinking += dt; for (const e of w.events) c.actor.event(e);
     if (w.i !== i0) {

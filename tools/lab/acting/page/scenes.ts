@@ -1,13 +1,13 @@
 // The films. A film is a cast of scenes (scripts/fixtures/acting/shared.ts: the same the tests run), what stands around them,
 // and how to look at it. Every scene of scripts/fixtures/acting/<resident>.ts can be filmed too, by its name.
 import * as THREE from 'three';
-import type { Id } from '../../../../src/robots/acting/types';
+import type { Id, Line } from '../../../../src/robots/acting/types';
 import type { Scene } from '../../../../scripts/fixtures/acting/shared';
 import { turned } from '../../../../src/robots/acting/props';
 import { bench, cairn, fire, geo, house, hutParts, mats } from './world';
 
 export interface Film {
-  name: string; about: string; cast: Scene[]; dur?: number; start?: number;   // start: the film begins at this second
+  name: string; about: string; cast: Scene[]; dur?: number; start?: number; talk?: { at: number; line: Line }[];   // start: the film begins at this second
   look?: { x: number; y: number; z: number }; yaw?: number; high?: number; wide?: [number, number]; frames?: number[];
   /** Things that stand there; `after`: shown when the n-th resident's step `i` ends (what the island changes). */
   set?(g: THREE.Group): { after?: { who: number; step: number; show: THREE.Object3D }[]; hide?: { who: number; step: number; o: THREE.Object3D }[] } | void;
@@ -20,7 +20,7 @@ const hut = () => { const parts = hutParts(), g = new THREE.Group(); g.add(...pa
 {
   const { parts } = hut(), P = parts[6]; const slot = { at: pos(P), q: q(P) as any };
   film({ name: 'fork', about: 'Dot fits a beam of the hut with the folding fork (place, 7 s)', yaw: 0.9, look: { x: 0, y: 0.95, z: 1.1 }, frames: [2.5, 5.2, 5.9, 6.6, 7.3, 8.1, 8.8, 9.4, 9.9, 10.6, 11.3, 12.2],
-    cast: [S('dot', [0.9, 4.6, Math.PI], [{ stand: 0.05, holds: 'piece' }, { go: [0, 1.6], job: 'place', act: 'hammer', dur: 7, holds: '', data: { place: 'hut', n: 0, what: 'piece' } }, { stand: 1.2 }, { go: [-3, 4.5] }], { slots: { hut: [slot] } })],
+    cast: [S('dot', [0.9, 4.6, Math.PI], [{ stand: 0.05, holds: 'piece' }, { go: [0, 1.6], job: 'place', act: 'hammer', dur: 7, holds: '', data: { place: 'hut', n: 6, what: 'piece' } }, { stand: 1.2 }, { go: [-3, 4.5] }], { slots: { hut: Array(7).fill(slot) }, next: { what: 'hut', n: 6, appears: 'now' } })],
     set(g) { const h = hut(); g.add(h.g); for (let k = 0; k < 6; k++) h.parts[k].visible = true; return { after: [{ who: 0, step: 1, show: h.parts[6] }] }; } });
 }
 film({ name: 'rope', about: 'Dot hoists a rafter of the house by a rope over the ridge (a job of 40 s)', yaw: 0.35, look: { x: 0.6, y: 1.6, z: 0 }, wide: [900, 520], frames: [22.5, 24, 25.4, 27, 28.4, 29.8, 31.2, 32.6, 34, 35.4, 37.4, 39.4],
@@ -41,11 +41,11 @@ film({ name: 'give-log', about: 'Rakko hands Dot the log', yaw: 0.2, dur: 14, ca
 
 const FIRE = { x: 0, y: 0.3, z: 0 }, RING: [Id, number, number][] = ([['dot', 80, 1.35], ['rakko', 145, 1.3], ['kame', 212, 1.55], ['lantern', 282, 1.5]] as [Id, number, number][]).map(([id, a, r]) => [id, r * Math.sin(0.4 + a * Math.PI / 180), r * Math.cos(0.4 + a * Math.PI / 180)] as [Id, number, number]);
 const said = (who: Id, to: Id, act: string, frame: any = null, at: any = null) => ({ act, frame, age: 0, dur: 3.2, to, at, who, conv: 1 }), LINES = [said('lantern', 'dot', 'tell-day', { did: [1, 2] }), said('dot', 'rakko', 'ask-help'), said('rakko', 'dot', 'accept-help'), said('kame', 'lantern', 'tell-guess-status', { held: true })];
-film({ name: 'evening', about: 'the four at the evening circle: Lantern tells its day, Dot asks Rakko, Rakko agrees, Kamemaru says a guess held', yaw: 0.4, cast: RING.map(([id, x, z]) => S(id, [x, z, Math.atan2(-x, -z)], [{ job: 'fire', act: 'sit', dur: 400, cut: 1.5, set: { night: 0.5 }, look: FIRE }, ...LINES.map((l) => { const p = RING.find((r) => r[0] === (l.who === id ? l.to : l.who))!; return { job: 'fire', act: 'sit', dur: 400, cut: 4, look: { x: p[1], y: 0.7, z: p[2] }, ...(l.who === id ? { line: l } : { hears: l }) } as any; }), { job: 'fire', act: 'sit', dur: 400, cut: 1.5, look: FIRE }])), set(g) { g.add(fire()); } });
+film({ name: 'evening', about: 'the four at the evening circle: Lantern tells its day, Dot asks Rakko, Rakko agrees, Kamemaru says a guess held', yaw: 0.4, cast: RING.map(([id, x, z]) => S(id, [x, z, Math.atan2(-x, -z)], [{ job: 'fire', act: 'sit', dur: 400, cut: 23, set: { night: 0.5 }, look: FIRE }])), talk: LINES.map((l, i) => ({ at: 4.5 + i * 4, line: { ...l, text: '' } as unknown as Line })), set(g) { g.add(fire()); } });
 film({ name: 'empty-paws', about: 'Rakko comes up with empty paws, looks about, and dives again', yaw: 0.7, high: 1.3, start: 34, look: { x: 0.2, y: 0, z: 0.3 }, cast: [S('rakko', [0, 0, 0.6], [{ stand: 1.5, set: { wet: true, depth: 2, hunger: 0.4, sleepy: 0.2 } }, { job: 'forage', act: 'swim', dur: 45 }, { stand: 6, event: { at: 0.1, e: { kind: 'empty', size: 1, at: null, who: null } } }, { job: 'forage', act: 'swim', dur: 45, cut: 6 }], { water: 0, ground: () => -2 })] });
 {
   const { parts } = hut(), slot = (k: number) => ({ at: pos(parts[k]), q: q(parts[k]) as any });
-  const beam = (name: string, about: string, after: Scene['steps'][number]) => film({ name, about, yaw: 0.9, look: { x: -0.3, y: 0.95, z: 1.4 }, cast: [S('dot', [0.9, 3.2, Math.PI], [{ stand: 0.05, holds: 'piece' }, { go: [0, 1.6], job: 'place', act: 'hammer', dur: 7, holds: '', data: { place: 'hut', n: 0, what: 'piece' } }, after, { go: [-2.4, 3.6] }], { slots: { hut: [slot(6)] } })], set(g) { const h = hut(); g.add(h.g); for (let k = 0; k < 6; k++) h.parts[k].visible = true; return { after: [{ who: 0, step: 1, show: h.parts[6] }] }; } });
+  const beam = (name: string, about: string, after: Scene['steps'][number]) => film({ name, about, yaw: 0.9, look: { x: -0.3, y: 0.95, z: 1.4 }, cast: [S('dot', [0.9, 3.2, Math.PI], [{ stand: 0.05, holds: 'piece' }, { go: [0, 1.6], job: 'place', act: 'hammer', dur: 7, holds: '', data: { place: 'hut', n: 6, what: 'piece' } }, after, { go: [-2.4, 3.6] }], { slots: { hut: [0, 1, 2, 3, 4, 5, 6].map(slot) }, next: { what: 'hut', n: 6, appears: 'now' } })], set(g) { const h = hut(); g.add(h.g); for (let k = 0; k < 6; k++) h.parts[k].visible = true; return { after: [{ who: 0, step: 1, show: h.parts[6] }] }; } });
   const B = pos(parts[6]);
   beam('beam-ordinary', 'Dot finishes an ordinary beam and just goes on', { stand: 0.8, event: { at: 0.05, e: { kind: 'laid', size: 0, at: B, who: null } } });
   beam('beam-confirmed', 'Dot fits the beam that shows his guess was right', { stand: 2.4, event: { at: 0.05, e: { kind: 'confirmed', size: 2, at: B, who: null } } });
