@@ -16,8 +16,8 @@ joint('JHead','JNeckC',HEAD,(-1.1,-.9,-.45),(1.1,.9,.45),slide=dict(min=[0,-.03,
 for s,t in((1,'L'),(-1,'R')):
     f=lambda v: np.array([s*v[0],v[1],v[2]]); mm=lambda lo,hi:(lo,hi) if s>0 else ((lo[0],-hi[1],-hi[2]),(hi[0],-lo[1],-lo[2]))
     joint('JEye'+t,'JHead',HEAD+EYES[t]); joint('JLid'+t,'JEye'+t,HEAD+EYES[t],(0,0,0),(2.3,0,0))
-    joint('JFront'+t,'JBody',f(FL),*mm((-.9,-1.35,-.75),(.9,1.1,.75)),slide=dict(min=[-.06,-.03,-.03],max=[.06,.02,.03]),pole=[0,1,0])
-    joint('JWrist'+t,'JFront'+t,f(FL+[.148,-.006,-.004]),*mm((-.8,-1.15,-.9),(.8,1.15,.9)),pole=[0,1,0])
+    joint('JFront'+t,'JBody',f(FL),*mm((-.9,-1.65,-.85),(.9,1.15,.85)),slide=dict(min=[-.06,-.03,-.03],max=[.06,.02,.03]),pole=[0,1,0])
+    joint('JWrist'+t,'JFront'+t,f(FL+[.148,-.006,-.004]),*mm((-.8,-1.4,-.9),(.8,1.4,.9)),pole=[0,1,0])
     joint('JTip'+t,'JWrist'+t,f(FL+[.232,-.0145,-.040]),*mm((-.5,-.35,-.7),(.5,.35,.7)))
     joint('JBack'+t,'JBody',f(BL),*mm((-.8,-.90,-.6),(.8,.90,.6)))
     joint('JTipBack'+t,'JBack'+t,f(BL+[.088,-.003,-.055]),*mm((-.5,-.5,-.7),(.5,.5,.7)))

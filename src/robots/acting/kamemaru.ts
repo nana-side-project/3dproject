@@ -124,6 +124,46 @@ export function thingAt(rig: Rig, s: Snap, w: Work | null, host: Host, out: THRE
   return true;
 }
 
+/* ---------- where his blades lie ---------- */
+// The shared part gives the clock of the stroke; when a blade is down and where it lies he works out himself. It is put where
+// the arm can use it for the whole stroke, however he turns and goes meanwhile (in a turn he goes half sideways), it stays where
+// it lies, and when the arm runs out before the stroke does it is lifted at once, not dragged. All in the shell's own frame:
+// out to its side and forward of its shoulder.
+interface Blade { x: number; y: number; z: number; o: number; f: number; v: number; down: boolean; used: boolean; ready: boolean }
+const blade = (): Blade => ({ x: 0, y: 0, z: 0, o: 0, f: 0, v: 1, down: true, used: true, ready: false }), BLADES = [blade(), blade()], SHOULDER = { x: 0.28, z: 0.22 }, REST = { o: 0.22, f: -0.075 }, NEAR = 0.215, FAR = 0.255, DUTY = 0.6, WIDE = 0.37, _flat = { x: 0, y: 1, z: 0 };
+/** Which fore-flippers bear on the sand now: left, right. */
+export const planted = [true, true];
+let turnWas = 0, headWas = 0, phWas = 0;
+const within = (o: number, f: number, k: 0 | 1) => { const r = Math.hypot(o, f), q = r > FAR ? FAR / r : r < NEAR ? NEAR / r : 1; return (k ? f : o) * q; };
+function plant(g: Ground, s: Snap, dt: number) {
+  if (s.jump) { headWas = g.head; turnWas = 0; } const d = Math.atan2(Math.sin(g.head - headWas), Math.cos(g.head - headWas)) / dt; headWas = g.head; turnWas += (d - turnWas) * (1 - Math.exp(-dt / 0.1));
+  const cs = Math.cos(g.head), sn = Math.sin(g.head), ph = g.walk.phase, going = s.speed > 0.022, half = 0.5 * DUTY * CYCLE / Math.max(0.05, Math.min(Math.hypot(s.speed, turnWas * WIDE), 0.374)), th = s.head - g.head, shelf = s.kind === 'shelve' && s.arrived && s.t < 6, RO = shelf ? 0.17 : REST.o, RF = shelf ? 0 : REST.f, new_ = ph < phWas; phWas = ph;
+  for (const q of [0, 1]) {
+    const m = q ? -1 : 1, F = g.walk.feet.find((i) => i.name === (q ? 'fr' : 'fl')) as { p: V3; to?: V3; n?: V3; down: boolean } | undefined; if (!F) continue; const at = F.down || !F.to ? F.p : F.to;
+    const B = BLADES[q], a = M.feet[q], n = M.up[q], bx = m * SHOULDER.x, bz = SHOULDER.z + M.lead, sx = g.x + bx * cs + bz * sn, sz = g.z - bx * sn + bz * cs;
+    if (!B.ready || s.jump) { B.ready = true; B.down = true; B.v = 1; B.used = ph >= DUTY; B.x = sx + m * REST.o * cs + REST.f * sn; B.z = sz - m * REST.o * sn + REST.f * cs; }
+    if (new_ || ph < DUTY) B.used = false;
+    if (B.down) {
+      const dx = B.x - sx, dz = B.z - sz; B.o = (dx * cs - dz * sn) * m; B.f = dx * sn + dz * cs; const r = Math.hypot(B.o, B.f), other = BLADES[1 - q];
+      // (going: at the end of the stroke, or when the arm runs out. Standing: when it lies badly, one after the other)
+      if (going ? ph >= DUTY && !B.used || ph > 0.2 && (missed[q] > 0.001 || r < 0.178 || B.o < 0.12) : other.down && (s.arrived || Math.abs(turnWas) > 0.1) && (Math.hypot(B.o - RO, B.f - RF) > (shelf ? 0.03 : Math.abs(turnWas) > 0.1 ? 0.06 : 0.09) || missed[q] > 0.02) && !(shelf && s.t > 0.9)) { B.down = false; B.v = 0; if (ph >= DUTY) B.used = true; }
+    }
+    if (!B.down) {
+      // where it will land, seen from the shell as it will lie then: so that half a stroke later it is right beside the shoulder
+      let o = RO, f = RF, rate = dt / (shelf ? 0.35 : 0.5);   // (at a shelf: in under the shoulders, to push himself up)
+      if (going) {
+        const vo = Math.sin(th) * s.speed * m, vf = Math.cos(th) * s.speed, w = turnWas * half, X = (SHOULDER.x + 0.205), Z = SHOULDER.z + 0.05, c1 = Math.cos(w), s1 = Math.sin(w) * m;
+        o = X * c1 + Z * s1 + vo * half - SHOULDER.x; f = Z * c1 - X * s1 + vf * half - SHOULDER.z; o = Math.max(0.185, o); f = clamp(f, -0.1, 0.17); const o1 = within(o, f, 0); f = within(o, f, 1); o = o1;
+        const left = ph >= DUTY ? 1 - ph : 1 - ph + 0; rate = Math.max(0, 1 - B.v) * Math.min(1, dt * Math.min(Math.hypot(s.speed, turnWas * WIDE), 0.374) / CYCLE / Math.max(1e-3, left)); if (new_) rate = 1;
+      }
+      const k = B.v >= 1 ? 1 : clamp((sm(0, 1, B.v + rate) - sm(0, 1, B.v)) / Math.max(1e-3, 1 - sm(0, 1, B.v))); B.v = Math.min(1, B.v + rate); if (B.v > 0.999) B.v = 1; B.o += (o - B.o) * (B.v >= 1 ? 1 : k); B.f += (f - B.f) * (B.v >= 1 ? 1 : k);
+      const out = B.v < 1 ? swell(B.v, 0.05, 0.5, 0.5, 0.95) * 0.05 : 0, lx = m * (B.o + out); B.x = sx + lx * cs + B.f * sn; B.z = sz - lx * sn + B.f * cs; if (B.v >= 1) B.down = true;
+    }
+    const t = F.n ?? _flat; a.x = B.x; a.z = B.z; const y = at.y - (t.x * (B.x - at.x) + t.z * (B.z - at.z)) / Math.max(0.3, t.y); if (B.down && (B.v >= 1 || s.jump)) { if (B.v !== 2) { B.y = y; B.v = 2; } } a.y = B.down ? B.y : lerp(B.y, y, sm(0.1, 0.8, B.v)); if (F.n) { n.x = t.x; n.y = t.y; n.z = t.z; }
+    const high = B.down ? 0 : swell(B.v, 0, 0.35, 0.5, 1); a.y += 0.055 * high; M.air[q] = high; planted[q] = B.down;
+  }
+}
+
 /* ---------- the character ---------- */
 const STEP = 0.72;
 const relYaw = (s: Snap, p: V3 | null, most: number) => p ? clamp(wrap(Math.atan2(p.x - s.x, p.z - s.z) - s.head), -most, most) : 0;
@@ -214,7 +254,7 @@ function shelve(s: Snap, c: Chan) {
   const v = s.p * 4, rear = swell(v, 0, 1.15, 3.3, 4.2), nod = swell(v, 0.7, 1.5, 2.2, 2.9), press = swell(v, 2.3, 3.0, 3.15, 3.7);
   // the fore-flippers push the front of him up, till the notch is higher than the board; the neck lies out before it like a bridge, he nods, it rolls
   // over his head onto the board; the snout gives it the last hand's width
-  c[CH.bodyPitch] -= 0.46 * rear; c[CH.bodyY] += 0.13 * rear; c[K.neckUp] += 0.12 * (1 - rear) + 0.75 * swell(v, 3.3, 3.9, 9, 10); c[K.neckDown] += 0.62 * nod; c[HP] += -0.1 * rear + 0.55 * nod - 0.1 * press; c[K.neckOut] += -0.5 * (1 - swell(v, 0.9, 1.6, 3.2, 3.6)) - 0.35 * swell(v, 0.9, 1.6, 2.4, 3) + 1.15 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.3));
+  c[CH.bodyPitch] -= 0.46 * rear; c[CH.bodyY] += 0.13 * rear; c[K.neckUp] += 0.12 * (1 - rear) + 0.75 * swell(v, 3.3, 3.9, 4, 4.7); c[K.neckDown] += 0.62 * nod; c[HP] += -0.1 * rear + 0.55 * nod - 0.1 * press; c[K.neckOut] += -0.5 * (1 - swell(v, 0.9, 1.6, 3.2, 3.6)) - 0.35 * swell(v, 0.9, 1.6, 2.4, 3) + 1.15 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.3));
 }
 
 export const DEEDS: readonly Deed[] = [
@@ -266,8 +306,7 @@ export const kame: Character = {
     // the stroke goes with the way he makes: quicker with speed and going up; its clock stands still while he does
     if (s.wet) M.stroke = (M.stroke + dt * lerp(0.17, 0.3, clamp((s.speed + 1.2 * Math.max(0, s.rise)) / 0.85))) % 100;
     // (the shared part plants the feet; how a flipper goes to its place is his own: apply() below. So `feet` is never asked for)
-    c[CH.feet] = 0; for (const q of [0, 1]) { const f = w.feet.find((i) => i.name === (q ? 'fr' : 'fl')) as { p: V3; n?: V3; down: boolean; v?: number } | undefined; if (!f) continue; const a = M.feet[q], b = M.up[q], air = f.down ? 0 : swell(f.v ?? 0, 0.05, 0.5, 0.5, 0.95) * 0.055 * (q ? -1 : 1); a.x = f.p.x + Math.cos(g.head) * air; a.y = f.p.y; a.z = f.p.z - Math.sin(g.head) * air;   // (on its way forward it swings out, not folded through under him)
-      if (f.n) { b.x = f.n.x; b.y = f.n.y; b.z = f.n.z; } M.air[q] = f.down ? 0 : swell(f.v ?? 0, 0, 0.3, 0.6, 1); }
+    c[CH.feet] = 0; plant(g, s, dt);
     if (bottom > 0.8) c[CH.bodyY] -= 0.075 * sm(0.8, 1, bottom);   // (the island keeps him that much over the sand he lies on)
     c[K.tilt] = s.wet ? Math.max(1 - afloat, bottom) : 1;
     // the heave. Its size grows and goes with the ground covered, so that the shell is never drawn going back
@@ -389,7 +428,7 @@ function partsOf(rig: Rig): PartsOf {
 // A flipper to its place on the sand. It is one long blade: it lies flat whichever way it reaches, bends within its own plane at
 // the wrist (which goes ahead), and the shoulder gives the last three centimetres. The far part follows the sand;
 // where the arm is too short (he pushes himself up at the shelf) he stands on the ends of them.
-const D = new THREE.Vector3(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(), W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), GIVE = 0.05;
+const D = new THREE.Vector3(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(), W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), GIVE = 0.07;
 /** How far each blade stayed from its place at the last update (m). For the check. */
 export const missed = [0, 0];
 function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
