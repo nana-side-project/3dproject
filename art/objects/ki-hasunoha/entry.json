@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3078096,
+ "bytes": 3101904,
  "pictureBytes": 1441360,
  "pictures": {
   "hau_d.png": {
@@ -49,8 +49,8 @@
     ]
    },
    "mid": {
-    "triangles": 3174,
-    "draws": 2,
+    "triangles": 3774,
+    "draws": 3,
     "min": [
      -0.3804,
      -0.0461,
@@ -107,8 +107,8 @@
     ]
    },
    "mid": {
-    "triangles": 3080,
-    "draws": 2,
+    "triangles": 3680,
+    "draws": 3,
     "min": [
      -0.2749,
      -0.0449,
