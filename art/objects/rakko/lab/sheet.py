@@ -19,6 +19,9 @@ if __name__=='__main__':
         for y in(60,150):
             rows.append([dict(body='old',old=dict(act='float',wet=True),yaw=y,cam=W,words='approved float',water=0.,items=[]),dict(body='new',**BACK,yaw=y,cam=W,water=0,items=[],words='new on its back',up=-.216)])
             rows.append([dict(body='old',old=dict(act='swim',wet=True,walk=1),yaw=y,cam=W,words='approved swim',water=0.,items=[]),dict(body='new',**SWIM,yaw=y,cam=W,water=0,items=[],words='new swimming',up=-.276)])
+    if w=='halves':      # between all fours and upright
+        def up(u,sit): return dict(pose=dict(JBody=[-1.15*u],JWaist=[-.04*u],JChest=[-.10*u,0,0,0,0,-.030*u],JNeck=[.18*u,0,0,0,0,-.016*u],JHead=[1.05*u,0,0,0,-.006*u,-.022*u],JSeat=[0,0,0,0,-.035*u,.012*u,1+.24*u],JBelly=[0,0,0,0,-.018*u,-.01*u,1+.09*u],JTail=[1.2*u]),sit=sit)
+        rows=[[dict(body='new',**up(u,s),yaw=y,cam=ON,w=500,h=400,say=1,ik={},words=f'up {u}') for u,s in((0,-.02),(.25,-.01),(.5,.0),(.75,.015),(1,.03))] for y in(90,)]
     if w=='lids':
         HD=dict(p=[0.10,-1.45,0.80],a=[.10,-.75,.74],f=42); P=lambda L: dict(SIT,pose=dict(SIT['pose'],**L))
         rows=[[dict(body='new',**dict(P(LID(u,l)),yaw=y),cam=HD,w=500,h=420,words=f'lid {u} low {l}') for u,l in((0,0),(.55,0),(1.0,-.2),(1.6,-.45))] for y in(0,40)]
