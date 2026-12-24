@@ -19,7 +19,7 @@ import { ridersFor } from './eco/riders';
 import { sightRange } from './eco/unseen';
 import { makeDrone } from './ocean/drone';
 import { ZONE } from './ocean/zone';
-import { oceanScene, sky, surface, grass, grassMat, setGrass, snowGeo, snowMat, snow, shafts, SNOW, LIMIT } from './ocean/scenery';
+import { oceanScene, sky, skyFor, surface, grass, grassMat, setGrass, snowGeo, snowMat, snow, shafts, SNOW, LIMIT } from './ocean/scenery';
 import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss, useWater, setSeaLevel, seaHeight, waterTopAt } from './ocean/air';
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
@@ -1406,7 +1406,7 @@ const droneModel = makeDrone(); oceanScene.add(droneModel.group);
 // (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
 // (and the reef and the ground left out where it cannot see them, put back once it has drawn — ocean/reef-cull.ts)
 // (not while the shadow maps are drawn, which gather for themselves: render/land-shadow.ts)
-oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; const R = cur?.reef; R?.view(cam, surface); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) sea2View(cam, R?.hides); };
+oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; skyFor(cam); const R = cur?.reef; R?.view(cam, surface); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) sea2View(cam, R?.hides); };
 oceanScene.onAfterRender = () => { if (landShadow?.drawing) return; cur?.reef?.done(); cur?.T.cull?.done(); };
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
@@ -3722,7 +3722,7 @@ function setPip(on: boolean) {
 // (counted in frames drawn, against the rate they are to be drawn at: DRAW_K)
 let renderScale = 1, rsT0 = 0, rsN = 0, rsGood = 0, rsResize = false;
 // ?draw=30: the island goes on at every refresh of the screen, as ever, and is drawn at every second one (thirty a
-// second, whatever the screen's own rate) — a stream of 30 frames a second shows no more. By the time passed, not by
+// second on a screen of 60, 90 or 120; 25 on one of 50 or 75, 24 on one of 72) — a stream of 30 frames a second shows no more. By the time passed, not by
 // counting: a frame come late is not waited for again. (?draw=60: every one, as ever: for setting the two side by side.)
 const DRAW30 = /[?&]draw=30\b/.test(location.search), DRAW_K = DRAW30 ? 0.5 : 1;   // (DRAW_K: the rate drawn at, as a share of 60 a second)
 // With ?tier= given, the resolution is the tier's own and stays so: a stream, or a measurement, keeps one picture. (With the

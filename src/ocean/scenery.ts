@@ -16,6 +16,9 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), mat(
   `varying vec3 vWp; void main(){ vec3 d = normalize(vWp - uCamPos); gl_FragColor = vec4(uCamPos.y > uSeaH ? ${LOOK2 ? 'skyFull' : 'skyAir'}(d, 1.0) : hazeCol(d), 1.0); }`,
   { opts: { side: THREE.BackSide, depthWrite: false } }));
 sky.renderOrder = SKY_LAST ? 91 : -1;
+/** Just before a camera draws the sea (main.ts). Under the water the sky comes first as ever: the far plane, near there, cuts
+ *  through the ground, whose last few metres are as deep as the depth goes, and the sky would be drawn over them. */
+export const skyFor = (cam: THREE.Camera) => { if (SKY_LAST) sky.renderOrder = (cam as THREE.PerspectiveCamera).far > 1000 ? 91 : -1; };
 oceanScene.add(sky);
 
 export const surface = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1).rotateX(Math.PI / 2), mat(

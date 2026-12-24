@@ -270,6 +270,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   const light = !!loc.residents && look2For(loc);   // (look 2, on the dots' own island: its reef in lighter shapes a long way off. The other seas, theirs, keep every shape they had)
   const oc: any = { loc, T, group, cave, cells: [], anemones: [], fish: [], turtles: [], mantas: [], colonies: [], grassTex: null, eco: null };
   const reef = oc.reef = makeReefCull({ cells: () => loc.habitat === 'kelp' ? [] : oc.cells, lodPos: U.uLodPos.value, lodR: U.uLodR, seaH: U.uSeaH, swarms: () => swarms }), grounds: GroundGrid[] = [], swarms: THREE.InstancedMesh[] = [];   // (each camera says so just before it draws, and just after: main.ts. A kelp forest's cells, swaying by metres, are left to its own rule)
+  reef.behind = look2For(loc);   // (what the ground hides is left out with look 2 only: at the very edge of the picture a pixel or so in some views comes out another colour, and the old look is to stay as it was to the pixel)
   yield 'seabed';
   oc.water = yield* classifyWaterSteps(loc.f, loc.land ? loc.land.far : 0, 2, loc.land ? tideTop(loc) : undefined);   // (the tide's top: its own sea's, where it has a shore)   // what kind of water is where: the sea, a lagoon, a pool cut off from it (src/ocean/water.ts)
   yield 'seabed';
