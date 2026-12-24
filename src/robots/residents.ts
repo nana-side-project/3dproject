@@ -55,6 +55,7 @@ import { requestLanternDecision } from './lantern-brain';
 import type { StudyWorld, StudyPlace, StudyIntent } from './lantern-study-types';
 import { makeItems, type Item, type ItemKind, coconutGeo, driftwoodGeo } from './items';
 import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA, houseLevel, houseCover, insideHouse, underHouseRoof, stepsBefore, HW, HD, EAVE as EAVE_H, type HouseStep } from './house';
+import { MODELS2 } from '../render/models2';
 import { makeBuilt2OnIsland } from './built2-island';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
 const findPath = profed('道探し', findPathRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
@@ -837,7 +838,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     raftLogs.forEach((m, k) => (m.visible = k < village.raft.parts));
   }
   // (look 2: the hut, the house, the pier and the raft in their new models — read from the shapes above, which stay as they are)
-  const built2 = LOOK2 && typeof document !== 'undefined' ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const }))] }) : null;
+  const built2 = MODELS2 ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const }))] }) : null;
   /* ---------- what is made, as it is made (the woodpile under its roof, a pot fired in the open, oil boiling) ---------- */
   // Shown from the world's own ledger: the woodpile's roof once it stands, as many logs as there is firewood; while a pot
   // is fired the fire is heaped round it and the pot glows with the fire's heat (the run's own fire temperature); while
@@ -4302,7 +4303,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (r.saying) r.sayT += dt;
         r.subject.prio = r.talk ? 7 : r.act === 'sleep' ? 1.2 : 2.6;
       }
-      built2?.update([cam]);
+      built2?.update();
       if ((saveT -= dt) < 0) { saveT = 20; profBegin('保存'); save(); profEnd('保存'); }
     },
     subjects: () => list.map((r) => r.subject),

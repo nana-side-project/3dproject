@@ -35,23 +35,3 @@ export const GRIPS: Record<string, { grip_l: Grip; grip_r: Grip }> = {
 export const gripsOfModel = (p: PieceModel) => GRIPS[`${p.id}/${p.state}`] ?? GRIPS[p.id] ?? null;
 export const BUILT_IDS = [...new Set([...HUT_MODELS, ...HOUSE_MODELS].map((p) => p.id))], PIER_IDS = [...new Set([...PIER_MODELS.bases, ...PIER_MODELS.posts, ...PIER_MODELS.planks].map((p) => p.id))], RAFT_IDS = ['ikada'];
 
-/** Up to how many metres the near and the mid shape are drawn (art/objects/<id>/entry.json). */
-export const UPTO: Record<string, { near: number; mid: number }> = {
-  'ie-dai': { near: 8, mid: 25 },
-  'ie-hashira': { near: 8, mid: 25 },
-  'ie-kabe': { near: 8, mid: 25 },
-  'ie-kabeshita': { near: 8, mid: 25 },
-  'ie-kaya': { near: 14, mid: 45 },
-  'ie-keta': { near: 8, mid: 25 },
-  'ie-sujikai': { near: 8, mid: 25 },
-  'ie-taruki': { near: 8, mid: 25 },
-  'ie-yuka': { near: 8, mid: 25 },
-  'koya-hashira': { near: 8, mid: 25 },
-  'koya-keta': { near: 8, mid: 25 },
-  'koya-kui': { near: 8, mid: 25 },
-  'koya-yane': { near: 8, mid: 25 },
-  'sanbashi-hashira': { near: 6, mid: 24 },
-  'sanbashi-ita': { near: 6, mid: 24 },
-  'sanbashi-ishi': { near: 6, mid: 24 },
-  'ikada': { near: 6, mid: 24 },
-};

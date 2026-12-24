@@ -103,7 +103,7 @@ function read(id: string, e: Entry, scene: THREE.Object3D): Model {
 const warm = new WeakMap<THREE.Material, Promise<void>>(), kept: THREE.Object3D[] = [], sent = new WeakSet<THREE.Texture>();
 let line: Promise<unknown> = Promise.resolve();
 /** Shaders compiled off the page's thread and pictures sent up one a frame, so that nothing is held up when they first show. */
-function ready(ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[]): Promise<void> {
+export function models2Ready(ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[]): Promise<void> {
   const fresh = ps.filter((p, i) => !warm.has(p.mat) && ps.findIndex((q) => q.mat === p.mat) === i);
   if (fresh.length) {
     const job = line.then(async () => {
@@ -166,7 +166,7 @@ class Draw {
     });
     box.getCenter(this.c); this.r = box.getSize(new THREE.Vector3()).length() / 2 + (model.sway ? 0.05 : 0);
     this.shade = s.shadow.map((p) => ({ geo: placed(p), mat: castStuff(model.sway) }));
-    void ready(this.ps).then(() => { this.live = true; });
+    void models2Ready(this.ps).then(() => { this.live = true; });
   }
   begin() { for (const l of this.lists) l.begin(); }
   end() { for (const l of this.lists) l.end(); }
@@ -206,7 +206,7 @@ export class Swap {
   state(name: string, use?: Use) {
     if (use) this.o = { ...this.o, ...use };
     const w = this.want = name + '/' + (use ? ++poolN : 0) + (this.want ? '' : ' '); if (!MODELS2) return this;
-    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; void ready(p.draw.ps).then(() => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); }); });
+    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; void models2Ready(p.draw.ps).then(() => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); }); });
     return this;
   }
   /** Off: today's shape is drawn again, until it is on. */
@@ -292,7 +292,7 @@ export class Many {
     }
     this.code.fill(255);
     for (const p of this.parts) if (p.shade) { p.shade.begin(); for (let k = 0; k < p.n; k++) p.shade.put(p.mat, k * 16); p.shade.end(); }
-    if (!this.shown && !this.building) { this.building = true; void ready(this.parts.flatMap((p) => p.draw.ps)).then(() => { this.building = false; if (this.dead) return; this.shown = true; const s = standFor(old); if (s) { s.whole(); s.idle = true; } hush(old, this.was); this.then?.(); }); }
+    if (!this.shown && !this.building) { this.building = true; void models2Ready(this.parts.flatMap((p) => p.draw.ps)).then(() => { this.building = false; if (this.dead) return; this.shown = true; const s = standFor(old); if (s) { s.whole(); s.idle = true; } hush(old, this.was); this.then?.(); }); }
   }
   /** @internal */
   view(f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean) {
@@ -320,11 +320,14 @@ export class Many {
 export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) => new Many(old, o, then);
 
 /* ---------- each camera, each frame ---------- */
+/** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws. */
+export const models2Views: ((eye: THREE.Vector3, zoom: number) => void)[] = [];
 /** Just before a camera draws the sea (main.ts). hides: what stands in front of a box, all of it. */
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
   if (!root) return;
   if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
   frustumOf(cam, _f); const zoom = M2ZOOM.value, e = eye();
+  for (const f of models2Views) f(e, zoom);
   for (const c of crowds) c.view(_f, zoom, hides);
   for (const p of pools.values()) p.draw.begin();
   for (const r of swaps) {
