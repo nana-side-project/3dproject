@@ -125,7 +125,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   // rain: the open ground darkens, sand most (render/sky2.ts: the weather as this sky shows it)
-  a *= mix(vec3(1.0), vec3(0.84, 0.82, 0.81), uS2On * smoothstep(0.05, 0.6, uS2Air.y) * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW));
+  a *= mix(vec3(1.0), vec3(0.80, 0.825, 0.87), uS2On * smoothstep(0.05, 0.6, uS2Air.y) * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW));
   landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
   // (the wide heaps only under a light from high up: a low one would lay their backs in shade, like that of leaves where no tree stands)

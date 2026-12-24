@@ -73,7 +73,7 @@ export function sky2Colours(q: Sky2State) {
   // (a gale's cloud is thicker than a plain rain's: a step darker)
   // (and it goes with how high the sun stands above it: a grey noon is bright, a grey late afternoon is not)
   const high = Math.pow(sat(Math.sin((Math.min(el, 60) + 9) * Math.PI / 180) / 0.9336), 0.9);
-  const lum = mix(0.0042, 0.36, high * ss(-12, 3, el)) * mix(1, 0.42, storm * ss(-6, 12, el)) * (1 - 0.3 * ss(1.35, 1.9, S2WX.wave) * oc) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
+  const lum = mix(0.0042, 0.36, high * ss(-12, 3, el)) * mix(1, 0.42, storm * ss(-6, 12, el)) * (1 - 0.55 * ss(1.35, 1.9, S2WX.wave) * oc) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
   const g: V3 = [lum * (0.90 + 0.16 * warm), lum * (0.985 - 0.02 * warm), lum * (1.14 - 0.12 * warm + 0.35 * night)];
   const M: V3[] = [[.0034, .0088, .0270], [.0042, .0102, .0275], [.0042, .0102, .0275], [.0085, .0165, .0350], [.0085, .0165, .0350]];
   const out = [U.uS2Z.value, U.uS2Ms.value, U.uS2Mf.value, U.uS2Hs.value, U.uS2Hf.value], gk = [0.80, 0.92, 0.88, 1.16, 1.06];
