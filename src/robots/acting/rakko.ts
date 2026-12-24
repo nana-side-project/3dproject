@@ -37,7 +37,8 @@ const HEAVY = (k: string) => sizeOf(k)[2] > 0.18;
 /* ---------- its own small memory: angles that go round, the ground it stands on, last joints ---------- */
 let rig: Rig | null = null, dt = 0.016, jump = true, head = 0, gx = 0, gy = 0, gz = 0, afloat = 0;
 const roll: Spring = { x: 0, v: 0 }, spin: Spring = { x: 0, v: 0 }; let rollTo = 0, spinTo = 0, rollHalf = 0.17, spinHalf = 0.4;
-const wet = (s: Snap) => s.wet && s.depth > 0.2;
+const FLOATS = 0.205;
+const wet = (s: Snap) => s.wet && s.depth > FLOATS;   // (as actor.ts has it: half its height. Between the two it walked with no ground under it, its head under water)
 const seatOff: Spring = { x: 0, v: 0 }; let lastY = NaN;
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _q0 = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -409,9 +410,9 @@ export const rakko: Character = {
   ground(g: Ground, s: Snap, c: Chan) {
     // its own angles and clocks first: every other layer reads them
     alive = s.now; dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; own = false; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.17; spinHalf = 0.35;
-    if (s.spell !== lastSpell) { lastSpell = s.spell; since = 0; } else since += dt; const w = wet(s); if (w !== wasWet) { if (w) wetAge = 0; else dryAge = 0; wasWet = w; } wetAge += dt; dryAge += dt; if (jump) { wetAge = dryAge = 99; } if (s.kind === 'forage') lastDive = 0; else lastDive += dt; afloat = w ? 1 : clamp((s.wet ? s.depth : 0) / 0.2);
-    // (the island sets it on the water's surface at once where it begins to swim; it is let down there over half a second)
-    const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt); c[B.bodyY] += seatOff.x;
+    if (s.spell !== lastSpell) { lastSpell = s.spell; since = 0; } else since += dt; const w = wet(s); if (w !== wasWet) { if (w) wetAge = 0; else dryAge = 0; wasWet = w; } wetAge += dt; dryAge += dt; if (jump) { wetAge = dryAge = 99; } if (s.kind === 'forage') lastDive = 0; else lastDive += dt; afloat = w ? 1 : clamp((s.wet ? s.depth : 0) / FLOATS);
+    // (where it begins to swim its ground is the water's top at once; the body goes there from where it was, in half a second: apply() adds this past the springs, which would come too late for a step)
+    const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt);
     // breath: 2.5% at 3 s, quick for 20 s after a dive
     const T = lerp(1.4, 3, sm(12, 22, lastDive)); breathe = (breathe + dt / T) % 1; c[I.breath] += 0.5 - 0.5 * Math.cos(breathe * TAU);
     if (w) { wk = 0; swimming(c, s, clamp(s.speed / 0.6)); return; }
@@ -421,7 +422,7 @@ export const rakko: Character = {
     c[B.bodyY] += 0.006 * Math.cos(2 * a) * k; c[B.chestPitch] += 0.02 * Math.cos(2 * a + 0.8) * k; c[B.headPitch] += -0.03 * k;
     c[B.bodyYaw] += 0; /* (chest and waist do not lead a turn: the forepaws stand, and its arms are short) */ c[B.headYaw] += clamp(s.turn * 0.18, -0.45, 0.45) + (s.bendIn < 0.4 ? clamp(s.bendBy, -0.5, 0.5) * (1 - s.bendIn / 0.4) * 0.6 : 0);
     // in shallow water the seat begins to float while the paws still walk
-    if (s.wet) { c[B.bodyPitch] += 0.12 * afloat; c[B.headPitch] -= 0.2 * afloat; }
+    if (s.wet) { const u = sm(0.3, 0.95, afloat); c[B.bodyPitch] += 0.12 * afloat; c[B.chestPitch] -= 0.10 * u; c[B.neckPitch] -= 0.34 * u; c[B.headPitch] -= 0.2 * afloat - 0.12 * u; }
     if (dryAge < 0.9 + 0.25 && dryAge > 0.25) shake(c, (dryAge - 0.25) / 0.9);
   },
   task(s: Snap, c: Chan, h: Hands, props?: unknown) {
@@ -548,6 +549,7 @@ export const rakko: Character = {
     // over onto its back and round: about the long middle of the body, never unwinding; turned about on the water
     if (jump) { roll.x = wrap(rollTo); roll.v = 0; spin.x = spinTo; spin.v = 0; } else { const g = roll.x + wrap(rollTo - roll.x); spring(roll, g, rollHalf, dt); if (Math.abs(roll.x) > TAU) roll.x -= TAU * Math.sign(roll.x); spring(spin, spin.x + wrap(spinTo - spin.x), spinHalf, dt); spin.x = wrap(spin.x); }
     const top = nodeOf(J.JHip); if (Math.abs(wrap(roll.x)) > 1e-5 || Math.abs(roll.v) > 1e-4) { const y0 = J.JHip.rest.p.y - 0.02 + C[B.bodyY] / 1.2; _q.setFromAxisAngle(_a.set(0, 0, 1), roll.x); top.position.y -= y0; top.position.applyQuaternion(_q); top.position.y += y0; top.quaternion.premultiply(_q); }
+    if (Math.abs(seatOff.x) > 1e-5) top.position.y += seatOff.x / 1.2;
     if (Math.abs(spin.x) > 1e-5) { _q.setFromAxisAngle(_a.set(0, 1, 0), spin.x); top.position.applyQuaternion(_q); top.quaternion.premultiply(_q); }
     bed(r, us); hang(r, c); finish(r); drawn(); mine = nodeOf(J0(r)).position.y;
   },

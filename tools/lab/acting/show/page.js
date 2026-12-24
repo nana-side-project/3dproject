@@ -96,7 +96,7 @@ async function load(name) {
   for (const [n, x, y, z, ry = 0, k = 1] of film.stand ?? []) { const o = thing(n, null, k); o.position.set(x, ground(x, z) + y, z); o.rotation.y = ry; shadowed(o); group.add(o) }
    for (const x of film.after) x.show.visible = false
   for (const sc0 of film.cast) {
-    const id = sc0.id, b = bodies[id] ?? await bodyOf(id), sc = { ...sc0, ground: sc0.deep ? (x, z) => ground(x, z) - Math.max(0, sc0.deep - z) * .6 : ground }, world = new World(sc)
+    const id = sc0.id, b = bodies[id] ?? await bodyOf(id), sc = { ...sc0, ground: sc0.deep ? (x, z) => ground(x, z) - Math.max(0, sc0.deep - z) * .12 : ground }, world = new World(sc)
     const items = (sc.items ?? []).map(it => { const m = HELD[it.kind](), s = it.s ?? 1; m.position.set(it.x, ground(it.x, it.z) + (LIFT[it.kind] ?? .05) * s + (it.up ?? 0), it.z); m.rotation.y = it.ry ?? 0; m.scale.setScalar(s); shadowed(m); group.add(m); return m })
     const host = { ...world.host, water: (x, z) => sc.sea ?? sc.water ?? (ground(x, z) < SEA ? SEA : -9), veil: (n, on) => { if (items[n] && !items[n].userData.gone) items[n].visible = !on } }
     const one = quietly(() => { const body = rigOf(b.g, id), parts = makeParts(CAST[id], body, host); shadowed(parts.props.group); return { id, sc, world, body, parts, actor: new Actor(CAST[id], body, host, parts), items, root: b.g, ell: b.ell } })
@@ -122,10 +122,10 @@ function tick(dt) {
     if (c.id === 'dot') useStage(c.parts.props); if (!w.done || s.now > 0) c.actor.update(s)
   })
 }
-/** In and out of the real sea of the stage: how deep it is, and at which height the island holds a body there (residents.ts). */
+/** In and out of the real sea of the stage: how deep it is, and at which height the island holds a body there (residents.ts, placeY: Rakko on the water's top from its first touch on). */
 function sea(c, dt) {
-  const s = c.world.snap, W = c.sc.sea, h = c.world.ground(s.x, s.z), y0 = s.y; s.depth = Math.max(0, W - h); s.wet = s.depth > .05; if (s.kind === 'forage' && s.arrived) s.under = under(s.p); else s.under = 0
-  s.y = s.wet && s.depth > (c.id === 'rakko' ? .25 : .55) ? W - s.under * Math.max(0, s.depth - .18) : h; if (c.y1 === undefined) c.y1 = s.y; c.y1 += (s.y - c.y1) * (1 - Math.exp(-dt / .12)); s.y = c.y1; s.rise = T ? (s.y - y0) / dt : 0
+  const s = c.world.snap, W = c.sc.sea, h = c.world.ground(s.x, s.z), y0 = s.y; s.depth = Math.max(0, W - h); s.wet = h < W + .05; s.under = s.kind === 'forage' && s.arrived ? under(s.p) : 0
+  s.y = !s.wet ? h : W + (h + .18 - W) * s.under; s.rise = T ? (s.y - y0) / dt : 0
 }
 const DT = 1 / 60, tmp = V(), pt = n => { n.getWorldPosition(tmp); return [tmp.x, tmp.y, tmp.z] }
 function to(t) { while (T < t - 1e-6) { tick(DT); T += DT; clock = 2 + T; wet.value += (((cast.find(c => c.id === 'rakko')?.world.snap.wet || film.wet) ? 1 : 0) - wet.value) * (T < .05 ? 1 : 1 - Math.exp(-DT / 1.5)); if (measuring) record() } }
