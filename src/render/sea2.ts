@@ -91,7 +91,7 @@ void main(){
 
   /* the shore: a film of water that runs up the sand and back, over the ground as the smooth heights have it */
   float run = (0.035 + 0.085 * wk) * calm, cyc = t / 6.4 + wide * 3.0, f = fract(cyc);
-  float up = f < 0.3 ? sin(f / 0.3 * 1.5708) : pow(cos((f - 0.3) / 0.7 * 1.5708), 1.4);
+  float up = f < 0.3 ? sin(f / 0.3 * 1.5708) : pow(max(cos((f - 0.3) / 0.7 * 1.5708), 0.0), 1.4);
   float reach = run * (0.55 + 0.45 * sin(floor(cyc) * 2.4 + 1.0)) * up;
   float edge = top + small * 0.5 + reach + (n1.a - 0.5) * 0.05 * calm + (r2.a - 0.5) * 0.02, film = edge - h;   // (the film's depth here: below 0, sand)
   float dep = max(dep0 + small * 0.6, 0.0), aw = smoothstep(0.0, 0.014, film);
@@ -118,7 +118,7 @@ void main(){
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
   deep = mix(deep, 60.0, past * past);
-  vec3 bed = l2Lin(b2.rgb) * mix(vec3(1.0), vec3(1.2, 1.45, 1.62), smoothstep(0.02, 0.3, dep));   // (the floor's own light was made for the water's haze over it: ocean/build.ts)
+  vec3 bed = l2Lin(b2.rgb); bed *= mix(vec3(1.0), vec3(1.2, 1.45, 1.62), smoothstep(0.02, 0.3, dep) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
   // (the ground under a film or just wetted: darker, deeper in colour)
   float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, 1.18), 0.0) * mix(vec3(1.0), vec3(0.52, 0.47, 0.43), wet * (1.0 - 0.9 * smoothstep(0.0, 0.13, dep)));
   // the water: red goes first; what is left is the blue-green it sends back itself
@@ -132,7 +132,7 @@ void main(){
   float face = dot(g, normalize(V.xz + 1e-5)) * smoothstep(0.02, 0.3, dep); c *= 1.0 + clamp(face * 3.2, -0.4, 0.7);
 
   /* the sky in it */
-  float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F = min(F * mix(0.8, 0.32, smoothstep(4.0, 34.0, d)), 0.46);
+  float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0); F = min(F * mix(0.8, 0.32, smoothstep(4.0, 34.0, d)), 0.46);
   vec3 R = reflect(dir, n); R.y = abs(R.y) + 0.04 + 0.1 * smoothstep(5.0, 60.0, d); R = normalize(R);
   vec3 refl = l2Lin(textureLod(tSky, skyUv(R), 1.0 + 1.6 * smoothstep(2.0, 24.0, d) + 1.5 * uRain).rgb);
   float lane = mix(smoothstep(0.36, 0.66, wide), 0.45, smoothstep(300.0, 1500.0, d));   // (lanes of wind: smoother water and rougher)
@@ -140,16 +140,16 @@ void main(){
   c = mix(c, refl, F * aw);
   // the sun or the moon on it: a broad sheen, and single sparks close by
   vec3 H = normalize(L + V); float rough = sqrt(0.022 + 0.02 * smoothstep(5.0, 80.0, d) + lost + uRain * 0.03), a2 = rough * rough * rough * rough + 1e-4, nh = max(dot(n, H), 0.0), dd = nh * nh * (a2 - 1.0) + 1.0;
-  float spec = a2 / (3.14159 * dd * dd) * 0.25 * (0.02 + 0.98 * pow(1.0 - max(dot(H, V), 0.0), 5.0));
+  float spec = a2 / (3.14159 * dd * dd) * 0.25 * (0.02 + 0.98 * pow(clamp(1.0 - dot(H, V), 0.0, 1.0), 5.0));
   vec3 ng = normalize(vec3(-g.x - (r3.x + r1.x - 1.0) * 0.8, 1.0, -g.y - (r3.y + r1.y - 1.0) * 0.8)); float gl = pow(max(dot(ng, H), 0.0), 700.0) * 2.6 * (1.0 - uRain);
   vec3 Ls = Lc * 3.14159 * mix(1.0, 3.0, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));
   c += Ls * min(spec * 0.9 + gl * (0.25 + F), 7.0) * aw * smoothstep(0.0, 0.1, film);
   // (wet sand mirrors the sky while the film has only just drained away)
   float gloss = (1.0 - aw) * wet * exp(-max(h - edge, 0.0) / (0.02 + run * 0.3)) * smoothstep(0.02, 0.1, run);
-  float Fs = 0.02 + 0.98 * pow(1.0 - max(V.y, 0.0), 5.0); c = mix(c, l2Lin(textureLod(tSky, skyUv(normalize(vec3(dir.x, abs(dir.y) + 0.05, dir.z))), 2.0).rgb), min(Fs, 0.5) * (gloss * 0.95 + 0.22 * wet * (1.0 - aw)));
+  float Fs = 0.02 + 0.98 * pow(clamp(1.0 - V.y, 0.0, 1.0), 5.0); c = mix(c, l2Lin(textureLod(tSky, skyUv(normalize(vec3(dir.x, abs(dir.y) + 0.05, dir.z))), 2.0).rgb), min(Fs, 0.5) * (gloss * 0.95 + 0.22 * wet * (1.0 - aw)));
 
   /* foam: a line at the film's edge as it comes, lace left behind it, the swell where it feels the bottom, crests in a wind */
-  float keepL = 1.0 - smoothstep(0.05, 0.6, fp), froth = r3.a * 0.5 + r1.a * 0.5, thread = max(texture2D(tRip, p * 0.83 + go * t * 0.02 + (r1.xy - 0.5) * 0.09).b, r3.b * 0.7);
+  float keepL = 1.0 - smoothstep(0.05, 0.6, fp), froth = r3.a * 0.5 + r1.a * 0.5, thread = max(texture2D(tRip, p * 0.83 + t * vec2(0.011, 0.014) + (r1.xy - 0.5) * 0.09).b, r3.b * 0.7);
   float la = mix(0.4, thread * 0.42 + froth * 0.8, keepL), age = f < 0.3 ? 0.0 : (f - 0.3) / 0.7;                 // (la: where froth lies, 0 .. 1; age: since the film turned back)
   float front = smoothstep(0.014 + 0.024 * froth, 0.0, abs(film - 0.011)) * step(0.0, film) * smoothstep(0.35, 0.72, la + 0.16 + 0.5 * (r2.a - 0.5) - age * 0.3) * 0.95;
   float lacy = smoothstep(0.2, 0.03, film) * aw * smoothstep(0.56 + 0.16 * age, 0.92 + 0.1 * age, la + 0.3 * (n1.a - 0.5) + 0.25 * (r2.a - 0.5) + 0.06) * (0.55 + 0.2 * wk);
@@ -191,10 +191,10 @@ let mSea: THREE.ShaderMaterial | null = null, mShore: THREE.ShaderMaterial | nul
 interface Shore { map: SeaMap; group: THREE.Group; tris: number; chunks: { m: THREE.Mesh; lo: number; hi: number }[] }
 const shores = new WeakMap<object, Shore>(); let on: Shore | null = null;
 
-function materials() {
-  if (mSea) return;
+function materials(rip: THREE.DataTexture) {
+  if (mSea) { rip.dispose(); return; }
   quietIds(() => {
-    S2.tRip.value = rippleTex();
+    S2.tRip.value = rip;
     const rt = new THREE.WebGLRenderTarget(256, 64, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping });
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), skyMat()), scene = new THREE.Scene(); q.frustumCulled = false; scene.add(q);
     sky = { rt, scene, cam: new THREE.Camera() }; S2.tSky.value = rt.texture;
@@ -207,13 +207,15 @@ function materials() {
   });
   lendTo();
 }
-const CHUNK = 96, LOW = -1.35, HIGH = 1.75;   // (the ground the tide and the swash can come to, m about mean sea level)
+const CHUNK = 256, LOW = -1.35, HIGH = 1.75;   // (the ground the tide and the swash can come to, m about mean sea level)
 /** An island's map and its strip of beach, made once from the floors it was built with (ocean/build.ts oc.sea2Floors). */
-function shoreOf(oc: any): Shore | null {
-  if (!oc?.sea2Floors) return null;
-  let s = shores.get(oc); if (s) return s;
-  materials();
-  const [near, far] = oc.sea2Floors as THREE.BufferGeometry[], w = oc.water, map = quietIds(() => seaMap(gridOf(near), gridOf(far), (x, z, h) => h < 0 && (!w || !/pool|inland/.test(w.at(x, z)))));
+function shoreOf(oc: any): Shore | null { for (const _ of sea2Steps(oc)); return shores.get(oc) ?? null; }
+/** The same a slice at a time (main.ts prepareShaders gives the page a frame between them). */
+export function* sea2Steps(oc: any): Generator<void> {
+  if (!LOOK2 || !oc?.sea2Floors || shores.has(oc)) return;
+  if (!mSea) { materials(yield* rippleTex()); yield; }
+  const [near, far] = oc.sea2Floors as THREE.BufferGeometry[], w = oc.water, map = yield* seaMap(gridOf(near), gridOf(far), (x, z, h) => h < 0 && (!w || !/pool|inland/.test(w.at(x, z))));
+  if (shores.has(oc)) { map.near.dispose(); map.far.dispose(); return; }
   const chunks: Shore['chunks'] = []; let tris = 0;
   const group = quietIds(() => {
     const G = new THREE.Group(); G.matrixAutoUpdate = false;
@@ -234,33 +236,39 @@ function shoreOf(oc: any): Shore | null {
     }
     return G;
   });
-  s = { map, group, tris, chunks }; shores.set(oc, s); near.addEventListener('dispose', () => { for (const c of chunks) c.m.geometry.dispose(); map.near.dispose(); map.far.dispose(); }); return s;
+  shores.set(oc, { map, group, tris, chunks }); near.addEventListener('dispose', () => { for (const c of chunks) c.m.geometry.dispose(); map.near.dispose(); map.far.dispose(); });
 }
 /* What is seen through and stands over the water — rain, spray, a flame, smoke, a lamp's glow — is in the copy of the scene
  * the water bends and tints, so it would lie under the water. These are left out of the world's own picture and drawn
  * after the sea: put on a layer of their own (LIFT) and lent to topScene while it is drawn, then put back. */
-const LIFT = 9; let found: THREE.Object3D[] = [], lifted: THREE.Object3D[] = [], lent = 0, age = 0, drops: THREE.ShaderMaterial | null = null, sprayMat: THREE.Material | null = null;
+const LIFT = 9; let found: THREE.Object3D[] = [], lifted: THREE.Object3D[] = [], lent: THREE.Object3D[] = [], lentCam: THREE.Camera | null = null, age = 0, drops: THREE.ShaderMaterial | null = null, sprayMat: THREE.Material | null = null;
 const _v = new THREE.Vector3();
 function look() {   // (now and then: which there are)
   found = [];
   oceanScene.traverse((o: any) => { const m = o.material; if (m && !o.children.length && !Array.isArray(m) && m.transparent && !m.depthWrite && (m.isMeshBasicMaterial || m.isSpriteMaterial || o === rain || o === spray)) found.push(o); });
 }
+function takeBack() {   // (also when a draw broke off half way)
+  if (lent.length) { const had = new Set(lent); topScene.children = topScene.children.filter((o) => !had.has(o)); lent = []; }
+  lentCam?.layers.disable(LIFT); lentCam = null;
+}
 function lift(up: boolean) {
+  takeBack();
   for (const o of lifted) o.layers.set(0);
   lifted = []; if (sprayMat) { spray.material = sprayMat as any; sprayMat = null; }
   if (!up) return;
   const s = seaHeight();
   each: for (const o of found) {
     if (!o.layers.isEnabled(0) || (o as any).material.opacity === 0) continue;
-    for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) continue each;
-    if (o !== rain && o !== spray && _v.setFromMatrixPosition(o.matrixWorld).y < s + 0.02) continue;
+    let q: THREE.Object3D | null = o; for (; q && q !== oceanScene; q = q.parent) if (!q.visible) continue each;
+    if (!q) continue;   // (taken out of the world since)
+    if (o !== rain && o !== spray && !(o as any).isInstancedMesh && _v.setFromMatrixPosition(o.matrixWorld).y < s + 0.02) continue;
     o.layers.set(LIFT); lifted.push(o);
   }
   if (spray.layers.isEnabled(LIFT) && drops) { sprayMat = spray.material as THREE.Material; spray.material = drops; }
 }
 function lendTo() {
-  topScene.onBeforeRender = (_r, _s, cam) => { lent = lifted.length; if (lent) { topScene.children.push(...lifted); cam.layers.enable(LIFT); } };
-  topScene.onAfterRender = (_r, _s, cam) => { if (lent) { topScene.children.length -= lent; lent = 0; cam.layers.disable(LIFT); } lift(false); };
+  topScene.onBeforeRender = (_r, _s, cam) => { takeBack(); if (lifted.length) { lent = lifted.slice(); topScene.children.push(...lent); cam.layers.enable(LIFT); lentCam = cam; } };
+  topScene.onAfterRender = () => lift(false);
 }
 /** Called as a sea is entered: this sea's surface, or the old one. */
 export function sea2Enter(oc: any) {
@@ -271,18 +279,22 @@ export function sea2Enter(oc: any) {
   S2.tBed.value = on.map.near; S2.tBedF.value = on.map.far; S2.uBedN.value.copy(on.map.boxN); S2.uBedF.value.copy(on.map.boxF); topScene.add(on.group); tick = 0; age = 0;
 }
 /** What of it is to be made ready ahead (main.ts prepareShaders). */
-export function sea2Things(oc: any): THREE.Object3D[] { const s = LOOK2 ? shoreOf(oc) : null; return s ? quietIds(() => [new THREE.Mesh(seaTop.geometry, mSea!), new THREE.Mesh(s.chunks[0].m.geometry, mShore!)]) : []; }
+export function sea2Things(oc: any): THREE.Object3D[] { const s = LOOK2 ? shoreOf(oc) : null; if (!s) return [];
+  const one = (g: THREE.BufferGeometry, m: THREE.Material, pts = false): THREE.Object3D => quietIds(() => { const o: any = pts ? new THREE.Points(g, m) : new THREE.Mesh(g, m); o.clone = () => one(g, m, pts); return o; });
+  return [one(seaTop.geometry, mSea!), one(s.chunks[0].m.geometry, mShore!), one((sky!.scene.children[0] as THREE.Mesh).geometry, (sky!.scene.children[0] as any).material), one(spray.geometry, drops!, true)];
+}
 /** Once a frame, before the picture: the sky it mirrors (every few frames: clouds are slow), and which beaches may be wet. */
-export function sea2Frame(r: THREE.WebGLRenderer) {
+export function sea2Frame(r: THREE.WebGLRenderer, air: boolean, seen: boolean) {   // (air: the camera is in the air; seen: or at the waterline)
   if (!on || !sky) return;
-  on.group.visible = seaTop.visible; if (age++ % 40 === 0) look(); lift(seaTop.visible);
+  on.group.visible = seaTop.visible; if (age++ % 20 === 0) look(); lift(air); if (!seen) return;
   const s = seaHeight(), lo = s - 0.35 - U.uSwell.value * 1.8, hi = Math.max(s, U.uWetH.value) + 0.3 + 0.12 * U.uWave.value + U.uSwell.value * 0.8;
   for (const c of on.chunks) c.m.visible = c.hi > lo && c.lo < hi;
   if (tick++ % 6 && U.uFlash.value === flash) return;
   flash = U.uFlash.value; const keep = r.getRenderTarget(); r.setRenderTarget(sky.rt); r.render(sky.scene, sky.cam); r.setRenderTarget(keep);
 }
 /** At the waterline (render/split.ts): the sea seen from the air lowered round the lens, and seen on that side alone. */
-export function sea2Split(asAir: boolean, drop: number) { if (!on) return; oldMat.uniforms.uDrop.value = asAir ? drop : 0; on.group.visible = asAir; lift(asAir); }
+export function sea2Split(asAir: boolean, drop: number, done = false) {   // (done: both sides drawn)
+  if (!on) return; oldMat.uniforms.uDrop.value = asAir ? drop : 0; on.group.visible = asAir; lift(asAir && !done); }
 /** LAB: its two materials (tools/lab: a shader tried without a build), and what it takes. */
 export const sea2Mats = () => [mSea, mShore];
 export const sea2Stats = () => on && { shoreTris: on.tris, over: found.length, chunks: on.chunks.length, shown: on.chunks.filter((c) => c.m.visible).length };

@@ -218,7 +218,7 @@ export function look2Others(seen: Map<THREE.Material, THREE.Object3D>): THREE.Ob
       const inst = (o as THREE.InstancedMesh).isInstancedMesh ? ((o as THREE.InstancedMesh).instanceColor ? 'c' : 'i') : '';
       const k = s.vertexShader.length + inst + s.fragmentShader + JSON.stringify(s.defines) + s.side + s.alphaToCoverage; if (had.has(k)) continue; had.add(k);
       for (const n of [0, 1, 2]) if (n !== level) {
-        const c = new THREE.ShaderMaterial({ uniforms: s.uniforms, defines: { ...s.defines, L2_SH: n }, vertexShader: s.vertexShader, fragmentShader: s.fragmentShader, side: s.side, alphaToCoverage: s.alphaToCoverage, depthWrite: s.depthWrite });
+        const c = new THREE.ShaderMaterial({ uniforms: s.uniforms, defines: { ...s.defines, L2_SH: n }, vertexShader: s.vertexShader, fragmentShader: s.fragmentShader, transparent: s.transparent, side: s.side, alphaToCoverage: s.alphaToCoverage, depthWrite: s.depthWrite });
         const p = o.clone(false) as THREE.Mesh; p.material = c; p.visible = true; out.push(p);
       }
     }

@@ -24,7 +24,7 @@ import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss,
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
 import { LOOK2, look2For } from './render/look';
-import { sea2Enter, sea2Frame, sea2Mats, sea2Split, sea2Stats, sea2Things } from './render/sea2';
+import { sea2Enter, sea2Frame, sea2Mats, sea2Split, sea2Stats, sea2Steps, sea2Things } from './render/sea2';
 import { land2Sky, look2Others, quietIds } from './render/light2';
 import { LandShadow } from './render/land-shadow';
 import { SplitView, SPLIT_BAND } from './render/split';
@@ -2715,7 +2715,7 @@ const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
 async function prepareShaders(oc: Ocean) {
   const seen = new Map<THREE.Material, THREE.Object3D>();
   const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (!seen.has(m)) seen.set(m, o); });
-  take(oc.group); take(oceanScene); take(topScene); sea2Things(oc).forEach(take);
+  take(oc.group); take(oceanScene); take(topScene); for (const _ of sea2Steps(oc)) await nextFrame(); sea2Things(oc).forEach(take);
   const par = !!renderer.extensions.get('KHR_parallel_shader_compile');
   let i = 0; const total = seen.size;
   if (dbg) console.log(`[load] ${total} materials, parallel ${par}`);
@@ -3966,7 +3966,7 @@ function frameBody(ts: number) {
     if (bisect) bisectStep(dt);
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
     if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) landShadow.update(renderer, oceanScene, cur.group, camera); else { if (on) land2Sky(); landShadow.off(renderer); } }
-    sea2Frame(renderer);
+    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND);
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)
     if (usePost() && Math.abs(lvl) < SPLIT_BAND && !watch.pov) {
@@ -3986,7 +3986,7 @@ function frameBody(ts: number) {
         post.setExposure(asAir ? expoAir : expoSea);
         post.render(renderer, oceanScene, camera, asAir ? topScene : null, setRefraction, asAir ? split.air : split.water);
       }
-      seaTop.visible = abyss.visible = overSea(camera.position) > 0; sea2Split(seaTop.visible, 0);
+      seaTop.visible = abyss.visible = overSea(camera.position) > 0; sea2Split(seaTop.visible, 0, true);
       surface.position.y = sh; (seaTop.material as THREE.ShaderMaterial).uniforms.uDrop.value = 0;
       U.uCamPos.value.y = cy; camera.far = keepFar; camera.updateProjectionMatrix(); post.setExposure(keepExpo);
       split.compose(renderer, camera);

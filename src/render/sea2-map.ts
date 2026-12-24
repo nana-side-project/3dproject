@@ -21,8 +21,8 @@ export function finer(g: Grid): Grid {
   const n = g.n, m = 2 * n - 1, pass = (a: Float32Array, rows: number, cols: number) => {   // (along each row, and turned over)
     const N = 2 * cols - 1, o = new Float32Array(rows * N);
     for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) {
-      const at = (k: number) => a[j * cols + Math.min(cols - 1, Math.max(0, k))], k = i >> 1;
-      o[i * rows + j] = i & 1 ? (at(k - 1) + 23 * at(k) + 23 * at(k + 1) + at(k + 2)) / 48 : (at(k - 1) + 4 * at(k) + at(k + 1)) / 6;
+      const k = i >> 1, r = j * cols, m = a[r + (k > 0 ? k - 1 : 0)], c = a[r + k], q = a[r + (k + 1 < cols ? k + 1 : cols - 1)];
+      o[i * rows + j] = i & 1 ? (m + 23 * c + 23 * q + a[r + (k + 2 < cols ? k + 2 : cols - 1)]) / 48 : (m + 4 * c + q) / 6;
     }
     return o;
   };
@@ -65,8 +65,9 @@ function tex(data: Uint16Array | Uint8Array, n: number, format: THREE.PixelForma
 }
 /** box: [the first texel's middle, texels a metre, 1 / texels a side, how far it reaches from 0]. */
 export interface SeaMap { near: THREE.DataTexture; far: THREE.DataTexture; boxN: THREE.Vector4; boxF: THREE.Vector4 }
-export function seaMap(nearG: Grid, farG: Grid, sea: (x: number, z: number, h: number) => boolean): SeaMap {
-  const a = finer(nearG), b = finer(farG), s = finer(shoreDist(farG, sea)), N = new Uint16Array(a.n * a.n), F = new Uint16Array(b.n * b.n * 4);
+export function* seaMap(nearG: Grid, farG: Grid, sea: (x: number, z: number, h: number) => boolean): Generator<void, SeaMap> {   // (a slice at a time)
+  const a = finer(nearG); yield; const b = finer(farG); yield; const d = shoreDist(farG, sea); yield; const s = finer(d); yield;
+  const N = new Uint16Array(a.n * a.n), F = new Uint16Array(b.n * b.n * 4);
   for (let k = 0; k < N.length; k++) N[k] = half(a.h[k]);
   for (let j = 0; j < b.n; j++) for (let i = 0; i < b.n; i++) {
     const k = j * b.n + i, i0 = Math.max(0, i - 2), i1 = Math.min(b.n - 1, i + 2), j0 = Math.max(0, j - 2), j1 = Math.min(b.n - 1, j + 2);
@@ -78,7 +79,7 @@ export function seaMap(nearG: Grid, farG: Grid, sea: (x: number, z: number, h: n
 }
 
 /** The ripples' tile: r, g the slope (0.5: none), b the foam's lace (1 along its threads), a soft noise. */
-export function rippleTex(n = 256): THREE.DataTexture {
+export function* rippleTex(n = 256): Generator<void, THREE.DataTexture> {
   let s = 0x5ea2; const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const TAU = Math.PI * 2, sx = new Float32Array(n * n), sy = new Float32Array(n * n), soft = new Float32Array(n * n), lace = new Float32Array(n * n);
   // waves of whole numbers of periods across the tile, more of them one way than the other, none longer than a third of it
@@ -90,7 +91,7 @@ export function rippleTex(n = 256): THREE.DataTexture {
     }
   };
   sum(34, 3, 34, 1.5, 0.95, (i, c, _s, kx, ky, a) => { const k = Math.hypot(kx, ky); sx[i] += c * a * kx / k; sy[i] += c * a * ky / k; });
-  sum(26, 1, 14, 3.2, 1.0, (i, _c, sn, _x, _y, a) => { soft[i] += sn * a; });
+  yield; sum(26, 1, 14, 3.2, 1.0, (i, _c, sn, _x, _y, a) => { soft[i] += sn * a; });
   // the lace: the borders between scattered points' cells, large ones and small ones among them
   const cells = (g: number) => {
     const px: number[] = [], py: number[] = []; for (let k = 0; k < g * g; k++) { px.push(rnd()); py.push(rnd()); }
@@ -100,7 +101,7 @@ export function rippleTex(n = 256): THREE.DataTexture {
       lace[y * n + x] = Math.max(lace[y * n + x], Math.max(0, 1 - (d2 - d1) * (g > 12 ? 4.2 : 5.5)) * (g > 12 ? 0.75 : 1));
     }
   };
-  cells(9); cells(19);
+  yield; cells(9); yield; cells(19); yield;
   const rms = (a: Float32Array) => { let q = 0; for (const v of a) q += v * v; return Math.sqrt(q / a.length); }, ks = 0.17 / rms(new Float32Array([...sx, ...sy])), kf = 0.2 / rms(soft);
   const d = new Uint8Array(n * n * 4), b = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
   for (let i = 0; i < n * n; i++) { d[i * 4] = b(0.5 + sx[i] * ks); d[i * 4 + 1] = b(0.5 + sy[i] * ks); d[i * 4 + 2] = b(lace[i]); d[i * 4 + 3] = b(0.5 + soft[i] * kf); }
