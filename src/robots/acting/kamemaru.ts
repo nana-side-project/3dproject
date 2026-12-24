@@ -106,7 +106,7 @@ export interface Held { lies: number; q: number; push: number; put: number; spin
 const held: Held = { lies: 0, q: 1, push: 0, put: 0, spin: 0 };
 export function heldOf(s: Snap): Held | null {
   const u = s.p * 6, v = s.p * 4;
-  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(2.75, 3.1, u); held.q = 0.2 * sm(3.1, 3.7, u) + 0.8 * sm5(3.5, 5, u); held.put = 0; }
+  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(2.75, 3.1, u); held.q = 0.36 * sm(2.8, 3.6, u) + 0.64 * sm5(3.5, 5, u); held.put = 0; }
   else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.12, sm5(1.1, 2.2, v)); held.put = sm(1.8, 2.3, v); held.push = sm(2.9, 3.3, v); }
   else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1; } else return null;
   held.spin = 0; return held;
@@ -325,7 +325,7 @@ export const kame: Character = {
     // the heave. Its size grows and goes with the ground covered, so that the shell is never drawn going back
     const ds = s.speed * dt; if (!s.wet || afloat < 0.5) { const goal = s.togo > 0.001 ? clamp(s.togo / 0.4) : s.speed > 0.02 ? 1 : M.amp; M.amp = s.togo > 0.001 && goal < M.amp ? goal : Math.min(Math.max(goal, M.amp), M.amp + ds / 0.4); if (s.arrived && s.speed < 0.02) M.amp *= Math.exp(-dt / 0.5); } else M.amp = Math.max(0, M.amp - ds / 0.4);
     const ph = w.phase, L = leadAt(ph) * M.amp, up = swell(ph, 0.02, 0.2, 0.42, 0.58) * w.k; M.v = dt > 0 ? (L - M.lead) / dt : 0; if (s.jump) M.v = 0; M.lead = L;
-    c[K.lead] = L; c[K.heaveY] = L * Math.tan(g.pitch) + 0.036 * up; c[K.heavePitch] = -0.1 * up + 0.03 * swell(ph, 0.5, 0.6, 0.62, 0.8) * w.k;
+    c[K.lead] = L; c[K.heaveY] = L * Math.tan(g.pitch) + 0.024 * up; c[K.heavePitch] = -0.055 * up + 0.03 * swell(ph, 0.5, 0.6, 0.62, 0.8) * w.k;
     // the head does not go with the shell all the way: it stays behind the heave, nods as he drops, reaches with the flippers
     if (w.k > 0.01) { const reach = swell(ph, 0.6, 0.85, 0.97, 1) + (ph < 0.15 ? 1 - sm(0, 0.15, ph) : 0); c[K.neckOut] += (0.55 * reach - 0.25 * up) * w.k; c[K.neckUp] += (s.hunger > 0.8 ? 0.06 : 0.3) * w.k; c[HP] += (0.1 * swell(ph, 0.5, 0.64, 0.7, 0.95) + 0.05) * w.k; c[N] += clamp(s.turn * 0.6, -0.45, 0.45) * w.k; if (s.bendIn < 0.9) c[N] += clamp(s.bendBy, -0.6, 0.6) * 0.5 * (1 - s.bendIn / 0.9) * w.k;
       for (const q of [0, 1]) { c[K.hindBackL + q] += hindAt(ph) * w.k * M.amp; c[K.hindUpL + q] += hindUp(ph) * w.k * M.amp; } c[K.tail] += 0.12 * Math.sin(TAU * ph) * w.k; }
@@ -365,7 +365,7 @@ export const kame: Character = {
     if ((s.kind === 'find' || s.kind === 'shelve') && s.arrived) return;
     c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 1.1, sm(0.1, 1, s.togo)) : 1.1; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
     // by its weight: the neck pressed lower under it, the front of the shell down, tipping to the side at every heave, head nodding after
-    const m = massOf(s) * (s.kind === 'shelve' ? sm(0.3, 1.2, s.togo) : 1), k = M.amp * m, up = Math.max(0, c[K.heaveY]) / 0.036; c[K.neckDown] += 0.24 * m; c[CH.bodyPitch] += 0.045 * m; c[CH.bodyRoll] += 0.05 * Math.sin(M.run * 5.2) * k; c[HP] += 0.07 * Math.min(1, up) * k; c[HP] -= 0.1 * m;
+    const m = massOf(s) * (s.kind === 'shelve' ? sm(0.3, 1.2, s.togo) : 1), k = M.amp * m, up = Math.max(0, c[K.heaveY]) / 0.024; c[K.neckDown] += 0.24 * m; c[CH.bodyPitch] += 0.045 * m; c[CH.bodyRoll] += 0.05 * Math.sin(M.run * 5.2) * k; c[HP] += 0.07 * Math.min(1, up) * k; c[HP] -= 0.1 * m;
   },
 
   face(s: Snap, c: Chan, tint: Tint) {
@@ -412,8 +412,8 @@ export const kame: Character = {
     const J = rig.joints, P = partsOf(rig), top = nodeOf(J.JBody), r = J.JBody.rest.p, sc = (rig as Body).scale ?? 1;
     top.position.set(r.x + c[CH.bodyX] / sc, r.y + (c[CH.bodyY] + c[K.heaveY]) / sc, r.z + (c[CH.bodyZ] + c[K.lead]) / sc);
     // (a raised neck is not the neck alone: the fore-flippers press, and the front of the shell comes up with it)
-    const high = sm(0.2, 1, c[K.neckUp] - c[CH.neckPitch] / 1.1) * (1 - sm(0.04, 0.2, -c[CH.bodyPitch])), ash = clamp(c[K.tilt]), firm = clamp(c[CH.fore]); top.position.y += (0.012 + 0.03 * firm) * high * ash / sc;
-    turn(top, c[CH.bodyPitch] + c[K.heavePitch] - (0.045 + 0.085 * firm) * high * ash, c[CH.bodyYaw], c[CH.bodyRoll]);
+    const high = sm(0.2, 1, c[K.neckUp] - c[CH.neckPitch] / 1.1) * (1 - sm(0.04, 0.2, -c[CH.bodyPitch])), ash = clamp(c[K.tilt]), firm = clamp(c[CH.fore]) * (1 - 0.8 * clamp(M.amp)); top.position.y += ((0.012 + 0.03 * firm) * high * (1 - 0.8 * clamp(M.amp)) - 0.022) * ash / sc;   // (on his way he slides on his belly, a little in the sand: held up, he seemed to float)
+    turn(top, c[CH.bodyPitch] + c[K.heavePitch] - (0.045 * (1 - 0.6 * clamp(M.amp)) + 0.085 * firm) * high * ash, c[CH.bodyYaw], c[CH.bodyRoll]);
     // the ground's slope (actor.ts turns only those whose feet it plants)
     const k = clamp(c[K.tilt]); if (k > 0.001) { _q.setFromEuler(_e.set(-M.pitch * k, 0, M.roll * k)); top.quaternion.premultiply(_q); }
     neck(c, P);

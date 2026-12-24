@@ -15,7 +15,7 @@ export const FILMS = [
     cast: [S('dot', [-1.6, -.9, 1.2], [{ go: [0, .1] }, { stand: 1.4, look: { x: .45, y: .1, z: .6 }, event: ev('first', .05, { x: .45, y: .1, z: .6 }) }, { stand: 4.2, look: { x: .45, y: .1, z: .6 }, set: { thinking: 0, thinkWhy: 'new' } }, { stand: 3, set: { thinking: -1 }, event: ev('confirmed', .2, { x: .45, y: .1, z: .6 }, 2) }], { items: [{ x: .45, z: .6, ry: .5, kind: 'drift0' }] })],
     track: { who: 0, sm: 1.5 }, cam: [{ t: 0, p: [1.6, .8, 3.4], a: [.18, .42, 0], f: 48 }] },
   /* ---------- Lantern ---------- */
-  { name: 'lantern-probe', about: 'ランタンが歩いて、足で地面をたしかめる', from: .6, upto: 9.4,
+  { name: 'lantern-probe', about: 'ランタンが歩いて、足で地面をたしかめる', from: .6, upto: 8.4,
     cast: [S('lantern', [-1.9, -.7, 1.2], [{ go: [.2, .2] }, { stand: .5 }, ...Array.from({ length: 96 }, (_, i) => ({ stand: .01, set: { probe: i / 96 } })), { stand: .6, set: { probe: -1 } }, { go: [2.4, 1.2] }, { stand: 1 }])],
     track: { who: 0, sm: 1.6 }, cam: [{ t: 0, p: [1.7, .6, 3.1], a: [.05, .32, 0], f: 56 }] },
   { name: 'lantern-cairn', about: 'ランタンが石を拾って積む', from: .5, upto: 13,
@@ -27,12 +27,13 @@ export const FILMS = [
     talk: [{ at: 2.9, line: { act: 'greet', frame: null, age: 0, dur: 2.2, to: 'lantern', at: null, who: 'dot', conv: 1 } }, { at: 5.2, line: { act: 'greet', frame: null, age: 0, dur: 2.6, to: 'dot', at: null, who: 'lantern', conv: 2 } }],
     cam: [{ t: 0, p: [-.05, .7, 3.6], a: [-.18, .47, 0], f: 46 }] },
   /* ---------- Rakko ---------- */
-  { name: 'rakko-sea', about: 'ラッコがうにを持って浮かび上がり、あおむけで食べる', from: 31.9, upto: 43,
-    cast: [S('rakko', [.2, -6, 1.2], [{ job: 'forage', act: 'swim', dur: 36, set: { food: 'urchin', hunger: .5, sleepy: .2 } }, { job: 'eat', act: 'eat', dur: 24, set: { food: 'urchin' } }], { sea: -.3, deep: 3 })],
+  { name: 'rakko-sea', about: 'ラッコがうにを持って浮かび上がり、あおむけで食べる', from: 31.9, upto: 41.3,
+    cast: [S('rakko', [.2, -6, 1.2], [{ job: 'forage', act: 'swim', dur: 36, set: { food: 'urchin', hunger: .5, sleepy: .2 } }, { job: 'eat', act: 'eat', dur: 15, set: { food: 'urchin' } }], { sea: -.3, deep: 3 })],
     wet: true, track: { who: 0, sm: 1 }, cam: [{ t: 0, p: [.75, .75, 2.5], a: [.05, -.12, 0], f: 46 }] },
-  { name: 'rakko-shell', about: 'ラッコが貝を拾う', from: .5, upto: 7.6,
+  { name: 'rakko-shell', about: 'ラッコが貝を拾う',   // (a cut over the 1.3 s in which he lies still with the shell under his chin)
     cast: [S('rakko', [-1.1, -.6, 1.1], [{ go: [0, .2], job: 'collect', dur: 3.6, holds: 'shell', data: { item: 0, what: 'shell' } }, { stand: 6 }], { items: [{ x: 0, z: .2, ry: .4, kind: 'shell' }] })],
-    track: { who: 0, sm: 1.4 }, cam: [{ t: 0, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 4, p: [1.5, .5, 2.5], a: [.1, .32, 0], f: 48 }, { t: 7, p: [1.15, .62, 2.4], a: [.03, .42, 0], f: 54 }] },
+    shots: [{ from: .5, upto: 2.6, track: { who: 0, sm: 1.4 }, cam: [{ t: 0, p: [.4, .3, 2.75], a: [.12, .28, 0], f: 48 }] },
+      { from: 3.9, upto: 8, cam: [{ t: 3.9, p: [1.35, .55, 2.75], a: [-.18, .36, .1], f: 52 }, { t: 8, p: [1.2, .6, 2.5], a: [-.2, .42, .1], f: 56 }] }] },
   { name: 'rakko-give', about: 'ラッコがドットに丸太を手わたす',
     cast: [S('rakko', [-1.7, .2, Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [.42, .2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 9, eyes: 'dot' }], { others: { dot: [.42, .201] } }),
       S('dot', [.42, .2, -Math.PI / 2], [{ stand: 60, eyes: 'rakko' }, { stand: 9, eyes: 'rakko' }])],
@@ -41,7 +42,7 @@ export const FILMS = [
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 6.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],
-    track: { who: 0, sm: 2 }, cam: [{ t: 0, p: [1.7, .5, 2.6], a: [.05, .22, 0], f: 60 }] },
+    track: { who: 0, sm: 2 }, cam: [{ t: 0, p: [1.65, .68, 2.6], a: [.05, .21, 0], f: 58 }] },
   { name: 'kame-coconut', about: 'カメマルがヤシの実をすくって首にのせて運ぶ', from: 2.6, upto: 13.6,
     cast: [S('kame', [-1.35, -.05, 1.45], [{ go: [.2, .2], job: 'find', act: 'pick', dur: 6, holds: 'drift', set: { findKind: 0 }, data: { item: 0 } }, { go: [2.4, 1.3] }, { stand: 1 }], { items: [{ x: .2, z: .2, ry: 2.25, kind: 'drift0' }] })],
     track: { who: 0, sm: 2 }, cam: [{ t: 0, p: [.5, .5, 3.1], a: [.3, .27, 0], f: 44 }] },
