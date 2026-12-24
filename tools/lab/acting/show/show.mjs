@@ -3,13 +3,14 @@
 //   art/setup.sh                                        once: it builds the beach (art/.cache/stage.glb)
 //   node tools/lab/acting/show/show.mjs list
 //   node tools/lab/acting/show/show.mjs dot-log --strip [--every .5] [--from 2 --upto 6] [--w 480]     pictures side by side
+//        ... --cam '{"p":[1,.8,3],"a":[0,.4,0],"f":45}' [--shot 1] [--tag -b]                                   the same from elsewhere, to try a camera
 //   node tools/lab/acting/show/show.mjs all --film [--jobs 3]                                          mp4, 1280x720, 30 a second
 //   node tools/lab/acting/show/show.mjs dot-log --numbers                                              feet that slide, hands that miss, joints that jump
 // Models of things that are not on this branch come from look/objects (OBJECTS below), read out of git into art/.cache/objects.
 import { build } from '../../../../node_modules/esbuild/lib/main.js'; import fs from 'fs'; import http from 'http'; import path from 'path'; import { execFileSync, spawn } from 'child_process'; import { createRequire } from 'module'
 const HERE = import.meta.dirname, REPO = path.resolve(HERE, '../../../..'), ART = path.join(REPO, 'art'), CACHE = path.join(ART, '.cache'), OUT = path.join(REPO, 'tools/lab/acting/out/show'), pw = createRequire(import.meta.url)(path.join(ART, 'node_modules/playwright-core'))
 const OBJECTS = 'bf8d846b936e7e216676298752204a5aa6240264', THINGS = ['coconut', 'maruta', 'ishi', 'kai', 'tsumi-ishi', 'sagyodai', 'ryuboku', 'adan', 'kusatobera', 'umi-iwa', 'koya-keta', 'shitakusa']
-const a = process.argv.slice(2), val = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1] }, flag = n => a.includes('--' + n), VALUES = ['every', 'from', 'upto', 'w', 'jobs', 'out', 'cols', 'crf', 'q'], words = a.filter((x, i) => !x.startsWith('--') && !(a[i - 1]?.startsWith('--') && VALUES.includes(a[i - 1].slice(2))))
+const a = process.argv.slice(2), val = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1] }, flag = n => a.includes('--' + n), VALUES = ['every', 'from', 'upto', 'w', 'jobs', 'out', 'cols', 'crf', 'q', 'who', 'cam', 'shot', 'tag'], words = a.filter((x, i) => !x.startsWith('--') && !(a[i - 1]?.startsWith('--') && VALUES.includes(a[i - 1].slice(2))))
 const out = path.resolve(val('out', OUT)); fs.mkdirSync(out, { recursive: true })
 if (!fs.existsSync(path.join(CACHE, 'stage.glb'))) { console.error('run art/setup.sh first: it builds the beach'); process.exit(1) }
 const things = path.join(CACHE, 'objects'); fs.mkdirSync(things, { recursive: true })
@@ -39,7 +40,8 @@ try {
     const jobs = +val('jobs', 3)
     if (flag('heights')) console.log(await p0.evaluate(() => show.heights([-3, -2, -1, 0, 1, 2, 3], [-8, -7, -6, -5, -4, -3, -2.5, -2, -1.5, -1, 0, 1, 2, 3])))
     if (flag('numbers')) for (const f of todo) { await fresh(p0); console.log(f.name, JSON.stringify(await p0.evaluate(n => show.numbers(n), f.name), null, 1)) }
-    if (flag('strip')) { const q = [...todo], one = async p => { while (q.length) { const f = q.shift(), w = +val('w', 480), ev = +val('every', .5), a0 = +val('from', f.from), b0 = +val('upto', f.upto), ts = []; for (let t = a0; t < b0 + 1e-6; t += ev) ts.push(+t.toFixed(4)); await fresh(p); const u = await p.evaluate(([n, ts, w, c]) => show.strip(n, ts, w, Math.round(w * 9 / 16), c), [f.name, ts, w, +val('cols', 4)]); const o = path.join(out, f.name + '.jpg'); fs.writeFileSync(o, png(u)); say(o) } }
+    if (flag('trace')) for (const f of todo) { await fresh(p0); console.log(f.name + '\n' + await p0.evaluate(x => show.trace(...x), [f.name, +val('from', 0), +val('upto', 3), +val('who', 0)])) }   // (seconds of the played scene)
+    if (flag('strip')) { const q = [...todo], one = async p => { while (q.length) { const f = q.shift(), w = +val('w', 480), ev = +val('every', .5), a0 = +val('from', f.from), b0 = +val('upto', f.upto), ts = []; for (let t = a0; t < b0 + 1e-6; t += ev) ts.push(+t.toFixed(4)); await fresh(p); if (val('cam')) await p.evaluate(x => show.cam(...x), [f.name, JSON.parse(val('cam')), +val('shot', 0)]); const u = await p.evaluate(([n, ts, w, c]) => show.strip(n, ts, w, Math.round(w * 9 / 16), c), [f.name, ts, w, +val('cols', 4)]); const o = path.join(out, f.name + val('tag', '') + '.jpg'); fs.writeFileSync(o, png(u)); say(o) } }
       const n = Math.min(jobs, todo.length); await Promise.all([one(p0), ...Array.from({ length: n - 1 }, async () => { const b = await launch(); brs.push(b); await one(await open(b)) })]) }
     if (flag('film')) {
       // (each film cut in parts of some seconds; every page plays it from its beginning and draws only its own part)

@@ -230,8 +230,8 @@ function take(s: Snap, c: Chan, h: Hands) {
   const [a, b, g, l] = TIMING.rakko.pick, kind = WHAT(s), heavy = sizeOf(kind)[2], u = s.p, end = g + (l - g) * (1 + 0.4 * heavy), y = place.y + sizeOf(kind)[1] * 1.2;
   const e = sm5(g + (heavy > 0.5 ? 0.16 : 0.02) * heavy, lerp(g, end, heavy > 0.5 ? 0.94 : 0.62), u), late = heavy > 0.5 ? 0.26 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
-  // (its eyes on the sand just before the thing: that lies right under its chin, and the head would turn round after it)
-  if (things) { const f = 0.16 * (1 - up); _g1.x = place.x + Math.sin(head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(head) * f; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
+  // (its eyes on the sand beyond the thing: that lies right under its chin, and the head would turn round after it)
+  if (things) { const f = 0.5 * (1 - up); _g1.x = place.x + Math.sin(head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(head) * f; things.look(_g1, Math.max(0.05, 1 - up), 0.6); }
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
   if (heavy > 0.5) {
@@ -448,7 +448,9 @@ export const rakko: Character = {
     hands = h; things = (props as JobProps) ?? null; const kind = s.kind, w = wet(s);
     if (s.thinking >= 0 && !s.speed || kind === 'ponder') thinking(s, c, h);
     if (!s.arrived) {
-      if (!w && work && s.togo < 0.55 && s.speed > 0.02) { const k = 1 - s.togo / 0.55; c[B.headPitch] += 0.45 * k; c[B.neckPitch] += 0.1 * k; c[I.whisk] += 0.6 * k; }   // (the look belongs to the walk: its nose is already going down to it)
+      if (!w && work && s.togo < 0.55 && s.speed > 0.02) { const k = 1 - s.togo / 0.55; c[B.headPitch] += 0.45 * k; c[B.neckPitch] += 0.1 * k; c[I.whisk] += 0.6 * k;   // (the look belongs to the walk: its nose is already going down to it)
+        // (its eyes on the sand a little beyond the thing: right under its nose, each move of the head would change the way there, and the head would shake)
+        if (things && !HEAVY(s.holding || '')) { _g1.x = s.tx + Math.sin(head) * 0.5; _g1.z = s.tz + Math.cos(head) * 0.5; _g1.y = hostG(_g1.x, _g1.z); things.look(_g1, 0.81, 1, 'goal'); } }
       return;
     }
     if (kind === 'forage') return dive(s, c, h); if (kind === 'eat' || s.act === 'eat') return eat(s, c, h); if (kind === 'groom') return groom(s, c, h); if (kind === 'shiver') return shiver(s, c, h);
@@ -551,7 +553,7 @@ export const rakko: Character = {
     // no post: standing, its weight goes a little from one foot to the other
     { const q = us * (1 - wk) * (1 - sm(0, 0.3, afloat)); C[B.bodyRoll] += 0.035 * q * noise(alive * 0.55, 21); C[B.bodyYaw] += 0.05 * q * noise(alive * 0.4, 22); C[B.chestPitch] += 0.02 * q * c[I.breath]; }
     // walking so it leans into its load, or its seat would drag on the sand at each long step
-    { const q = LEAN * us * wk; C[B.bodyPitch] += q; C[B.headPitch] -= 0.7 * q; C[B.chestPitch] -= 0.2 * q; }
+    { const q = LEAN * us * wk; C[B.bodyPitch] += q; C[B.headPitch] -= 0.7 * q; C[B.chestPitch] -= 0.2 * q; C[B.bodyY] -= LOW * us * wk; }   // (and lower, or each long step would let the whole of it drop)
     // forehand down and ahead
     C[B.bodyPitch] += 0.12 * lo; C[B.bodyZ] += 0.015 * lo; C[B.chestPitch] += 0.10 * lo; C[B.neckPitch] -= 0.16 * lo;
     // a ball
@@ -588,7 +590,7 @@ function upright(C: Chan, J: Rig['joints'], us: number, waist: number) {
   }
 }
 const UP = ['JChest', 'JNeck', 'JHead'] as const;
-const LEAN = 0.15; let wk = 0, alive = 0;   // how much it walks
+const LEAN = 0.15, LOW = 0.045; let wk = 0, alive = 0;   // how much it walks
 const gave = { t: 9, x: 0, z: 0, head: 0 };
 const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;

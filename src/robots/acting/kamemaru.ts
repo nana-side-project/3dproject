@@ -58,8 +58,8 @@ function beat(c: Chan, ph: number, size: number, mid: number) {
 function wings(c: Chan, k: number, up: number, back: number) { for (const s of [0, 1]) { c[K.flUpL + s] += up * k; c[K.flBackL + s] += back * k; c[K.wristUpL + s] -= 0.3 * k; c[K.tipUpL + s] -= 0.12 * k; } }
 
 /* ---------- what he keeps between updates: the drawing's own, never read by the island ---------- */
-interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[] }
-const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0] };
+interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[]; dry: boolean }
+const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0], dry: true };
 const resetMem = () => { M.stroke = M.lead = M.amp = M.was = M.speed = M.afloat = M.v = M.pitch = M.roll = M.run = 0; M.gx.x = M.gx.v = M.gz.x = M.gz.v = 0; };
 
 /* ---------- the breath of a dive (46 s: up 14, at the top 18, down 12; the island moves him, R:3846) ---------- */
@@ -90,8 +90,10 @@ export function onHim(rig: Rig, q: number, r: number, out: THREE.Vector3) {
   const shell = nodeOf(rig.joints.JBody), top = nodeOf(rig.joints.JNeck), head = nodeOf(rig.joints.JHead).getWorldPosition(_a);
   // (in the notch: out of the shell, the neck and the head, whichever way they are just now)
   shell.localToWorld(out.set(0, NOTCH.y + NOTCH.ny * r, NOTCH.z + NOTCH.nz * r));
-  for (let k = 0; k < 4; k++) {
-    shell.worldToLocal(_b.copy(out)); _b.y -= 0.03; const e = Math.sqrt((_b.x / (0.4 + r)) ** 2 + (_b.y / (0.262 + r)) ** 2 + (_b.z / (0.475 + r)) ** 2); if (e < 1 && e > 0.2) { _b.multiplyScalar(1 / e); _b.y += 0.03; out.copy(shell.localToWorld(_b)); }
+  // (and down by its weight until it lies on them: with the neck low a fixed place would leave it in the air)
+  for (let k = 0; k < 16; k++) {
+    if (k < 13) out.y -= 0.016;
+    shell.worldToLocal(_b.copy(out)); _b.x *= 0.6; _b.y -= 0.03; const e = Math.sqrt((_b.x / (0.4 + r)) ** 2 + (_b.y / (0.262 + r)) ** 2 + (_b.z / (0.475 + r)) ** 2); if (e < 1 && e > 0.2) _b.multiplyScalar(1 / e); _b.y += 0.03; out.copy(shell.localToWorld(_b));
     for (const [n, R] of ROUND) { const o = top.getObjectByName(n); if (!o) continue; o.getWorldPosition(_p); _b.subVectors(out, _p); const d = _b.length(); if (d < R + r && d > 1e-5) out.addScaledVector(_b, (R + r - d) / d); }
   }
   if (q > 0.999) return out;
@@ -312,7 +314,7 @@ export const kame: Character = {
 
   ground(g: Ground, s: Snap, c: Chan) {
     if (s.jump) resetMem(); const dt = Math.max(1e-4, s.dt), w = g.walk, afloat = s.wet ? sm(0.3, 0.75, s.depth) : 0, bottom = s.wet ? s.under : 0;
-    M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.head = g.head;
+    M.dry = !s.wet; M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.head = g.head;
     // the stroke goes with the way he makes: quicker with speed and going up; its clock stands still while he does
     if (s.wet) M.stroke = (M.stroke + dt * lerp(0.17, 0.3, clamp((s.speed + 1.2 * Math.max(0, s.rise)) / 0.85))) % 100;
     // (the shared part plants the feet; how a flipper goes to its place is his own: apply() below. So `feet` is never asked for)
@@ -414,6 +416,8 @@ export const kame: Character = {
     // the ground's slope (actor.ts turns only those whose feet it plants)
     const k = clamp(c[K.tilt]); if (k > 0.001) { _q.setFromEuler(_e.set(-M.pitch * k, 0, M.roll * k)); top.quaternion.premultiply(_q); }
     neck(c, P);
+    // (his cheek lies on the sand, never in it: the neck goes down only as far as that)
+    if (M.dry && P.neck[3]) { const low = c[K.neckDown], floor = (rig as Body).root.position.y + (HEAD_R - 0.012) * sc; for (let i = 0; i < 4; i++) { const y = P.neck[3].getWorldPosition(_n).y - floor; if (y >= 0) break; c[K.neckDown] = Math.min(c[K.neckDown], 1) + y / 0.4; neck(c, P); } c[K.neckDown] = low; }
     for (const s of [0, 1]) {
       const m = s ? -1 : 1, S = P.side[s]; turn(S.fl, clamp(c[K.flTwistL + s], -0.85, 0.85), clamp(c[K.flBackL + s], -1.1, 0.94) * m, clamp(c[K.flUpL + s], -0.72, 0.74) * m);
       S.fl.position.copy(S.bone.at); turn(S.wrist, 0, 0, clamp(c[K.wristUpL + s], -0.85, 0.85) * m); turn(S.tip, 0, 0, clamp(c[K.tipUpL + s], -0.65, 0.65) * m);
