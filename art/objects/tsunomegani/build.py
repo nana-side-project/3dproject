@@ -70,7 +70,7 @@ def p_dact(u,v,P,N): n1=fbm(uvp(u*3,v*4),1,4,9); d,_,_=cells(uvp(u*8,v*10),1,4,f
 def p_arm(u,v,P,N):
     n1=fbm(uvp(u*2,v*6),1,4,11); up=np.sin(u*2*np.pi); c=mixc(CREAM,hexc('a85a3b'),.55*ss(n1+.5*np.cos(u*2*np.pi),-.1,.9)); c=mixc(c,PALE,.6*ss(v,.62,.8)); c=mixc(c,hexc('c98d5b'),.6*bump(v,.49,.03)); d,_,_=cells(uvp(u*8,v*14),1,6,flat=True); return c*(.92+.1*(1-ss(d,.1,.6)))[...,None],.00012*(1-ss(d,.05,.5))-.0003*bump(v,.49,.02)
 # ---- the eyes: one stalk from its foot to the tip of the horn, the eye swollen out of its side
-EB=np.array([.012,Y+.006,.017]); ET=np.array([.016,Y+.019,.019]); EP=[EB-(ET-EB)*.28-[0,0,.0032],EB+(ET-EB)*.45,ET,(.01675,Y+.0252,.0184)]
+EB=np.array([.012,Y+.006,.017]); ET=np.array([.016,Y+.019,.019]); EP=[EB+[-.0008,-.0030,-.0072],EB+(ET-EB)*.42+[0,0,-.0012],ET,(.01675,Y+.0252,.0184)]
 def eyef(u,v):
     v=np.asarray(v,float); r=lambda q:keys(q,[(0,.0030),(.16,.0024),(.27,.0019),(.34,.0025),(.45,.0032),(.56,.0029),(.64,.0018),(.69,.0011),(.80,.0008),(.93,.00045),(1,0)]); f=limb(EP,(1,0,.1),r,lambda q:r(q)*1.0,fil=.3); p=f(u,v); return p+np.stack([.0007*bump(v,.46,.12),0*v,.0004*bump(v,.46,.12)],-1)
 def p_eye(u,v,P,N):
@@ -83,7 +83,7 @@ def shapes():
     K.patch('arm',(.88,.20,.12,.22),armf(1.15,(.015,Y-.0045,.011),EL,(.0232,Y-.0035,.0268)),p_arm,wrap=True); K.patch('leg',(0,.42,.20,.58),legf(1),p_leg,wrap=True); K.patch('eye',(.20,.42,.14,.34),eyef,p_eye,wrap=True); return K
 C01=lambda n:np.linspace(0,1,n+1)
 LV=dict(near=dict(top=(10,8),wall=[0,.1,.4,.72,1],leg=(5,[0,.05,.105,.22,.315,.37,.55,.655,.72,1]),arm=(6,[0,.11,.36,.48,.62,.88,1]),hand=(8,[0,.05,.2,.40,.48,.56,.75,.92,1]),dact=(5,[0,.12,.45,.8,1]),eye=(8,[0,.06,.27,.345,.45,.56,.655,.72,1])),
-        mid=dict(top=(4,3),wall=[0,.4,1],leg=(3,[0,.2,.345,.66,1]),arm=(4,[0,.13,.5,1]),hand=(5,[0,.2,.42,.55,1]),dact=(3,[0,.4,1]),eye=(4,[.10,.33,.48,.67,1])))
+        mid=dict(top=(4,3),wall=[0,.4,1],leg=(3,[0,.2,.345,.66,1]),arm=(4,[0,.13,.47,.88,1]),hand=(5,[0,.2,.42,.55,1]),dact=(3,[0,.4,1]),eye=(4,[.10,.33,.48,.67,1])))
 def build(o):
     K=shapes(); K.paint(__file__); P=K.P
     for lod,L in LV.items():
