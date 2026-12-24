@@ -15,13 +15,11 @@ def ring(k,n,jag=0,rng=None):
 def tint(x,y,seed=2):
     r=np.hypot(x,y)/edge(-np.arctan2(y,x)); P=np.stack([x,y,0*x],1); m=NZ(P,2.1,seed)*.5+NZ(P,6.,seed+3)*.35; c=mix(BASE*(.94+.30*m)[:,None],RIM,S(.80,1.02,r+.05*m)*.85); return mix(c,np.array([.50,.46,.24]),np.clip(m*1.6-.1,0,.55)*(1-S(.7,.9,r)))   # olive patches
 SC=.50   # one picture is half a metre
-def fringe(s,e,cx,cy,out,up,rng,pale,both=True,back=.8):
-    """the growing edge: a tuft of branchlets on every step of the rim e, bending out and up, each to its own length; seen from both sides"""
-    n=len(e); i_=np.arange(n); j=(i_+1)%n; o_=unit(np.c_[e[:,:2]-[cx,cy],0*e[:,0]]); m=(e+e[j])/2+(e[j]-e)*rng.uniform(-.22,.22,(n,1)); d=unit(o_+o_[j]); k=rng.uniform(.45,1.25,n)*(.72+.42*np.sin(i_*.9+1)*np.sin(i_*.37)); t=m+d*(out*k)[:,None]+np.array([0,0,1.])*(up*rng.uniform(.6,1.3,n)*k)[:,None]
-    v=np.concatenate([e,e[j],t]); c0=tint(v[:,0],v[:,1]); c=np.concatenate([mix(c0[:2*n],RIM,pale*.55*np.ones(2*n)),np.tile(RIM*1.22,(n,1))*rng.uniform(.88,1.08,(n,1))]); u=(v[:,:2]+(v[:,2:]-e.mean(0)[2])*.6*v[:,:2])/SC; r=np.hypot(v[:,0],v[:,1]); i=np.arange(n); f=np.stack([i,i+2*n,i+n],1)
-    f=np.array([q if np.cross(v[q[1]]-v[q[0]],v[q[2]]-v[q[0]])@(np.array([0,0,1.])-d[q[0]]*.3)>0 else q[::-1] for q in f]); s.add(v,f,u,c,r)
-    if both: s.add(v-[0,0,.002],f[:,::-1],u,c*back,r)
-TIER=((-.30,.20,.40,38,.036,1,6),(.34,-.33,.27,25,.032,3,3))   # two younger plates that have grown out over the old one: middle, reach, points, height, dice, inner points
+def fringe(s,e,cx,cy,out,up,rng,pale):
+    """the growing edge: a blunt branchlet on every step of the rim e, bending out and up, each to its own length, bays between the clumps"""
+    n=len(e); i=np.arange(n); j=(i+1)%n; o_=unit(np.c_[e[:,:2]-[cx,cy],0*e[:,0]]); d=unit(o_+o_[j]); k=rng.uniform(.55,1.2,n)*(.74+.40*np.sin(i*.9+1)*np.sin(i*.37)); m=(e+e[j])/2+(e[j]-e)*rng.uniform(-.12,.12,(n,1))+d*(out*k)[:,None]+np.array([0,0,1.])*(up*rng.uniform(.6,1.3,n)*k)[:,None]; h=(e[j]-e)*rng.uniform(.20,.30,(n,1))
+    v=np.concatenate([e,e[j],m-h,m+h]); c0=tint(v[:2*n,0],v[:2*n,1]); c=np.concatenate([mix(c0,RIM,pale*.55*np.ones(2*n)),np.tile(RIM*1.22,(2*n,1))*np.tile(rng.uniform(.88,1.08,(n,1)),(2,1))]); u=(v[:,:2]+(v[:,2:]-e.mean(0)[2])*.6*v[:,:2])/SC; s.add(v,np.concatenate([np.stack([i,i+2*n,i+3*n],1),np.stack([i,i+3*n,i+n],1)]),u,c,np.hypot(v[:,0],v[:,1]))
+TIER=((-.30,.20,.40,38,.026,1,6),(.34,-.33,.27,25,.022,3,3))   # two younger plates that have grown out over the old one: middle, reach, points, height, dice, inner points
 def sheet(s,cx,cy,R,n,inner,lift,rng,lod,seed=0):
     """the upper skin of a plate or of a smaller one grown on it; returns its rim"""
     a=np.arange(n)/n*2*np.pi; q=edge(-a)*R if not seed else (1+.10*np.sin(a*3+seed)+.06*np.sin(a*5))*R; q=q*(1+.022*np.sin(a*17+seed)+.014*np.sin(a*29)) if lod!='far' else q; x,y=cx+q*np.cos(a),cy+q*np.sin(a); R_=np.stack([x,y],1)
@@ -40,7 +38,7 @@ def plate(s,lod):
     if lod=='near':
         for cx,cy,R,m,l,sd,inn in TIER:
             r=sheet(s,cx,cy,R,m,inn,l,rng,lod,sd); lowr=np.c_[cx+(r[:,0]-cx)*.84,cy+(r[:,1]-cy)*.84,0*r[:,0]]; lowr[:,2]=top(lowr[:,0],lowr[:,1])-.012; i=np.arange(m); j=(i+1)%m
-            s.add(np.concatenate([r,lowr]),np.concatenate([np.stack([i,m+i,m+j],1),np.stack([i,m+j,j],1)]),np.concatenate([r[:,:2],lowr[:,:2]])/SC,np.concatenate([tint(r[:,0],r[:,1])*.7,tint(lowr[:,0],lowr[:,1])*.28]),np.hypot(*np.concatenate([r,lowr])[:,:2].T)); fringe(s,r,cx,cy,.036,.020,rng,.8,back=1.)
+            s.add(np.concatenate([r,lowr]),np.concatenate([np.stack([i,m+i,m+j],1),np.stack([i,m+j,j],1)]),np.concatenate([r[:,:2],lowr[:,:2]])/SC,np.concatenate([tint(r[:,0],r[:,1])*.85,tint(lowr[:,0],lowr[:,1])*.42]),np.hypot(*np.concatenate([r,lowr])[:,:2].T)); fringe(s,r,cx,cy,.036,.020,rng,.8)
     # the underside: fused branches that run out from the foot, and the foot itself in one piece with them
     a=np.array([t for _,t in I[-1]]); rows=[e]; m=[n]
     prof={'near':[(.60,.400,18,.008),(.29,.352,11,.008),(.165,.29,9,.004),(.130,.17,9,.003),(.185,0,9,.010)],'mid':[(.42,.372,8,0),(.150,.25,5,0),(.185,0,5,0)],'far':[(.19,.33,4,0),(.17,0,4,0)],'shadow':[(.13,.34,4,0),(.17,0,4,0)]}[lod]
