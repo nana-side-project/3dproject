@@ -29,16 +29,16 @@ export const S2U = {
 /* ---------- the table ---------- */
 //   sun (deg)  zenith               middle, sun's side   middle, far side     horizon, sun's side  horizon, far side
 const KEYS: [number, V3, V3, V3, V3, V3][] = [
-  [-18, [.0009, .0021, .0062], [.0015, .0032, .0086], [.0015, .0032, .0086], [.0036, .0062, .0130], [.0034, .0060, .0128]],
-  [-12, [.0018, .0044, .0150], [.0075, .0092, .0240], [.0030, .0062, .0185], [.0300, .0215, .0330], [.0062, .0105, .0245]],
+  [-18, [.0014, .0032, .0094], [.0022, .0047, .0126], [.0022, .0047, .0126], [.0052, .0090, .0185], [.0050, .0088, .0182]],
+  [-12, [.0021, .0050, .0168], [.0080, .0098, .0255], [.0034, .0070, .0205], [.0300, .0220, .0345], [.0070, .0118, .0270]],
   [-7, [.0060, .0145, .0510], [.0560, .0350, .0800], [.0130, .0205, .0620], [.2600, .0880, .0520], [.0210, .0285, .0700]],
   [-3, [.0180, .0370, .1200], [.2500, .0920, .1350], [.0600, .0560, .1550], [.7800, .2050, .0520], [.0850, .0780, .1750]],
   [0, [.0320, .0620, .1900], [.4400, .1700, .1700], [.1400, .1150, .2450], [1.060, .3300, .0720], [.2300, .1700, .2950]],
-  [4, [.0420, .0880, .2550], [.4600, .2500, .2500], [.1700, .1720, .3400], [1.080, .4700, .1500], [.3500, .2850, .4100]],
-  [9, [.0410, .1050, .3150], [.3500, .3050, .3700], [.1350, .2100, .4400], [.8800, .5700, .3300], [.3700, .3900, .5300]],
-  [18, [.0350, .1200, .3900], [.2250, .3350, .5400], [.1050, .2450, .5600], [.6400, .6300, .6200], [.3700, .5100, .7100]],
-  [35, [.0290, .1250, .4400], [.1400, .3150, .6700], [.1000, .2800, .6600], [.4900, .6600, .8300], [.4000, .6200, .8500]],
-  [60, [.0270, .1240, .4550], [.1150, .3000, .6900], [.1050, .2950, .6900], [.4400, .6500, .8700], [.4200, .6400, .8700]],
+  [4, [.0340, .0760, .2350], [.3600, .1850, .1950], [.1350, .1400, .3000], [1.020, .4000, .1150], [.3000, .2350, .3600]],
+  [9, [.0330, .0960, .3050], [.2700, .2400, .3300], [.1100, .1850, .4200], [.8000, .4700, .2450], [.3300, .3500, .5000]],
+  [18, [.0300, .1130, .3850], [.1850, .3000, .5300], [.0980, .2350, .5600], [.6400, .6300, .6200], [.3700, .5100, .7100]],
+  [35, [.0300, .1160, .4100], [.1400, .3150, .6700], [.1000, .2800, .6600], [.4900, .6600, .8300], [.4000, .6200, .8500]],
+  [60, [.0290, .1130, .4200], [.1150, .3000, .6900], [.1050, .2950, .6900], [.4400, .6500, .8700], [.4200, .6400, .8700]],
 ];
 // (each column eased through its keys with no overshoot and no corner — Fritsch and Carlson's cubic, on the logarithm)
 const X = KEYS.map((k) => k[0]), COL: { y: number[]; m: number[] }[] = [];
@@ -70,8 +70,8 @@ export function sky2Colours(q: Sky2State) {
   const moon = q.moonI * (1 - 0.5 * q.moonVeil) * night;
   // under full cloud there is no blue and no sunset left, only how much light comes through: grey, a little cool, a
   // little lighter low down where the cloud thins; under a storm darker, and greener-grey
-  const lum = mix(0.0042, 0.36, Math.pow(day, 1.6)) * mix(1, 0.42, storm) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
-  const g: V3 = [lum * (0.90 + 0.16 * warm), lum * (0.985 - 0.02 * warm), lum * (1.085 - 0.09 * warm + 0.35 * night)];
+  const lum = mix(0.0042, 0.36, Math.pow(day, 1.6)) * mix(1, 0.34, storm) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
+  const g: V3 = [lum * (0.90 + 0.16 * warm), lum * (0.985 - 0.02 * warm), lum * (1.14 - 0.12 * warm + 0.35 * night)];
   const M: V3[] = [[.0034, .0088, .0270], [.0042, .0102, .0275], [.0042, .0102, .0275], [.0085, .0165, .0350], [.0085, .0165, .0350]];
   const out = [U.uS2Z.value, U.uS2Ms.value, U.uS2Mf.value, U.uS2Hs.value, U.uS2Hf.value], gk = [0.80, 0.92, 0.88, 1.16, 1.06];
   const c = [0, 0, 0]; const Z = [0, 0, 0];
@@ -83,28 +83,28 @@ export function sky2Colours(q: Sky2State) {
   // (the horizon's own share is what it has over the middle heights)
   U.uS2Hs.value.sub(U.uS2Ms.value); U.uS2Hf.value.sub(U.uS2Mf.value);
   const low = 1 - ss(2, 30, el), clear = 1 - oc;
-  U.uS2G.value.set(_s[0] * mix(0.16, 0.42, low), _s[1] * mix(0.15, 0.30, low), _s[2] * mix(0.13, 0.20, low)).multiplyScalar(clear);
+  U.uS2G.value.set(_s[0] * mix(0.15, 0.34, low), _s[1] * mix(0.14, 0.21, low), _s[2] * mix(0.12, 0.12, low)).multiplyScalar(clear);
   U.uS2G2.value.set(_s[0] * mix(0.9, 1.5, low), _s[1] * mix(0.85, 1.15, low), _s[2] * mix(0.75, 0.9, low)).multiplyScalar(clear);
   const L = Math.hypot(q.sun.x, q.sun.z) || 1; U.uS2Dir.value.set(q.sun.x / L, q.sun.z / L, 1 - ss(-1, 9, el), oc);
   // the clouds. Seen against the sky they are lit by the same sun, and in their shade by the sky about them
-  const amb = (k: 0 | 1 | 2) => (at[k] * 0.55 + (at[6 + k] + at[12 + k]) * 0.36) + (M[0][k] + M[3][k]) * 0.5 * moon;
-  const cs = 1.02 * mix(1, 0.32, oc);
+  const amb = (k: 0 | 1 | 2) => (at[k] * 0.5 + (at[6 + k] + at[12 + k]) * 0.27) + (M[0][k] + M[3][k]) * 0.5 * moon;
+  const cs = 1.12 * (1 + 1.5 * ss(-6, 0, el) * (1 - ss(2, 14, el))) * mix(1, 0.32, oc);   // (the camera opens for a low sun, and the clouds it still reaches burn)
   U.uS2Cs.value.set(_s[0] * cs, _s[1] * cs * 0.985, _s[2] * cs * 0.955);
   U.uS2Cm.value.set(0.060, 0.074, 0.100).multiplyScalar(q.moonI * night * mix(1, 0.3, oc));
   const a = [amb(0), amb(1), amb(2)];
   // (in shade a cloud is grey-blue, not the sky's own blue: half of what lights it there has been through other cloud)
-  const al = a[0] * 0.3 + a[1] * 0.5 + a[2] * 0.2;
-  U.uS2Ca.value.set(mix(mix(al, a[0], 0.55), g[0] * 1.34, oc), mix(mix(al, a[1], 0.55), g[1] * 1.34, oc), mix(mix(al, a[2], 0.55), g[2] * 1.34, oc));
-  U.uS2Cb.value.set(mix(mix(al, a[0], 0.6) * 0.62, g[0] * 0.46, oc), mix(mix(al, a[1], 0.6) * 0.62, g[1] * 0.46, oc), mix(mix(al, a[2], 0.6) * 0.64, g[2] * 0.47, oc));
+  const blue = mix(0.55, 0.92, 1 - ss(-9, 0, el)), al = a[0] * 0.3 + a[1] * 0.5 + a[2] * 0.2;
+  U.uS2Ca.value.set(mix(mix(al, a[0], blue), g[0] * 1.34, oc), mix(mix(al, a[1], blue), g[1] * 1.34, oc), mix(mix(al, a[2], blue), g[2] * 1.34, oc));
+  U.uS2Cb.value.set(mix(mix(al, a[0], blue) * 0.62, g[0] * 0.46, oc), mix(mix(al, a[1], blue) * 0.62, g[1] * 0.46, oc), mix(mix(al, a[2], blue) * 0.64, g[2] * 0.47, oc));
   // how far one sees: clear air to the islands and beyond; a downpour hides the next shore
-  const vis = Math.exp(mix(mix(Math.log(52000), Math.log(16000), oc), Math.log(1500), Math.pow(sat(q.rain), 0.7)));
+  const vis = Math.exp(mix(mix(Math.log(52000), Math.log(16000), oc), Math.log(380), Math.pow(sat(q.rain), 0.7)));
   U.uS2Air.value.set(vis, sat(q.rain), storm, night);
 }
 
 /** skySoft2 for the CPU (display space): the light of the sky in direction d. */
 export function sky2Cpu(d: V3, out: V3, flash = 0): V3 {
   const U = S2U, h = Math.max(d[1], 0), D = U.uS2Dir.value, sun = SUN.value, r = Math.sqrt(d[0] * d[0] + d[2] * d[2]);
-  const a = Math.pow(0.5 + 0.5 * (d[0] * D.x + d[2] * D.y) / Math.max(r, 0.35), 2), e1 = Math.exp(-h * 3.4), e2 = Math.exp(-h * 15);
+  const a = Math.pow(0.5 + 0.5 * (d[0] * D.x + d[2] * D.y) / Math.max(r, 0.35), 2), e1 = Math.exp(-h * 3.4), e2 = Math.exp(-h * 10);
   const mu = Math.max(d[0] * sun.x + mix(h, 0, D.z * 0.6) * sun.y + d[2] * sun.z, 0), g = 0.30 * Math.pow(mu, 5) + 0.5 * Math.pow(mu, 28);
   for (let i = 0; i < 3; i++) {
     const k = i === 0 ? 'x' : i === 1 ? 'y' : 'z';
@@ -125,7 +125,7 @@ uniform sampler2D tS2A; uniform sampler2D tS2B; uniform sampler2D tS2Ci;
 vec3 s2Air(vec3 d){
   float h = max(d.y, 0.0), a = 0.5 + 0.5 * dot(d.xz, uS2Dir.xy) / max(length(d.xz), 0.35); a *= a;
   float mu = max(dot(vec3(d.x, h * (1.0 - 0.6 * uS2Dir.z), d.z), uAirSun), 0.0);
-  return max(uS2Z + mix(uS2Mf, uS2Ms, a) * exp(-h * 3.4) + mix(uS2Hf, uS2Hs, a) * exp(-h * 15.0) + uS2G * (0.30 * pow(mu, 5.0) + 0.5 * pow(mu, 28.0)), vec3(0.0));
+  return max(uS2Z + mix(uS2Mf, uS2Ms, a) * exp(-h * 3.4) + mix(uS2Hf, uS2Hs, a) * exp(-h * 10.0) + uS2G * (0.30 * pow(mu, 5.0) + 0.5 * pow(mu, 28.0)), vec3(0.0));
 }
 vec3 skySoft2(vec3 d){ return pow(s2Air(d), vec3(1.0 / 2.2)) * (1.0 + uFlash * 0.35); }
 // the clouds as they were last drawn all round (render/clouds2.ts): how much they hide, and how much of the sun, of the
@@ -139,7 +139,7 @@ vec4 s2Clouds(vec3 d){ return mix(textureLod(tS2B, s2Uv(d, uS2T.z), 0.0), textur
 float s2Cover(vec3 d){ return s2Clouds(d).r * smoothstep(-0.002, 0.004, d.y); }
 // a bolt: a crooked line from the cloud to the sea and two that leave it; x across (rad), y up
 float s2Line(float x, float w){ return exp(-x * x / (w * w)); }
-float s2Jag(float y, float s){ return (vn2(vec2(y * 34.0, s)) - 0.5) * 0.050 + (vn2(vec2(y * 110.0, s + 7.0)) - 0.5) * 0.018 + (vn2(vec2(y * 330.0, s + 13.0)) - 0.5) * 0.0065; }
+float s2Jag(float y, float s){ return (vn2(vec2(y * 26.0, s)) - 0.5) * 0.040 + (vn2(vec2(y * 90.0, s + 7.0)) - 0.5) * 0.0105 + (vn2(vec2(y * 260.0, s + 13.0)) - 0.5) * 0.0030; }
 vec3 skyFull2(vec3 d, float disks){
   vec3 c = s2Air(d); float h = max(d.y, 0.0), oc = uS2Dir.w, mu = max(dot(d, uAirSun), 0.0), mm = max(dot(d, uAirMoon), 0.0), sy = uAirSun.y, day = dayAir();
   c += uS2G2 * (0.55 * pow(mu, 180.0) + 1.1 * pow(mu, 1400.0)) * smoothstep(-0.03, 0.01, sy);
@@ -153,9 +153,10 @@ vec3 skyFull2(vec3 d, float disks){
   c += far;
   // thin cloud, high up and drawn out by the wind: lit long after the low clouds have gone grey
   vec2 cp = d.xz / (h + 0.11); vec2 cd = vec2(cp.x * uS2W.x + cp.y * uS2W.y, cp.y * uS2W.x - cp.x * uS2W.y);
-  vec2 cq = vec2(cd.x * 0.075, cd.y * 0.17) - vec2(uTime * 0.00012, 0.0);
+  // (under full cloud the same two reads, unstretched, are the swags and hollows of its underside)
+  float under = smoothstep(0.5, 0.95, oc); vec2 cq = (oc > 0.5 ? vec2(cd.x * 0.62, cd.y * 0.10) : vec2(cd.x * 0.075, cd.y * 0.17)) - vec2(uTime * (oc > 0.5 ? 0.0011 : 0.00012), 0.0);
   float c1 = textureLod(tS2Ci, cq, 0.0).r, c2 = textureLod(tS2Ci, cq * 2.7 + vec2(0.31, c1 * 0.06), 0.0).g;
-  float ci = smoothstep(0.50, 0.98, c1 * 0.72 + c2 * 0.36) * smoothstep(0.015, 0.16, h) * (1.0 - oc) * 0.62;
+  float ci = smoothstep(0.56, 1.0, c1 * 0.72 + c2 * 0.36) * smoothstep(0.015, 0.16, h) * (1.0 - smoothstep(0.0, 0.5, oc)) * 0.40 * smoothstep(0.42, 0.62, textureLod(tS2Ci, cq.yx * vec2(1.3, 0.8) + 0.5, 0.0).r);
   vec3 cic = uS2Cs * (0.62 + 0.9 * pow(mu, 6.0)) + uS2Ca * 0.55 + uS2Cm * (0.5 + 1.6 * pow(mm, 10.0));
   c = mix(c, cic, ci * 0.8);
   if (disks > 0.5) {
@@ -179,19 +180,21 @@ vec3 skyFull2(vec3 d, float disks){
   float fw = 0.62 + 0.55 * pow(mu, 4.0) + 2.2 * pow(mu, 60.0) * (1.0 - ca), fm = 0.55 + 0.9 * pow(mm, 5.0) + 3.0 * pow(mm, 90.0) * (1.0 - ca);
   vec3 cc = uS2Cs * kk.x * fw + uS2Cm * kk.y * fm + mix(uS2Cb, uS2Ca, kk.z);
   cc += vec3(0.62, 0.70, 1.0) * uFlash * 0.9 * (0.35 + 0.65 * kk.z) * exp(-pow(acos(clamp(dot(d, uBolt.xyz), -1.0, 1.0)) / 0.55, 2.0));   // (lit from inside, round the strike)
+  cc *= 1.0 + under * mix(0.6, 1.25, uS2Air.z) * (smoothstep(0.22, 0.78, c1 * 0.65 + c2 * 0.35) - 0.5) * smoothstep(0.02, 0.2, h);
   // (and the air between, more of it the lower they stand)
-  float off = 1.15 / max(h, 0.012), air = 1.0 - exp(-off * 1000.0 / min(uS2Air.x * 1.15, 60000.0));
+  float off = 1.15 / max(h, 0.012), air = 1.0 - exp(-off * 1000.0 / clamp(uS2Air.x * 1.15, 11000.0, 60000.0));
   c = mix(c, mix(cc, s2Air(d), clamp(air, 0.0, 1.0)), clamp(ca, 0.0, 1.0));
   // rain hangs under the cloud: darker veils of it leaning in the wind, far off; near, only the grey air
-  float rk = uS2Air.y * (1.0 - smoothstep(0.05, 0.42, h));
-  float az = atan(d.z, d.x), veil = vn2(vec2(az * 5.0 + h * 1.6, uTime * 0.012)) * 0.6 + vn2(vec2(az * 17.0 + h * 5.0, uTime * 0.03 + 9.0)) * 0.4;
-  c *= 1.0 - rk * 0.42 * smoothstep(0.35, 0.8, veil);
+  float rk = uS2Air.y * (1.0 - smoothstep(0.02, 0.26, h));
+  vec2 az = normalize(d.xz + 1e-5); az += vec2(-az.y, az.x) * h * 0.5;
+  float veil = vn2(az * 3.0 + 50.0 + uTime * 0.008) * 0.55 + vn2(az * 11.0 + 70.0 - uTime * 0.016) * 0.3 + vn2(az * 60.0 + 400.0 + uTime * 0.03) * 0.15;
+  c *= 1.0 - rk * 0.34 * smoothstep(0.3, 0.85, veil);
   // a bolt from the cloud to the sea
   vec3 bd = normalize(vec3(uBolt.x, 0.0, uBolt.z)), hd = normalize(vec3(d.x, 0.0, d.z) + 1e-5);
   float bx = dot(hd, vec3(-bd.z, 0.0, bd.x)), by = d.y, bs = uBolt.w, bon = smoothstep(0.3, 0.8, uFlash) * step(0.5, disks) * step(0.0, dot(hd, bd)) * smoothstep(-0.002, 0.004, by) * (1.0 - smoothstep(0.13, 0.17, by));
   float main = bx - s2Jag(by, bs), top = 0.15 - by;
   float b1 = bx - s2Jag(by, bs) - max(0.102 - by, 0.0) * 0.75 - s2Jag(by, bs + 31.0) * smoothstep(0.102, 0.07, by), b2 = bx - s2Jag(by, bs) + max(0.066 - by, 0.0) * 0.95 - s2Jag(by, bs + 57.0) * smoothstep(0.066, 0.04, by);
-  float bolt = s2Line(main, 0.0011) * 9.0 + s2Line(main, 0.010) * 0.30 + s2Line(b1, 0.0008) * 3.0 * step(by, 0.102) * smoothstep(0.035, 0.06, by) + s2Line(b2, 0.0008) * 2.4 * step(by, 0.066) * smoothstep(0.015, 0.035, by);
+  float bolt = s2Line(main, 0.0009) * 8.0 + s2Line(main, 0.009) * 0.10 + s2Line(b1, 0.0007) * 2.2 * step(by, 0.102) * smoothstep(0.035, 0.06, by) + s2Line(b2, 0.0007) * 1.6 * step(by, 0.066) * smoothstep(0.015, 0.035, by);
   c += vec3(0.80, 0.84, 1.0) * bolt * bon;
   return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) * (1.0 + uFlash * 0.15);
 }

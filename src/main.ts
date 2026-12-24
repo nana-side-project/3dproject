@@ -3966,7 +3966,7 @@ function frameBody(ts: number) {
     post.whiteBalance(air ? 0 : -overSea(camera.position), U.uAbs.value, U.uNight.value, air);
     if (bisect) bisectStep(dt);
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
-    islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND);
+    islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
     if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) landShadow.update(renderer, oceanScene, cur.group, camera); else { if (on) land2Sky(); landShadow.off(renderer); } }
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)

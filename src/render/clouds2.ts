@@ -11,23 +11,24 @@ import * as THREE from 'three';
 import { CN, CN_COLS, CN_PAD, CN_SIZE, cloudNoise, cn3 } from './cloud-noise';
 import { S2U } from './sky2';
 
-const BASE = 0.75, TOP = 2.7, SIG = 9.0;   // (km; how thick the cloud is to light, per km)
+const BASE = 0.75, TOP = 2.7, SIG = 15.0;   // (km; how thick the cloud is to light, per km)
 const WIND = 0.0075, EVO = 0.00022;        // (km a second; how fast they change shape)
 const sat = (x: number) => Math.min(1, Math.max(0, x)), ss = (a: number, b: number, x: number) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** How much of the sky stands under cloud, by the weather's own figure. */
-const coverOf = (cloud: number) => 0.24 + 0.86 * Math.pow(sat(cloud), 1.25);
+const coverOf = (cloud: number) => 0.17 + 0.95 * Math.pow(sat(cloud), 1.15);
 
 // Kept in step: `dens` here, and in the shader below.
 const _o: [number, number] = [0, 0];
 function dens(x: number, y: number, z: number, cover: number, evo: number) {
   const hf = (y - BASE) / (TOP - BASE); if (hf <= 0 || hf >= 1) return 0;
   cn3(x * 0.021 + 0.37, z * 0.021 + 0.11, evo * 0.3 + 0.2, _o); const m = _o[0];
-  const c = sat(cover + (m - 0.5) * 0.62 * (1 - ss(0.8, 1.05, cover)));
+  const c = sat(cover + (m - 0.5) * 0.72 * (1 - ss(0.8, 1.05, cover)));
   cn3(x * 0.118, z * 0.118, y * 0.15 + evo, _o); const n = _o[0];
   const tall = 0.28 + 0.72 * c, p = hf / tall, prof = 1 - p * p, thr = 1 - c * Math.max(prof, 0);
-  let d = (n - thr) / 0.16; if (d <= 0) return 0;
+  let d = (n - thr) / 0.13; if (d <= 0) return 0;
   cn3(x * 0.61, z * 0.61, y * 0.72 + evo * 3, _o);
-  d -= _o[1] * (0.85 + 0.5 * hf) * (1 - ss(1, 2.6, d));
+  const g = _o[1]; cn3(x * 1.73, z * 1.73, y * 1.9 + evo * 7, _o);
+  d -= (g * 0.72 + _o[1] * 0.36) * (1.05 + 0.6 * hf) * (1 - ss(1, 3, d));
   return sat(d) * ss(0, 0.045, hf);
 }
 const evoAt = (t: number) => t * EVO, windAt = (t: number) => { const w = S2U.uS2W.value, s = (t * WIND) % 100000; return [w.x * s, w.y * s]; };
@@ -51,17 +52,17 @@ vec2 cn3(vec3 p){
 float dens(vec3 p, bool fine){
   float hf = (p.y - ${BASE}) / ${(TOP - BASE).toFixed(3)};
   float m = cn3(vec3(p.x * 0.021 + 0.37, p.z * 0.021 + 0.11, uK.y * 0.3 + 0.2)).x;
-  float c = clamp(uK.x + (m - 0.5) * 0.62 * (1.0 - smoothstep(0.8, 1.05, uK.x)), 0.0, 1.0);
+  float c = clamp(uK.x + (m - 0.5) * 0.72 * (1.0 - smoothstep(0.8, 1.05, uK.x)), 0.0, 1.0);
   float n = cn3(vec3(p.x * 0.118, p.z * 0.118, p.y * 0.15 + uK.y)).x;
-  float q = hf / (0.28 + 0.72 * c), thr = 1.0 - c * max(1.0 - q * q, 0.0), d = (n - thr) / 0.16;
-  if (d > 0.0 && fine) d -= cn3(vec3(p.x * 0.61, p.z * 0.61, p.y * 0.72 + uK.y * 3.0)).y * (0.85 + 0.5 * hf) * (1.0 - smoothstep(1.0, 2.6, d)); else d -= 0.35;
+  float q = hf / (0.28 + 0.72 * c), thr = 1.0 - c * max(1.0 - q * q, 0.0), d = (n - thr) / 0.13;
+  if (d > 0.0 && fine) d -= (cn3(vec3(p.x * 0.61, p.z * 0.61, p.y * 0.72 + uK.y * 3.0)).y * 0.72 + cn3(vec3(p.x * 1.73, p.z * 1.73, p.y * 1.9 + uK.y * 7.0)).y * 0.36) * (1.05 + 0.6 * hf) * (1.0 - smoothstep(1.0, 3.0, d)); else d -= 0.3;
   return clamp(d, 0.0, 1.0) * smoothstep(0.0, 0.045, hf) * step(hf, 1.0);
 }
 // the light that comes through the cloud toward p: straight through, and what goes from drop to drop and still arrives
 float into(vec3 p, vec3 L){
   float od = 0.0, s = 0.05, ds = 0.09;
   for (int i = 0; i < 5; i++) { od += dens(p + L * (s + ds * 0.5), i < 2) * ds; s += ds; ds *= 1.75; }
-  od *= ${SIG.toFixed(1)}; return exp(-od) * 0.70 + exp(-od * 0.22) * 0.30;
+  od *= ${SIG.toFixed(1)}; return exp(-od) * 0.74 + exp(-od * 0.16) * 0.26;
 }
 void main(){
   float az = (vUv.x - 0.5) * 6.2831853, el = vUv.y * vUv.y * 1.5707963, sy = sin(el), R = 6371.0;
@@ -78,7 +79,7 @@ void main(){
     if (D > 0.002) {
       miss = 0; float a = 1.0 - exp(-D * ${SIG.toFixed(1)} * fine), hf = clamp((p.y - ${BASE}) / ${(TOP - BASE).toFixed(3)}, 0.0, 1.0);
       float pw = 0.55 + 0.45 * smoothstep(0.0, 0.5, D);   // (thin edges send on less: they stand out a little darker against the lit body)
-      vec3 l = vec3(uK.z > 0.0 ? into(p, Ls) * pw : 0.0, uK.w > 0.0 ? into(p, Lm) * pw : 0.0, clamp(0.12 + 1.5 * hf + 0.35 * (1.0 - D), 0.0, 1.0));
+      vec3 l = vec3(uK.z > 0.0 ? into(p, Ls) * pw : 0.0, uK.w > 0.0 ? into(p, Lm) * pw : 0.0, clamp(0.05 + 1.25 * hf * (1.25 - 0.5 * D) + 0.25 * (1.0 - D), 0.0, 1.0));
       // (far off, all fades into the air: nothing is drawn past where the eye could tell it)
       acc += l * a * T; T *= 1.0 - a;
     } else if (++miss > 5) in_ = false;

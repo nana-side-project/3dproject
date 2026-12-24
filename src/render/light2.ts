@@ -66,12 +66,12 @@ const GROUND: V3 = [0.56, 0.44, 0.31];   // (what the sand and the growth about 
 export function land2Sky() {
   if (!LOOK2) return;
   const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3, cloud = U.uCloud.value as number, moonI = U.uMoonI.value as number, night = U.uNight.value as number;
-  const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, U.uRain.value].map((v) => (v as number).toFixed(4)).join();
+  const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, U.uRain.value, S2U.uS2On.value].map((v) => (v as number).toFixed(4)).join();
   if (key === last) return; last = key;
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
   // the sun: its colour through the air (white high up, orange low down), no weaker low down (the camera opens up for
   // it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
-  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(1.3, 1, sm(0.05, 0.42, sy)) * sm(-0.06, 0.01, sy) * (1 - 0.94 * veil);
+  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(1.3, 1, sm(0.05, 0.42, sy)) * sm(-0.06, 0.01, sy) * (1 - (S2U.uS2On.value > 0.5 ? 0.985 : 0.94) * veil);
   const S0 = [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);
@@ -80,19 +80,21 @@ export function land2Sky() {
   L2U.uL2Moon.value.set(0.095, 0.115, 0.148).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
-  const SH = L2U.uL2SH.value, gain = 1.0 * mx(1, 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, 1, day) * (1 + 1.3 * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
-  const sat = mx(0.34, 0.12, veil);
+  // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
+  // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
+  const own = S2U.uS2On.value > 0.5, SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, 1, day) * (1 + (own ? 0.7 * (1 - 0.7 * veil) : 1.3) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const sat = mx(0.34, own ? 0.34 : 0.12, veil), warm = own ? mx(1.05, 0.98, veil) : 1.05, cool = own ? mx(0.94, 1.02, veil) : 0.94;   // (its overcast keeps its own cool grey)
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
-    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * 1.05; SH[k].y += mx(l, g, sat) * q; SH[k].z += mx(l, b, sat) * q * 0.94; }
+    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q; SH[k].z += mx(l, b, sat) * q * cool; }
   }
   // (folded so the shader needs only the polynomials of n)
   const K = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274]; for (let k = 0; k < 9; k++) SH[k].multiplyScalar(K[k]);
   const up = skyE(0, 1, 0), q = Math.max(sy, 0) * 0.8;
   L2U.uL2Gnd.value.set(GROUND[0] * (sun[0] * q + up.x), GROUND[1] * (sun[1] * q + up.y), GROUND[2] * (sun[2] * q + up.z));
   // the night kept legible, as the old look has it (airlit.ts nightFill), as light
-  L2U.uL2Fill.value.set(0.05, 0.064, 0.118).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.6 * moonI));
+  L2U.uL2Fill.value.set(0.05, 0.064, 0.118).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.6 * moonI) * (own ? 1 - 0.32 * (1 - moonI) : 1));
 }
 const _e = new THREE.Vector3();
 /** The sky's light on a face turned to (x, y, z): the shader's l2Sky, for the CPU. */
