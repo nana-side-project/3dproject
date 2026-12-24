@@ -12,6 +12,8 @@ import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
 import { AIRLIT2, look2Mat } from '../render/light2';
 import { LOOK2 } from '../render/look';
+import { OPEN2 } from '../render/open2';
+import { soilLook } from '../ocean/ground-bits';
 import { findPath as findPathRaw } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
 import { Solids, type Body, type Solid } from './solids';
@@ -79,7 +81,7 @@ function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
        mm = mm * instanceMatrix;   // (what lies about, the shell pile, the chips: each where it is, not all at the origin)
        #endif
        vec4 w = mm * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(mm) * normal); vUv = uv; vLp = position; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    AIRLIT + (LOOK2 ? AIRLIT2 : '') + `uniform vec3 uCol; uniform float uSpec; uniform float uGrid; uniform float uPat; uniform float uScl; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
+    AIRLIT + (LOOK2 ? AIRLIT2 + OPEN2 : '') + `uniform vec3 uCol; uniform float uSpec; uniform float uGrid; uniform float uPat; uniform float uScl; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
      vec2 h22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }   // (no sin of a large number: rough on phones)
      vec3 cells(vec2 p) {   // nearest cell distance, the gap to the next (the seams), and the cell's own random
        vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, id = 0.0;
@@ -136,10 +138,10 @@ function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
        else if (uPat > 2.5 && uPat < 3.5) { vec3 c = cells(vec2(vLp.x * 1.3 + vLp.z * 0.7, vLp.y * 1.3 - vLp.z * 0.5) * uScl); alb = uCol * (0.9 + 0.2 * c.z); }   // (a soft, fine unevenness in the pile)
        vec3 col;
        ${LOOK2 ? `// (look 2, render/light2.ts: sun, sky and the sand's light, shadowed, and the sheen its smoothness gives)
-       float vis = l2Vis(vWp, n, 0.0, 1.0), rough = clamp(0.92 - 0.62 * uSpec, 0.22, 0.9); l2Amb = 0.0;
+       float vis = l2Vis(vWp, n, 0.0, 1.0), rough = clamp(0.92 - 0.62 * uSpec, 0.22, 0.9), op = open2Face(open2At(vWp + n * 0.25), n); l2Amb = 0.0;
        if (vWp.y > 0.0) {
-         col = airLit2(alb, n, vWp, 0.12, vis, 1.0); float am = l2Amb;
-         col = fogIt(l2Sheen(col, n, vWp, rough, min(1.0, 0.35 + uSpec), vis, 1.0), vWp); l2Amb = am;
+         col = airLit2(alb, n, vWp, 0.12, vis, op); float am = l2Amb;
+         col = fogIt(l2Sheen(col, n, vWp, rough, min(1.0, 0.35 + uSpec), vis, op), vWp); l2Amb = am;
        } else col = shade(alb, vWp, n, 0.5);
        gl_FragColor = vec4(col, l2Alpha());` : `if (vWp.y > 0.0) {
          col = airLit(alb, n, vWp, 0.35);   // (light wraps a little round the curves)
@@ -427,6 +429,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     return { g, soil, crops, x: w.x, z: w.z, ok: y > 0.35, s: 0, at: 0 };   // s: 0 wild, 1 tilled, 2 sown
   });
+  if (LOOK2) for (const pl of PLOTS) soilLook(pl.soil);   // (dug earth, heaped: the look only)
   const GROW = islandWait(36 * 3600e3);   // a day and a half from seed to harvest, on the island's clock (ADR 0006)
   const growth = (pl: typeof PLOTS[0]) => (pl.s === 2 ? Math.min(1, (clockMs - pl.at) / GROW) : 0);
   function drawField() {

@@ -113,3 +113,31 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
   g2Slope = sandW * (sS * 0.62 * mix(0.35, 1.0, dryH) + sT * 1.5 * trod + sB * 0.8) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
 `;
+
+/* ---------- the forest's surface from afar ---------- */
+export const CANOPY2_HEAD = /* glsl */ `
+${G2_TWICE}
+uniform sampler2D tG2Crowns;
+`;
+/** In the canopy's shader (ocean/shore.ts), in look 2: vWp, vN, ph, cover and under are given; writes gl_FragColor. The same
+ *  heaps of leaves twice: as leaves and twigs (9 m across), and four times as large as whole crowns with gaps between them;
+ *  the picture is sheared by the height, so the forest's sides are not drawn out into streaks. */
+export const CANOPY2 = /* glsl */ `
+       vec2 q = vWp.xz + vec2(0.62, -0.48) * vWp.y, qx = dFdx(q), qy = dFdy(q);
+       float cr = vn2(vWp.xz * 0.21), st = vn2(vWp.xz * 0.045 + 13.0), pl = dot(ph, vec3(0.333));
+       mat2 rB = mat2(0.6, 0.8, -0.8, 0.6);
+       vec4 tC, tK;
+       G2TWICE(tG2Crowns, q / 9.0, qx / 9.0, qy / 9.0, cr, tC)
+       G2TWICE(tG2Crowns, rB * q / 47.0, rB * qx / 47.0, rB * qy / 47.0, st, tK)
+       vec2 sC = (tC.ba - 0.502) * 2.0, sK = ((tK.ba - 0.502) * 2.0) * rB;
+       n = normalize(normalize(vN) + vec3(0.0, 0.25, 0.0) - vec3(sC.x, 0.0, sC.y) * 0.75 - vec3(sK.x, 0.0, sK.y) * 0.9);
+       // (the kinds' greens, a crown or a stand across, as the trees close by have them; lighter and darker as the photograph)
+       vec3 tint = mix(vec3(0.19, 0.31, 0.12), vec3(0.33, 0.42, 0.16), smoothstep(0.35, 0.75, st * 0.6 + tK.g * 0.4));
+       tint = mix(tint, vec3(0.26, 0.42, 0.16), smoothstep(0.55, 0.85, cr) * 0.7);
+       tint = mix(tint, vec3(0.40, 0.47, 0.20), smoothstep(0.6, 0.95, tC.g) * 0.45);
+       float gap = smoothstep(0.24, 0.6, tK.r), leafy = smoothstep(0.16, 0.62, tC.r);
+       vec3 al2 = mix(tint * clamp(pl / 0.3, 0.8, 1.15), ph * 0.7, 0.12) * L2_LEAF * (0.62 + 0.72 * tC.r);
+       vec2 sh2 = l2Shadow(vWp, n, 0.8); float up2 = step(0.5, under), side = mix(0.55, 1.0, smoothstep(-0.3, 0.8, vN.y));
+       float vis2 = mix(1.0, sh2.x, sh2.y) * mix(0.25, 1.0, gap) * mix(0.4, 1.0, leafy) * up2, occ2 = mix(0.35, 1.0, gap) * mix(0.55, 1.0, leafy) * side * mix(0.5, 1.0, up2);
+       gl_FragColor = vec4(fogIt(airLit2(al2, n, vWp, 0.6, vis2, occ2), vWp), mix(1.0, cover, uA2C));
+`;

@@ -98,6 +98,7 @@ export class LandShadow {
         const oc = this.cams[i]; this.M.makeBasis(this.X, this.Y, Z).setPosition(this.X.x * u + this.Y.x * v + Z.x * (w + BACK), this.X.y * u + this.Y.y * v + Z.y * (w + BACK), this.X.z * u + this.Y.z * v + Z.z * (w + BACK));
         oc.matrixWorld.copy(this.M); oc.matrixWorldInverse.copy(this.M).invert();
         (L2U.uL2M.value[i] as THREE.Matrix4).multiplyMatrices(this.bias, oc.projectionMatrix).multiply(oc.matrixWorldInverse);
+        if (i) for (const m of live) if (m.userData.l2Near) m.layers.disable(LAYER);   // (the ground's tufts and vines: in the fine square only)
         this.gather(i, plants, u, v);
         this.rt.viewport.set(i * this.size, 0, this.size, this.size); r.setRenderTarget(this.rt);
         r.render(this.scenes[i], oc); st.draws += r.info.render.calls; st.tris += r.info.render.triangles;
