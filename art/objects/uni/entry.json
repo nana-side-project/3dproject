@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1012032,
+ "bytes": 1012776,
  "pictureBytes": 889486,
  "pictures": {
   "shell_d.png": {
@@ -39,7 +39,7 @@
     ]
    },
    "mid": {
-    "triangles": 332,
+    "triangles": 338,
     "draws": 2,
     "min": [
      -0.0486,
@@ -107,9 +107,9 @@
  ],
  "matched": {
   "whole/mid": [
-   0.67,
-   0.69,
-   0.67
+   0.72,
+   0.79,
+   0.72
   ],
   "whole/far": [
    0.6,
