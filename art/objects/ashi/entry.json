@@ -1,0 +1,206 @@
+{
+ "id": "ashi",
+ "name": "葦の束と屋根草の束 (a bundle of cut reeds; a bundle of thatch grass)",
+ "lane": "H",
+ "file": "models/ashi.glb",
+ "stateNames": [
+  "reed",
+  "thatch"
+ ],
+ "bytes": 2429480,
+ "pictureBytes": 2216840,
+ "pictures": {
+  "thatch_d.png": {
+   "px": 1024,
+   "bytes": 213976
+  },
+  "thatch_n.png": {
+   "px": 1024,
+   "bytes": 391384
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "end",
+  "rope",
+  "thatch"
+ ],
+ "states": {
+  "reed": {
+   "near": {
+    "triangles": 1999,
+    "draws": 2,
+    "min": [
+     -0.65,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.65,
+     0.18,
+     0.09
+    ]
+   },
+   "mid": {
+    "triangles": 324,
+    "draws": 2,
+    "min": [
+     -0.65,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.65,
+     0.18,
+     0.09
+    ]
+   },
+   "far": {
+    "triangles": 56,
+    "draws": 2,
+    "min": [
+     -0.6642,
+     0.0121,
+     -0.09
+    ],
+    "max": [
+     0.6533,
+     0.1679,
+     0.09
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.6454,
+     0.0208,
+     -0.0704
+    ],
+    "max": [
+     0.6515,
+     0.1569,
+     0.078
+    ]
+   }
+  },
+  "thatch": {
+   "near": {
+    "triangles": 1788,
+    "draws": 2,
+    "min": [
+     -0.12,
+     -0.45,
+     -0.12
+    ],
+    "max": [
+     0.12,
+     0.45,
+     0.12
+    ]
+   },
+   "mid": {
+    "triangles": 456,
+    "draws": 2,
+    "min": [
+     -0.12,
+     -0.45,
+     -0.12
+    ],
+    "max": [
+     0.12,
+     0.45,
+     0.12
+    ]
+   },
+   "far": {
+    "triangles": 36,
+    "draws": 1,
+    "min": [
+     -0.112,
+     -0.44,
+     -0.097
+    ],
+    "max": [
+     0.112,
+     0.42,
+     0.097
+    ]
+   },
+   "shadow": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -0.092,
+     -0.4391,
+     -0.0802
+    ],
+    "max": [
+     0.0921,
+     0.42,
+     0.0805
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "reed/mid": [
+   0.99,
+   0.98,
+   0.98
+  ],
+  "reed/far": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "thatch/mid": [
+   1.07,
+   1.06,
+   1.08
+  ],
+  "thatch/far": [
+   0.66,
+   0.64,
+   0.6
+  ]
+ }
+}

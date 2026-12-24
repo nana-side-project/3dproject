@@ -1,0 +1,28 @@
+{
+ "id": "tsubo", "lane": "H", "name": "丸底の壺 (round-bottomed pot: wet, dry, fired, the cooking pot, its sherds, the small jar of oil)",
+ "builder": "src/robots/residents.ts:783-791 (potGeo, STORE_LOOK), :854-858, :859, :883",
+ "note": "On the ground, in its own size: the island scales it by .9 in the store, 1.1 in the fire and on the three stones; `oil` is already the small jar (.45), with the oil up to its neck. All six are the same pot, so nothing tells a sound one from a poor one. cook = the fired pot, sooted by use; hang it by `cord` (round the neck). In the fire the island colours the fired or dry pot itself.",
+ "states": {
+  "green": { "frozen": { "min": [-0.17, 0, -0.17], "max": [0.17, 0.27, 0.17], "tol": 0.003 } },
+  "dry": { "frozen": { "min": [-0.17, 0, -0.17], "max": [0.17, 0.27, 0.17], "tol": 0.003 } },
+  "fired": { "frozen": { "min": [-0.17, 0, -0.17], "max": [0.17, 0.27, 0.17], "tol": 0.003 } },
+  "cook": { "frozen": { "min": [-0.17, 0, -0.17], "max": [0.17, 0.27, 0.17], "tol": 0.003 } },
+  "sherds": { "frozen": { "min": [-0.145, 0, -0.15], "max": [0.145, null, 0.15], "tol": 0.01 } },
+  "oil": { "frozen": { "min": [-0.0765, 0, -0.0765], "max": [0.0765, 0.1215, 0.0765], "tol": 0.002 } } },
+ "old": {
+  "green": { "from": "art/objects/tsubo/old.js", "get": "pot()", "tint": "6e5640" },
+  "dry": { "from": "art/objects/tsubo/old.js", "get": "pot()", "tint": "b39a7c" },
+  "fired": { "from": "art/objects/tsubo/old.js", "get": "pot()", "tint": "b0603a" },
+  "cook": { "from": "art/objects/tsubo/old.js", "get": "pot()", "tint": "b0603a" },
+  "sherds": { "from": "art/objects/tsubo/old.js", "get": "sherds()", "tint": "a85a36" },
+  "oil": { "from": "art/objects/tsubo/old.js", "get": "pot(.45)", "tint": "b0603a" }
+ },
+ "triangles": { "near": 2500, "mid": 600, "far": 100, "shadow": 80 },
+  "upto": { "near": 5, "mid": 18 },
+ "materials": 3, "bytes": 700000,
+ "anchors": { "mouth": { "at": [0, 0.27, 0] },
+  "cord": { "at": [0, 0.24, 0] } },
+  "needs": ["mouth", "cord"],
+ "stage": { "sample": "Coconut" },
+ "sources": [ "raw clay picture: own (paint.py in this folder)", "earthenware and paint pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

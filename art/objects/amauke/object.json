@@ -1,0 +1,12 @@
+{
+ "id": "amauke", "lane": "H", "name": "雨受け (rain catcher: a funnel of leaves over three bamboo tubes)",
+ "builder": "src/robots/residents.ts:556-561 (catchG)",
+ "note": "On the ground. Today the funnel hangs free in the air: here three thin poles and a hoop carry it, and a split bamboo under its spout leads the water to the outer tubes. `funnel` is the middle of the funnel's rim.",
+ "states": { "whole": { "frozen": { "min": [-0.5, null, -0.5], "max": [0.5, 1.125, 0.5], "tol": 0.015 } } },
+ "old": { "whole": { "from": "art/objects/amauke/old.js", "get": "catcher()", "tint": "86924a" } },
+ "triangles": { "near": 3000, "mid": 700, "far": 100, "shadow": 80 },
+ "upto": { "near": 6, "mid": 22 },
+ "materials": 3, "bytes": 400000, "anchors": { "funnel": { "at": [0, 1.125, 0] } }, "needs": ["funnel"],
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

@@ -1,0 +1,175 @@
+{
+ "id": "tsuchi",
+ "name": "粘土の山と塊 (dug clay: the heap by the house, the lump in the store)",
+ "lane": "G",
+ "file": "models/tsuchi.glb",
+ "stateNames": [
+  "heap",
+  "lump"
+ ],
+ "bytes": 295076,
+ "pictureBytes": 201528,
+ "pictures": {
+  "tsuchi/clay_d.png": {
+   "px": 512,
+   "bytes": 65418
+  },
+  "tsuchi/clay_n.png": {
+   "px": 512,
+   "bytes": 136110
+  }
+ },
+ "materials": [
+  "dugclay"
+ ],
+ "states": {
+  "heap": {
+   "near": {
+    "triangles": 1486,
+    "draws": 1,
+    "min": [
+     -0.45,
+     -0.048,
+     -0.45
+    ],
+    "max": [
+     0.45,
+     0.18,
+     0.45
+    ]
+   },
+   "mid": {
+    "triangles": 390,
+    "draws": 1,
+    "min": [
+     -0.45,
+     -0.051,
+     -0.45
+    ],
+    "max": [
+     0.45,
+     0.18,
+     0.45
+    ]
+   },
+   "far": {
+    "triangles": 50,
+    "draws": 1,
+    "min": [
+     -0.45,
+     -0.1197,
+     -0.45
+    ],
+    "max": [
+     0.45,
+     0.18,
+     0.45
+    ]
+   },
+   "shadow": {
+    "triangles": 40,
+    "draws": 1,
+    "min": [
+     -0.4082,
+     -0.1267,
+     -0.4105
+    ],
+    "max": [
+     0.4058,
+     0.1364,
+     0.4077
+    ]
+   }
+  },
+  "lump": {
+   "near": {
+    "triangles": 1488,
+    "draws": 1,
+    "min": [
+     -0.22,
+     -0.0134,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.221,
+     0.22
+    ]
+   },
+   "mid": {
+    "triangles": 340,
+    "draws": 1,
+    "min": [
+     -0.22,
+     -0.0134,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.221,
+     0.22
+    ]
+   },
+   "far": {
+    "triangles": 54,
+    "draws": 1,
+    "min": [
+     -0.22,
+     -0.0092,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.221,
+     0.22
+    ]
+   },
+   "shadow": {
+    "triangles": 38,
+    "draws": 1,
+    "min": [
+     -0.2082,
+     0.0021,
+     -0.2032
+    ],
+    "max": [
+     0.215,
+     0.2103,
+     0.2109
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "clay picture: own (paint.py in this folder)",
+  "shape: own"
+ ],
+ "matched": {
+  "heap/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "heap/far": [
+   0.98,
+   0.98,
+   0.98
+  ],
+  "lump/mid": [
+   0.98,
+   0.98,
+   0.98
+  ],
+  "lump/far": [
+   1.02,
+   1.02,
+   1.02
+  ]
+ }
+}
