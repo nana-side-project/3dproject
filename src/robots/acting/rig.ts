@@ -111,6 +111,7 @@ export interface Limb { spec: LimbSpec; up: THREE.Object3D; lo: THREE.Object3D |
   markP: THREE.Vector3; markQ: THREE.Quaternion;           // the mark in the frame of `end` (or of lo, up when there is none)
   restUp: THREE.Quaternion; restLo: THREE.Quaternion; restEnd: THREE.Quaternion; restYaw: THREE.Quaternion;
   home: THREE.Vector3;                                       // where the mark is at rest, from the root (in the world's metres)
+  nearest: number;                                           // how near its end comes to its beginning, folded as far as it goes (0: not told)
   hip: THREE.Vector3; span: number }                         // where the limb begins at rest, from the root; how long it is, both in the world's metres
 export interface Body extends Rig { root: THREE.Object3D; scale: number; top: THREE.Object3D; legs: Limb[]; arms: Limb[]; node(name: string): THREE.Object3D }
 export const nodeOf = (j: Joint | undefined) => j?.node as THREE.Object3D;
@@ -135,8 +136,11 @@ export function rigOf(root: THREE.Object3D, id: Id, lenient = false): Body {
     let bones: Bones | null = null, aim: Limb['aim'] = null;
     if (lo) bones = bonesOf(lo.position, tip.position, inUp, inUp.clone().applyQuaternion(lo.quaternion.clone().invert()));
     else aim = { v: mark.position.clone(), q: up.quaternion.clone() };
+    // (a hinge told by the file on the second bone alone, Dot's elbows and knees: the bone bends about that and nothing else, and the first one turns to bring it round)
+    const lj = lo && !pj ? joints[spec.lo] : null, hp = lj?.pole; let nearest = 0;
+    if (lo && hp) { const b = new THREE.Vector3(hp.x, hp.y, hp.z); bones = bonesOf(lo.position, tip.position, b.clone().applyQuaternion(lo.quaternion), b); if (lj!.limit) nearest = Math.sqrt(bones.la ** 2 + bones.lb ** 2 + 2 * bones.la * bones.lb * Math.cos(Math.max(-lj!.limit.min.x, lj!.limit.max.x))) * S.scale; }
     const home = mark.getWorldPosition(new THREE.Vector3()), hip = up.getWorldPosition(new THREE.Vector3());
-    return { spec, up, lo, end, mark, yaw: spec.yaw ? node(spec.yaw) : null, bones, aim, pole, markP: mark.position.clone(), markQ: mark.quaternion.clone(), restUp: up.quaternion.clone(), restLo: lo?.quaternion.clone() ?? new THREE.Quaternion(), restEnd: end?.quaternion.clone() ?? new THREE.Quaternion(), restYaw: spec.yaw ? node(spec.yaw).quaternion.clone() : new THREE.Quaternion(),
+    return { spec, up, lo, end, mark, nearest, yaw: spec.yaw ? node(spec.yaw) : null, bones, aim, pole, markP: mark.position.clone(), markQ: mark.quaternion.clone(), restUp: up.quaternion.clone(), restLo: lo?.quaternion.clone() ?? new THREE.Quaternion(), restEnd: end?.quaternion.clone() ?? new THREE.Quaternion(), restYaw: spec.yaw ? node(spec.yaw).quaternion.clone() : new THREE.Quaternion(),
       home, hip, span: (bones ? bones.la + bones.lb : aim!.v.length()) * S.scale };
   };
   const legs = S.legs.map(limb), arms = S.arms.map(limb);
