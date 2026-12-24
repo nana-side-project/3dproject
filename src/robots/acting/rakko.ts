@@ -74,8 +74,9 @@ const setHeld = (kind: string, on: string, x: number, y: number, z: number, pitc
 /** Where a thing rides before its chest: marker at_hug, its y toward the head, its z out of the chest. */
 const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.032 : -0.02, sizeOf(k)[1] - 0.024] : k === 'shell' ? [-0.012, 0.022] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
 /** The thing on its way between where it lies (world) and its chest: e 0 there .. 1 here, over a small arc. */
+const IN: readonly [number, number] = [0, 0];   // (a shell comes up close to the fur, where the paws reach, and is held out of it only then)
 function between(kind: string, at: V3, lift: number, e: number, yaw: number) {
-  const [oy, oz] = HOLD(kind); worldOf('at_hug', 0, oy, oz, _a); const n = nodeAt('at_hug'); if (n) n.getWorldQuaternion(_q); else _q.identity(); _q.multiply(_r.setFromEuler(_e.set(-Math.PI / 2, 0, 0)));
+  const [oy, oz] = kind === 'shell' ? IN : HOLD(kind); worldOf('at_hug', 0, oy, oz, _a); const n = nodeAt('at_hug'); if (n) n.getWorldQuaternion(_q); else _q.identity(); _q.multiply(_r.setFromEuler(_e.set(-Math.PI / 2, 0, 0)));
   _q0.setFromAxisAngle(_b.set(0, 1, 0), yaw); _q0.slerp(_q, e); held.kind = kind; held.on = ''; held.p.x = lerp(at.x, _a.x, e); held.p.y = Math.max(at.y + lift, lerp(at.y + lift, _a.y, e) + 0.03 * Math.sin(Math.PI * e));   // (its chest may still be lower than the thing: never into the sand)
   held.p.z = lerp(at.z, _a.z, e); held.q.x = _q0.x; held.q.y = _q0.y; held.q.z = _q0.z; held.q.w = _q0.w;
 }
