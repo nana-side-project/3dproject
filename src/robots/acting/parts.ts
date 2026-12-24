@@ -16,14 +16,14 @@ import { deed as kameDeed } from './kamemaru';
 import { useStage } from './dot';
 import { receive } from './jobs';
 import { Holds } from './held';
-import { clamp } from './math';
+import { clamp, sm5 } from './math';
 
 /** The parts with all their insides, for the film page and the tests. */
 export interface JobParts extends Parts { hands: JobHands; props: JobProps; state: State; look: Gaze; react: React; talking: Talk; deeds: Deeds }
 export const makeParts: MakeParts = (ch, rig, host): JobParts => {
   const props = new JobProps(rig as Body, host), hands = new JobHands(rig), state = new State(rig), gaze = new Gaze(ch, rig, host, props), react = new React(ch, gaze), talk = new Talk(ch, gaze), deeds = new Deeds(ch, host);
   if (ch.id === 'dot') useStage(props);   // (Dot draws what he carries himself)
-  hands.places = props; const work: V3 = { x: 0, y: 0, z: 0 }; let worked = false;
+  hands.places = props; const work: V3 = { x: 0, y: 0, z: 0 }; let worked = false; const turned = { b: 0, c: 0, t: 9 };
   // which of the island's lying things a job is about: told, or the nearest to where the job is; asked once a spell
   const holds = new Holds(rig as Body); let spell = -1, no = -1;
   const about = (s: Snap) => { if (s.spell !== spell) { spell = s.spell; no = Number(s.data.item ?? -1); if (no < 0 && s.kind && !s.holding) { let d = 0.6; for (let i = 0; i < 400; i++) { const it = host.item(i); if (!it) break; const e = Math.hypot(it.x - s.tx, it.z - s.tz); if (e < d) { d = e; no = i; } } } } return no; };
@@ -44,7 +44,9 @@ export const makeParts: MakeParts = (ch, rig, host): JobParts => {
     talk(s, c) {
       // (a small deed is drawn by its owner's own hand)
       const d = deedOf(s.id); if (d) { if (s.id === 'rakko') rakkoDeed(d.name, d.u, s, c, hands); else if (s.id === 'lantern') lanternDeed(d.name, d.t, d.at, s, c, hands); else if (s.id === 'kame') kameDeed(d.name, d.t, d.at, s, c); }
-      if (!s.holding && passed(s.id) && (s.id === 'dot' || s.id === 'rakko')) receive({ id: s.id, timing: ch.timing, carry: () => ({ spot: { on: '', p: work, q: { x: 0, y: 0, z: 0, w: 1 } }, grips: [], hands: 2, side: 1, shape: '', size: 1 }) } as never, s, c, hands, props);
+      const b0 = c[CH.bodyYaw], c0 = c[CH.chestYaw]; if (!s.holding && passed(s.id) && (s.id === 'dot' || s.id === 'rakko')) receive({ id: s.id, timing: ch.timing, carry: () => ({ spot: { on: '', p: work, q: { x: 0, y: 0, z: 0, w: 1 } }, grips: [], hands: 2, side: 1, shape: '', size: 1 }) } as never, s, c, hands, props);
+      // (turned to the one who gave: it comes back in its own time)
+      if (c[CH.bodyYaw] !== b0 || c[CH.chestYaw] !== c0) { turned.b = c[CH.bodyYaw] - b0; turned.c = c[CH.chestYaw] - c0; turned.t = 0; } else if (turned.t < 1.3) { turned.t = s.jump || s.speed > 0.05 ? turned.t + s.dt * 3 : turned.t + s.dt; const k = 1 - sm5(0.45, 1.3, turned.t); c[CH.bodyYaw] += turned.b * k; c[CH.chestYaw] += turned.c * k; }
       const said = talk.apply(s, c, hands); if (!said || react.now && !talk.busy) react.apply(s, c, hands); if (!talk.busy && !react.now) talk.thinking(s, c, hands, worked ? work : null);
       if (s.id === 'dot') hands.letGo();
       // what the arms fell short of last time, lent by the body (1.4: a goal out of reach moves the body first)

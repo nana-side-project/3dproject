@@ -38,6 +38,9 @@ film({ name: 'kame-coconut', about: 'Kamemaru finds a coconut and carries it off
 film({ name: 'give-log', about: 'Rakko hands Dot the log', yaw: 0.2, dur: 14, cast: [
   S('rakko', [-2.6, 0, Math.PI / 2], [{ stand: 0.05, holds: 'wood' }, { go: [0.42, 0], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 0.6 }, { go: [-2, 1.6] }], { others: { dot: [0.42, 0.001] } }),
   S('dot', [0.42, 0, -Math.PI / 2], [{ stand: 60 }, { stand: 1.6 }, { go: [1.8, 1.8] }])] });
+film({ name: 'give-side', about: 'Rakko hands Dot the log, who stands side on', yaw: 0.2, dur: 14, cast: [
+  S('rakko', [-2.6, 0, Math.PI / 2], [{ stand: 0.05, holds: 'wood' }, { go: [0.42, 0], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 0.6 }, { go: [-2, 1.6] }], { others: { dot: [0.42, 0.001] } }),
+  S('dot', [0.42, 0, 0], [{ stand: 60 }, { stand: 1.6 }, { go: [1.8, 1.8] }])] });
 
 const FIRE = { x: 0, y: 0.3, z: 0 }, RING: [Id, number, number][] = ([['dot', 80, 1.35], ['rakko', 145, 1.3], ['kame', 212, 1.55], ['lantern', 282, 1.5]] as [Id, number, number][]).map(([id, a, r]) => [id, r * Math.sin(0.4 + a * Math.PI / 180), r * Math.cos(0.4 + a * Math.PI / 180)] as [Id, number, number]);
 const said = (who: Id, to: Id, act: string, frame: any = null, at: any = null) => ({ act, frame, age: 0, dur: 3.2, to, at, who, conv: 1 }), LINES = [said('lantern', 'dot', 'tell-day', { did: [1, 2] }), said('dot', 'rakko', 'ask-help'), said('rakko', 'dot', 'accept-help'), said('kame', 'lantern', 'tell-guess-status', { held: true })];
