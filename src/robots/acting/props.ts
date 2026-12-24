@@ -53,7 +53,9 @@ export class Thing {
   asked = false; shown = false; ghost = false; size = 1; age = 9; fade = 0.25; by: 'hand' | 'world' | 'stand-in' = 'world';
   /** The frame it leads in this update ('' the world, 'root', a joint or marker) and its place in it. Hands ask for this. */
   readonly f = { on: '', p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 };
-  private last = ''; private fp = new THREE.Vector3(); private fq = new THREE.Quaternion(); private lp = new THREE.Vector3(); private lq = new THREE.Quaternion();
+  /** Seconds since another's hands gave it over; the giver (9: not lately). */
+  given = 9; giver: Id | '' = ''; private readonly ends = new THREE.Quaternion();
+  private last = ''; private gp = new THREE.Vector3(); private gq = new THREE.Quaternion(); private fp = new THREE.Vector3(); private fq = new THREE.Quaternion(); private lp = new THREE.Vector3(); private lq = new THREE.Quaternion();
   constructor(readonly body: Body, readonly clock: { dt: number }) {}
   /** Lying, standing or held at one place. */
   at(on: string, p: V3 = O, q: Quat = Q1) { if (on === 'world') on = ''; return this.goes(null, spot(on, p, q), 1); }
@@ -62,8 +64,11 @@ export class Thing {
   goes(a: Spot | null, b: Spot, u: number, arc = 0) {
     const f = this.f, first = !this.asked; this.asked = true; f.s = this.size; const way = a && u < 1 ? a : null, key = b.on + (way ? '<' + way.on : '');
     // (another place than before, without a way asked for: from where it was shown, the difference dying out)
-    if (!this.shown) this.age = 9; else if (first && this.last !== key && !(way && this.last === way.on) && !this.last.startsWith(b.on + '<')) { this.age = 0; this.fade = this.last === 'given' ? 0.45 : 0.25; const r = this.body.root; toRoot(b, this.body, _v, _q); if (this.last === 'given') this.keepEnds(_q); this.fp.copy(this.lp).sub(_v); this.fq.copy(_q).invert().premultiply(this.lq); void r; }
+    if (!this.shown) this.age = 9; else if (first && this.last !== key && !(way && this.last === way.on) && !this.last.startsWith(b.on + '<')) { this.age = 0; this.fade = 0.25; toRoot(b, this.body, _v, _q); if (this.last === 'given') { this.keepEnds(_q); this.gp.copy(this.lp); this.gq.copy(this.lq); this.given = 0; } this.fp.copy(this.lp).sub(_v); this.fq.copy(_q).invert().premultiply(this.lq); }
     if (first) { this.last = key; this.age += this.clock.dt; }
+    // (out of another's hands: it stays where both have it, then comes over without haste)
+    if (first && this.given < GIVEN) this.given += this.clock.dt;
+    if (this.given < GIVEN && !way) { toRoot(b, this.body, _v, _q); const e = jerk((this.given - BOTH) / (GIVEN - BOTH)); f.on = 'root'; f.p.copy(this.gp).lerp(_v, e); f.p.y += 0.02 / this.body.scale * Math.sin(Math.PI * e); f.q.copy(this.gq).slerp(_q, e); this.age = 9; return this; }
     if (!way && this.age >= this.fade) { f.on = b.on; f.p.set(b.p.x, b.p.y, b.p.z); f.q.set(b.q.x, b.q.y, b.q.z, b.q.w); return this; }
     if (way && way.on === '' && b.on === '' && this.age >= this.fade) { const e = jerk(u); f.on = ''; f.p.set(way.p.x, way.p.y, way.p.z).lerp(_v.set(b.p.x, b.p.y, b.p.z), e); f.p.y += arc * Math.sin(Math.PI * e); f.q.set(way.q.x, way.q.y, way.q.z, way.q.w).slerp(_q.set(b.q.x, b.q.y, b.q.z, b.q.w), e); return this; }
     toRoot(b, this.body, _v, _q); f.on = 'root';
@@ -86,17 +91,17 @@ export class Thing {
   draw() {
     const f = this.f, n = this.node, o = f.on ? this.body.node(f.on) : null; n.position.copy(f.p); n.quaternion.copy(f.q);
     if (o) { o.localToWorld(n.position); n.quaternion.premultiply(o.getWorldQuaternion(_r)); }
-    n.scale.setScalar(f.s); n.visible = !this.ghost; this.shown = true; n.updateMatrixWorld(true); const r = this.body.root; this.lp.copy(n.position); r.worldToLocal(this.lp); this.lq.copy(n.quaternion).premultiply(r.getWorldQuaternion(_r).invert());
+    n.scale.setScalar(f.s); n.visible = !this.ghost; this.shown = true; n.updateMatrixWorld(true); const r = this.body.root; this.lp.copy(n.position); r.worldToLocal(this.lp); this.lq.copy(n.quaternion).premultiply(r.getWorldQuaternion(_r).invert()); n.quaternion.multiply(this.ends); n.updateMatrixWorld(true);
   }
   /** It comes from here (another's hands): the difference dies out on its way to where it rides. */
-  from(p: V3, q: Quat) { const r = this.body.root; this.lp.set(p.x, p.y, p.z); r.worldToLocal(this.lp); this.lq.set(q.x, q.y, q.z, q.w).premultiply(r.getWorldQuaternion(_r).invert()); this.shown = true; this.last = 'given'; this.age = 0; return this; }
+  from(p: V3, q: Quat, giver: Id | '' = '') { this.giver = giver; const r = this.body.root; this.lp.set(p.x, p.y, p.z); r.worldToLocal(this.lp); this.lq.set(q.x, q.y, q.z, q.w).premultiply(r.getWorldQuaternion(_r).invert()); this.shown = true; this.last = 'given'; this.age = 0; return this; }
   /** A log given face to face has its ends the other way round in the taker's arms: which end is which is kept, or it would
    *  swing half round in his hands. Only the drawing is turned; the grips are the same from both ends. */
   private keepEnds(to: THREE.Quaternion) {
     if (!this.mesh || !LONG.has(this.kind)) return; let best = Math.abs(this.lq.dot(to)), f = -1;
-    HALF.forEach((h, i) => { const d = Math.abs(_r.copy(this.lq).multiply(h).dot(to)); if (d > best + 0.05) { best = d; f = i; } }); if (f >= 0) { this.lq.multiply(HALF[f]); this.mesh.quaternion.copy(HALF[f]).invert(); }
+    HALF.forEach((h, i) => { const d = Math.abs(_r.copy(this.lq).multiply(h).dot(to)); if (d > best + 0.05) { best = d; f = i; } }); if (f >= 0) { this.lq.multiply(HALF[f]); this.ends.copy(HALF[f]).invert(); }
   }
-  hide() { if (this.shown) { this.mesh?.quaternion.identity(); this.shown = false; this.node.visible = false; this.last = ''; } }
+  hide() { if (this.shown) { this.ends.identity(); this.shown = false; this.node.visible = false; this.last = ''; this.given = 9; } }
 }
 /** A spot in the drawn body's own frame, as the body stood at the last update. */
 function toRoot(s: Spot, body: Body, p: THREE.Vector3, q: THREE.Quaternion) {
@@ -201,7 +206,7 @@ export class JobProps implements Props, Places {
     let t: Thing | undefined; for (const x of this.pool) if (x.key === key) { t = x; break; }
     if (!t) { for (const x of this.pool) if (!x.shown && !x.asked) { t = x; t.unseen(false); break; } t ??= this.pool[0]; t.key = key; t.hide(); }
     if (t.kind !== shape) { if (t.mesh) { t.mesh.visible = false; this.group.add(t.mesh); } const m = this.meshes.get(shape), m2 = m?.parent === this.group ? m : this.meshes.get(shape + '#2'); t.mesh = m2 ?? null; if (t.mesh) { t.mesh.position.set(0, 0, 0); t.mesh.quaternion.identity(); t.mesh.visible = true; t.node.add(t.mesh); } t.kind = shape; t.grips = this.grip.get(shape) ?? NONE; }
-    if (key === 'held' && !t.shown && !t.asked) { const o = taken(this.body.id); if (o) t.from(o.p, o.q); }   // (what was held out to it is now its own)
+    if (key === 'held' && !t.shown && !t.asked) { const o = taken(this.body.id); if (o) t.from(o.p, o.q, o.from); }   // (what was held out to it is now its own)
     if (!this.main || key === 'held') this.main = key; return t;
   }
   shapeOf(key: string) { for (const t of this.pool) if (t.key === key && t.asked) return t.kind; return ''; }
@@ -218,7 +223,7 @@ export class JobProps implements Props, Places {
   /** thing(key, shape): the same as `it` (a character's own door to its things). thing(id): what is held now, for the tests. */
   thing(id: string, shape: string): Thing; thing(id: Id): { p: V3; q: Quat; kind: string; by: 'hand' | 'world' | 'stand-in' | 'none' } | null;
   thing(id: string, shape?: string): any { if (shape !== undefined) return this.it(id, shape); for (const t of this.pool) if (t.key === this.main && t.asked) { const o = this.out, n = t.node; o.p.x = n.position.x; o.p.y = n.position.y; o.p.z = n.position.z; o.q.x = n.quaternion.x; o.q.y = n.quaternion.y; o.q.z = n.quaternion.z; o.q.w = n.quaternion.w; o.kind = t.kind; o.by = t.by; return o; } return null; }
-  update(_s?: Snap, _h?: Hands) { for (const t of this.pool) if (t.asked) t.draw(); else t.hide(); for (const r of this.ropes) r.draw(); this.bits.step(this.clock.dt); for (const [k, on] of this.veils) if (!on) { this.host.veil(k, false); this.veils.delete(k); } }
+  update(_s?: Snap, _h?: Hands) { for (const t of this.pool) if (t.asked) { t.draw(); if (t.given < GIVEN) leaves(t); } else t.hide(); for (const r of this.ropes) r.draw(); this.bits.step(this.clock.dt); for (const [k, on] of this.veils) if (!on) { this.host.veil(k, false); this.veils.delete(k); } }
   /** A thing at its place at once, without its way from where it was shown before. */
   settle(key: string) { for (const t of this.pool) if (t.key === key) t.age = 9; }
   snap() { for (const t of this.pool) t.age = 9; }
@@ -236,9 +241,18 @@ export const passOn = (to: Id, o: Passing) => { passing.set(to, { ...o, stale: 0
 /** What is held out to it, if anyone does. */
 export const passed = (id: Id): Passing | null => { const o = passing.get(id); return o && o.since < 0 && o.ready > 0.5 ? o : null; };
 /** It has just become its own: where from, once. */
-export const taken = (id: Id): Passing | null => { const o = passing.get(id); if (!o || o.stale > 1) return null; passing.delete(id); return o; };
+export const taken = (id: Id): Passing | null => { const o = passing.get(id); if (!o || o.stale > 1) return null; passing.delete(id); after.set(id, { t: 0, who: o.from, got: true }); after.set(o.from, { t: 0, who: id, got: false }); return o; };
+/** How long both have hold of it after it has changed owners, and when it is all the way with the new one (s). */
+export const BOTH = 0.32, GIVEN = 1.15;
+const leaving = new Map<Id, { p: V3; q: Quat; t: number }>(), after = new Map<Id, { t: number; who: Id; got: boolean }>();
+const leaves = (t: Thing) => { if (!t.giver) return; const n = t.node, o = leaving.get(t.giver); if (o) { o.p.x = n.position.x; o.p.y = n.position.y; o.p.z = n.position.z; o.q.x = n.quaternion.x; o.q.y = n.quaternion.y; o.q.z = n.quaternion.z; o.q.w = n.quaternion.w; o.t = t.given; } else leaving.set(t.giver, { p: { x: n.position.x, y: n.position.y, z: n.position.z }, q: { x: n.quaternion.x, y: n.quaternion.y, z: n.quaternion.z, w: n.quaternion.w }, t: t.given }); };
+/** For the giver: where the thing is that it has just let another have, for as long as its own hands are still at it. */
+export const leavingOf = (id: Id) => { const o = leaving.get(id), a = after.get(id); return o && a && !a.got && o.t < GIVEN ? o : null; };
+/** What has just gone from one to another: seconds since, the other one, and which side of it this one is. Null after a while. */
+export const lately = (id: Id) => after.get(id) ?? null;
+export const forget = (id: Id) => { after.delete(id); leaving.delete(id); };
 /** Offers grow old when nobody says them any more. */
-export const agePassing = (from: Id, dt: number) => { for (const [k, o] of passing) if (o.from === from) { o.stale += dt; if (o.stale > 3) passing.delete(k); } };
+export const agePassing = (from: Id, dt: number) => { const a = after.get(from); if (a && (a.t += dt) > 4) forget(from); for (const [k, o] of passing) if (o.from === from) { o.stale += dt; if (o.stale > 3) passing.delete(k); } };
 
 const NONE: Grip[] = [];
 /** The props a character is given, with all they can do (parts.ts always makes these). */

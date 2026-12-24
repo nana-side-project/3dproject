@@ -34,13 +34,13 @@ const things = {}
 async function take(file, url = `/things/${file}.glb`) { const g = (await loadModelFile(url)).scene, away = []; g.traverse(o => { if (/__(mid|far|shadow|hull)(__|$)/.test(o.name) || o.userData.lod && o.userData.lod !== 'near') away.push(o) }); for (const o of away) o.removeFromParent()
   g.traverse(o => { if (o.isMesh) dress(o) }); g.updateMatrixWorld(true); for (const o of [...g.children]) { o.updateMatrix(); things[file + '/' + (o.userData.state ?? o.name.split('__')[0])] ??= new THREE.Group(); things[file + '/' + (o.userData.state ?? o.name.split('__')[0])].add(o) } }
 for (const f of ['coconut', 'maruta', 'ishi', 'kai', 'tsumi-ishi', 'sagyodai', 'ryuboku', 'adan', 'kusatobera', 'umi-iwa', 'koya-keta', 'shitakusa']) await take(f)
-await take('dot-dogu', '/models/dot-dogu.glb'); await take('rakko-ishi', '/models/rakko-ishi.glb')
+await take('dot-dogu', '/models/dot-dogu.glb'); await take('rakko-tabemono', '/models/rakko-tabemono.glb')
 for (const [k, o] of Object.entries(things)) window.set[k] = o   // (so that the stage can stand them: 'prop/<name>')
 const thing = (n, turn, scale = 1) => { const g = new THREE.Group(), c = things[n].clone(true); if (turn) c.rotation.set(...turn); c.scale.setScalar(scale); g.add(c); return g }
 const M = (color, roughness = .9) => { const m = new THREE.MeshStandardMaterial({ color, roughness }); m.shadowSide = THREE.DoubleSide; return m }
 /** What a hand may hold, by the acting's own names. */
 const HELD = { wood: () => thing('maruta/whole'), piece: () => thing('koya-keta/long'), stone: () => thing('ishi/whole'), coconut: () => thing('coconut/whole'), drift0: () => thing('coconut/find'), shell: () => thing('kai/top'), cairnstone: () => thing('tsumi-ishi/a'),
-  ownstone: () => thing('rakko-ishi/ownstone'), urchin: () => thing('rakko-ishi/urchin'), crab: () => thing('rakko-ishi/crab'), clam: () => thing('rakko-ishi/clam'), half: () => thing('rakko-ishi/half') }
+  ownstone: () => thing('rakko-tabemono/ownstone'), urchin: () => thing('rakko-tabemono/urchin'), crab: () => thing('rakko-tabemono/crab'), clam: () => thing('rakko-tabemono/clam'), half: () => thing('rakko-tabemono/half') }
 const TOOLS = ['hammer', 'mallet', 'axe', 'hoe', 'sickle', 'plane', 'blade'], plain = quietly(() => plainTools(M(0x6f5a48), M(0x59616a, .4), M(0xc26a35)))
 export const hold = more => Object.assign(HELD, more)
 const made = {}

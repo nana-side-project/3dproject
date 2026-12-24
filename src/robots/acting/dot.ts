@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Deed, type Ev, type Gesture, type Ground, type HandGoal, type Id, type Hands, type Host, type Props, type Rig, type Shape, type Sign, type Snap, type Tint, type V3, type Work } from './types';
 import type { Body, Limb } from './rig';
 import { applyBase } from './plain';
-import { forkLength, passOn, passed } from './props';
+import { BOTH as BOTH_HOLD, GIVEN, forkLength, passOn, type Thing } from './props';
 import { built, deedOf, itemNear, passer, sea } from './deeds';
 import { people } from './state';
 import { clamp, euler, exact, frameOf, hk, lerp, noise, sm, sm5, twoBone, wrap } from './math';
@@ -431,7 +431,6 @@ function shoulderHands(c: Chan, h: Hands, o: Pose, u: number) {
   const a = near(lerp(0.24, 0.262, u), lerp(0.3, 0.19, u)), b = near(-0.02, 0.32), r = 0.05, e = sm(0, 0.12, u);
   palm(h, 1, a.x, a.y - r, a.z, -0.6, 0.5, 0.3, 0, 1, 0.15, e, true); elbow(c, 1, 0.75, -0.9, 0.3, u); fingers(c, 1, 'hook'); const w = 1 - sm(0.55, 0.8, u); if (w > 0) { palm(h, -1, b.x, b.y - r * 0.8, b.z - 0.02, 0.6, 0.3, 0.7, 0, 0.9, 0.4, e, w >= 0.999); h.goals[1].w *= w; elbow(c, -1, 0.8, -0.6, -0.4); fingers(c, -1, 'hook'); }
 }
-let gift = false;   // (what he has now was handed to him)
 const OVER = 0.14;   // (how much higher a log is carried over the bench)
 /** Plane: sole on the wood all the way, the whole body goes along; the right hand keeps the log. */
 const craft: Act = (s, c, h, props, w, m) => {
@@ -763,7 +762,6 @@ const free1 = (p: number, z: S1 = -1): S1 => (Math.abs(p) > 0.25 ? (p > 0 ? 1 : 
 function state(s: Snap, c: Chan) {
   // what he carries, how long he has had it, and the breath when it is off him: chest up and back, shoulders down again
   if (s.jump) { rid.t = 9; rid.done = true; mem.carried = mem.load = 0; if (!s.holding) mem.bulk = 1; }
-  if (!s.holding) gift = !!passed(s.id); else if (s.kind || mem.carried > 1.4 && !rid.done) gift = false;
   if (s.holding) { if (rid.done) { rid.done = false; mem.carried = 0; } mem.load = massOf(rideOf(s.holding)); if (!busyHands) mem.carried += s.dt; } else { if (!rid.done) breathe(mem.load); if (!busyHands) mem.load *= Math.exp(-s.dt / 0.3); }
   rid.t += s.dt; if (rid.t < 1.9 && !s.holding) { const i = span(rid.t, 0, 0.55, 0.65, 1.15) * rid.w, o = span(rid.t, 0.8, 1.2, 1.25, 1.85) * rid.w; chest(c, -11 * i + 3 * o); hipAt(c, 0, 0.014 * i - 0.016 * o, -0.012 * i); head(c, -3 * i); if (!busyHands) for (const q of BOTH) free(c, q, -6, 0, 20, 14, i); }
   // getting up from where he sat, whatever ended it: head, arms, then up
@@ -808,6 +806,9 @@ function faceOf(s: Snap, c: Chan) {
   if (s.rain > 0.2 && !s.roofed) self.wetAt = s.now; else if (self.wetAt > self.dryAt && s.now - self.wetAt > 1) self.dryAt = s.now;
   if (s.arrived && s.act === 'work') { self.jobT = self.kind === s.kind ? self.jobT + s.dt : 0; self.kind = s.kind; if (self.jobT > 40) self.longAt = s.now; }
 }
+
+/** Something is well: his eyes a little narrower, the mouth wider, his light up. Small, and only for a moment. */
+export const dotGlad = (c: Chan, k: number) => { if (k <= 0) return; c[F.open] = Math.min(c[F.open], -0.38 * k); c[F.mouth] = Math.max(c[F.mouth], 0.7 * k); c[CH.light] = Math.max(c[CH.light], 1 + 0.45 * k); };
 
 function gestureOf(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
   mem.hands = h; const u = age / g.dur, on = sm(0, 0.22, age) * (1 - sm(g.dur - 0.35, g.dur, age)), no = full(s), l = s.line ?? s.hears, conv = l?.conv ?? 0, z: S1 = hk(conv, 3) < 0.5 ? 1 : -1, sits = c[CH.feet] < 0.5, lone = !no && !sits;
@@ -944,8 +945,11 @@ export const dot: Character = {
     const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h); arrive(h);
   },
   load(s, c, h) {
-    if (busyHands) return;  const near = gift ? 1 - sm5(0.45, 1.25, rid.done ? 0 : mem.carried) : 0; const R = rideOf(s.holding), over = OVER * (s.kind === 'craft' && !s.arrived && s.speed > 0.02 ? 1 - sm(0.35, 1.0, s.togo) : 0), at = over > 0 || near > 0 ? setPose(P4, 0, 0, 0) : R.at; if (at !== R.at) { at.p.copy(R.at.p); at.q.copy(R.at.q); at.p.y += over + 0.05 * near; at.p.z += 0.15 * near; }   // (up over the edge of the bench as he comes to it. What he is given he takes where it is held out to him, both hands on it, and only then brings it home)
-    burden(c, R); clasp(c, h, R, at); if (stage) show(stage, 'held', R.shape, at, 1, true); arrive(h);
+    if (busyHands) return; const R = rideOf(s.holding), over = OVER * (s.kind === 'craft' && !s.arrived && s.speed > 0.02 ? 1 - sm(0.35, 1.0, s.togo) : 0), at = over > 0 ? setPose(P4, 0, 0, 0) : R.at; if (at !== R.at) { at.p.copy(R.at.p); at.q.copy(R.at.q); at.p.y += over; }   // (up over the edge of the bench as he comes to it)
+    const T = stage ? show(stage, 'held', R.shape, at, 1, true) as unknown as Thing | null : null, g = T ? T.given : 9, k = sm(BOTH_HOLD, GIVEN, g);
+    burden(c, R, k); if (T && k < 1) { lean(c, 4 * (1 - k));  }
+    // (out of another's hands: his own stay on it all the way from there to where he carries it)
+    if (T && k < 1 && T.f.on === 'root') { P4.p.copy(T.f.p); P4.q.copy(T.f.q); clasp(c, h, R, P4, 1, false); } else clasp(c, h, R, at); arrive(h);
   },
   face(s, c, tint: Tint) { state(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,

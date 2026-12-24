@@ -5,7 +5,8 @@
 // units, places in the world and the body channels in metres.
 import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Ev, type Gesture, type Ground, type HandGoal, type Hands, type Host, type Rig, type Snap, type Tint, type V3, type Work } from './types';
-import type { JobProps } from './props';
+import { BOTH, leavingOf, type JobProps } from './props';
+import { people } from './state';
 import { TIMING, GAIT, applyBase } from './plain';
 import { nodeOf } from './rig';
 import { TAU, clamp, euler, frameOf, hk, lerp, noise, sm, sm5, spring, wrap, type Spring } from './math';
@@ -69,6 +70,12 @@ function clasp(h: Hands, w = 1, gap = 0, l = 1, r = 1) {
     }
     if (i) break;
   }
+}
+/** A paw under what the other has already: k 0 on it .. 1 off it, down and back to itself. */
+function letGo(h: Hands, i: 0 | 1, p: V3, q: { x: number; y: number; z: number; w: number }, k: number) {
+  if (k >= 1) return; const [hw, th] = sizeOf('wood'), s = i ? -1 : 1, o = h.goals[i] as HandGoal, cs = Math.cos(head), n = Math.sin(head); void q; grips[i] = false;
+  o.w = 1 - sm(0.35, 1, k); o.turn = 1; o.on = ''; o.p.x = p.x + cs * hw * 0.72 * 1.2 * s - n * (0.012 + 0.05 * k); o.p.y = p.y - th * 0.95 - 0.045 * k; o.p.z = p.z - n * hw * 0.72 * 1.2 * s - cs * (0.012 + 0.05 * k);
+  o.along.x = n * 0.9; o.along.y = 0.1; o.along.z = cs * 0.9; o.out.x = n * 0.3; o.out.y = 0.95; o.out.z = cs * 0.3; o.claims = false;
 }
 const setHeld = (kind: string, on: string, x: number, y: number, z: number, pitch = 0, yaw = 0, rl = 0) => { held.kind = kind; held.on = on; held.p.x = x; held.p.y = y; held.p.z = z; const q = euler(pitch, yaw, rl); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w; };
 /** Where a thing rides before its chest: marker at_hug, its y toward the head, its z out of the chest. */
@@ -276,7 +283,7 @@ const PL: V3 = { x: 0, y: 0, z: 0 };
 
 function give(s: Snap, c: Chan, h: Hands) {
   const u = s.p, k = sm5(0.08, 0.38, u); rise(c, 1); c[B.fore] = 0; const kind = s.holding || WHAT(s); if (s.data.shown) { /* (kept: only shown) */ }
-  const [y, z] = HOLD(kind); setHeld(kind, 'at_hug', 0, y + 0.035 * k, z + 0.012 * k, -Math.PI / 2 + 0.3 * k); clasp(h); c[B.chestPitch] += 0.20 * k; c[B.bodyPitch] += 0.17 * k; c[B.headPitch] += 0.30 * plateau(u, 0.05, 0.2, 0.42, 0.55) - 0.18 * sm(0.45, 0.6, u); c[I.whisk] += 0.5 * k;
+  const [y, z] = HOLD(kind); setHeld(kind, 'at_hug', 0, y + 0.050 * k, z + 0.055 * k, -Math.PI / 2 + 0.3 * k); clasp(h); c[B.chestPitch] += 0.14 * k; c[B.bodyPitch] += 0.17 * k; c[B.neckPitch] -= 0.12 * k; c[B.headPitch] += 0.30 * plateau(u, 0.05, 0.2, 0.42, 0.55) - 0.10 * sm(0.45, 0.6, u); c[I.whisk] += 0.5 * k;
 }
 
 function dive(s: Snap, c: Chan, h: Hands) {
@@ -422,7 +429,13 @@ export const rakko: Character = {
     if (n === 'up') return 0.10; if (n === 'low') return 0.075; if (n === 'curl') return 0.3; if (/^waist/.test(n)) return 0.12; if (/^tail2/.test(n)) return 0.2; if (/^tail/.test(n)) return 0.15; if (/^(lids|lidLow|whisk|jaw)$/.test(n)) return 0.025; if (/^(thigh|spread|knee|foot|toes)[LR]$/.test(n)) return 0.07; if (/^(paw|elbow)[LR]$/.test(n)) return 0.05; if (n === 'bodyY') return 0.09; if (n === 'scarf') return 0.05; return undefined as unknown as number;
   },
   work(s, host): Work | null {
-    hostG = host.ground; hostW = host.water; if (!(TAKE.test(s.kind) || PUT.test(s.kind) || s.kind === 'post') || wet(s) && s.kind !== 'post') { work = null; return null; }
+    hostG = host.ground; hostW = host.water; work = null;
+    // (close to the one it gives to, so that both can have hold of the thing; and a few steps back before it lets itself down on four feet)
+    if (!wet(s) && (s.kind === 'give' && s.holding || gave.t < 3.6 && s.speed < 0.02 && !s.kind)) {
+      const g = s.kind === 'give'; if (g) { gave.x1 = s.tx; gave.z1 = s.tz; } const at = { x: gave.x1, y: host.ground(gave.x1, gave.z1), z: gave.z1 };
+      const back = !g && gave.t > BOTH + 0.75; return { thing: back ? 'gave' : 'give', at, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [], mark: null, count: 0, tool: null, stand: back ? 0.88 : 0.52, cap: 0.35, appears: 'now' };
+    }
+    if (!(TAKE.test(s.kind) || PUT.test(s.kind) || s.kind === 'post') || wet(s) && s.kind !== 'post') { work = null; return null; }
     const nx = PUT.test(s.kind) ? host.next(s.id) : null, sl = nx ? host.slot(nx.what, nx.n) : null, x = sl?.at.x ?? s.tx, z = sl?.at.z ?? s.tz, y = sl?.at.y ?? host.ground(x, z); place.x = x; place.y = y; place.z = z;
     const c = Math.cos(s.head) * 0.04, n = -Math.sin(s.head) * 0.04, along = { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out = { x: 0, y: -1, z: 0 };
     return work = { thing: s.kind, at: { x, y, z }, q: { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: { x: x + c, y: y + 0.02, z: z + n }, along, out, r: 0.03, as: 'edge' }, { p: { x: x - c, y: y + 0.02, z: z - n }, along, out, r: 0.03, as: 'edge' }], mark: null, count: 0, tool: null, stand: s.kind === 'post' ? 0.17 : this.reach.stand.four, cap: 0.35, appears: 'now' };
@@ -482,10 +495,13 @@ export const rakko: Character = {
     if (!Number.isNaN(pondered)) { const over = c[B.neckPitch] + c[B.headPitch] - pondered - 0.06; if (over > 0) c[B.headPitch] -= over; pondered = NaN; }
     // a blink, every 3 to 6 s, sometimes twice
     const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.16, 0.2, 0.42) + (hk(10, n) < 0.2 ? plateau(x, 0.5, 0.66, 0.7, 0.92) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
-    if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 3) { gave.t += dt; 
-      // (the paws stay out where they had it until it is taken, then come home)
-      if (dry && hands && gave.t < 0.95 && !s.holding) for (const i of [0, 1] as const) if (hands.free(i)) paw(hands, i, 'at_hug', i ? -0.07 : 0.07, 0.04, 0.02, 1 - sm(0.5, 0.95, gave.t), false, 1);
-      if (dry && !s.jump) rise(c, (1 - sm(0.22, 0.36, Math.hypot(s.x - gave.x, s.z - gave.z))) * (1 - sm(0.9, 1.4, Math.abs(wrap(head - gave.head)))) * (1 - sm(2.3, 3, gave.t))); }
+    if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 6) { gave.t += dt;
+      // (its paws stay at the thing until the other has it for good, open, and come home)
+      const L = leavingOf('rakko'); if (dry && hands && L && !s.holding && gave.t < BOTH + 0.45) for (const i of [0, 1] as const) if (hands.free(i)) letGo(hands, i, L.p, L.q, sm(BOTH, BOTH + 0.4, gave.t));
+      { const k = 1 - sm(BOTH, BOTH + 0.45, gave.t); if (dry && k > 0) { c[B.chestPitch] += 0.14 * k; c[B.bodyPitch] += 0.17 * k; } }
+      if (dry && !s.jump && gave.t < 3.2) rise(c, (1 - sm(0.22, 0.36, Math.hypot(s.x - gave.x, s.z - gave.z))) * (1 - sm(0.9, 1.4, Math.abs(wrap(head - gave.head))))); }
+    // (nor does it let itself down on whoever stands before it)
+    if (dry && !s.jump && upNow > 0.5 && crowded('rakko')) rise(c, 1);
     c[I.whisk] += 0.12 * Math.sin(s.now * 2.3) * (0.5 + 0.5 * noise(s.now * 0.3, 4)); void tint;
     // (a paw let go turns flat first, then goes down)
     if (!s.jump && !wet(s) && Math.max(c[I.up], upNow) > 0.3) for (const Z of was) if (Z.off && Z.eff > 0.3) c[B.fore] = 0;
@@ -595,7 +611,10 @@ function upright(C: Chan, J: Rig['joints'], us: number, waist: number) {
 }
 const UP = ['JChest', 'JNeck', 'JHead'] as const;
 const LEAN = 0.15, LOW = 0.045; let wk = 0, alive = 0;   // how much it walks
-const gave = { t: 9, x: 0, z: 0, head: 0 };
+const gave = { t: 9, x: 0, z: 0, head: 0, x1: 0, z1: 0 };
+/** Somebody stands where its head and forepaws would come if it went down on four feet now (m from its hips, before it). */
+const FOUR = 0.72;
+function crowded(id: string) { for (const [k, p] of people) { if (k === id) continue; const x = p.feet.x - gx, z = p.feet.z - gz, d = Math.hypot(x, z); if (d < FOUR && Math.abs(wrap(Math.atan2(x, z) - head)) < 0.9) return true; } return false; }
 const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;
 /** Which way the water lies, if it is near: how far the head turns there. */
