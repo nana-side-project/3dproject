@@ -25,6 +25,6 @@ export function makeBuilt2OnIsland(host: Built2Host): Built2 {
   const b = quietly(() => makeBuilt2(host, islandBank()));
   // (what is carried or thrown goes about: not in the shadows that are kept, nor in the sky each place sees)
   const loose = host.group.children.find((c) => c.name === 'built2-loose'); if (loose) { look2Movers.add(loose); loose.userData.decor = true; }
-  models2Views.push(b.view);
+  models2Views.push((at, _zoom, cam, v) => b.view(cam, v, at));
   return b;
 }

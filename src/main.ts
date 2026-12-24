@@ -2723,7 +2723,20 @@ if (live) {
 }
 const SEA_TEST = (() => { const m = /[?&]sealevel=(-?\d+(?:\.\d+)?)/.exec(location.search); return m ? Math.max(-3, Math.min(3, +m[1])) : null; })();
 const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
+// The new look's own shapes for this sea (render/reef2.ts), fetched once; each kind is drawn with them from when its shaders
+// and pictures are ready, a few at a time so that no frame waits for them, and until then as ever.
+const look2Asked = new WeakSet<object>();
+function look2Load(oc: any) {
+  if (!oc.reef2 || look2Asked.has(oc)) return; look2Asked.add(oc);
+  oc.reef2.load(async (list: THREE.Object3D[]) => {
+    const by = new Map<THREE.Material, THREE.Object3D>(); for (const o of list as any[]) if (!by.has(o.material)) by.set(o.material, o);
+    const tmp = quietIds(() => { const t = new THREE.Scene(); for (const o of by.values()) { const c = o.clone(false); c.visible = true; t.add(c); } return t; });
+    for (const m of by.keys()) for (const u of Object.values((m as any).uniforms ?? {}) as any[]) if (u?.value?.isTexture && u === (m as any).uniforms.tMap || u === (m as any).uniforms.tNor) { renderer.initTexture(u.value); await nextFrame(); }
+    if (renderer.extensions.get('KHR_parallel_shader_compile')) await renderer.compileAsync(tmp, camera); else renderer.compile(tmp, camera);
+  });
+}
 async function prepareShaders(oc: Ocean) {
+  look2Load(oc);
   const seen = new Map<THREE.Material, THREE.Object3D>(), own = new Map<THREE.Material, THREE.Object3D>(); let left = own;   // (own: the new look's alone, look2Own; their stand-ins below draw no ids from the world's chance)
   const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { const to = look2Own.has(m) || o.userData.decor ? own : seen; if (!to.has(m)) to.set(m, o); } });
   take(oc.group); take(oceanScene); take(topScene); for (const _ of sea2Steps(oc)) await nextFrame(); sea2Things(oc).forEach(take);
@@ -3851,7 +3864,7 @@ function frameBody(ts: number) {
     cur.residents?.focus(watch.r);
     cur.residents?.setStudyWeather(wx.cloud, wx.ok ? 'live' : 'simulation');
     // The review mode's island follows real world time, independent of viewing presets (ADR 0001).
-    profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos); profEnd('住人');
+    profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos); profEnd('住人'); cur.things?.update();
     if (cur.residents) cur.crabs?.update(dt, cur.residents.worldTime, camera.position);   // (the night beach's crabs, by the island's clock)
     // (through its eyes: the camera on where they are now that the model has been posed for this frame)
     if (watch.r && watch.pov && cur.residents) { const sn = cur.residents.sense(watch.r); camera.position.copy(sn.eye); povEye.copy(sn.eye); }

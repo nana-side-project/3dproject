@@ -18,7 +18,7 @@ import { U } from './common';
 import { LOOK2 } from './look';
 import { look2Before, look2Gone, look2Movers, look2Others, look2Plants } from './light2';
 import { loadModelFile, quietly } from './model-file';
-import { castStuff, stuffMat, type Stuff, type Use } from './models2-mat';
+import { castStuff, M2ZOOM, stuffMat, type Stuff, type Use } from './models2-mat';
 import { frustumOf, inView, LENS, standAs, standFor } from '../ocean/plant-cull';
 export type { Use } from './models2-mat';
 
@@ -166,7 +166,7 @@ export class Levels {
     else if (v.t - this.t0[i] >= FADE_MS) { const l = d.level(dist, this.lv[i]); if (l !== this.lv[i]) { this.was[i] = this.lv[i]; this.lv[i] = l; this.t0[i] = v.t; } }
     this.seen[i] = v.n; if (v.t - this.t0[i] < FADE_MS) this.busy = true; return this.lv[i];
   }
-  how(i: number, v: Eye) { return Math.min(1, (v.t - this.t0[i]) / FADE_MS); }
+  how(i: number, v: Eye) { return Math.max(1e-3, Math.min(1, (v.t - this.t0[i]) / FADE_MS)); }
 }
 export interface Eye { n: number; t: number; at: THREE.Vector3; zoom: number; cut: boolean }
 const eyes = new WeakMap<THREE.Camera, Eye>();
@@ -370,17 +370,17 @@ export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) =
 
 /* ---------- each camera, each frame ---------- */
 let lens = 1;
-/** Others' own drawing by distance (robots/built2.ts): told of each camera just before it draws, where it is, and its zoom. */
-export const models2Views: ((cam: THREE.Camera, v: Eye, at: THREE.Vector3) => void)[] = [];
+/** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws; v: its turn, for Levels. */
+export const models2Views: ((eye: THREE.Vector3, zoom: number, cam: THREE.Camera, v: Eye) => void)[] = [];
 export { ready as models2Ready };
 /** Just before a camera draws the sea (main.ts). hides: what stands in front of a box, all of it. */
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
   if (!root) return;
   // (a long lens counts as nearer; a flat one as the view before it)
-  if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
+  if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
   frustumOf(cam, _f); const zoom = lens, e = eye(), t = performance.now(); let v = eyes.get(cam); if (!v) eyes.set(cam, v = { n: 0, t: -1e9, at: new THREE.Vector3(1e9, 0, 0), zoom, cut: true });
   v.cut = t - v.t > 500 || t < v.t || v.at.distanceToSquared(e) > 9 || Math.abs(Math.log(zoom / v.zoom)) > 0.15; v.n++; v.t = t; v.zoom = zoom; v.at.copy(e);
-  for (const f of models2Views) f(cam, v, e);
+  for (const f of models2Views) f(e, zoom, cam, v);
   const hot = new Set(stale); stale.clear(); for (const c of crowds) if (c.view(cam, v, _f, zoom, hides)) for (const p of c.parts) hot.add(p.draw);
   if (hot.size) { for (const d of hot) d.begin(); for (const c of crowds) c.lay(hot, v); for (const d of hot) d.end(); }
   for (const p of pools.values()) p.draw.begin();
