@@ -58,7 +58,7 @@ def stick(name,P,r,seed=0,seg=10,n=None,m='bark',end='end',col=(1,1,1),ends=(1,1
         ring=vs[q][:seg]; cen=ring.mean(0); lip=cen+(ring-cen)*.88+T_[q]*sg*rr[q]*.05; t=th[:seg]; U=np.stack([np.cos(t),np.sin(t)],1); w=np.vstack([ring,lip,[cen+T_[q]*sg*rr[q]*.08]]); a=np.arange(seg); b=(a+1)%seg; f=np.concatenate([np.stack([a,b,seg+b],1),np.stack([a,seg+b,seg+a],1),np.stack([seg+a,seg+b,np.full(seg,2*seg)],1)]); f=f if sg>0 else f[:,::-1]
         o.append(add(f'{name}_e{q}',w,f,end,uv=np.vstack([U*.49+.5,U*.44+.5,[[.5,.5]]]),col=burn(np.vstack([np.full((seg,3),.45),np.ones((seg+1,3))])*np.asarray(ends,float),K(w)),smooth=60))
     return o
-def revolve(name,prof,seg,m,shape=None,colour=None,M=None,smooth=180,close=True,vscale=1.,poles=(True,True)):
+def revolve(name,prof,seg,m,shape=None,colour=None,M=None,smooth=180,close=True,vscale=1.,**kw):
     """a turned body without a seam: prof (n,2) radius, height from the bottom up and over the lip; radius 0 at an end is one point.
     shape(p, t, s) moves the points (p (n,3), t angle, s 0..1 along the profile), colour(p, t, s) gives (n,3). u once round, v along the profile (vscale times)"""
     prof=np.asarray(prof,float); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(prof,axis=0),axis=1))]); S_=L/L[-1]; t=np.arange(seg)/seg*2*math.pi; V_=[];TT=[];SS=[];ix=[]
@@ -71,7 +71,7 @@ def revolve(name,prof,seg,m,shape=None,colour=None,M=None,smooth=180,close=True,
         if not pa: F.append(np.stack([a[j],a[k],b[k]],1)); U.append(np.stack([np.stack([u[:-1],np.full(seg,v0)],1),np.stack([u[1:],np.full(seg,v0)],1),np.stack([u[1:] if not pb else (u[1:]+u[:-1])/2,np.full(seg,v1)],1)],1))
         if not pb: F.append(np.stack([a[j],b[k],b[j]],1)); U.append(np.stack([np.stack([u[:-1] if not pa else (u[1:]+u[:-1])/2,np.full(seg,v0)],1),np.stack([u[1:],np.full(seg,v1)],1),np.stack([u[:-1],np.full(seg,v1)],1)],1))
     if shape is not None: p=shape(p,T_,s_)
-    c=np.ones((len(p),3)) if colour is None else colour(p,T_,s_); return add(name,p,np.concatenate(F),m,uv=np.concatenate(U).reshape(-1,2),col=c,M=M,smooth=smooth)
+    c=np.ones((len(p),3)) if colour is None else colour(p,T_,s_); return add(name,p,np.concatenate(F),m,uv=np.concatenate(U).reshape(-1,2),col=c,M=M,smooth=smooth,**kw)
 def along(P,n):
     """a smooth line through the 2d points P, n points spread by length"""
     C=catmull(np.column_stack([P,np.zeros(len(P))]),400)[:,:2]; L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]); w=np.linspace(0,L[-1],n) if np.isscalar(n) else np.asarray(n)*L[-1]; return np.stack([np.interp(w,L,C[:,0]),np.interp(w,L,C[:,1])],1)

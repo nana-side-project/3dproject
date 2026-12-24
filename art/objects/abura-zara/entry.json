@@ -1,0 +1,227 @@
+{
+ "id": "abura-zara",
+ "name": "油の灯皿 (oil lamp dish with its wick, and the little stand under it)",
+ "lane": "H",
+ "file": "models/abura-zara.glb",
+ "stateNames": [
+  "whole",
+  "stand"
+ ],
+ "bytes": 2567676,
+ "pictureBytes": 2457130,
+ "pictures": {
+  "pot_d.png": {
+   "px": 1024,
+   "bytes": 215744
+  },
+  "pot_n.png": {
+   "px": 1024,
+   "bytes": 788474
+  },
+  "dot_d.png": {
+   "px": 1024,
+   "bytes": 22686
+  },
+  "dot_r.png": {
+   "px": 1024,
+   "bytes": 220318
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  },
+  "drift_d.png": {
+   "px": 1024,
+   "bytes": 39328
+  },
+  "drift_n.png": {
+   "px": 1024,
+   "bytes": 226576
+  }
+ },
+ "materials": [
+  "dot",
+  "drift",
+  "pot",
+  "rope"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1487,
+    "draws": 3,
+    "min": [
+     -0.09,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.09,
+     0.0545,
+     0.09
+    ]
+   },
+   "mid": {
+    "triangles": 212,
+    "draws": 2,
+    "min": [
+     -0.09,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.09,
+     0.054,
+     0.09
+    ]
+   },
+   "far": {
+    "triangles": 35,
+    "draws": 1,
+    "min": [
+     -0.09,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.09,
+     0.0408,
+     0.09
+    ]
+   },
+   "shadow": {
+    "triangles": 18,
+    "draws": 1,
+    "min": [
+     -0.0907,
+     0.0074,
+     -0.0908
+    ],
+    "max": [
+     0.0909,
+     0.0312,
+     0.0909
+    ]
+   }
+  },
+  "stand": {
+   "near": {
+    "triangles": 1294,
+    "draws": 2,
+    "min": [
+     -0.2008,
+     -0.062,
+     -0.1715
+    ],
+    "max": [
+     0.1154,
+     0.75,
+     0.1827
+    ]
+   },
+   "mid": {
+    "triangles": 380,
+    "draws": 2,
+    "min": [
+     -0.2013,
+     -0.062,
+     -0.172
+    ],
+    "max": [
+     0.1142,
+     0.75,
+     0.1817
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 1,
+    "min": [
+     -0.1981,
+     -0.062,
+     -0.1659
+    ],
+    "max": [
+     0.1142,
+     0.75,
+     0.1813
+    ]
+   },
+   "shadow": {
+    "triangles": 44,
+    "draws": 1,
+    "min": [
+     -0.2068,
+     -0.0654,
+     -0.1653
+    ],
+    "max": [
+     0.1297,
+     0.7441,
+     0.1909
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "anchors": {
+  "top": {
+   "at": [
+    0.0,
+    0.75,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "wick": {
+   "at": [
+    0.05,
+    0.08,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.86,
+   0.83,
+   0.84
+  ],
+  "whole/far": [
+   1.21,
+   1.17,
+   0.63
+  ],
+  "stand/mid": [
+   1.0,
+   1.0,
+   0.99
+  ],
+  "stand/far": [
+   0.95,
+   0.95,
+   0.94
+  ]
+ }
+}
