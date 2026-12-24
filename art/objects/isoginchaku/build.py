@@ -23,13 +23,13 @@ def tent(p,n):
     u=np.array({5:[0,.30,.60,.88,1],3:[0,.55,1]}.get(n,np.linspace(0,1,n))); i=u*(m-1); return np.stack([np.interp(i,np.arange(m),C[:,j]) for j in range(3)],1),u
 def anem(st,lod):
     col,root,mid_,end=map(np.array,COL[st]); s=Soup(); g=Soup(); K=crown(); V=.0
-    if lod=='far':   # from afar the crown is one ragged cup
-        A=lambda n,o=0:(np.arange(n)+o)*2*np.pi/n; R=[(7,.225,0,0,col*.5),(7,.240,.080,0,col*.7),(14,.325,.27,.115,mid_*.75),(5,.20,.330,0,mid_*.8)]; V=[];C_=[];at=[];n0=0
-        for n,r,z,j,c in R: a=A(n); w=np.where(np.arange(n)%2,1,-.6)*j*np.random.default_rng(3).uniform(.7,1.2,n); V.append(np.stack([np.cos(a)*(r+w),np.sin(a)*(r+w),z+w*.8],1)); C_.append(np.tile(c,(n,1))); at.append(n0); n0+=n
-        C_[2][1::2]=end*.95; V.append(np.array([[0,0,.25]])); C_.append(root[None]*1.6); F=[]
-        for i in range(3): F+=zip_([(at[i+1]+k,q) for k,q in enumerate(A(R[i+1][0]))],[(at[i]+k,q) for k,q in enumerate(A(R[i][0]))]) if i<2 else zip_([(at[3]+k,q) for k,q in enumerate(A(5))],[(at[2]+k,q) for k,q in enumerate(A(14))])
-        F+=[(at[3]+k,at[3]+(k+1)%5,n0) for k in range(5)]; F=np.array(F); V=np.concatenate(V); C_=np.concatenate(C_); T_=np.where(V[:,2]<.11,0,.15+.8*np.clip((V[:,2]-.1)/.28,0,1)); lo=(V[F][:,:,2].max(1)<.12)
-        s.add(V,F[~lo],np.zeros((len(V),2)),C_,T_); g.add(V,F[lo],np.zeros((len(V),2)),C_,0.); return [('tentacle',s),('column',g)]
+    if lod=='far':   # from afar: the column, a dark disc, and a crowd of single blades turned outward and up
+        A=np.arange(7)*2*np.pi/7; ring=lambda r,z:np.stack([np.cos(A)*r,np.sin(A)*r,np.full(7,z)],1); g.add(np.concatenate([ring(.215,0),ring(.238,.10)]),[q for i in range(7) for q in((i,(i+1)%7,7+(i+1)%7),(i,7+(i+1)%7,7+i))],np.zeros((14,2)),np.concatenate([np.tile(col*.45,(7,1)),np.tile(col*.8,(7,1))]),0.)
+        s.add(np.concatenate([ring(.238,.10),[[0,0,.16]]]),[(i,(i+1)%7,7) for i in range(7)],np.zeros((8,2)),root*.30,.15); rng=np.random.default_rng(6); n=38
+        for i in range(n):
+            q=math.sqrt((i+.6)/n); a=i*2.39996+rng.normal(0,.1); o_=np.array([math.cos(a),math.sin(a),0]); s_=np.array([-o_[1],o_[0],0]); p=o_*(.02+.23*q)+[0,0,.095]; z=(.385-.15*q**2.5)*rng.uniform(.88,1.); e=o_*(.09+.35*q**1.3)*rng.uniform(.92,1.)+[0,0,z]; w=.044
+            s.add([p-s_*w,p+s_*w,e],[(0,1,2)],np.zeros((3,2)),np.array([mid_*.45,mid_*.45,mid_*.55+end*.25])*rng.uniform(.9,1.1),[.15,.15,.95])
+        return [('tentacle',s),('column',g)]
     # column and disc
     m=dict(near=28,mid=14,far=7,shadow=8)[lod]; a=np.arange(m)*2*np.pi/m; f=1+(.035*np.sin(a*7+1)+.03*np.sin(a*3))*(lod in('near','mid'))
     P=dict(near=[(.232,0,.30),(.205,.022,.50),(.222,.060,.80),(.262,.092,1.05),(.250,.106,.7),(.0,.10,.3)],mid=[(.232,0,.35),(.212,.045,.7),(.262,.095,1.05),(.0,.10,.3)],far=[(.225,0,.5),(.262,.10,.95)],shadow=[(.225,0,1),(.25,.095,1),(0,.095,1)])[lod]
@@ -50,6 +50,6 @@ def build(o):
     for st in o.states:
         for l in('near','mid','far','shadow'):
             o.shape(st,l); B=anem(st,l); a=[b.all()[0] for _,b in B]; v,k=inbox(np.concatenate(a),o.frozen(st),None); i=0
-            for (m,b),q in zip(B,a): b.out(f'{st}_{l}_{m}',m,v=v[i:i+len(q)]); i+=len(q)
+            for (m,b),q in zip(B,a): b.out(f'{st}_{l}_{m}',m,v=v[i:i+len(q)],**(dict(normals=unit(v[i:i+len(q)]*[1,1,.5]+[0,0,.22])) if l=='far' and m=='tentacle' else {})); i+=len(q)
             if st=='whole': print(st,l,sum(b.tris() for _,b in B),k)
         if st=='whole': report(o,st,'anemone 0')
