@@ -57,13 +57,18 @@ def build(o):
     fine=np.array([-2.75,-1.75,-1.15,-.65,-.25,.10,.42,.72,1.05,1.45,2.2]); 
     fine=np.concatenate([[-2.85,-2.5,-2.15,-1.85],np.linspace(-1.55,1.6,19),[2.1,2.75]]); b=Bag(); o.shape('top','near')
     whelk(b,44,fine,[(-.012,.965,.0),(.01,.91,.1),(.10,.86,.2),(.35,.80,.35),(.9,.70,.65),(1.7,.6,.9)]); full=b.out('top_full','shell',M=RX(ROLL)@RY(90)@RZ(N*360),smooth=180)
-    m=len(fine); k=len(full.data.vertices); row=np.minimum(np.arange(k)//m,(k-3)//m); last=row.max()-6; keep=.97*np.exp(-np.maximum(0,np.abs(row-last-1)-1.5)/1.5)*(np.cos(np.tile(fine,row.max()+2)[:k])>-.95)
+    m=len(fine); k=len(full.data.vertices); row=np.minimum(np.arange(k)//m,(k-3)//m); last=row.max()-6; keep=.97*np.exp(-np.maximum(0,np.abs(row-last-1)-1.5)/1.5)*np.where(np.cos(np.tile(fine,row.max()+2)[:k])>-.95,1,.9)
     small=np.maximum(keep,.75*(1-S01(row/last,.30,.62)))
-    for l,n in(('near',1490),('mid',295)): o.shape('top',l); thin(full,n,keep if l=='near' else small,'top_'+l)
+    for l,n in(('near',1490),('mid',295)): o.shape('top',l); thin(full,n,np.maximum(keep,S01(np.cos(np.tile(fine,row.max()+2)[:k]),-.1,.45)*(.30+.08*S01(row/last,.45,.72))) if l=='near' else small,'top_'+l)
     bpy.data.objects.remove(full)
     for l,seg in(('far',5),('shadow',5)):
         o.shape('top',l); p=[(.012,-.112),(.031,-.080),(.018,-.040),(.0008,0)]; spire(o,seg,p if l=='far' else [(.022,-.112),(.034,-.075),(.0008,0)],'top_'+l)
-    o.fit('top'); tuck(o,'top')
-    for l,rb,sub,rw in(('near',18,2,13),('mid',9,2,6),('far',4,1,(.18,.48,1.)),('shadow',4,1,(.50,1.))):
+    o.fit('top')
+    for q in o.meshes('top','shadow'):   # it ends behind the lip, or it would darken the open mouth
+        W=q.matrix_world; I=W.inverted(); X=[W@w.co for w in q.data.vertices]; x0=min(p.x for p in X)
+        for w,p in zip(q.data.vertices,X): w.co=I@Vector((p.x+(.010 if p.x<x0+.004 else 0),p.y,p.z))
+    tuck(o,'top')
+    for l,rb,sub,rw in(('near',18,2,13),('mid',9,2,6),('far',4,1,(.18,.48,1.))):
         o.shape('pile',l); valve('pile_'+l,rb,sub,rw,dict(far=2.2,shadow=2.6).get(l,1.75))
-    o.fit('pile'); tuck(o,'pile')
+    o.fit('pile',lods=('near','mid','far')); a,b=o.bounds('pile','near'); a,b=np.array(a),np.array(b); c,h=(a+b)/2,(b-a)/2; c,h=np.array([c[0],-c[2],c[1]]),h[[0,2,1]]; o.shape('pile','shadow')
+    v,f,_=lathe([(.80,-.92),(.86,-.30),(.42,.55)],5); add('pile_shadow',v*h+c,f,'shell',uv=v[:,:2],col=np.ones((len(v),3)),smooth=180)   # a low closed dome inside the valve
