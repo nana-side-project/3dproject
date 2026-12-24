@@ -87,4 +87,10 @@ A plant between the camera and the resident it watches (src/ocean/ghost.ts) is w
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 
-Checks before you push: `npx tsc --noEmit`, `npm run check:fast`, `npm run check:look`, `npm run check:look:app`, `LOOK=2` for the last two as well.
+Checks before you push: `npx tsc --noEmit`, `npm run check:fast`, `npm run check:look` (and with `LOOK=2`), `npm run check:look:app`. The app's page with look 2 against the same page without:
+
+```sh
+LATE=25,9 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
+```
+
+`draw=60` is needed on both sides: without it the look-off page lowers its resolution when frames are slow, and the new targets take 80 draws of chance. `LATE` holds the first page back by the frames look 2 needs more to load (compare the two frame counts printed).

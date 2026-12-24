@@ -63,6 +63,8 @@ const DIFF = `async ([a, b]) => { const px = async (u) => { const i = new Image(
       const cv = document.createElement('canvas'), src = R.domElement; cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); return [o, cv.toDataURL('image/png').split(',')[1]]; };
     return out;
   });
+  // (look 2: the made models and the residents' new bodies come in after the island: until then today's shapes stand there)
+  for (let k = 0, n = 0; k < 600 && n < 5; k++) n = (await p.evaluate(async () => { const s = window.seaglass, m = s.models2?.(), A = s.cur.residents.acting; if (!m?.files.length) return true; const q = __guard.paint; __guard.paint = false; s.advance(1, 0.05); for (let k = 0; k < 4; k++) { __guard.step(50); await __guard.settle(); } __guard.paint = q; return m.draws > 0 && !m.waiting && (!A || A.settled); })) ? n + 1 : 0;
   const rows = {}, add = (a, o, k = 1) => { for (const n in o) { const q = a[n] ??= [0, 0]; q[0] += o[n][0] * k; q[1] += o[n][1] * k; } return a; };
   const say = (o) => { const t = [0, 0]; for (const n in o) { t[0] += o[n][0]; t[1] += o[n][1]; } return ['shadow near', 'shadow far', 'picture', 'sea top', 'finish'].filter((n) => o[n]).map((n) => `${n} ${Math.round(o[n][0])}/${Math.round(o[n][1])}`).join('  ') + `  ALL ${Math.round(t[0])}/${Math.round(t[1])}`; };
   for (const name of (E.ONLY || 'homestead,edge,inside,beach,waterline').split(',')) {
