@@ -6,7 +6,7 @@
 //  - from under the water, what is above the sea's underside (a flat sheet, solid to look at), the island's plants with it;
 //  - the close-up corals where none of them is close, and the light ones where all are (their shaders draw nothing there).
 // So far the picture is the same, to the pixel: only what no pixel would show is left out, and every doubt keeps it in.
-// And from the air a long way off the corals are drawn in lighter shapes (reef-far.ts): a few pixels by a shade or two.
+// And from the air a long way off the corals are drawn in lighter shapes (reef-far.ts): some pixels by a shade, none to notice.
 //  - Every camera by itself: both halves of the waterline view, the picture-in-picture, a photograph. Nothing is kept from
 //    one render to the next that goes by the view, so a cut or a turn is right on its first frame. After the render all is
 //    put back (done): the rest of the program finds the meshes as the frame's own rule (main.ts) set them.
@@ -14,7 +14,7 @@
 //  - A cell not drawn yet is let through a few a render, out of the picture, so its buffers reach the GPU ahead of the turn.
 //  - No random draws, no objects made for three.js. Trees and leaves are not counted as hiding anything (they have gaps).
 import * as THREE from 'three';
-import { frustumOf, inView } from './plant-cull';
+import { frustumOf, inView, LENS } from './plant-cull';
 import type { Reef2 } from '../render/reef2';
 
 const PAD = 0.6;    // (how far the surge moves any part of a coral, an anemone or a garden eel, m, and some)
@@ -53,8 +53,12 @@ export class LowGround {
   }
   /** No higher than the drawn ground anywhere in the rectangle; -Infinity where any of it is off the ground. */
   low(x0: number, z0: number, x1: number, z1: number) {
-    const H = this.half, w = Math.max(x1 - x0, z1 - z0); let k = 0; while (k < this.levels.length - 1 && this.levels[k].g < w * 0.6) k++;
-    const { n, g, a } = this.levels[k], i0 = Math.floor((x0 + H) / g), i1 = Math.floor((x1 + H) / g), j0 = Math.floor((z0 + H) / g), j1 = Math.floor((z1 + H) / g);
+    return this.lowOf(this.level(Math.max(x1 - x0, z1 - z0)), x0, z0, x1, z1);
+  }
+  /** Which squares to ask of, for a rectangle this wide. */
+  level(w: number) { let k = 0; while (k < this.levels.length - 1 && this.levels[k].g < w * 0.6) k++; return k; }
+  lowOf(k: number, x0: number, z0: number, x1: number, z1: number) {
+    const H = this.half, l = this.levels[k], n = l.n, g = l.g, a = l.a, i0 = Math.floor((x0 + H) / g), i1 = Math.floor((x1 + H) / g), j0 = Math.floor((z0 + H) / g), j1 = Math.floor((z1 + H) / g);
     if (x0 < -H || z0 < -H || x1 > H || z1 > H || i1 >= n || j1 >= n) return -Infinity;
     let v = Infinity; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const h = a[j * n + i]; if (h < v) v = h; }
     return v;
@@ -76,13 +80,20 @@ const SECT = 256, DA = 2 * Math.PI / SECT, RING: number[] = [1.5];
 while (RING[RING.length - 1] < 1000) { const r = RING[RING.length - 1]; RING.push(r + Math.max(3, r * DA)); }
 const COS = Array.from({ length: SECT + 1 }, (_, k) => Math.cos(k * DA)), SIN = Array.from({ length: SECT + 1 }, (_, k) => Math.sin(k * DA));
 const OUT = 1 / Math.cos(DA / 2);   // (a ring's outer edge bulges past the line between its corners)
+/** The rectangle about each piece of each ring, from the eye: x0, z0, x1, z1 (the same for every eye: worked out once). */
+const PIECE = new Float64Array(SECT * RING.length * 4);
+for (let k = 0, o = 0; k < SECT; k++) for (let i = 0; i < RING.length; i++, o += 4) {
+  const r = RING[i], q = (RING[i + 1] ?? r) * OUT, x = [COS[k] * r, COS[k + 1] * r, COS[k] * q, COS[k + 1] * q], z = [SIN[k] * r, SIN[k + 1] * r, SIN[k] * q, SIN[k + 1] * q];
+  PIECE.set([Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)], o);
+}
 
 /** How high the ground stands about an eye: for each direction and each distance, a slope such that every line of sight
  *  that way under it has met the ground by then. Worked out only for the directions asked about, once for an eye. */
 export class Horizon {
   readonly eye = new THREE.Vector3(NaN, 0, 0); private ok = false;
   private h = new Float32Array(SECT * RING.length); private done = new Int16Array(SECT);
-  constructor(private g: LowGround) {}
+  private lv = new Uint8Array(SECT * RING.length);   // (which of the ground's squares each piece asks of)
+  constructor(private g: LowGround) { for (let i = 0; i < this.lv.length; i++) this.lv[i] = g.level(Math.max(PIECE[i * 4 + 2] - PIECE[i * 4], PIECE[i * 4 + 3] - PIECE[i * 4 + 1])); }
   /** Look from here. False: from here nothing can be said (the eye in the ground, or almost). */
   from(eye: THREE.Vector3) {
     if (this.eye.equals(eye)) return this.ok;
@@ -91,16 +102,17 @@ export class Horizon {
     this.ok = [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].every(([x, z]) => eye.y > this.g.at(eye.x + x, eye.z + z) + 0.25);
     return this.ok;
   }
-  private slope(k: number, rings: number) {
-    const H = this.h, o = k * RING.length;
-    for (let i = this.done[k]; i < rings; i++) {
-      const r0 = RING[i], r1 = RING[i + 1], q = r1 * OUT, { x, y, z } = this.eye;
-      const ax = COS[k] * r0, bx = COS[k + 1] * r0, cx = COS[k] * q, dx = COS[k + 1] * q, az = SIN[k] * r0, bz = SIN[k + 1] * r0, cz = SIN[k] * q, dz = SIN[k + 1] * q;
-      const m = this.g.low(x + Math.min(ax, bx, cx, dx), z + Math.min(az, bz, cz, dz), x + Math.max(ax, bx, cx, dx), z + Math.max(az, bz, cz, dz)) - y;
-      const s = m / (m > 0 ? r0 : r1); H[o + i] = i ? Math.max(H[o + i - 1], s) : s;
+  /** Whether that way the ground has by then come over the slope `top`; looked at only as far out as it takes to tell. */
+  private over(k: number, rings: number, top: number) {
+    const H = this.h, o = k * RING.length, had = Math.min(this.done[k], rings); if (had && H[o + had - 1] > top) return true;
+    if (had === rings) return false;   // (it only rises with the distance)
+    const { x, y, z } = this.eye, g = this.g;
+    for (let i = had; i < rings; i++) {
+      const q = o + i, e = q * 4, m = g.lowOf(this.lv[q], x + PIECE[e], z + PIECE[e + 1], x + PIECE[e + 2], z + PIECE[e + 3]) - y;
+      const s = m / (m > 0 ? RING[i] : RING[i + 1]); H[q] = i && H[q - 1] > s ? H[q - 1] : s; this.done[k] = i + 1;
+      if (H[q] > top) return true;
     }
-    if (rings > this.done[k]) this.done[k] = rings;
-    return rings ? H[o + rings - 1] : -Infinity;
+    return false;
   }
   /** Whether the ground hides all of the box. Never yes when any of it shows. */
   hides(b: THREE.Box3) {
@@ -110,8 +122,8 @@ export class Horizon {
     const far = Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)), up = b.max.y - y, top = up / (up > 0 ? near : far) + 1e-4;
     let rings = 0; while (rings < RING.length - 1 && RING[rings + 1] <= near) rings++;
     const mid = Math.atan2(z0 + z1, x0 + x1); let lo = 0, hi = 0;
-    for (const [cx, cz] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) { let d = Math.atan2(cz, cx) - mid; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); lo = Math.min(lo, d); hi = Math.max(hi, d); }
-    for (let k = Math.floor((mid + lo) / DA - 1e-3), e = Math.floor((mid + hi) / DA + 1e-3); k <= e; k++) if (!(this.slope(((k % SECT) + SECT) % SECT, rings) > top)) return false;
+    for (let c = 0; c < 4; c++) { let d = Math.atan2(c & 1 ? z1 : z0, c & 2 ? x1 : x0) - mid; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    for (let k = Math.floor((mid + lo) / DA - 1e-3), e = Math.floor((mid + hi) / DA + 1e-3); k <= e; k++) if (!this.over(((k % SECT) + SECT) % SECT, rings, top)) return false;
     return true;
   }
 }
@@ -159,8 +171,9 @@ export interface ReefView { cells: () => any[]; lodPos: THREE.Vector3; lodR: { v
 // From the air, the reef a long way off: past FAR m its light shapes (reef-far.ts), past MOUND m mounds, a stretch at a
 // draw. Only what is under the water, and only where the sea is seen at a slant, and so mostly mirrors the sky: the eye no
 // higher over it than LOW of the way for the one, SLANT for the other. (At low water what stands dry keeps its own shape.)
-export const FAR = 110, MOUND = 200, SLANT = 0.05, LOW = 0.07;
-const LENS = 1 / Math.tan(THREE.MathUtils.degToRad(60) / 2);   // (the lens these are for: a longer one brings things nearer)
+// Metres as a 60 degree lens sees them, the plants' own measure: a longer one shows things bigger, so it all moves further
+// off; at the drone's own 70 the two are 132 m and 239 m.
+export const FAR = 160, MOUND = 290, SLANT = 0.05, LOW = 0.07;
 const _s = new THREE.Vector3(), _p = new THREE.Vector3();
 
 /** A sea's reef and ground, for each camera that draws them. */

@@ -426,15 +426,15 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
   const counts = () => Object.fromEntries(Object.entries(sets).filter(([, ms]) => ms.length).map(([k, ms]) => [k, ms[0].count]));
   /** Keep to what the world says: read `looks()` and `spots()` (the residents' worksiteLooks / worksiteSpots) about once
    *  a second while drawn — laid out again only when something there has changed. */
-  let readAt = -1e9, last = '';
+  let readAt = -1e9, last = ''; const tick = { now: () => {} };
   function follow(looks: () => WorksiteLook[], spots: () => Record<string, { x: number; z: number; face?: number }>, face = 0.4) {
-    sets['fiber-bundle/wet'][0].onBeforeRender = () => {   // (always drawn: frustumCulled off; a mesh's hook, so it costs nothing when the sea is not)
+    sets['fiber-bundle/wet'][0].onBeforeRender = tick.now = () => {   // (always drawn: frustumCulled off; a mesh's hook, so it costs nothing when the sea is not)
       const now = performance.now(); if (now - readAt < 1000) return; readAt = now;
       const L = looks(), key = JSON.stringify(L); if (key === last) return; last = key;
       const S = spots(); set(L, (id) => (S[id] ? { x: S[id].x, z: S[id].z, face: S[id].face ?? face, wall: S[id].face !== undefined } : null));   // (a site's own facing: at a wall)
     };
   }
-  return { group, set, follow, counts };
+  return { group, set, follow, counts, sets, tick: () => tick.now() };   // (sets, tick: for look 2, which draws other shapes in these places — robots/things2-table.ts)
 }
 
 /** LAB: the test knob's worksite by Dot's home: ?coirlook=wet|dry|bare — main's test data (WORKSITE_LOOK_FIXTURES 'fiber-wet':

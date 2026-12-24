@@ -1,0 +1,111 @@
+{
+ "id": "ishigaki",
+ "lane": "G",
+ "name": "石垣の石 (coral stone: wall, beach pile, Rakko's ring, Kamemaru's ledge)",
+ "builder": "src/robots/residents.ts:1083-1141 (stoneMesh)",
+ "note": "Origin in its middle; the island turns it freely and stretches it .6 to 2 times, so nothing on it says which way is up. Four shapes: take hash(i) of four.",
+ "states": {
+  "a": {
+   "frozen": {
+    "min": [
+     -0.224,
+     -0.224,
+     -0.224
+    ],
+    "max": [
+     0.224,
+     0.224,
+     0.224
+    ],
+    "tol": 0.016
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.224,
+     -0.224,
+     -0.224
+    ],
+    "max": [
+     0.224,
+     0.224,
+     0.224
+    ],
+    "tol": 0.016
+   }
+  },
+  "c": {
+   "frozen": {
+    "min": [
+     -0.224,
+     -0.224,
+     -0.224
+    ],
+    "max": [
+     0.224,
+     0.224,
+     0.224
+    ],
+    "tol": 0.016
+   }
+  },
+  "d": {
+   "frozen": {
+    "min": [
+     -0.224,
+     -0.224,
+     -0.224
+    ],
+    "max": [
+     0.224,
+     0.224,
+     0.224
+    ],
+    "tol": 0.016
+   }
+  }
+ },
+ "old": {
+  "a": {
+   "from": "art/objects/ishigaki/old.js",
+   "get": "stone()",
+   "tint": "d6cfbd"
+  },
+  "b": {
+   "from": "art/objects/ishigaki/old.js",
+   "get": "stone()",
+   "tint": "d6cfbd"
+  },
+  "c": {
+   "from": "art/objects/ishigaki/old.js",
+   "get": "stone()",
+   "tint": "d6cfbd"
+  },
+  "d": {
+   "from": "art/objects/ishigaki/old.js",
+   "get": "stone()",
+   "tint": "d6cfbd"
+  }
+ },
+ "triangles": {
+  "near": 1200,
+  "mid": 300,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "anchors": {},
+ "stage": {
+  "sample": "Coconut"
+ },
+ "sources": [
+  "rock picture: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

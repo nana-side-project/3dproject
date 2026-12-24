@@ -45,6 +45,8 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 - `raw: true` for an InstancedMesh of your own: its `instanceColor` then means what you want. You choose the levels yourself.
 - `m.anchors`, `m.upto` (metres for near and mid) are the kit's.
 
+- The bank's material on an InstancedMesh of your own, without `raw`: `instanceColor` is (seen through, in, out). In and out up to 1 are shares: count them up over half a second and a view at rest is never dotted (this is what `swap` and `many` do). Above 1.5 they are metres, blended over 16% of the distance: simpler, but a thing that stays in that band stays dotted.
+
 ## Options (all three)
 
 | Option | Does |

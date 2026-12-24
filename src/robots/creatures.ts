@@ -65,6 +65,7 @@ export function creatureKit(M: CMats, shadows = false) {
     // a clam: two ribbed halves
     const clam = new THREE.Group();
     for (const s of [-1, 1]) { const h = ell(0.034, 0.012, 0.028, M.clam, 16); h.position.y = s * 0.008; clam.add(h); }
+    urchin.name = 'thing:urchin'; crab.name = 'thing:crab'; clam.name = 'thing:clam';   // (for look 2: robots/things2-table.ts)
     g.add(urchin, crab, clam);
     return { g, urchin, crab, clam };
   }
@@ -153,7 +154,7 @@ export function creatureKit(M: CMats, shadows = false) {
     const tail = new THREE.Group(); tail.position.set(0, -0.01, -0.365); body.add(tail);
     const tl = ell(0.048, 0.018, 0.15, M.fur); tl.position.z = -0.13; tail.add(tl);
     // its favourite stone, kept in the loose skin under its arm and brought out to crack shells on
-    const stone = ell(0.05, 0.026, 0.042, M.stone, 16); stone.position.set(0, -0.155, 0.06); body.add(stone);
+    const stone = ell(0.05, 0.026, 0.042, M.stone, 16); stone.position.set(0, -0.155, 0.06); stone.name = 'thing:rakko-stone'; body.add(stone);
     if (L.stone) { const band = own(new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.09, 6, 30), M.white ?? M.furPale)); band.rotation.x = Math.PI / 2; band.scale.set(1, 1, 1.3); stone.add(band); }   // (its own stone: grey with a white band)
     // what it holds, between the paws on its chest
     const hand = new THREE.Group(); hand.position.set(0, -0.15, 0.14); body.add(hand);
