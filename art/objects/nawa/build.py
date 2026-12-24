@@ -48,6 +48,9 @@ def strandend(bag,t,K,sg,rng,l,open_):
         for k in range(4): hair(bag,P[2]-unit(P[2]-P[1])*.004,unit(P[2]-P[1])+rng.normal(0,.35,3),rng.uniform(.010,.022),.0005,rng,K['col']*1.12,two=False)
 def flat(bag,t0,t1,K,n,wide=1.,z=1.7):
     C,s=along(t0,t1,n+1,K); D,S,U=axes(C); R=K['R']*wide; i=np.arange(n); q=C*[1,1,0]+[0,0,K['R']*z]; v=np.concatenate([q-S*R,q+S*R]); f=np.stack([i,i+n+1,i+n+2,i+1],1); w=np.cross(v[f[0,1]]-v[f[0,0]],v[f[0,3]]-v[f[0,0]]); bag.add(v,f if w[2]>0 else f[:,::-1],np.concatenate([np.column_stack([s*0,s/.16]),np.column_stack([s*0+.12,s/.16])]),np.tile(K['col']*.85,(2*n+2,1)),np.tile([0,0,1.],(2*n+2,1)))
+def ridge(bag,t0,t1,K,n):
+    """the rope from far away: a low roof of two slopes, so that it does not vanish when seen from the side"""
+    C,s=along(t0,t1,n+1,K); D,S,U=axes(C); R=K['R']; m=n+1; i=np.arange(n); q=C*[1,1,0]; v=np.concatenate([q-S*R*1.15+[0,0,R*.5],q+[0,0,R*2.7],q+S*R*1.15+[0,0,R*.5]]); f=np.concatenate([np.stack([i+k*m,i+k*m+m,i+k*m+m+1,i+k*m+1],1) for k in(0,1)]); w=np.cross(v[f[0,1]]-v[f[0,0]],v[f[0,3]]-v[f[0,0]]); up=np.tile([0,0,1.],(m,1)); bag.add(v,f if w[2]>0 else f[:,::-1],np.concatenate([np.column_stack([s*0+.06*k,s/.16]) for k in range(3)]),np.repeat([.66,1.0,.66],m)[:,None]*K['col']*.92,np.concatenate([unit(up-S),up,unit(up+S)]))
 def build(o):
     for st in o.states:
         K=KIND['yarn' if st in('fuzzy','smooth') else 'rope']; XM[0]=.126 if st in('fuzzy','smooth') else .137; CAP[0]=.0145 if st in('fuzzy','smooth') else .025; parts=[(0,.55),(.60,1)] if st=='broken' else [(0,1)]
@@ -75,5 +78,7 @@ def build(o):
                 if q: fuzz(b,0,1,K,q,rng,(.012,.024) if st!='rope' else (.008,.016),.0014)
                 if st=='broken': [tuft(b,t,K,sg,9,rng,(.018,.032),.8,.0018) for t,sg in((.55,1),(.60,-1))]
             else:
-                for t0,t1 in parts: flat(b,t0,t1,K,int((28 if lod=='far' else 19)*(t1-t0)+.5),1.25 if lod=='far' else 1.)
+                for t0,t1 in parts:
+                    if lod=='far': ridge(b,t0,t1,K,int(14*(t1-t0)+.5))
+                    else: flat(b,t0,t1,K,int(19*(t1-t0)+.5))
             b.out(st+'_'+lod,'husk',smooth=180)
