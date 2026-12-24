@@ -7,12 +7,12 @@
   "brain",
   "porites"
  ],
- "bytes": 492016,
- "pictureBytes": 346350,
+ "bytes": 491320,
+ "pictureBytes": 345644,
  "pictures": {
   "sango-eda/brain_d.png": {
    "px": 512,
-   "bytes": 59068
+   "bytes": 58362
   },
   "sango-eda/brain_n.png": {
    "px": 512,

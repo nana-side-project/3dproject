@@ -66,7 +66,7 @@ def brain(n=512):
         t=q*np.pi/16; d=np.abs((th-t+np.pi/2)%np.pi-np.pi/2); m=np.exp(-(d/.13)**2); fx,fy=round(-math.sin(t)*K),round(math.cos(t)*K); w+=m*np.cos(x*fx+y*fy+q); W=W+m
     w=w/np.maximum(W,1e-6)*ss(.004,.02,g); gr=noise(n,24,.7,3,140); lo=noise(n,3,1.2,11,10)
     H=np.sqrt(np.clip((a+.60)/1.45,0,1)); side=ss(.05,.45,H)*(1-ss(.80,.98,H)); groove=np.exp(-((1-H)/.06)**2)*ss(-.2,.6,lo)   # round backs, steep sides
-    c=.36+.36*ss(.05,.85,H)+.075*w*side+.08*ss(.8,1.,H)-.07*groove+.022*gr+.030*lo; low=(1-ss(.10,.62,H))[...,None]
+    c=.43+.29*ss(.05,.85,H)+.075*w*side+.08*ss(.8,1.,H)-.07*groove+.022*gr+.030*lo; low=(1-ss(.10,.62,H))[...,None]
     save('brain_d.png',np.clip(c,.08,1)[...,None]*(1-low*np.array([.17,.0,.40]))*np.array([1.03,1.,.93])); normal('brain_n.png',1.25*H+.055*w*side-.10*groove+.012*gr,n/512*11.)
 def pits(n=512):
     """Porites: a fine net of thin pale walls round shallow cups, each with the dark star of its polyp, on a skin that swells in small knuckles with a shaded seam between them"""
