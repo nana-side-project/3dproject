@@ -6,7 +6,7 @@ def stem(b,P,r0,r1,seg,col,rng,ends=True,nodes=()):
     i,j=np.meshgrid(np.arange(n-1),np.arange(seg),indexing='ij'); g=(i*(seg+1)+j).ravel(); m=seg+1; b.add(V_,np.stack([g,g+1,g+m+1,g+m],1),U,C)
     if ends:
         for e,f in((0,-1),(n-1,1)):
-            q=V_[e*m:e*m+seg]; F=np.array([(0,j,j+1) for j in range(1,seg-1)]); d=np.dot(np.cross(q[1]-q[0],q[2]-q[0]),T[e])*f; b.add(q,F if d>0 else F[:,::-1],np.full((seg,2),.5)+rng.random(),np.full((seg,3),1.)*np.array([1.3,1.22,1.0])*(.9 if f<0 else .7))
+            q=V_[e*m:e*m+seg]; F=np.array([(0,j,j+1) for j in range(1,seg-1)]); d=np.dot(np.cross(q[1]-q[0],q[2]-q[0]),T[e])*f; b.add(q,F if d>0 else F[:,::-1],np.full((seg,2),.5)+rng.random(),np.full((seg,3),1.)*np.array([.17,.13,.09])*(1. if f<0 else .8))
 def blade(b,p,d,s,up,L,w,bend,col,rng,n=2):
     P=[];U=[];u=rng.random()
     for i in range(n+1):
