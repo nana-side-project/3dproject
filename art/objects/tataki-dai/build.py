@@ -30,7 +30,7 @@ def board(lod):
     uv=np.stack([vv[...,0]*1.1+.3,np.tile(pr*1.5,(r_,1))],-1); add('board_'+lod,vv.reshape(-1,3),f2,'drift',uv=uv.reshape(-1,2),col=cc.reshape(-1,3),smooth=48 if near else 50)
     eb=Bag()
     for k,s in((0,-1),(r_-1,1)):
-        R=P[k]; cen=np.array([[R[0,0],0,.028]]); V_=np.vstack([R,cen]); F=np.array([[a,(a+1)%n,n] for a in range(n)]); w=np.cross(V_[F[:,1]]-V_[F[:,0]],V_[F[:,2]]-V_[F[:,0]]).sum(0); eb.add(V_,F if w[0]*s>0 else F[:,::-1],np.column_stack([V_[:,1]*1.7+.52,V_[:,2]*1.7+.93]),np.tile([.52,.58,.66],(n+1,1))*np.interp(V_[:,2],[-.007,.03],[.5,1])[:,None],np.tile([float(s),0,0],(n+1,1)))
+        R=P[k]; cen=np.array([[R[0,0],0,.028]]); V_=np.vstack([R,cen]); F=np.array([[a,(a+1)%n,n] for a in range(n)]); w=np.cross(V_[F[:,1]]-V_[F[:,0]],V_[F[:,2]]-V_[F[:,0]]).sum(0); eb.add(V_,F if w[0]*s>0 else F[:,::-1],np.column_stack([V_[:,1]*1.7+.52,V_[:,2]*1.7+.93]),np.tile([.36,.50,.74],(n+1,1))*np.interp(V_[:,2],[-.007,.03],[.5,1])[:,None],np.tile([float(s),0,0],(n+1,1)))
     if near: # splits run in from the ends, following the grain
         for x0,y0,l,w0 in((.3,.031,.17,.0034),(.3,-.062,.085,.0022),(-.3,-.022,.10,.0026)):
             s=1 if x0>0 else -1; u=np.linspace(0,1,7); x=x0-s*l*u; y=y0+.006*np.sin(u*4+y0*50); k=w0*(1-u)**.7*.5+.00005; top_=lambda x,y: np.array([.0671-.0080*(abs(b)/.14)**3-.0035*(abs(a)/.3)**4+.0004 for a,b in zip(x,y)]); V_=np.concatenate([np.column_stack([x,y-k,top_(x,y)]),np.column_stack([x,y+k,top_(x,y)])]); V_[0,2]-=.0012; V_[7,2]-=.0012; a=np.arange(6); F=np.stack([a,a+7,a+8,a+1],1); w=np.cross(V_[F[0,1]]-V_[F[0,0]],V_[F[0,3]]-V_[F[0,0]]); eb.add(V_,F if w[2]>0 else F[:,::-1],np.full((14,2),.5),np.tile([.10,.085,.07],(14,1)),np.tile([0,0,1.],(14,1)))
@@ -53,7 +53,7 @@ def stick(b,eb,P,r,n,seg,seed,lod,cap0=True,cap1=True,knots=()):
     R=v.reshape(n,seg+1,3)
     for q,on in((0,cap0),(n-1,cap1)):
         if not on: continue
-        ring=R[q][:seg]; cen=ring.mean(0); ax=unit(cen-R[1 if q==0 else n-2][:seg].mean(0)); V_=np.vstack([ring,cen+ax*.001]); F=np.array([[a,(a+1)%seg,seg] for a in range(seg)]); w=np.cross(V_[1]-V_[0],V_[seg]-V_[0]); t=np.linspace(0,2*np.pi,seg,endpoint=False); eb.add(V_,F if np.dot(w,ax)>0 else F[:,::-1],np.vstack([np.stack([np.cos(t),np.sin(t)],1)*.16+.5,[.5,.5]]),np.tile([.66,.72,.80],(seg+1,1)),np.tile(ax,(seg+1,1)))
+        ring=R[q][:seg]; cen=ring.mean(0); ax=unit(cen-R[1 if q==0 else n-2][:seg].mean(0)); V_=np.vstack([ring,cen+ax*.001]); F=np.array([[a,(a+1)%seg,seg] for a in range(seg)]); w=np.cross(V_[1]-V_[0],V_[seg]-V_[0]); t=np.linspace(0,2*np.pi,seg,endpoint=False); eb.add(V_,F if np.dot(w,ax)>0 else F[:,::-1],np.vstack([np.stack([np.cos(t),np.sin(t)],1)*.16+.5,[.5,.5]]),np.tile([.44,.60,.86],(seg+1,1)),np.tile(ax,(seg+1,1)))
 def BK(v,seed):
     """where the bark is still on, 0 to 1"""
     return np.clip(np.array([nz(p[0]*26+seed,p[1]*26,p[2]*7+p[0]*3) for p in v])*3.2-.25,0,1)*.85
