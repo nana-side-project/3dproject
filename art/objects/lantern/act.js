@@ -5,12 +5,12 @@ import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { Actor } from '../../../src/robots/acting/actor.ts'
 import { rigOf } from '../../../src/robots/acting/rig.ts'
-import { lantern, glow as light, deed } from '../../../src/robots/acting/lantern.ts'
+import { lantern, glow as light } from '../../../src/robots/acting/lantern.ts'
 import { shape, THINGS } from '../../../src/robots/acting/lantern-things.ts'
 import { chart, MARKS } from '../../../src/robots/acting/lantern-jobs.ts'
-import { leg, LEGS } from '../../../src/robots/acting/lantern-body.ts'
-import { plainParts } from '../../../src/robots/acting/plain.ts'
-import { Props, plainTools } from '../../../src/robots/acting/props.ts'
+import { ownReach, playing } from './reach.js'
+import { makeParts } from '../../../src/robots/acting/parts.ts'
+import { useStock } from '../../../src/robots/acting/props.ts'
 import { stoneGeo, coconutGeo } from '../../../src/robots/items.ts'
 import { World } from '../../../scripts/fixtures/acting/shared.ts'
 import { scenes } from '../../../scripts/fixtures/acting/lantern.ts'
@@ -32,22 +32,13 @@ const SHAPES = {
 const lib = { shape: n => { const f = SHAPES[n]; if (!f) return shape(n); const [geo, mat] = f(); return { geo, mat } }, tool: () => null }
 const ink = M(0xf0ece4), slate = new THREE.Group()
 MARKS.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 6), ink); d.position.set(x, .007, z - .11); d.name = 's' + i; slate.add(d); if (i) { const [a, b] = MARKS[i - 1], l = Math.hypot(x - a, z - b), m = new THREE.Mesh(new THREE.BoxGeometry(.003, .002, l), ink); m.position.set((x + a) / 2, .007, (z + b) / 2 - .11); m.rotation.y = Math.atan2(x - a, z - b); m.name = 'l' + (i - 1); slate.add(m) } })
-// The knee of a fore foot at work goes out to the side, clear of the face, and the foot may be turned: asked of actor.ts (notes/lantern.md); shown here as it would be.
-{ const plain = Actor.prototype.solve, I = { fl: 0, fr: 1, hl: 2, hr: 3 }, p = new THREE.Vector3(), q = new THREE.Quaternion(), w = new THREE.Quaternion(), k = [0, 0]
-  if (!location.search.includes('plain')) Actor.prototype.solve = function (L, at, turn, end) { if (!L.yaw || !turn) return plain.call(this, L, at, turn, end); const i = I[L.spec.name], n = this.nodes4 ??= Object.fromEntries(Object.entries(this.body.joints).map(([a, b]) => [a, b.node]).concat(LEGS.map(l => ['JTurn' + l, this.body.root.getObjectByName('JTurn' + l)]))), top = this.body.top; top.updateMatrixWorld(true); top.worldToLocal(p.copy(at)); top.getWorldQuaternion(w).invert(); q.copy(w).multiply(turn)
-    const hand = L.mark.name.startsWith('at_foot'), g = this.parts.hands.goals[i]; if (i < 2) k[i] = Math.min(1, g?.w ?? 0); const s = leg(n, i, p.x, p.y, p.z, i < 2 ? k[i] * .75 : 0, [q.x, q.y, q.z, q.w]); top.updateMatrixWorld(true); return s } }
+if (!location.search.includes('plain')) ownReach(Actor)
 const all = [...sharedScenes('lantern'), ...scenes]
-/** Parts with nothing but hands, things, and the scene's own calls: the event, the line, the deed (each held to the same delay as on the island). */
-const parts = (ch, body, host) => {
-  const P = plainParts(ch, body, host), props = new Props('lantern', lib, [...Object.keys(SHAPES), ...Object.keys(THINGS)], M(0xcdb98a), M(0xb9a688), 14); props.bind(body, body.root); stageGroup.add(props.group); let ev = null
-  props.meshes.get('lantern-slate').add(slate)
-  return { ...P, props: Object.assign(props, { update(s, h) { props.settle(body, body.root); props.after(body, body.root) }, snap() { for (const t of props.pool) t.age = 9 }, start: 1 }), begin(s) { props.begin(s.dt); if (ev) ev.age += s.dt; return P.begin(s) }, event(e) { ev = { ...e } },
-    gaze(s, c) { const L = s.line?.to === null || !s.look ? s.look : s.look; if (L && !s.arrived) { const a = Math.atan2(L.x - s.x, L.z - s.z) - s.head; c[7] += Math.max(-.4, Math.min(.4, Math.atan2(Math.sin(a), Math.cos(a)))) } },
-    talk(s, c) { if (s.line) ch.gesture({ name: s.line.act, main: .3, dur: s.line.dur, beats: 3, at: s.line.at, carry: false }, s.line.age, s, c, P.hands); if (ev) ch.react(ev, s, c, P.hands); if (s.data.deed) deed(s.data.deed, s.t, s.data.at ? { x: s.data.ax, y: 0, z: s.data.az } : null, s, c, P.hands) },
-    rest(s, c) { ch.rest(s, c) } }
-}
+useStock({ lib, names: [...Object.keys(SHAPES), ...Object.keys(THINGS)], rope: M(0xcdb98a), bits: M(0xb9a688) }); const CHR = playing(lantern)
+/** The shared parts, with the slate's marks on the slate. */
+const parts = (ch, body, host) => { const P = makeParts(ch, body, host); stageGroup.add(P.props.group); P.props.meshes.get('lantern-slate').add(slate); return P }
 let stageGroup, W, A, name = ''
-const start = n => { const sc = all.find(q => q.name === n); if (!sc) throw Error('no scene ' + n + '; there are: ' + all.map(q => q.name).join(' | ')); name = n; stageGroup = new THREE.Group(); if (sc.night) { sun.intensity = .35 } const root = clone(file); W = new World(sc); const body = rigOf(root, 'lantern'); A = new Actor(lantern, body, W.host, parts(lantern, body, W.host)); stageGroup.add(root)
+const start = n => { const sc = all.find(q => q.name === n); if (!sc) throw Error('no scene ' + n + '; there are: ' + all.map(q => q.name).join(' | ')); name = n; stageGroup = new THREE.Group(); if (sc.night) { sun.intensity = .35 } const root = clone(file); W = new World(sc); const body = rigOf(root, 'lantern'); A = new Actor(CHR, body, W.host, parts(CHR, body, W.host)); stageGroup.add(root)
   for (const it of sc.items ?? []) { const m = new THREE.Mesh(...SHAPES[it.kind]()); m.position.set(it.x, W.ground(it.x, it.z) + .05 * (it.s ?? 1), it.z); m.scale.setScalar(it.s ?? 1); m.rotation.y = it.ry ?? 0; m.castShadow = true; stageGroup.add(m); m.name = 'item' + (sc.items.indexOf(it)) }
   W.host.veil = (i, on) => { const m = stageGroup.getObjectByName('item' + i); if (m) m.visible = !on }
   for (const w of Object.keys(sc.slots ?? {})) for (const [n, q] of sc.slots[w].entries()) if (w === 'cairn' && n < (sc.built ?? 0)) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.16, 0), M(0x9a958a)); const k = 1 - n * .2; m.scale.set(k, k * .75, k); m.rotation.set(n, n * 2.1, 0); m.position.set(q.at.x, W.ground(q.at.x, q.at.z) + .1 + .22 * n, q.at.z); m.castShadow = true; stageGroup.add(m) } else if (w === 'shelf' && !n) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .03, .35), M(0x9a7a52)); m.position.set(q.at.x, q.at.y - .015, q.at.z); m.castShadow = true; stageGroup.add(m) }

@@ -65,7 +65,8 @@ export function leg(n: Nodes, i: number, fx: number, fy: number, fz: number, pol
   const want = Math.hypot(dx, dy, dz) || 1e-6, full = A + B, soft = 0.03 * full, h = full - soft; let d = want > h ? h + soft * (1 - Math.exp(-(want - h) / soft)) : want; d = clamp(d, B - A + 2e-3, full - 1e-4); R.short = Math.max(0, want - d);
   dx /= want; dy /= want; dz /= want;
   const x = (A * A - B * B + d * d) / (2 * d), r = Math.sqrt(Math.max(0, A * A - x * x));
-  let px = sx * (0.42 + 0.9 * pole), py = 0.6 - 0.25 * pole, pz = sz * 0.42 * (1 - 0.7 * pole); const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const m = Math.hypot(px, py, pz) || 1;
+  // (the higher it reaches, the higher the knee: the shin comes down on what it holds)
+  let px = sx * (0.42 + 0.9 * pole), py = 0.6 - 0.25 * pole + 1.5 * pole * clamp((dy * want + 0.16) / 0.3, 0, 1), pz = sz * 0.42 * (1 - 0.7 * pole); const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const m = Math.hypot(px, py, pz) || 1;
   const kx = (dx * x + px / m * r) / A, ky = (dy * x + py / m * r) / A, kz = (dz * x + pz / m * r) / A;   // the thigh's direction
   let yaw = Math.atan2(kx, kz), pitch = -Math.acos(clamp(-ky, -1, 1));
   if (kx * sx + kz * sz * 0.6 < 0 && Math.hypot(kx, kz) < 0.34) { yaw = Math.atan2(-kx, -kz); pitch = -pitch; }
