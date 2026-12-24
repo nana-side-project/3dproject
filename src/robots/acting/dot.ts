@@ -27,7 +27,7 @@ const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const mem = {
   g: { x: 0, y: 0, z: 0, head: 0, walk: 0, phase: 0, at: 0, to: 0 }, work: null as Work | null, host: null as Host | null, spell: -1,
   chest: new THREE.Matrix4(), chestQ: new THREE.Quaternion(),     // his chest as it was drawn last, in the root's frame
-  headM: new THREE.Matrix4(), n: 0, next: '', far: v3(), raft: null as V3 | null, shown: false, body: null as Body | null, settled: 0, hands: null as Hands | null, hits: 0, dt: 0.016, jump: false, fork: 0.55, wasWalk: 0, item: -1, veiled: false,
+  headM: new THREE.Matrix4(), n: 0, next: '', far: v3(), raft: null as V3 | null, shown: false, body: null as Body | null, settled: 0, hands: null as Hands | null, calm: 1, hits: 0, dt: 0.016, jump: false, fork: 0.55, wasWalk: 0, item: -1, veiled: false,
 };
 const REST = { hip: 0.34, chest: 0.376 };                         // joints over the ground, standing (dot.glb)
 
@@ -92,15 +92,15 @@ function lookAt(c: Chan, x: number, y: number, z: number, k = 1) {
 const lookW = (c: Chan, p: V3, k = 1) => { toRoot(_z, p); lookAt(c, _z.x, _z.y, _z.z, k); };
 
 /** Down to a thing before his feet: bent at the hips with a straight back, seat behind the heels, face kept up */
-const squat = (c: Chan, k: number, deep = 1) => { hipAt(c, 0, -0.15 * k * deep, -0.1 * k); hips(c, 41 * k * lerp(0.75, 1, deep)); chest(c, 15 * k); };
+const squat = (c: Chan, k: number, deep = 1) => { k *= mem.calm; hipAt(c, 0, -0.15 * k * deep, -0.1 * k); hips(c, 41 * k * lerp(0.75, 1, deep)); chest(c, 15 * k); };
 /** On both knees, seat over the heels: d 0..1 down */
 function kneel(c: Chan, d: number, fwd = 0) {
-  if (d <= 0) return; hipAt(c, 0, -0.172 * sm(0.1, 1, d), 0.02 * d + fwd); hips(c, 6 * d); c[CH.feet] = Math.min(c[CH.feet], 1 - sm(0, 0.12, d));
+  d *= mem.calm;   if (d <= 0) return; hipAt(c, 0, -0.172 * sm(0.1, 1, d), 0.02 * d + fwd); hips(c, 6 * d); c[CH.feet] = Math.min(c[CH.feet], 1 - sm(0, 0.12, d));
   for (const s of BOTH) { const k = sm(s > 0 ? 0.05 : 0.35, s > 0 ? 0.55 : 0.9, d); sole(c, s, lerp(0.077, 0.085, k), 0.03 * 4 * k * (1 - k), lerp(0.008, -0.075, k), 4, 68 * k); }
 }
 /** On the ground, legs before him (up 0) or knees drawn up (up 1): d 0..1 down */
 function sit(c: Chan, d: number, up = 0) {
-  if (d <= 0) return; const k = sm(0, 0.8, d); hipAt(c, 0, -0.232 * k, -0.05 * k - 0.05 * 4 * k * (1 - k)); hips(c, 34 * 4 * k * (1 - k) * 0.8); c[CH.feet] = Math.min(c[CH.feet], 1 - sm(0, 0.1, d));
+  d *= mem.calm;   if (d <= 0) return; const k = sm(0, 0.8, d); hipAt(c, 0, -0.232 * k, -0.05 * k - 0.05 * 4 * k * (1 - k)); hips(c, 34 * 4 * k * (1 - k) * 0.8); c[CH.feet] = Math.min(c[CH.feet], 1 - sm(0, 0.1, d));
   for (const s of BOTH) { const q = sm(s > 0 ? 0.55 : 0.72, s > 0 ? 0.82 : 1, d); sole(c, s, lerp(0.077, lerp(0.12, 0.085, up), q), 0.025 * 4 * q * (1 - q), lerp(0.008, lerp(0.21, 0.13, up), q), lerp(4, lerp(14, 4, up), q)); }
 }
 
@@ -840,6 +840,8 @@ export const dot: Character = {
   },
   ground(g: Ground, s, c) {
     mem.dt = s.dt; mem.jump = s.jump; GOALS = null; const m = mem.g; m.x = g.x; m.y = g.y; m.z = g.z; m.head = g.head; m.walk = g.walk.k; m.phase = g.walk.phase; m.at = g.atWork; m.to = g.toWork;
+    // (nobody goes down while his feet are still on their way: 0 .. 1, he stands)
+    { const y = s.arrived && m.to > 0.07 ? 0 : 1; mem.calm = s.jump ? 1 : mem.calm + (y - mem.calm) * (1 - Math.exp(-s.dt / (y ? 0.12 : 0.05))); }
     for (const q of BOTH) { c[arm(q) + 11] = q * 0.35; c[arm(q) + 12] = -0.35; c[arm(q) + 13] = -0.9; fingers(c, q, 'rest'); }
     const a = Math.PI * 2 * (m.phase - 0.3), k = m.walk, load = s.holding ? 1 : 0, sw = Math.cos(a), stiff = clamp((s.wear - 0.3) / 0.4), low = s.charge < 0.3 ? 1 : 0;
     // he leans into it, hips over the bearing foot, chest turning against them, arms from the shoulder with bent elbows
@@ -853,15 +855,18 @@ export const dot: Character = {
   task(s, c, h, props) {
     mem.hands = h; const w = mem.work; mem.settled = s.arrived ? mem.settled + s.dt : 0; busyHands = false; freeThing.on = false; freeThing.help = 0; lead[0].set(0, 0, 0); lead[1].set(0, 0, 0); stage = props; GAZE = typeof (props as any).look === 'function' ? props as any : null; if (!w) return; const act = ACTS[s.kind]; if (!act) return;
     if (!s.arrived) { coming(s, c, h, w); return; }
-    const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h);
+    const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h); arrive(h);
   },
   load(s, c, h) {
-    if (busyHands) return; const R = rideOf(s.holding); burden(c, R); clasp(c, h, R, R.at); if (stage) show(stage, 'held', R.shape, R.at, 1, true);
+    if (busyHands) return;  const R = rideOf(s.holding); burden(c, R); clasp(c, h, R, R.at); if (stage) show(stage, 'held', R.shape, R.at, 1, true); arrive(h);
   },
   face(s, c, tint: Tint) { state(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,
   apply(c, rig) { applyDot(c, rig); },
 };
+/** A hand says it touches once it has had the time to come there (the springs' tenth of a second). */
+const heldOn = ['', ''], heldT = [0, 0];
+function arrive(h: Hands) { for (let i = 0; i < 2; i++) { const g = h.goals[i], k = g.claims ? 'x' + g.on : ''; if (k !== heldOn[i]) { heldOn[i] = k; heldT[i] = 0; } heldT[i] += mem.dt; if (g.claims && heldT[i] < 0.17) g.claims = false; } }
 let busyHands = false, stage: Props | null = null; const _M = V(0, 0, 0);
 /** The things are drawn by whoever holds this (the loads need it too, which the contract hands no props). */
 export const useStage = (p: Props | null) => { stage = p; };
