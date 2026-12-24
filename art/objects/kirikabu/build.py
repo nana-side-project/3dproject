@@ -41,7 +41,7 @@ def build(o):
             rows=[]
             for i,t in enumerate(zs):   # t: 0 the foot, 1 the cut; the bark follows the cut's own height
                 z=-H/2+(tz+H/2)*t; r,c=ringR(th,-H/2+H*t,l!='shadow'); rows.append((r,z,c*(.72+.28*min(1,t*4))))
-            if not plain: r,z,c=rows[-1]; rows.append((r-.0008*kz,tz-.005*kz,c*.95)); rows.append((r-.0045*kz,tz-.0010*kz,c*.80)); rows.append((r-.0095*kz,tz,c*.55))
+            if not plain: r,z,c=rows[-1]; rows.append((r-.0008*kz,tz-.005*kz,c*.95)); rows.append((r-.0045*kz,tz-.0010*kz,c*.84)); rows.append((r-.0095*kz,tz,c*.72))
             sd4=[max((r*U[:,k]*g).max() for r,_,_ in rows) for k in(0,1) for g in(1,-1)]   # the foot is eased out to the frozen radius on each of the four sides
             ez=lambda q,k: np.where(q>0,box/sd4[2*k],box/sd4[2*k+1])
             V=[];C=[]
@@ -62,7 +62,7 @@ def build(o):
             if two is None: hr=rad; u0=P/.36*(.17/R0)*.98
             else: c1=np.array([math.cos(two),math.sin(two)])*.072; d1,d2=np.linalg.norm(P-c1,axis=1),np.linalg.norm(P+c1,axis=1); hr=np.minimum(d1,d2)/.105; u0=np.where((d1<d2)[:,None],P-c1,P+c1)/.25
             ca,sa=math.cos(sd*2.3),math.sin(sd*2.3); u0=u0@np.array([[ca,-sa],[sa,ca]])   # no two kinds cracked alike
-            k=np.clip((hr+wob-S['hs'])/.10,0,1); cl=(heart*(1-k[:,None])+sap*k[:,None]); ln=(rad>.955)&(rad<.999); cl[rad>=.999]*=.42 if not plain else .8; cl[ln]*=.80
+            k=np.clip((hr+wob-S['hs'])/.10,0,1); cl=(heart*(1-k[:,None])+sap*k[:,None]); ln=(rad>.955)&(rad<.999); cl[rad>=.999]*=.78; cl[ln]*=.88   # gentle on purpose: seen edge-on, a pixel reads the colour from beyond the rim, and a steep change overshoots into a blue flash
             d=P@hd-off; cl*=(1-.20*np.exp(-(d/.008)**2))[:,None]   # the step lies in its own shade
             e=Bag(); e.add(np.column_stack([P,z]),np.array(F),u0+.5,cl)
             return b,e,edge
