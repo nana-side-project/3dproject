@@ -1,0 +1,94 @@
+// The acting held to its tests (docs/proposals/look-acting/DESIGN.md 6.1), without drawing: the real Actor on the joints of
+// the body, over scenes, at 60, 30 and 20 steps a second and with updates left out.
+//   npx tsx --import ./scripts/node-assets.mjs scripts/acting-check.ts [resident] [part of a scene's name] [-v]
+// T1 hand to thing, T3 feet, T4 ground, T5 limits and knees, T6 work point, T7 no pops, T8 no draws and no garbage, T12 the
+// same at any rate; the parts of others add theirs in scripts/fixtures/acting/<resident>.ts (scenes) and tests.ts.
+import { existsSync } from 'node:fs';
+import * as THREE from 'three';
+import type { Character, Host, Id } from '../src/robots/acting/types';
+import { IDS, rigOf, stickBody, type Body } from '../src/robots/acting/rig';
+import { Actor } from '../src/robots/acting/actor';
+import { makeParts } from '../src/robots/acting/parts';
+import { World, sharedScenes, type Scene } from './fixtures/acting/shared';
+import { quietly } from '../src/render/model-file';
+import { dot } from '../src/robots/acting/dot';
+import { lantern } from '../src/robots/acting/lantern';
+import { rakko } from '../src/robots/acting/rakko';
+import { kame } from '../src/robots/acting/kamemaru';
+
+export const CAST: Record<Id, Character> = { dot, lantern, rakko, kame };
+const args = process.argv.slice(2), loud = args.includes('-v'), who = args.find((a) => (IDS as readonly string[]).includes(a)) as Id | undefined, part = args.filter((a) => a !== who && a !== '-v')[0];
+const V = () => new THREE.Vector3();
+interface Bad { test: string; scene: string; what: string }
+const bad: Bad[] = []; let ran = 0;
+const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, sole: 0.01, spin: { dot: 14, lantern: 14, rakko: 14, kame: 3 } as Record<Id, number>, jerk: 0.025, sameRate: 0.015 };
+
+export function makeActor(id: Id, host: Host) { return quietly(() => { const body = rigOf(stickBody(id), id); return { body, actor: new Actor(CAST[id], body, host, makeParts(CAST[id], body, host)) }; }); }
+
+function run(sc: Scene, rate: number, gaps = false) {
+  const w = new World(sc), { body, actor } = makeActor(sc.id, w.host), dt0 = 1 / rate, id = sc.id, note = (test: string, what: string) => { if (!sc.skip?.[test] && !bad.some((b) => b.test === test && b.scene === `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`)) bad.push({ test, scene: `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`, what }); };
+  const watch = Object.values(body.marks).map((m) => m.node as THREE.Object3D), joints = Object.values(body.joints).map((j) => ({ n: j.node as THREE.Object3D, name: j.name, limit: j.limit }));
+  const at = watch.map(() => [V(), V(), V()]), q = joints.map(() => new THREE.Quaternion()), knee = body.legs.map(() => V()), held = body.legs.map(() => V()), wasDown = body.legs.map(() => false); let frames = 0, slips = 0, downs = 0, touch = 0, touchBad = 0, worst = 0, seed = 7, acc = 0, still = 0, wasGoing = false, offMax = 0;
+  const poses: { key: string; p: THREE.Vector3[] }[] = []; let lastStep = -1; const p = V(), r = V(), up = V(), inv = new THREE.Matrix4();
+  const real = Math.random; let draws = 0; Math.random = () => { draws++; return real(); };
+  try {
+    while (!w.done && frames < 60 * rate) {
+      const i0 = w.i; const frozen = loud ? JSON.stringify(w.snap) : ''; void frozen;
+      w.step(dt0); for (const e of w.events) actor.event(e); acc += dt0; if (w.done) break;
+      if (gaps) { seed = (seed * 16807) % 2147483647; if (seed % 3 === 0 && !w.snap.jump) continue; } const s = w.snap, keep = s.dt; s.dt = acc; const dt = acc; acc = 0;
+      const before = `${s.x},${s.z},${s.head},${s.t},${s.spell},${s.holding}`; actor.update(s); if (before !== `${s.x},${s.z},${s.head},${s.t},${s.spell},${s.holding}`) note('T6', 'the snapshot was written to'); s.dt = keep;
+      frames++; body.root.updateMatrixWorld(true); inv.copy(body.root.matrixWorld).invert(); const T = s.now.toFixed(2);
+      // T1
+      actor.parts.hands.goals.forEach((g, i) => { if (i > 1 || !g.claims) return; touch++; const m = actor.miss[i]; if (m > LIMIT.gripBest) touchBad++; if (m > worst) worst = m; if (m > LIMIT.gripWorst) note('T1', `hand ${i} ${(m * 100).toFixed(1)} cm from its grip at ${T} s (${s.kind} ${s.p.toFixed(2)})`); });
+      // T3, T4: soles in the world while they bear
+      let any = false;
+      body.legs.forEach((L, i) => {
+        const f = actor.planter.feet[i], on = actor.shown[20] > 0.99 && (L.spec.name[0] !== 'f' || body.legs.length < 4 || actor.shown[21] > 0.99), hand = body.arms.findIndex((a) => a.up === L.up), busy = hand >= 0 && (actor.parts.hands.goals[hand].w > 0 || actor.miss[hand] > 0);
+        if (f.down) any = true; if (!L.bones || !on || busy || s.wet) { wasDown[i] = false; return; }
+        L.mark.getWorldPosition(p); if (!f.down) { wasDown[i] = false; return; }
+        if (wasDown[i]) { const d = Math.hypot(p.x - held[i].x, p.z - held[i].z); downs++; if (d > LIMIT.slip) slips++; if (d > LIMIT.slipWorst) note('T3', `${L.spec.name} slid ${(d * 100).toFixed(1)} cm at ${T} s`); } else { wasDown[i] = true; held[i].copy(p); }
+        const g = p.y - w.host.ground(p.x, p.z); if (Math.abs(g) > LIMIT.sole) note('T4', `sole ${L.spec.name} ${(g * 100).toFixed(1)} cm over the ground at ${T} s`);
+      });
+      if (!any && !s.wet && id !== 'kame') note('T3', `no foot down at ${T} s`);
+      // T5: knees keep their side
+      body.legs.forEach((L, i) => { if (!L.lo) return; L.lo.getWorldPosition(p).applyMatrix4(inv); L.up.getWorldPosition(r).applyMatrix4(inv); (L.end ?? L.mark).getWorldPosition(up).applyMatrix4(inv); const ax = up.sub(r).normalize(); p.sub(r); p.addScaledVector(ax, -p.dot(ax)); if (p.length() > 0.012) { p.normalize(); if (knee[i].lengthSq() > 0 && knee[i].dot(p) < Math.cos(0.7) && !s.jump) note('T5', `the knee of ${L.spec.name} went to another side at ${T} s`); knee[i].copy(p); } });
+      for (const j of joints) if (j.limit) { const e = new THREE.Euler().setFromQuaternion(j.n.quaternion, 'YXZ'), l = j.limit; if (e.x < l.min.x - 0.02 || e.x > l.max.x + 0.02 || e.y < l.min.y - 0.02 || e.y > l.max.y + 0.02 || e.z < l.min.z - 0.02 || e.z > l.max.z + 0.02) note('T5', `${j.name} past its limit at ${T} s`); }
+      // T6
+      const st = actor.stance, off = Math.hypot(st.ox, st.oz); offMax = Math.max(offMax, off); if (off > Math.max(st.cap, 0.35) + 0.01) note('T6', `${off.toFixed(2)} m from the island's point`);
+      if (s.speed > 0.6 * w.snap.speed && s.speed > 0.05 && !s.jump) { const k = Math.hypot(st.vx, st.vz) / s.speed; if (frames > 3 && Math.abs(s.turn) < 0.3 && (k < 0.6 || k > 1.4)) note('T6', `goes at ${(k * 100).toFixed(0)}% of the island's pace at ${T} s`); }
+      // T7
+      if (s.jump) { at.forEach((a, i) => { watch[i].getWorldPosition(a[0]).applyMatrix4(inv); a[1].copy(a[0]); a[2].copy(a[0]); }); joints.forEach((j, i) => q[i].copy(j.n.quaternion)); still = 0; }
+      else {
+        const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > LIMIT.spin[id] && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
+        if (rate === 60 && !gaps) at.forEach((a, i) => { const n = a[2]; watch[i].getWorldPosition(p).applyMatrix4(inv); const d2 = r.copy(p).addScaledVector(a[0], -2).add(a[1]).length(); if (d2 * k > LIMIT.jerk && still > 2) note('T7', `${watch[i].name} jerks ${(d2 * 100).toFixed(1)} cm at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); n.copy(a[1]); a[1].copy(a[0]); a[0].copy(p); });
+      }
+      still++; void wasGoing; wasGoing = s.speed > 0.05;
+      if (w.i !== lastStep) { lastStep = w.i; } if (i0 !== w.i || !w.done && w.snap.speed < 0.01 && w.snap.p > 0.985) poses.push({ key: `${i0}`, p: watch.map((o) => o.getWorldPosition(V()).applyMatrix4(inv)) });
+    }
+  } finally { Math.random = real; }
+  if (draws) note('T8', `${draws} draws of Math.random`); if (touch && touchBad / touch > 0.05) note('T1', `${(100 * touchBad / touch).toFixed(0)}% of the touches over 1 cm, worst ${(worst * 100).toFixed(1)}`); if (downs && slips / downs > 0.02) note('T3', `${(100 * slips / downs).toFixed(0)}% of the bearing frames slid over 5 mm`);
+  ran++; if (loud) console.log(`  ${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}: ${frames} frames, touches ${touch}, worst ${(worst * 100).toFixed(2)} cm, offset to ${offMax.toFixed(2)} m`);
+  const last = new Map<string, THREE.Vector3[]>(); for (const x of poses) last.set(x.key, x.p); return last;
+}
+
+const load = async (id: Id): Promise<Scene[]> => { const f = `./fixtures/acting/${id === 'kame' ? 'kamemaru' : id}.ts`; return existsSync(new URL(f, import.meta.url)) ? (await import(f)).scenes ?? [] : []; };
+const t0 = Date.now();
+for (const id of who ? [who] : IDS) {
+  const scenes = [...sharedScenes(id), ...await load(id)].filter((s) => !part || s.name.includes(part));
+  for (const sc of scenes) {
+    const a = run(sc, 60), b = run(sc, 30); run(sc, 20); run(sc, 60, true);
+    if (!sc.skip?.T12) for (const [k, pa] of a) { const pb = b.get(k); if (!pb) continue; let far = 0; pa.forEach((v, i) => { far = Math.max(far, v.distanceTo(pb[i])); }); if (far > LIMIT.sameRate * 2) { bad.push({ test: 'T12', scene: `${id} ${sc.name}`, what: `at the end of step ${k} ${(far * 100).toFixed(1)} cm between 60 and 30 a second` }); break; } }
+  }
+}
+// T8: the sums alone, for four
+if (!part) {
+  const all = IDS.map((id) => { const w = new World({ ...sharedScenes(id)[2], steps: [{ go: [0, 1e5] }] }); return { w, ...makeActor(id, w.host) }; });
+  for (let i = 0; i < 3000; i++) for (const a of all) { a.w.step(1 / 60); a.actor.update(a.w.snap); }
+  const gc = (globalThis as any).gc as undefined | (() => void); gc?.(); const h0 = process.memoryUsage().heapUsed, N = 20000, t = performance.now(); for (let i = 0; i < N; i++) for (const a of all) a.actor.update(a.w.snap); const ms = (performance.now() - t) / N; gc?.();
+  const grown = (process.memoryUsage().heapUsed - h0) / 1e6; console.log(`four updates: ${ms.toFixed(3)} ms${gc ? `, the heap grew ${grown.toFixed(2)} MB over ${4 * N}` : ''}`);
+  if (ms > 0.25) bad.push({ test: 'T8', scene: 'all', what: `${ms.toFixed(3)} ms for four` }); if (gc && grown > 1) bad.push({ test: 'T8', scene: 'all', what: `the heap grew ${grown.toFixed(1)} MB` });
+}
+for (const b of bad) console.log(`NG ${b.test}  ${b.scene}: ${b.what}`);
+const by: Record<string, number> = {}; for (const b of bad) by[b.test] = (by[b.test] ?? 0) + 1;
+console.log(`${ran} runs in ${((Date.now() - t0) / 1000).toFixed(1)} s; ${bad.length ? 'failed: ' + Object.entries(by).map(([k, n]) => `${k} ${n}`).join(', ') : 'all pass'}`);
+process.exit(bad.length ? 1 : 0);
