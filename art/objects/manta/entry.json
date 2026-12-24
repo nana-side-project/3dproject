@@ -1,0 +1,91 @@
+{
+ "id": "manta",
+ "name": "ナンヨウマンタ (reef manta, Mobula alfredi)",
+ "lane": "J",
+ "file": "models/manta.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 942596,
+ "pictureBytes": 749576,
+ "pictures": {
+  "manta/manta_d.png": {
+   "px": 2048,
+   "bytes": 56414
+  },
+  "manta/manta_n.png": {
+   "px": 2048,
+   "bytes": 693162
+  }
+ },
+ "materials": [
+  "manta"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 8318,
+    "draws": 1,
+    "min": [
+     -1.0,
+     -0.0593,
+     -1.15
+    ],
+    "max": [
+     1.0,
+     0.112,
+     0.467
+    ]
+   },
+   "mid": {
+    "triangles": 1198,
+    "draws": 1,
+    "min": [
+     -1.0,
+     -0.0578,
+     -1.15
+    ],
+    "max": [
+     1.0,
+     0.1093,
+     0.467
+    ]
+   },
+   "far": {
+    "triangles": 232,
+    "draws": 1,
+    "min": [
+     -1.0,
+     -0.0553,
+     -1.15
+    ],
+    "max": [
+     1.0,
+     0.1026,
+     0.467
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "own: shape and pictures made by the code in this folder; markings after published descriptions of Mobula alfredi (see the report)"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "whole/far": [
+   1.03,
+   1.03,
+   1.03
+  ]
+ }
+}
