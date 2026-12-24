@@ -6,4 +6,9 @@ SIT=dict(pose=dict(JBody=[-1.15],JWaist=[-.04],JChest=[-.10,0,0,0,0,-.030],JNeck
 if __name__=='__main__':
     w=sys.argv[1]
     if w=='sit': rows=[[dict(body='old',old=dict(act='sit'),yaw=y,cam=ON,words='approved',say=1),dict(body='new',**dict(SIT,yaw=y),cam=ON,words='new',say=1)] for y in(25,90,200)]
+    if w=='close':   # the head and shoulder, and the flank, from near
+        HD=dict(p=[0.02,-1.35,0.86],a=[.10,-.75,.74],f=34); FL=dict(p=[-.25,-1.55,.42],a=[.02,-.75,.36],f=34)
+        rows=[[dict(body='old',old=dict(act='sit'),yaw=25,cam=c,words='approved'),dict(body='new',**dict(SIT,yaw=25),lod=l,cam=c,words=l)] for c in(HD,FL) for l in sys.argv[2:] or ['near']]
+    if w=='far':
+        rows=[[dict(body='new',**dict(SIT if y!=60 else {},yaw=y),lod=l,w=w,h=w,cam=dict(p=[.1,-.75-d,1.0],a=[.1,-.75,.47],f=f),words=f'{l} {d} m') for l in ls for y in(25,60,200)] for d,f,w,ls in((12,130,220,('near','mid')),(35,300,100,('mid','far')),(12,300,400,('near','mid')),(12,300,400,('mid','far')))]
     print(json.dumps(dict(bodies=B,old=True,rows=rows)))

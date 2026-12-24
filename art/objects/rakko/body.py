@@ -65,8 +65,8 @@ ji=lambda n:list(J).index(n)
 def shapes(Q):
     """Q: g fineness of the skins, c share of the locks, w their width, fine: claws, whiskers, floats and other small things"""
     P={}
-    def M(node,mat): return P.setdefault((node,mat),Mesh())
-    geo.Q=Q; geo.rng=rng=np.random.default_rng(7)
+    def M(node,mat): m=P.setdefault((node,mat),Mesh()); m.mat=mat; return m
+    geo.Q=Q; ring=round(72*Q.get('t',1))+1; geo.rng=rng=np.random.default_rng(7)
     # ---- body
     def ruffle(p,th,ph): return .0035*fbm(np.stack([np.cos(th)*7,ph*9,np.sin(th)*7],1),2)*np.sin(ph)
     def belly(p,n):                                # the cream running from the throat down the belly
@@ -76,7 +76,7 @@ def shapes(Q):
     S=star(T,(0,-.012,-.03),(0,0,1),(0,1,0),38,44,.10,math.pi-.02,disp=ruffle); m=M('torso','fur'); put(m,S,bodycol(S['p'],S['n'])*.80)
     def bflow(p,n,f): f=f+A(0,-.30,0)*sm(-.2,.6,1-np.abs(n[:,1:2]))+A(0,0,-.25); return f
     under=lambda p,n: 1-.55*sm(-.5,-.9,n[:,1])
-    locks(m,S,2160,bodycol,lambda p,n:.044-.012*sm(.1,.3,p[:,2]),lambda p,n:.0108+.0014*sm(.0,-.2,p[:,2]),lambda p,n:.16*under(p,n),flow=bflow,gap=.66,keep=lambda p,n:np.where(p[:,2]>.30,.0,1.))
+    locks(m,S,2160,bodycol,lambda p,n:.044-.012*sm(.1,.3,p[:,2]),lambda p,n:.0108+.0014*sm(.0,-.2,p[:,2]),lambda p,n:.16*under(p,n),flow=bflow,gap=.66,keep=lambda p,n:np.where((p[:,2]>.30)|(Q['c']<.5)*(belly(p,n)<.99)*(np.abs(p[:,0])<.135)*(p[:,1]<-.02),.0,1.))
     rc=lambda p,n: grizzle(p,np.broadcast_to(FUR,(len(p),3)))
     # ---- thighs, shins
     for sx,sd in((-1,'R'),(1,'L')):
@@ -134,11 +134,11 @@ def shapes(Q):
         return f+out+A(0,-.35,-.1)*sm(.02,-.03,p[:,1])[:,None]
     back=lambda p: sm(.150,.045,p[:,2])
     edge=lambda p: ((face(p,p)<.03)|(face(p,p)>.97)|(p[:,2]<.075)).astype(float)
-    locks(m,S,1330,headcol,lambda p,n:.0140+.024*back(p),lambda p,n:.0042+.0058*back(p),lambda p,n:.13+.05*back(p),flow=hflow,gap=.72,keep=lambda p,n:edge(p)*(de(p)>.0290)*(dn(p)>.040)*np.where(p[:,2]>.10,1.,.55),shade=(.62,.96,1.22))
+    locks(m,S,1330,headcol,lambda p,n:.0140+.024*back(p),lambda p,n:.0042+.0058*back(p),lambda p,n:.13+.05*back(p),flow=hflow,gap=.72,keep=lambda p,n:edge(p)*(de(p)>(.0290 if not Q.get('kite') else .0345))*(dn(p)>.040)*np.where(p[:,2]>.10,1.,.55),shade=(.62,.96,1.22))
     # the tuft on its crown: three locks (its mark), each of several strands, off one root
     for k,(x,l,lean) in enumerate(((-.021,.061,-.50),(.001,.0625,.02),(.022,.062,.52))):
         base=A(x,.0815-abs(x)*.12,.080)*HS
-        for j in range(3): d=unit(A(lean*.62+(j-1)*.05,1,-.10+.10*(j%2)-.05*k)); tuft(m,base+A((j-1)*.0035,-.010,(j%2)*.005),d,l*(1-.30*abs(j-1)),.0122-.003*abs(j-1),FUR*.62,curl=(lean*.012,-.004,-.010),n=6,seg=3)
+        for j in(range(3) if Q['fine'] else (1,)): d=unit(A(lean*.62+(j-1)*.05,1,-.10+.10*(j%2)-.05*k)); tuft(m,base+A((j-1)*.0035,-.010,(j%2)*.005),d,l*(1-.30*abs(j-1)),.0122-.003*abs(j-1),FUR*.62,curl=(lean*.012,-.004,-.010),n=6 if Q['fine'] else 3,seg=3 if Q['fine'] else 2)
     # ears: small, round, low on the sides, a dark hollow in each
     for sx in(-1,1):
         c=A(sx*.0830,.066,.030)*HS; Rm=rot('z',-sx*.70)@rot('y',sx*.55); U=Union([(c,A(.0185,.0195,.0105)*HS,Rm)]); fwd=Rm@A(0,0,1.); U.extra=lambda p,c=c,f=fwd:.0062*np.exp(-(np.linalg.norm(p-(c+f*.012),axis=1)/.0110)**2)
@@ -152,7 +152,7 @@ def shapes(Q):
             for sx in(-1,1): a=A(sx*.0145,-.001,.0175)*HS; v=(q-a)@rot('z',sx*.55); d=d+.0060*np.exp(-((v[:,0]/.0066)**2+(v[:,1]/.0040)**2+(v[:,2]/.010)**2))
             return d+.0022*np.exp(-(q[:,0]/.0014)**2)*sm(-.002,-.016,q[:,1])
         grad=Union.grad
-    F_=Nose(); S=star(F_,NP,(0,0,1),(0,1,0),20,32,0,2.0,dens=([0,.6,1],[0,.5,1])); m=M('head','nose'); q=(S['p']-NP)@rot('x',-.16); dk=0
+    F_=Nose(); S=star(F_,NP,(0,0,1),(0,1,0),20,32,0,2.0,fine=.85,dens=([0,.6,1],[0,.5,1])); m=M('head','nose'); q=(S['p']-NP)@rot('x',-.16); dk=0
     for sx in(-1,1): v=(q-A(sx*.0145,-.001,.0175)*HS)@rot('z',sx*.55); dk=np.maximum(dk,np.exp(-((v[:,0]/.0058)**2+(v[:,1]/.0033)**2)))
     put(m,S,np.broadcast_to(NOSE*1.5,(len(q),3))*(1-.85*dk)[:,None]*(1+.22*fbm(S['p']*260,2))[:,None])
     # whiskers: five a side, stiff and pale, fanning back from small dark roots
@@ -167,7 +167,7 @@ def shapes(Q):
     U=Union([(A(0,-.0085,.0170)*HS,A(.0250,.0125,.0225)*HS)]); S=star(U,A(0,-.0085,.0170)*HS,(0,0,1),(0,1,0),12,20); m=M('jaw','fur'); cc=lambda p,n: grizzle(p,np.broadcast_to(PALE,(len(p),3)),.12,40); put(m,S,cc(S['p'],0)*.88); locks(m,S,60,cc,.015,.008,.10,flow=lambda p,n,f:A(0,-.3,-1.)+0*p,gap=.6,shade=(.62,.96,1.18))
     # eyes: near-black, a warm brown low in them, a glint up and to one side; each its own node so it can close
     for i,sx in enumerate((-1,1)):
-        r=A(.0205,.0166,.0130)*HS; U=Union([((0,0,0),r)]); S=star(U,(0,0,0),(0,0,1),(0,1,0),10,22,0,1.9); q=S['p']/r; k=sm(.95,.35,np.hypot(q[:,0]*.95,(q[:,1]+.32)*1.05))*.85; m=M('eye'+'RL'[i],'wet'); put(m,S,mix(np.broadcast_to(lin('0b0807'),(len(q),3)),np.broadcast_to(lin('34190c'),(len(q),3)),k*.7))
+        r=A(.0205,.0166,.0130)*HS; U=Union([((0,0,0),r)]); S=star(U,(0,0,0),(0,0,1),(0,1,0),10,22,0,1.9,fine=.9); q=S['p']/r; k=sm(.95,.35,np.hypot(q[:,0]*.95,(q[:,1]+.32)*1.05))*.85; m=M('eye'+'RL'[i],'wet'); put(m,S,mix(np.broadcast_to(lin('0b0807'),(len(q),3)),np.broadcast_to(lin('34190c'),(len(q),3)),k*.7))
         for c,s in(((.26,.42),.25),((-.34,-.36),.10)): z=math.sqrt(max(0,1-c[0]**2-c[1]**2)); o=A(c[0],c[1],z)*r; S=star(Union([(o,A(s,s*1.05,s*.35)*r)]),o,(0,0,1),(0,1,0),4,12,0,1.7); put(m,S,A(1.,1.,1.))
     # upper lids: a soft fold over each eye, lower at the outer corner (its gentle, drooping look)
     for i,sx in enumerate((-1,1)):
@@ -177,26 +177,27 @@ def shapes(Q):
         for nm,r,up,a in(('lid',1.045,1,-1.02),('low',1.030,-1,.98)):
             S=star(Union([((0,0,0),(r,r,r))]),(0,0,0),(0,up,0),(0,0,1),7,22,0,math.pi/2,rmax=3,tile=.12/.02); Ra=rot('x',a); S['p']=S['p']@Ra.T; S['n']=S['n']@Ra.T; put(M(nm+d,'fur'),S,np.outer(.72+.75*sm(1.30,1.5,S['ph']),FUR))
     # ---- the kelp round its neck
-    m=M('scarf','kelp'); a=np.linspace(0,2*np.pi,73); D0=np.stack([np.sin(a),np.cos(a),0*a],1); lo=np.zeros(73); hi=np.full(73,.3); zc=.232
+    m=M('scarf','kelp'); a=np.linspace(0,2*np.pi,ring); D0=np.stack([np.sin(a),np.cos(a),0*a],1); lo=np.zeros(ring); hi=np.full(ring,.3); zc=.232
     def neck(z):
-        l=np.zeros(73); g=np.full(73,.3)
+        l=np.zeros(ring); g=np.full(ring,.3)
         for _ in range(26): k=(l+g)/2; s=T(D0*k[:,None]+np.stack([0*a,0*a,z],1))<0; l=np.where(s,k,l); g=np.where(s,g,k)
         return l
-    def ribbon(z0,wd,off,ph,col,tilt,nv=7,amp=.0062,front=.0045):
+    def ribbon(z0,wd,off,ph,col,tilt,nv=7 if Q.get('t',1)>.9 else 5 if ring>30 else 4,amp=.0062,front=.0045):
         v=np.linspace(-1,1,nv); pts=[];cs=[]
         for j,q in enumerate(v):
             z=z0+tilt*np.cos(a-.5)+q*wd*(1+.14*np.sin(3*a+ph)+.05*np.sin(17*a+ph)); r=neck(z); e=abs(q)**2.2; o=off+.0050*(1-q*q)+amp*e*(np.sin(13*a+ph+q*1.5)*.75+.55*np.sin(29*a+2*ph-q))-front*max(q,0)**2; pts.append(D0*(r+np.maximum(o,.004))[:,None]+np.stack([0*a,0*a,z],1)); cs.append(np.outer(1.+.42*(abs(q)<.2)+.16*np.sin(23*a+q*7+ph)*np.sin(9*a+ph)-.22*e+.10*np.sin(61*a+q*4),col)*(1+A(.30,.05,-.2)*e*.6))
-        g=np.stack(pts,1); g[-1]=g[0]; n=unit(np.cross(np.gradient(g,axis=1),np.gradient(g,axis=0))); n=n*np.sign((n*D0[:,None]).sum(2,keepdims=True)); uv=np.stack([np.repeat(v[None]*.24+ph,73,0),np.repeat(a[:,None]*.955,nv,1)],-1); i=grid(73,nv); p=g.reshape(-1,3); nn=n.reshape(-1,3); cr=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]); i=i if (cr*nn[i[:,0]]).sum()>0 else i[:,::-1]; m.add(p,nn,np.stack(cs,1).reshape(-1,3),uv.reshape(-1,2),i)
-    ribbon(zc-.014,.026,.0095,0.,KELP,.010); ribbon(zc+.012,.021,.0140,1.9,KELP2*.95,-.012,6)
-    r=neck(np.full(73,zc)+.004*np.sin(2*a)); C=D0*(r+.0225)[:,None]+np.stack([0*a,0*a,np.full(73,zc)+.006*np.sin(2*a+.6)],1); tube(m,C[::2],.0052,KELP2*1.15,seg=6,cap=False)
+        g=np.stack(pts,1); g[-1]=g[0]; n=unit(np.cross(np.gradient(g,axis=1),np.gradient(g,axis=0))); n=n*np.sign((n*D0[:,None]).sum(2,keepdims=True)); uv=np.stack([np.repeat(v[None]*.24+ph,ring,0),np.repeat(a[:,None]*.955,nv,1)],-1); i=grid(ring,nv); p=g.reshape(-1,3); nn=n.reshape(-1,3); cr=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]); i=i if (cr*nn[i[:,0]]).sum()>0 else i[:,::-1]; m.add(p,nn,np.stack(cs,1).reshape(-1,3),uv.reshape(-1,2),i)
+    ribbon(zc-.014,.026,.0095,0.,KELP,.010); ribbon(zc+.012,.021,.0140,1.9,KELP2*.95,-.012,6 if Q.get('t',1)>.9 else 5 if ring>30 else 3)
+    if ring<30: return P
+    r=neck(np.full(ring,zc)+.004*np.sin(2*a)); C=D0*(r+.0225)[:,None]+np.stack([0*a,0*a,np.full(ring,zc)+.006*np.sin(2*a+.6)],1); tube(m,C[::2],.0052,KELP2*1.15,seg=6,cap=False)
     def ell(m,c,r,col,R=None,n=(10,14)): S=star(Union([(c,A(*r),R)]),c,(0,0,1) if R is None else R@A(0,0,1.),(0,1,.01),*n); put(m,S,np.outer(1+.18*fbm(S['p']*160,2),col)); return S
     t=np.linspace(0,2*np.pi,34); C=KN+np.outer(.0165*np.sin(t)+.0*t,e1)+np.outer(.0110*np.sin(2*t+.4),e2)+np.outer(.0075*np.cos(3*t),kn); tube(m,C,.0088,KELP*1.05,seg=7,cap=False)
     C=KN+np.outer(.0135*np.cos(t),e2)+np.outer(.0165*np.sin(t),kn)+np.outer(.003*np.sin(2*t),e1); tube(m,C[::2],.0072,KELP2,seg=6,cap=False)
     for an,z,s in((-1.25,.240,1.),(-.95,.222,.8),(1.95,.246,.9),(2.35,.228,.7)):   # its floats
-        d=A(math.sin(an),math.cos(an),0); rr=neck(np.full(73,z))[int((an%(2*np.pi))/(2*np.pi)*72)]; c=d*(rr+.0265)+A(0,0,z); ell(m,c,(.0098*s,.0098*s,.0145*s),lin('8a7430'),n=(8,10)); tube(m,np.stack([d*(rr+.013)+A(0,0,z-.020),d*(rr+.0265)+A(0,0,z-.011*s)]),A(.0036,.0046),KELP2,seg=5,cap=False)
+        d=A(math.sin(an),math.cos(an),0); rr=neck(np.full(ring,z))[int((an%(2*np.pi))/(2*np.pi)*(ring-1))]; c=d*(rr+.0265)+A(0,0,z); ell(m,c,(.0098*s,.0098*s,.0145*s),lin('8a7430'),n=(8,10)); tube(m,np.stack([d*(rr+.013)+A(0,0,z-.020),d*(rr+.0265)+A(0,0,z-.011*s)]),A(.0036,.0046),KELP2,seg=5,cap=False)
     # two trailing blades: each hangs from the knot along -z of its own node, face at +y
     for k,(L,W,tw) in enumerate(((.128,.0185,.5),(.100,.0155,-.6))):
-        m=M(f'scarfEnd{k+1}','kelp'); nu,nv=15,5; t=np.linspace(0,1,nu); v=np.linspace(-1,1,nv); g=np.zeros((nu,nv,3)); cs=np.zeros((nu,nv,3))
+        m=M(f'scarfEnd{k+1}','kelp'); nu,nv=(15,5) if Q['fine'] else (7,3); t=np.linspace(0,1,nu); v=np.linspace(-1,1,nv); g=np.zeros((nu,nv,3)); cs=np.zeros((nu,nv,3))
         for j,q in enumerate(v):
             w=W*np.interp(t,[0,.12,.45,.8,1],[.34,.75,1.,.72,.05]); e=abs(q)**1.5; g[:,j]=np.stack([q*w+.010*np.sin(t*4+k*2)*t,.0055*e*np.sin(t*24+q*1.2+k)*sm(0,.2,t)+.0035*(1-q*q)+.010*np.sin(t*3.2+k)*t+q*w*np.sin(tw*t*2.)*.5,-L*t],1); cs[:,j]=np.outer(1.+.32*(abs(q)<.3)-.12*e+.10*np.sin(t*31+q*4),(KELP,KELP2)[k])
         n=unit(np.cross(np.gradient(g,axis=1),np.gradient(g,axis=0))); n=n*np.sign(n[:,:,1:2]+1e-9); i=grid(nu,nv); p=g.reshape(-1,3); nn=n.reshape(-1,3); cr=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]); i=i if (cr*nn[i[:,0]]).sum()>0 else i[:,::-1]; m.add(p,nn,cs.reshape(-1,3),np.stack([np.repeat(v[None]*.2,nu,0),np.repeat(t[:,None]*1.1,nv,1)],-1).reshape(-1,2),i)
@@ -258,7 +259,7 @@ zup=lambda p: np.column_stack([p[:,0],-p[:,2],p[:,1]])
 def level(Q):
     D=parts(); G=[]; occ={}
     for (n,mt),m in shapes(Q).items():
-        if not m.p: continue
+        if not m.p or re.match(Q.get('skip','$^'),n+mt): continue
         g=m.get(); at,wf=D[n]
         if at is None:                            # eye and lids: modelled round their socket
             d=n[-1]; so=A(*J['JSock'+d][1]); B=ERO[d]*(1 if n[:3]=='eye' else EYER)@(rot('z',-(1 if d=='L' else -1)*.20) if n[:3]=='lid' else np.eye(3)); g['p']=g['p']@B.T+so; Bn=np.linalg.inv(B).T; g['n']=unit(g['n']@Bn.T); g['o']=np.hstack([g['p'],g['n']]); w=one(wf)(g['p'])
@@ -329,13 +330,13 @@ def skeleton(g,root,joints,rq,rest,marks,limits,poles):
         L=np.linalg.inv(rest[pa])@rest[n] if pa else rest[n]; sc=np.linalg.norm(L[:3,:3],axis=0); d=dict(name=n,translation=r6(L[:3,3])); R=L[:3,:3]/sc
         if not np.allclose(R,np.eye(3),atol=1e-6): d['rotation']=r6(quat(R))
         if not np.allclose(sc,1,atol=1e-5): d['scale']=r6(sc)
-        ex={}
+        ex=dict(joint=n)
         if n in limits: ex['limit']=dict(min=list(limits[n][0]),max=list(limits[n][1]))
         if n in poles: ex['pole']=list(poles[n])
         if ex: d['extras']=ex
         ids[n]=g.node(ids[pa] if pa else root,**d)
     ibm=np.stack([np.linalg.inv(rest[n]).T for n in joints]).astype('<f4').reshape(-1,16)
-    for n,(pa,at,R,ex) in marks.items(): g.node(ids[pa],name=n,translation=r6((A(*at)-A(*joints[pa][1]))*K),**({} if R is None else dict(rotation=r6(quat(R)))),extras=dict(mark=1,**ex))
+    for n,(pa,at,R,ex) in marks.items(): g.node(ids[pa],name=n,translation=r6((A(*at)-A(*joints[pa][1]))*K),**({} if R is None else dict(rotation=r6(quat(R)))),extras=dict(marker=n,**ex))
     g.J['skins'].append(dict(name='rakko',joints=list(ids.values()),skeleton=ids[next(iter(joints))],inverseBindMatrices=g.acc(ibm,5126,'MAT4',target=None))); return len(g.J['skins'])-1
 
 # ---------------------------------------------------------------- limits (radians), poles, markers
@@ -349,13 +350,15 @@ MARKS={'at_look':('JHead',HO+A(0,.052,.178),None,{}),'at_nose':('JHead',HO+A(0,.
 for sx,d in((1,'L'),(-1,'R')):
     l=d.lower(); pr=np.stack([A(0,0,sx),A(-sx,0,0),A(0,-1,0)],1); MARKS['at_paw_'+l]=('JPaw'+d,WR(sx)+A(0,-.0185,.018),pr,{}); MARKS['at_sole_f'+l]=('JPaw'+d,(sx*.074,GROUND,WR(sx)[2]+.016),None,dict(len=.030,wid=.024))
     MARKS['at_sole_h'+l]=('JFoot'+d,tuple(AN(sx)*A(1,0,1)+A(0,GROUND,0)+rot('y',sx*TOEOUT)@A(0,0,.080)),None,dict(len=.090,wid=.050))
-LEVEL=dict(full=dict(g=1,c=1,w=1,fine=1))
+LEVEL=dict(full=dict(g=1,c=1,w=1,fine=1),near=dict(g=.72,c=.77,w=1.12,t=.75,kite=1,fine=1),mid=dict(g=.46,c=.17,w=2.0,t=.5,kite=1,puff=.003,lift=1.12,fine=0,skip='lid|low'),far=dict(g=.29,c=0,w=1,t=.33,puff=.006,lift=1.2,fine=0,skip='lid|low|jaw|foot.fur'),shadow=dict(g=.20,c=0,w=1,t=.2,puff=.006,lift=1,fine=0,skip='lid|low|jaw|foot.fur|eye|.*nose|scarfEnd'))
 if __name__=='__main__':
-    want=(sys.argv[2] if len(sys.argv)>2 else 'full').split(','); out=sys.argv[3] if len(sys.argv)>3 else TMP+'rakko.glb'
+    TOT={}; want=(sys.argv[2] if len(sys.argv)>2 else 'full').split(','); out=sys.argv[3] if len(sys.argv)>3 else TMP+'rakko.glb'
     if not os.path.exists(TMP+'fur_d.png') or os.path.getmtime(TMP+'fur_d.png')<os.path.getmtime(HERE+'tex.py'): subprocess.run([sys.executable,HERE+'tex.py',TMP],check=True)
-    g=Glb('rakko'); root=g.node(name='Rakko',extras=dict(id='rakko')); rest=REST(); skin=skeleton(g,root,J,RQ,rest,MARKS,LIMITS,POLES)
+    g=Glb('rakko'); root=g.node(name='whole',extras=dict(state='whole')); rest=REST(); skin=skeleton(g,root,J,RQ,rest,MARKS,LIMITS,POLES)
     for l in want:
-        n=g.node(root,name='level__'+l,extras=dict(lod=l)); tot=0; r=level(LEVEL[l])
-        for k,m in r.items(): t,v=g.mesh(f'{l}__{k}',k,m,skin,n,lod=l); tot+=t; print(l,k,t,'triangles',v,'corners',{str(a):int(b) for a,b in zip(*np.unique(m['part'],return_counts=True))})
-        print(l,tot)
-    print(out,g.write(out)/1e6,'MB')
+        n=g.node(root,name='whole__'+l,extras=dict(state='whole',lod=l)); tot=0; r=level(LEVEL[l])
+        if l=='shadow': o={}; ks=list(r); o={q:np.concatenate([r[k][q] for k in ks]) for q in r[ks[0]] if q!='i'}; s=np.cumsum([0]+[len(r[k]['p']) for k in ks]); o['i']=np.concatenate([r[k]['i']+s[a] for a,k in enumerate(ks)]); r=dict(shadow=o)
+        for k,m in r.items(): t,v=g.mesh(f'whole__{l}__{k}',k,m,skin,n,lod=l); tot+=t; print(l,k,t,'triangles',v,'corners',{str(a):int(b) for a,b in zip(*np.unique(m['part'],return_counts=True))})
+        print(l,tot); TOT[l]=dict(triangles=int(tot),draws=len(r),min=[round(float(x),4) for x in np.min([m['p'].min(0) for m in r.values()],0)],max=[round(float(x),4) for x in np.max([m['p'].max(0) for m in r.values()],0)])
+    size=g.write(out); print(out,size/1e6,'MB')
+    if '--entry' in sys.argv: json.dump(dict(id='rakko',name='ラッコ (Rakko)',lane='C',file='models/rakko.glb',stateNames=['whole'],bytes=size,materials=['rakko_fur','rakko_kelp','rakko_skin'],states=dict(whole=TOT),upto=dict(near=5,mid=35),joints=len(J),anchors={},sway=False,sources=['shapes, fur, kelp, skin and their pictures: own (body.py, geo.py, tex.py)'],matched={}),open(HERE+'entry.json','w'),indent=1,ensure_ascii=False); open(HERE+'entry.json','a').write('\n')

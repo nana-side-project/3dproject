@@ -1,0 +1,86 @@
+{
+ "id": "rakko",
+ "name": "ラッコ (Rakko)",
+ "lane": "C",
+ "file": "models/rakko.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 1539328,
+ "materials": [
+  "rakko_fur",
+  "rakko_kelp",
+  "rakko_skin"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 24978,
+    "draws": 3,
+    "min": [
+     -0.276,
+     -0.0237,
+     -0.8018
+    ],
+    "max": [
+     0.276,
+     0.4144,
+     0.6192
+    ]
+   },
+   "mid": {
+    "triangles": 7829,
+    "draws": 3,
+    "min": [
+     -0.2784,
+     -0.0144,
+     -0.7836
+    ],
+    "max": [
+     0.2784,
+     0.4143,
+     0.6233
+    ]
+   },
+   "far": {
+    "triangles": 1975,
+    "draws": 3,
+    "min": [
+     -0.2266,
+     -0.0065,
+     -0.7872
+    ],
+    "max": [
+     0.2256,
+     0.4143,
+     0.6273
+    ]
+   },
+   "shadow": {
+    "triangles": 805,
+    "draws": 1,
+    "min": [
+     -0.2272,
+     -0.0065,
+     -0.7872
+    ],
+    "max": [
+     0.2272,
+     0.4143,
+     0.6188
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 35
+ },
+ "joints": 37,
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "shapes, fur, kelp, skin and their pictures: own (body.py, geo.py, tex.py)"
+ ],
+ "matched": {}
+}
