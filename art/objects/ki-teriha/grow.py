@@ -62,7 +62,7 @@ class Tree:
         for g,((P,r),(a,b)) in enumerate(zip(s.limbs,s.span)):
             k=[i for i in range(a,b) if w[i]>0]
             if g in s.closed or len(k)<2: out.append((P,r)); continue
-            L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]); X=np.array(s.X[a:b]); n=len(X); e=s.X[k[-1]]; t=min(L[-1],L[-1]*(k[-1]-a+(1 if g else 0))/max(1,n-(0 if g else 1))); m=max(2,int((L<t-L[-1]*.04).sum())); Q=np.vstack([P[:m],e[None]]); q=np.append(r[:m],np.interp(t,L,r)); tip=s.tip*(w[k[-1]]*f)**s.power; z=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]); z=np.clip((z/z[-1]-.55)/.45,0,1)**1.5; out.append((Q,np.maximum(q*(1-z)+tip*z,tip)))
+            L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]); X=np.array(s.X[a:b]); n=len(X); e=s.X[k[-1]]; t=min(L[-1],L[-1]*(k[-1]-a+(1 if g else 0))/max(1,n-(0 if g else 1))); m=max(2,int((L<t-L[-1]*.04).sum())); Q=np.vstack([P[:m],e[None]]); q=np.append(r[:m],np.interp(t,L,r)); tip=s.tip*max(1,max([w[i] for i in range(b,len(w)) if s.par[i]==k[-1]] or [1])*f)**s.power*1.04; tip=max(tip,s.tip*(6*f)**s.power) if any(s.par[s.span[h][0]]==k[-1] for h in s.closed) else tip; z=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]); z=np.clip((z/z[-1]-.35)/.65,0,1); out.append((Q,np.maximum(q*(1-z)+tip*z,tip)))
         return out
     def chains(s,keep):
         """the wood that feeds the shoots `keep`, as lines: [(points, radii, shoots at the foot)], thick ones first"""
@@ -74,23 +74,31 @@ class Tree:
         while starts:
             p,i=starts.pop(); C=[p,i]
             while kid[C[-1]]: ks=sorted(kid[C[-1]],key=lambda k:-w[k]); starts+=[(C[-1],k) for k in ks[1:]]; C.append(ks[0])
-            r=R[C]; r[0]=r[1]; out.append((np.array([s.X[c] for c in C]),r,w[i]))
+            r=R[C]; r[0]=r[1]; out.append((np.array([s.X[c] for c in C]),r,w[i],C))
         return sorted(out,key=lambda q:-q[2])
     def wood(s,bag,keep,trunk=(44,24),limb=(14,12),bough=6,twig=True,disp=None,roots=(),col=(1,1,1),dark=.55,ring=.065,weld=.010,tile=.62,mini=0.,lowest=1,first=99,fat=1.):
         """bark of everything. trunk, limb: rings and sides (0 rings: one at every given point, so that coarse limbs still meet); bough: most sides of a grown branch; twig: single shoots too; mini: nothing thinner than this; roots: caps the trunk swells round, (from, to, radius, radius[, which root]): pieces with one number make one root; fat: the foot of the trunks so much thicker (far levels, where no roots swell it); first: only so many of the given limbs (far levels of small trees)"""
-        caps=[]
-        for g,(P,r) in enumerate(s.limbs): C=catmull(P,max(6,len(P)*3)); rr=np.interp(np.linspace(0,len(P)-1,len(C)),np.arange(len(P)),r); caps+=[(C[i],C[i+1],rr[i],rr[i+1],g) for i in range(len(C)-1)]
+        caps=[]; cut=s.trimmed(keep)   # (the skin swells round the limbs as cut: round the uncut ones it stood off the end like a sleeve)
+        for g,(P,r) in enumerate(cut): C=catmull(P,max(6,len(P)*3)); rr=np.interp(np.linspace(0,len(P)-1,len(C)),np.arange(len(P)),r); caps+=[(C[i],C[i+1],rr[i],rr[i+1],g) for i in range(len(C)-1)]
         for g,(a,b,ra,rb,*q) in enumerate(roots): caps.append((np.array(a,float),np.array(b,float),ra,rb,len(s.limbs)+(q[0] if q else g)))
-        u=(tile/M5,)*2
-        for g,(P,r) in enumerate(s.trimmed(keep)[:first]):
+        u=(tile/M5,)*2; line={}
+        def mark(N,Q):
+            for i in N: line[i]=Q
+        def onto(i,p):   # the nearest point of the line really drawn there: few rings cut the corners, and a branch must not start beside its limb
+            if i not in line: return p
+            Q=line[i]; a,d=Q[:-1],np.diff(Q,axis=0); t=np.clip(((p-a)*d).sum(1)/np.maximum((d*d).sum(1),1e-12),0,1); q=a+d*t[:,None]; return q[np.argmin(np.linalg.norm(q-p,axis=1))]
+        for g,(P,r) in enumerate(cut[:first]):
             if g not in s.closed and (trunk if g==0 or g in s.stems else limb)[0]>0: P=np.vstack([P,P[-1]+unit(P[-1]-P[-2])*r[-1]*.9]); r=np.append(r,r[-1]*.25)   # a round shoulder, no open rim, where the last branch goes on
             if fat!=1 and (g==0 or g in s.stems): r=r*(1+(fat-1)*np.linspace(1,0,len(r)))
-            n,sg=trunk if g==0 else (trunk[0] and max(3,int(trunk[0]*.72)),max(3,int(trunk[1]*.8))) if g in s.stems else (min(limb[0],max(3,limb[0]-3)),max(3,limb[1]-2)) if g in s.closed else limb; n=n or len(P); v,f,uv,c=tube(P,r,n,sg,caps if weld else None,weld or .01,disp(g) if disp else None,uvs=u,dive=0,dive0=0 if g==0 else .12); bag.add(v,f,uv,c*np.asarray(col)*(1 if g==0 else .92))
-        for P,r,w in s.chains(keep):
+            if g in s.closed: j=s.par[s.span[g][0]]; P=np.array(P,float); P[0]=onto(j,P[0])   # a hanging root starts inside the limb as drawn, unswollen, so that its open top never shows
+            n,sg=trunk if g==0 else (trunk[0] and max(3,int(trunk[0]*.72)),max(3,int(trunk[1]*.8))) if g in s.stems else (min(limb[0],max(3,limb[0]-3)),max(3,limb[1]-2)) if g in s.closed else limb; n=n or len(P); mark(range(*s.span[g]),catmull(P,n)); v,f,uv,c=tube(P,r,n,sg,caps if weld and g not in s.closed else None,weld or .01,disp(g) if disp else None,uvs=u,dive=0,dive0=0 if g==0 else .12); bag.add(v,f,uv,c*np.asarray(col)*(1 if g==0 else .92))
+        for P,r,w,N in s.chains(keep):
+            e=onto(N[0],P[0])-P[0]; P=P.copy(); P[0]+=e
+            if len(P)>3: P[1]+=e*.5
             if mini>1 or max(r)<mini or (w<=lowest and not twig): continue
             L=np.linalg.norm(np.diff(P,axis=0),axis=1).sum()
-            if w<=1: a,b=P[0],P[-1]; cone(bag,a,P[len(P)//2] if len(P)>2 else (a+b)/2,b,max(r[0],s.tip)*1.15,np.asarray(col)*dark,bend=L>ring*2.2 and twig is True); continue
-            sg=max(3,min(bough,3+int(max(r)/.0032))); n=max(3,min(12,int(L/ring)+2)); v,f,uv,c=tube(P,np.maximum(r,s.tip*.7),n,sg,uvs=u,dive=0); z=dark+(1-dark)*min(1,max(r)/.012)*.85; bag.add(v,f,uv,c*np.asarray(col)*z)
+            if w<=1: mark(N[1:],np.stack([P[0],P[-1]])); a,b=P[0],P[-1]; cone(bag,a,P[len(P)//2] if len(P)>2 else (a+b)/2,b,max(r[0],s.tip)*1.15,np.asarray(col)*dark,bend=L>ring*2.2 and twig is True); continue
+            sg=max(3,min(bough,3+int(max(r)/.0032))); n=max(3,min(12,int(L/ring)+2)); mark(N[1:],catmull(P,n)); v,f,uv,c=tube(P,np.maximum(r,s.tip*.7),n,sg,uvs=u,dive=0); z=dark+(1-dark)*min(1,max(r)/.012)*.85; bag.add(v,f,uv,c*np.asarray(col)*z)
 def cone(bag,a,m,b,r,col,bend=False):
     """a twig: three sides, closed to a point at the shoot; one more ring in it if long"""
     d=unit(b-a); x=unit(np.cross(d,[.3,.2,1.])); y=np.cross(d,x); t=np.arange(3)*2.0944; q=np.cos(t)[:,None]*x+np.sin(t)[:,None]*y
