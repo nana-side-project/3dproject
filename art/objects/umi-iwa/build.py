@@ -17,16 +17,17 @@ def rock(st):
     bed=np.sin((P[:,2]+.06*nn(1.5,9))*21+seed); d-=side*k['bed']*.032*S(.25,.75,bed)*S(-.2,.3,nn(1.6,5))   # softer beds eaten back
     knob=np.array([mn.voronoi(Vector((p*7.+seed+3).tolist()))[0][0] for p in P]); kn=(1-S(.0,.52,knob))*S(-.15,.35,nn(1.7,71)); d+=kn*(.030*side+.006*up)   # small colonies long grown over: knobs in clusters
     if st.startswith('pinnacle'):   # not a cone: buttresses with bays between them, a few ledges, a blunt broken head
-        zr=(P[:,2]-P[:,2].min())/np.ptp(P[:,2]); th=np.arctan2(P[:,1],P[:,0]); d+=side*(.055*np.sin(th*3+seed+2.*zr)+.035*np.sin(th*5+seed*2-3*zr))*(1-S(.75,.95,zr)); led=(zr*4.3+.35*nn(1.2,73)+seed*.3)%1; d+=side*(.045*S(.55,.9,led)*(1-S(.93,1.,led))-.040*S(.05,.35,led)*(1-S(.35,.7,led)))
+        zr=(P[:,2]-P[:,2].min())/np.ptp(P[:,2]); th=np.arctan2(P[:,1],P[:,0]); d+=side*(.045*np.sin(th*3+seed+2.*zr)*S(-.05,.25,zr)+.020*np.sin(th*5+seed*2-3*zr)*S(-.05,.25,zr))*(1-S(.75,.95,zr)); led=(zr*4.3+.35*nn(1.2,73)+seed*.3)%1; d+=side*(.045*S(.55,.9,led)*(1-S(.93,1.,led))-.040*S(.05,.35,led)*(1-S(.35,.7,led)))
     hole=np.zeros(len(P))
     for f_,dp in((3.6,.060),(7.5,.030),(15.,.012)):
         c=np.array([mn.voronoi(Vector((p*f_+seed).tolist()))[0][0] for p in P]); hole+=dp*(1-S(.10,.44,c))*S(-.25,.25,nn(2.,f_))
     crack=np.abs(nn(1.9,51)+.25*nn(5.,53)); cr=(1-S(.0,.13,crack))*S(-.25,.25,nn(1.3,57)); d-=cr*(.020*up+.075*side)   # deep cracks that part the block
     hole*=k['pits']; d-=np.minimum(hole,.075)*(side+up*.12)
+    if st.startswith('pinnacle'): d*=1-.6*S(.30,.05,zr)   # a sound foot
     d=np.clip(d,-.125,.055 if st.startswith('pinnacle') else .024); P=P+N*d[:,None]
     if st.startswith('pinnacle'):
         z0,h_=P[:,2].min(),np.ptp(P[:,2]); at=lambda z:P[np.abs(zr-z)<.05][:,:2].mean(0); c0,c1=at(.35),at(.85); C=c0+(c1-c0)*np.clip((zr-.35)/.5,-.3,1.1)[:,None]; q=P[:,:2]-C; th=np.arctan2(q[:,1],q[:,0])
-        m=1-.16*np.exp(-((zr-.30)/.13)**2)*(1+np.sin(th*2+seed))+S(.38,.78,zr)*(.20+.34*np.sin(th+seed*1.7)+.15*np.sin(th*3+seed+4*zr)); q*=m[:,None]   # a waist the waves have cut, heavy shoulders, more to one side
+        m=1-.03*np.exp(-((zr-.30)/.16)**2)*(1+np.sin(th*2+seed))+S(.38,.78,zr)*(.20+.34*np.sin(th+seed*1.7)+.15*np.sin(th*3+seed+4*zr)); q*=m[:,None]   # a waist the waves have cut, heavy shoulders, more to one side
         r0=np.hypot(*q.T)+1e-6; want=(.13+.03*nn(6.,75))*S(.70,.90,zr); q*=(np.maximum(r0,want*S(0,.05,r0))/r0)[:,None]; P[:,:2]=C+q
         t_=np.clip((zr-.80)/.20,0,1); P[:,2]=z0+h_*(np.minimum(zr,.80)+.20*t_*(1-.55*t_))+.05*nn(4.,77)*S(.6,.9,zr)   # the head broken off, not drawn to a point
     T=BVHTree.FromPolygons([Vector(p) for p in v],[tuple(map(int,t)) for t in f])   # and where a coral can sit, never more than 1 cm from today's face
@@ -38,7 +39,7 @@ def rock(st):
     c=np.ones((len(P),3))*(1.04+.07*mid_+.05*fine)[:,None]; M=lambda c,q,a:c*(1+(np.array(q)-1)*a[:,None])   # the picture has the crusts and the turf: here only where each thrives
     # every rock has its own: one lies under turf, the next is grazed bare, a third wears broad plates of pink crust
     r_=np.random.default_rng(seed*7+3); gt,gp=r_.uniform(.15,1.0),r_.uniform(.0,1.0); W=nn(1.15,61); Q_=nn(1.5,67)
-    c=M(c,[.62,.70,.34],np.clip(up*(.25+gt*.75)*S(-.35,.25,t+W*.7),0,.9)); pk=S(.16,.30,w*.6+Q_)*S(-.5,.2,N[:,2])*(.35+gp*.65); c=M(c,[1.12,.72,.92],pk*.8); c=M(c,[.70,.62,.48],S(.05,.5,-W)*.5); c=M(c,[1.34,1.27,1.12],S(.10,.36,u-.2*w)*.8*(1-pk)); c=M(c,[1.30,1.20,.92],kn*.6)
+    c=M(c,[.62,.70,.34],np.clip(S(.15,.75,N[:,2])*(.40+gt*.60)*S(-.45,.15,t+W*.7),0,.95)); pk=S(.02,.20,w*.5+Q_*.9-.55*S(.35,.85,N[:,2]))*S(-.75,-.2,N[:,2])*(.45+gp*.55); c=M(c,[1.12,.72,.92],pk*.8); c=M(c,[.70,.62,.48],S(.05,.5,-W)*.5); c=M(c,[1.34,1.27,1.12],S(.10,.36,u-.2*w)*.8*(1-pk)); c=M(c,[1.30,1.20,.92],kn*.6)
     c=M(c,[1.0,.60,.40],S(.26,.46,nn(3.9,45))*(1-S(-.35,.10,N[:,2]))*.85); c=M(c,[.55,.58,.70],(1-S(-.7,.1,N[:,2]))*.6)
     if 'pitted' in st: c=M(c,[1.10,1.08,1.05],np.ones(len(P))*.6)
     c*=((1-5.0*np.minimum(hole,.11)*(side*.8+.45))*(1-.70*cr)*(1-.30*S(.02,.10,-d)))[:,None]*(.50+.50*h)[:,None]; return P,F,np.clip(c,.04,1.3)
