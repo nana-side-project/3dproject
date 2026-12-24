@@ -75,6 +75,10 @@ class Stand {
   }
   /** Draw what these see: `see` for each chunk, `eye` and `zoom` for how far off it looks. */
   pack(see: (b: THREE.Box3) => boolean, eye: THREE.Vector3, zoom: number, lod: boolean) {
+    // (three.js puts the opaque meshes in order by the ball round each, worked out once, from what the mesh holds when it is
+    // first drawn: that must be all of its plants, as it was, or the order would hang on where the camera first looked —
+    // and with it which of two leaves equally deep is seen)
+    const ball = this.meshes[0]; if (!ball.boundingSphere) { this.whole(); ball.computeBoundingSphere(); for (const m of this.meshes) m.boundingSphere ??= ball.boundingSphere!.clone(); }
     let same = this.packed;
     for (let k = 0; k < this.chunks.length; k++) {
       const c = this.chunks[k]; let l = -1;

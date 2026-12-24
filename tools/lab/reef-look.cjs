@@ -1,7 +1,7 @@
 // LAB: the reef and the ground drawn only where a camera sees them (src/ocean/reef-cull.ts), measured: what a frame hands to
 // the GPU (draw calls, triangles; how much of it is reef and ground) and whether the picture is the same, from set places at a
 // held moment. In one page, the same frame: off (as it was), off2 (the same again: the moment is held), exact (only what no
-// pixel shows left out), on (and the lighter shapes far off); front (only what is out of the picture left out);
+// pixel shows left out), on (and the lighter shapes far off); front (only what is out of the picture left out); nofish (all but the fish);
 // at110_200_0.05_0.07 (the lighter shapes from other distances).
 // Usage (a build served at PORT): node tools/lab/reef-look.cjs   (env PORT 4174, OUT reef, TAG now, TIER high, SIZE 640x360,
 // TIME 12:00, WX clear, EXTRA the URL's more — &sealevel=1.2 —, ONLY names, MODES off,off2,exact,on,front, SEA planet, LIST just the places, BREAK 1 what the rest is;
@@ -76,7 +76,7 @@ const fs = require('fs');
   }, { q, n });
   const grab = (mode, frames, keep) => p.evaluate(async ({ mode, frames, keep }) => {
     const s = window.seaglass, c = s.cur, R = c.reef, G = window.__gl;
-    R.on = !mode.startsWith('off'); R.behind = mode !== 'front'; R.far = mode !== 'exact' && mode !== 'front'; if (!window.__at) window.__at = R.at; R.at = mode.startsWith('at') ? mode.slice(2).split('_').map(Number) : window.__at;
+    R.on = !mode.startsWith('off'); R.behind = mode !== 'front'; R.far = !['exact', 'front', 'nofish'].includes(mode); R.fish = mode !== 'nofish'; if (!window.__at) window.__at = R.at; R.at = mode.startsWith('at') ? mode.slice(2).split('_').map(Number) : window.__at;
     if (!window.__hooked) window.__hooked = new WeakSet(); const add = (o, k) => { if (window.__hooked.has(o)) return; window.__hooked.add(o); o.onBeforeRender = (_r, _s, _c, geo, _m, group) => { G[k + 'N']++; G[k] += (group ? group.count : geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }; };
     for (const x of c.cells) { add(x.mesh, x.big ? 'rock' : x.small ? 'litter' : 'coral'); if (x.hi) add(x.hi, 'close'); if (x.far) add(x.far, 'far'); if (x.clump?.coral) add(x.clump.coral, 'far'); if (x.clump?.rock) add(x.clump.rock, 'far'); }
     for (const o of c.group.children) if (o.isMesh && o.geometry.attributes.aReef && o.geometry.attributes.aAO) add(o, 'ground');
