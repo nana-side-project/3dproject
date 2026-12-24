@@ -19,12 +19,6 @@ def oil(l):   # clear and pale, so it takes the colour of the clay under it: gol
     seg={'near':39,'mid':12}[l]; R=.0738; pr=[(R,OIL+.0016),(R*.975,OIL+.0005),(R*.93,OIL),(R*.42,OIL),(0,OIL)] if l=='near' else [(R,OIL+.0006),(0,OIL)]
     def c(p,t,s): r=np.hypot(p[:,0],p[:,1])/R; n=NZ(p,26.,6.); k=S(r,.62,1.)[:,None]; d=np.hypot(p[:,0]-KN,p[:,1]); return (np.array(lin('80520f'))*(1-k)+np.array(lin('a87a1e'))*k)*(1+.38*n)[:,None]*(1-.30*S(d,.026,.012))[:,None]
     return revolve('oil_'+l,np.array(pr),seg,'dot',None,c,smooth=180,pbr=(.30,0,.22,0))
-def cord(name,P,r,n,seg,m='rope',colour=None,dr=None):
-    """a twisted cord whose colour and thickness may change along it"""
-    v,f,uv,c=tube(P,[r]*len(P),n,seg); h=np.repeat(np.linspace(0,1,n),seg+1); C=np.repeat(catmull(P,n),seg+1,0)
-    v=np.where(((h<1e-6)|(h>1-1e-6))[:,None],C,v)   # both ends drawn to a point, so they are closed
-    if dr is not None: v=C+(v-C)*dr(h)[:,None]
-    L=np.linalg.norm(np.diff(catmull(P,60),axis=0),axis=1).sum(); uv=np.stack([np.tile(np.linspace(0,1,seg+1),n),h*L/(r*7)],1); b=Bag(); b.add(v,f,uv,c if colour is None else colour(v,h)); return b.out(name,m,smooth=180)
 def wick(l):
     if l=='near':   # the knob it leans on
         p,F=ico(2); q=p*(1+.13*NZ(p,2.,5.))[:,None]*[.0112,.0125,.0185]; w=1-.030*(q[:,2]/.001)*.55; q[:,:2]*=np.clip(w,.55,1.4)[:,None]; q[:,2]+=.0255-.0030*np.exp(-(q[:,1]/.004)**2)*S(q[:,2],.008,.016); q[:,0]+=KN
