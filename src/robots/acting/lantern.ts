@@ -38,9 +38,10 @@ function face(s: Snap, c: Chan, tint: Tint) {
   const low = Math.max(tint.low, sm(0.32, 0.15, s.charge)), up = 1 - Math.max(me.sit, me.fold);
   c[CH.bodyY] -= 0.06 * low * up; c[CH.light] *= 1 - 0.38 * low;
   // charging: the panel square to the sun, as far as the seat of the box allows
-  if (low > 0.1 && s.sunY > 0.15 && s.speed < 0.02 && s.night < 0.4 && me.fold < 0.01) { const a = wrap(Math.atan2(s.sunX, s.sunZ) - me.g.head), t = Math.min(0.34, Math.acos(clamp(s.sunY))) * low * (me.busy ? 0 : 1); c[CH.chestPitch] += Math.cos(a) * t; c[CH.chestRoll] -= Math.sin(a) * t; }
+  if (low > 0.1 && s.sunY > 0.15 && s.speed < 0.02 && s.night < 0.4 && me.fold < 0.01) { const a = wrap(Math.atan2(s.sunX, s.sunZ) - me.g.head), t = Math.min(0.34, Math.acos(clamp(s.sunY))) * low * (me.busy ? 0 : 1); // (it feels for the best angle as an instrument does: a little past it, back, and stays; the dot is on the sun)
+    const n = s.now % 9, seek = 0.09 * (bump(n, 0.3, 1, 1.4, 2.2) - 0.7 * bump(n, 1.6, 2.4, 2.6, 3.4)) * low, f = Math.cos(a); c[CH.chestPitch] += f * t * (f > 0 ? 0.3 : 1) - 0.1 * low * Math.max(0, f); c[CH.chestRoll] -= Math.sin(a) * (t + seek); c[CH.chestYaw] += clamp(a, -0.4, 0.4) * 0.6 * low * (me.busy ? 0 : 1); c[CH.eyeX] += clamp(a, -1, 1) * 0.6 * low; c[CH.eyeY] += 0.8 * low; }
   // wind and storm: low, the box against it, a small give with each gust
-  const gust = Math.max(s.storm ? 1 : 0, sm(7, 14, s.wind)); if (gust > 0.01 && !s.roofed) { const a = Math.atan2(s.windX, s.windZ) - me.g.head, n = Math.sin(s.now * 1.7) * Math.sin(s.now * 0.61 + 1); c[CH.bodyY] -= 0.13 * gust * up; c[CH.bodyPitch] -= Math.cos(a) * (0.13 + 0.02 * n) * gust; c[CH.bodyRoll] += Math.sin(a) * (0.13 + 0.02 * n) * gust; }
+  const down = Math.sin(s.now * 0.9 + 2) * Math.sin(s.now * 0.37); const gust = Math.max(s.storm ? 1 : 0, sm(7, 14, s.wind)); if (gust > 0.01 && !s.roofed) { const a = Math.atan2(s.windX, s.windZ) - me.g.head, n = Math.sin(s.now * 1.7) * Math.sin(s.now * 0.61 + 1); c[CH.bodyY] -= (0.17 + 0.02 * down) * gust * up; c[CH.bodyPitch] -= Math.cos(a) * (0.17 + 0.04 * n) * gust; c[CH.bodyRoll] += Math.sin(a) * (0.17 + 0.04 * n) * gust; c[CH.chestYaw] += clamp(wrap(a + Math.PI), -0.35, 0.35) * gust * (me.busy ? 0 : 1); c[LC.handle] += 0.25 * n * gust; }
   if (s.stuck) { c[CH.bodyY] -= 0.15 * up; c[LC.low] = 0; c[CH.bodyRoll] += 0.2; c[CH.bodyPitch] += 0.12; c[CH.eyeY] -= 0.4; }
   // waiting for an answer: only the ring goes round to full and back, slowly; the body keeps still
   if (s.thinking >= 0) { const k = sm(0.4, 1.2, s.thinking); c[LC.up] = lerp(c[LC.up], 0.62 + 0.38 * Math.sin(s.thinking * 2), k); c[LC.low] = lerp(c[LC.low], 0.62 - 0.38 * Math.sin(s.thinking * 2), k); }
@@ -95,9 +96,9 @@ export function gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
   // the whole of it asks: up a little, over to one side, and the ring's upper half goes full
   else if (n === 'ask') { const w = a < 0 ? 1 : -1; c[CH.bodyRoll] += w * 0.13 * k; c[CH.chestRoll] += w * 0.18 * k; c[CH.bodyX] -= w * 0.03 * k; c[CH.bodyY] += 0.03 * up * k; c[LC.low] = lerp(c[LC.low], 0.25, k); }
   else if (n === 'look-round') { c[CH.chestYaw] += 0.42 * (bump(age, 0.2, 0.7, 1.1, 1.7) - bump(age, 1.1, 1.7, 2.1, 2.7)); c[CH.eyeX] += bump(age, 0, 0.25, 0.8, 1.2) - bump(age, 0.9, 1.2, 1.8, 2.3); }
-  else if (n === 'yes') { dip(m, 0.13); c[CH.bodyPitch] += 0.05 * bump(age, m - 0.4, m, m + 0.1, m + 0.65); c[CH.light] = lerp(c[CH.light], 1, bump(age, m - 0.4, m, m + 0.3, m + 0.8)); }
+  else if (n === 'yes') { dip(m, 0.17); c[CH.bodyPitch] += 0.12 * bump(age, m - 0.4, m, m + 0.1, m + 0.65); c[CH.light] = lerp(c[CH.light], 1, bump(age, m - 0.4, m, m + 0.3, m + 0.8)); }
   // no: the box goes aside twice, the second time less, on feet that stay
-  else if (n === 'no') { const w = a > 0 ? -1 : 1, q = bump(age, 0.1, 0.5, 0.7, 1.2) - 0.75 * bump(age, 0.75, 1.25, 1.5, 2.2); c[CH.eyeX] += w * (bump(age, 0, 0.2, 0.5, 0.8) - bump(age, 0.6, 0.8, 1.2, 1.6)); c[CH.chestYaw] += w * 0.42 * q; c[CH.bodyYaw] += w * 0.24 * q; c[CH.bodyZ] -= 0.05 * bump(age, 0.1, 0.6, 1.5, 2.2); }
+  else if (n === 'no') { const w = a > 0 ? -1 : 1, q = bump(age, 0.1, 0.5, 0.7, 1.2) - 0.75 * bump(age, 0.75, 1.25, 1.5, 2.2); c[CH.eyeX] += w * (bump(age, 0, 0.2, 0.5, 0.8) - bump(age, 0.6, 0.8, 1.2, 1.6)); c[CH.chestYaw] += w * 0.46 * q; c[CH.bodyYaw] += w * 0.34 * q; c[CH.bodyZ] -= 0.05 * bump(age, 0.1, 0.6, 1.5, 2.2); }
   else if (n === 'full-hands') { if (s.holding) { c[LC.trayTip] -= 0.1 * k; c[CH.bodyY] += 0.05 * up * k; c[CH.eyeY] -= 0.8 * k; } }
   else if (n === 'sleepy' || n === 'hungry') { c[CH.light] *= 1 - 0.5 * k; c[CH.bodyY] -= 0.05 * up * k; }
   else if (n === 'busy' || n === 'not-seen') c[CH.eyeX] -= 0.8 * k;

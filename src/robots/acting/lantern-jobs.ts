@@ -71,6 +71,11 @@ const way = (a: V3, b: V3, e: number, arc: number) => { const k = e * e * e * (e
 /** The same where e is eased already. */
 const along = (a: V3, b: V3, e: number, arc: number) => { G.x = lerp(a.x, b.x, e); G.y = lerp(a.y, b.y, e) + arc * Math.sin(Math.PI * e); G.z = lerp(a.z, b.z, e); return G; };
 const open = (c: Chan, side: 0 | 1, k: number) => { c[side ? LC.openR : LC.openL] = clamp(k); c[side ? CH.grip1 : CH.grip0] = 1 - clamp(k); };
+/** Shut round the crown of a thing: the tips go down past the sole, as far as its curve asks. */
+const HUG: Record<string, number> = { stone: -0.24, coconut: -0.42 };
+const hug = (c: Chan, side: 0 | 1, kind: string, k: number) => { c[side ? LC.openR : LC.openL] = lerp(clamp(1 - k), HUG[kind] ?? -0.24, clamp(k)); c[side ? CH.grip1 : CH.grip0] = clamp(k); };
+/** How much taller it stands for its tray to pass over the edge of the shelf. */
+const overShelf = (dy: number) => W?.thing === 'shelf' ? clamp(W.at.y - me.g.y - 0.32 + dy, 0, 0.13) : 0;
 /** The box moved back over the three feet that stay. */
 const three = (c: Chan, side: 0 | 1, k: number) => { c[CH.bodyZ] -= 0.075 * k; c[CH.bodyX] += (side ? 1 : -1) * 0.055 * k; c[CH.bodyRoll] += (side ? 1 : -1) * 0.03 * k; };
 /** Straight before it, at the height of its dial. */
@@ -106,7 +111,7 @@ function homeward(s: Snap, h: Hands) {
 }
 /** The way it carries: the tray out and level, 3 cm lower, leaning a little back against the weight; it gives as each pair takes the load. */
 export function load(s: Snap, c: Chan) {
-  if (me.busy) return; const f = formOf(s.holding), w = me.g.walk; c[LC.tray] = 1; c[CH.bodyY] -= 0.03; c[CH.bodyPitch] -= 0.035; c[LC.trayTip] += 0.03 - 0.02 * w.k * Math.cos(w.phase * Math.PI * 4);
+  if (me.busy) return; const f = formOf(s.holding), w = me.g.walk; if (!s.arrived && s.togo < 1.2) c[CH.bodyY] += overShelf(0.05) * (1 - sm(0.25, 1.1, s.togo)); c[LC.tray] = 1; c[CH.bodyY] -= 0.03; c[CH.bodyPitch] -= 0.035; c[LC.trayTip] += 0.03 - 0.02 * w.k * Math.cos(w.phase * Math.PI * 4);
   if (FORM[s.holding]) hang('held', s.holding, 'at_carry', f.down * size, turnOf - me.g.head, size);
 }
 /** Trying the footing: weight back, one fore foot out and slowly down on the true ground, pressed; then the box comes over it, or draws away. */
@@ -123,12 +128,14 @@ function fetch(s: Snap, c: Chan, h: Hands) {
   three(c, side, sm5(0.02, a, u) * (1 - sm5(l + 0.02, 1, u))); c[LC.tray] = sm(0, 0.3, u);
   // the weight comes onto it as the stone leaves the ground, then onto the tray
   const lifts = sm5(g, g + 0.08, u); c[CH.bodyY] -= 0.03 * lifts + 0.02 * bump(u, g, g + 0.05, g + 0.08, l); c[CH.bodyPitch] -= 0.035 * lifts; c[LC.trayTip] += 0.05 * bump(u, l - 0.02, l + 0.02, l + 0.03, l + 0.12) + 0.03 * sm(l - 0.02, l + 0.05, u);
+  // it goes down to the stone, the tray's lip tipped to it: a short way through the air; and stands up under the load
+  const down = sm5(0.04, b, u) * (1 - sm5(l - 0.14, 1, u)); c[CH.bodyY] -= 0.15 * down; c[LC.trayTip] += 0.1 * bump(u, 0.2, b, l - 0.1, l + 0.04); c[CH.bodyZ] -= 0.03 * down;
   const w = sm5(0.06, 0.1, u) * (1 - sm(0.985, 1, u));
   // over it half open, waiting a moment; then down; shut; up and over onto the tray; open; home
   if (u < b) { const e = clamp((u - 0.1) / (b - 0.1)); foot(h, side, way(A, C, e, 0.2), w); open(c, side, 0.45 * sm(0.1, 0.2, u) + 0.55 * sm(0.24, 0.32, u)); }
-  else if (u < g) { foot(h, side, C, w, true); open(c, side, 1 - 0.75 * sm(b, g - 0.02, u)); }
-  else if (u < l) { const e = (u - g) / (l - g); way(C, Bp, sm(0.12, 1, e), 0.12); G.y += 0.03 * sm(0, 0.2, e) * (1 - sm(0.7, 1, e)); foot(h, side, G, w, true); open(c, side, 0.25); }
-  else { const e = (u - l) / (1 - l); foot(h, side, way(Bp, A, sm(0.12, 0.98, e), 0.08), w, false); open(c, side, 0.25 + 0.75 * sm(0, 0.15, e) - sm(0.4, 0.9, e)); }
+  else if (u < g) { foot(h, side, C, w, true); hug(c, side, kind, sm(b, g - 0.01, u)); }
+  else if (u < l) { const e = (u - g) / (l - g); way(C, Bp, sm(0.12, 1, e), 0.12); G.y += 0.03 * sm(0, 0.2, e) * (1 - sm(0.7, 1, e)); foot(h, side, G, w, true); hug(c, side, kind, 1); }
+  else { const e = (u - l) / (1 - l); foot(h, side, way(Bp, A, sm(0.12, 0.98, e), 0.08), w, false); if (e < 0.3) hug(c, side, kind, 1 - sm(0, 0.15, e)); else open(c, side, 1 - sm(0.4, 0.9, e)); }
   const yaw = turnOf - me.g.head; const it = Number(s.data.n ?? -1); if (it >= 0) me.host?.veil(it, u >= b);   // (from the touch on it is the copy that is drawn)
   if (u < b) { if (it < 0) lay('held', kind, at, turnOf, size); } else if (u < g) lay('held', kind, at, turnOf, size); else if (u < l) hang('held', kind, side ? 'at_foot_fr' : 'at_foot_fl', -top, yaw + (side ? 1 : -1) * Math.PI / 4, size); else hang('held', kind, 'at_carry', f.down * size, yaw, size);
 }
@@ -136,15 +143,17 @@ function put(s: Snap, c: Chan, h: Hands) {
   if (!W) return; me.busy = true; const u = s.p, [a, b, o, q] = PUT, kind = s.kind === 'store' ? 'coconut' : FORM[s.holding] ? s.holding : 'stone', f = formOf(kind), nut = kind === 'coconut', side: 0 | 1 = local(W.at, D).x > 0.03 ? 0 : 1, top = f.up * size;
   C.x = W.at.x; C.y = W.at.y + (W.thing === 'cairn' ? (size - 1) * 0.056 : 0) + top; C.z = W.at.z; if (W.thing === 'shelf') C.y = W.at.y + (f.down + f.up) * size; home(side, A); trayAt(s, (f.down + f.up) * size, Bp);
   const high = clamp(C.y - me.g.y - 0.5, 0, 0.45); see(s, c, C, sm(0, 0.1, u), 0.8 * sm(0.14, 0.4, u) * (1 - sm(q, 1, u) * 0.4)); three(c, side, sm5(0, a, u) * (1 - sm5(o + 0.04, q + 0.04, u)));
-  c[CH.bodyY] += 0.32 * high * sm5(a, b, u) * (1 - sm5(q, 1, u)) - 0.03 * (1 - sm5(b, o, u)); c[LC.tray] = 1 - sm(a + 0.03, b - 0.12, u);
+  c[CH.bodyY] += (W.thing === 'shelf' ? 0 : 0.32 * high) * sm5(a, b, u) * (1 - sm5(q, 1, u)) - 0.03 * (1 - sm5(b, o, u)); c[LC.tray] = 1 - sm(a + 0.03, b - 0.12, u);
+  // low down for a low place, tall before a shelf
+  const deep = clamp(0.32 - (C.y - me.g.y)) * 0.5; c[CH.bodyY] -= deep * sm5(a, b, u) * (1 - sm5(o, 1, u)); c[CH.bodyY] += overShelf(0.05) * (1 - sm5(o, 1, u));
   const press = bump(u, b, b + 0.05, b + 0.08, o); c[CH.bodyZ] += 0.03 * press; c[CH.bodyPitch] += 0.03 * press - 0.03 * (1 - sm(b, o, u));
   // it is only taken from a thing that will stay: a coconut keeps the petals round it to the end, when the island judges it
   const w = sm5(0.02, 0.06, u) * (nut ? 1 : 1 - sm(0.985, 1, u)), stay = nut ? 1.01 : o - 0.02;
   if (u < a - 0.05) { foot(h, side, way(A, Bp, clamp((u - 0.03) / (a - 0.08)), 0.1), w); open(c, side, sm(0.04, 0.12, u)); }
-  else if (u < a) { foot(h, side, Bp, w, true); open(c, side, 1 - 0.75 * sm(a - 0.05, a - 0.01, u)); }
-  else if (u < b) { foot(h, side, way(Bp, C, sm(0, 1, (u - a) / (b - a)), 0.12), w, true); open(c, side, 0.25); }
-  else if (u < stay) { foot(h, side, C, w, true); open(c, side, 0.25); }
-  else { const e = (u - stay) / (1 - stay); foot(h, side, way(C, A, sm(0.1, 0.72, e), 0.1), w); open(c, side, 0.25 + 0.75 * sm(0, 0.12, e) - sm(0.4, 0.7, e)); }
+  else if (u < a) { foot(h, side, Bp, w, true); hug(c, side, kind, sm(a - 0.05, a - 0.005, u)); }
+  else if (u < b) { foot(h, side, way(Bp, C, sm(0, 1, (u - a) / (b - a)), 0.12), w, true); hug(c, side, kind, 1); }
+  else if (u < stay) { foot(h, side, C, w, true); hug(c, side, kind, 1); }
+  else { const e = (u - stay) / (1 - stay); foot(h, side, way(C, A, sm(0.1, 0.72, e), 0.1), w); if (e < 0.25) hug(c, side, kind, 1 - sm(0, 0.12, e)); else open(c, side, 1 - sm(0.4, 0.7, e)); }
   // is it level? from the one side, and from the other
   if (!nut) { const m = bump(u, 0.78, 0.84, 0.87, 0.93) - bump(u, 0.88, 0.94, 0.97, 1); c[CH.chestRoll] += 0.14 * m; c[CH.bodyX] += 0.05 * m; }
   const yaw = turnOf - me.g.head, face = me.g.head + yaw; if (u < a) hang('held', kind, 'at_carry', f.down * size, yaw, size); else if (u < b) hang('held', kind, side ? 'at_foot_fr' : 'at_foot_fl', -top, yaw + (side ? 1 : -1) * Math.PI / 4, size); else { C.y -= top; lay('held', kind, C, face, size); }
@@ -268,7 +277,7 @@ function draw(s: Snap, c: Chan, h: Hands) {
   me.busy = true; const k = sm(0.1, 0.9, s.t) * (s.ends === 'time' ? sm(0.2, 1, s.leftSeen) : 1), pause = s.kind === 'study-pause', t = Math.max(0, s.t - 1.7), T = 14, q = t % T, i = Math.min(5, Math.floor(q / 1.9)), u = Math.min(1, q / 1.9 - i), to = Math.min(5, i + 1), done = q > 5 * 1.9 + 0.6;
   // (between two sheets: the petal lifted, the foot home, the box up to the sky, and it stays so)
   if (pause) { const up = sm5(0.3, 1.5, s.t) * (s.ends === 'time' ? sm5(0, 1, s.leftSeen) : 1); tip(c, -0.26 * up); c[CH.eyeY] += 0.8 * up; c[CH.light] = lerp(c[CH.light], 0.5, up); return; }
-  const e = done ? 1 : sm5(0.42, 0.95, u), a = MARKS[i], b = MARKS[to], back1 = sm5(10.4, 13.2, q), x = lerp(lerp(a[0], b[0], e), MARKS[0][0], back1), z = lerp(lerp(a[1], b[1], e), MARKS[0][1], back1), w = sm5(0.75, 1.9, s.t) * (s.ends === 'time' ? sm5(0.15, 1.65, s.leftSeen) : 1);
+  const e = done ? 1 : sm5(0.42, 0.95, u), a = MARKS[i], b = MARKS[to], back1 = sm5(10.4, 13.2, q), x = lerp(lerp(a[0], b[0], e), MARKS[0][0], back1), z = lerp(lerp(a[1], b[1], e), MARKS[0][1], back1), w = sm5(0.75, 1.9, s.t) * (s.ends === 'time' ? sm5(0.1, 1.95, s.leftSeen) : 1);
   // a point set, a line drawn from it to the next: the petal rests on the slate all the while it draws; between two charts it lifts and the box goes up to the sky
   const sky = bump(q, 10.3, 11, 12.6, 13.6), up = bump(q, 10, 10.5, 13.2, 14), tap = !done ? bump(u, 0.04, 0.12, 0.2, 0.28) : 0; trayAt(s, 0.024, C); const g = me.g, cs = Math.cos(g.head), sn = Math.sin(g.head), zz = z - 0.11; C.x += x * cs + zz * sn; C.z += -x * sn + zz * cs; C.y += 0.002 + 0.09 * up + 0.012 * tap; home(1, A); const p = copy(P1, C);
   // (one petal is the pen: the foot tipped forward on it, its middle back and up from the point by the petal's length)
