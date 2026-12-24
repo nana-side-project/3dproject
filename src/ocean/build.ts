@@ -366,6 +366,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     g.setIndex(keep); g.computeVertexNormals();
     const outer = new THREE.Mesh(g, shoreMat); outer.frustumCulled = false;
     group.add(outer);
+    if (l2) oc.sea2Floors = [floorGeo, g];   // (look 2: the ground as drawn, for the sea's edge on it: render/sea2.ts)
   }
 
   // grass heightmap (only seas with seagrass)

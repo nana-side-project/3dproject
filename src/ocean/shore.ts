@@ -111,10 +111,10 @@ vec3 landAlbedo(vec3 wp){
   float swash = run * (0.55 + 0.45 * sin(uTime * 0.55 + sph));
   // (over the still water there, not y = 0: the tide in or out — ADR 0009; a pool's water at mean sea level)
   float wh = wp.y - uSeaH * tideReach(wp.xz);
-  float wet = 1.0 - smoothstep(0.02, 0.5 + run, wh);${l2 ? ' landWet = wet;\n  a = mix(a, dot(a, vec3(0.3, 0.55, 0.15)) * vec3(1.06, 1.0, 0.875), sandW * (1.0 - smoothstep(0.25, 1.0, wh)) * 0.85);   // (by the water the sand takes the hue of the sand under it: the photo there is tinted by the lagoon)' : ''}
+  float wet = 1.0 - smoothstep(0.02, 0.5 + run, wh);${l2 ? ' wet *= 1.0 - uL2Sea; landWet = wet;\n  a = mix(a, dot(a, vec3(0.3, 0.55, 0.15)) * vec3(1.06, 1.0, 0.875), sandW * (1.0 - smoothstep(0.25, 1.0, wh)) * 0.85);   // (by the water the sand takes the hue of the sand under it: the photo there is tinted by the lagoon)' : ''}
   vec3 col = mix(a, a * vec3(${l2 ? '0.83, 0.81, 0.8' : '0.66, 0.7, 0.74'}), wet * 0.85);
   float lace = smoothstep(0.35, 0.75, vn2(wp.xz * 2.2 + vec2(uTime * 0.25, -uTime * 0.18)) + 0.25 * vn2(wp.xz * 7.0));
-  float foam = (1.0 - smoothstep(0.0, 0.05 + 0.03 * uWave, abs(wh - swash))) * lace * sandW * smoothstep(0.45, 0.9, uWave);
+  float foam = (1.0 - smoothstep(0.0, 0.05 + 0.03 * uWave, abs(wh - swash))) * lace * sandW * smoothstep(0.45, 0.9, uWave)${l2 ? ' * (1.0 - uL2Sea)' : ''};
   return mix(col, vec3(0.92, 0.95, 0.96), foam * 0.8);
 }
 // the relief's slope by differences over about a pixel's width of ground (not the screen's derivatives: those are
