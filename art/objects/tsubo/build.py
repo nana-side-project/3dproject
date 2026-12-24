@@ -38,7 +38,7 @@ def pots(o,l):
         seg={'near':28,'mid':12,'far':6}[l]; R=.0545; pr=[(0,.1090),(R*.72,.1090),(R*.93,.1094),(R,.1106)] if l=='near' else [(0,.109),(R,.1098)]; pr=np.array(pr)[::-1]
         P=np.array([[r*math.cos(a),r*math.sin(a),z] for r,z in pr if r>0 for a in np.arange(seg)/seg*2*math.pi]+[[0,0,.109]]); n=len(pr)-1; F=[]
         for i in range(n-1): F+=[(i*seg+j,i*seg+(j+1)%seg,(i+1)*seg+(j+1)%seg) for j in range(seg)]+[(i*seg+j,(i+1)*seg+(j+1)%seg,(i+1)*seg+j) for j in range(seg)]
-        F+=[((n-1)*seg+j,(n-1)*seg+(j+1)%seg,n*seg) for j in range(seg)]; r=np.hypot(P[:,0],P[:,1])/R; c=np.array(lin('7d4a0c'))*(.75+.5*r**4)[:,None]; add('oil_top_'+l,P,np.array(F),'dot',uv=P[:,:2]*4,col=c,pbr=(.05,0,1,0),smooth=180)
+        F+=[((n-1)*seg+j,(n-1)*seg+(j+1)%seg,n*seg) for j in range(seg)]; r=np.hypot(P[:,0],P[:,1])/R; c=np.array(lin('94651a'))*(.80+.5*r**4)[:,None]; add('oil_top_'+l,P,np.array(F),'dot',uv=P[:,:2]*4,col=c,pbr=(.30,0,.22,0),smooth=180)
 # ---- sherds: cut out of the pot's own wall, laid as they fell
 def sherd(seed,size,R,th,at,yaw,up,lod,tilt=(0,0),corners=5):
     rng=np.random.default_rng(seed); nr,na={'near':(3,18),'mid':(1,9),'far':(1,5),'shadow':(1,5)}[lod]; ca=np.sort(np.arange(corners)/corners*2*math.pi+rng.uniform(-.38,.38,corners)); cr=rng.uniform(.72,1.,corners)*size; cp=np.stack([np.cos(ca)*cr*1.18,np.sin(ca)*cr*.88],1)
