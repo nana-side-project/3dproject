@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Host, type Id, type Quat, type Side, type Snap, type Timing, type V3, type Work } from './types';
 import { hk, lerp, noise } from './math';
 import { L, R, inWorld, onThing, type JobHands, type Target } from './hands';
-import { TOOL_EDGE, WEIGHT, forkLength, passOn, passed, spot, taken, type JobProps, type Spot } from './props';
+import { TOOL_EDGE, WEIGHT, forkLength, passOn, passed, spot, type JobProps, type Spot } from './props';
 import { people } from './state';
 
 /** Who does it: the character's own numbers and ways, handed to every block. dollOf(id) in this file gives a plain one. */
@@ -96,7 +96,7 @@ export function burden(d: Doer, s: Snap, c: Chan, kind: string, w = 1) {
 /* ---------- blocks ---------- */
 /** What it holds, whatever else it does (layer 4). A job that has already said where the held thing is keeps it. */
 export function carry(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, kind = s.holding) {
-  if (!kind || p.frame('held')) return; const k = d.carry(kind, s), th = p.it('held', k.shape).scaled(k.size); const o = taken(s.id, kind, s.now); th.by = 'hand'; if (o) th.goes(spot('', o.p, o.q), k.spot, o.u, 0.03); else th.at(k.spot.on, k.spot.p, k.spot.q);
+  if (!kind || p.frame('held')) return; const k = d.carry(kind, s), th = p.it('held', k.shape).scaled(k.size); th.by = 'hand'; th.at(k.spot.on, k.spot.p, k.spot.q);
   burden(d, s, c, kind);
   const g = k.grips.length ? k.grips : th.grips; if (!g.length) return; if (k.hands === 2) { if (!h.busy(L)) h.to(L, onThing('held', g[0])); if (!h.busy(R)) h.to(R, onThing('held', g[1] ?? g[0])); } else if (k.hands === 1 && !h.busy(k.side)) h.to(k.side, onThing('held', g[0]));
 }

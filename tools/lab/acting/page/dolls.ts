@@ -5,7 +5,7 @@ import { BASE, CH, type Chan, type Character, type Ev, type Gesture, type Host, 
 import { REACH, plainCharacter, applyBase } from '../../../../src/robots/acting/plain';
 import { L, R, SNOUT, handsOf, inWorld, onBody, type JobHands } from '../../../../src/robots/acting/hands';
 import { propsOf, spot, turned, type JobProps, type Spot } from '../../../../src/robots/acting/props';
-import { carry, clamp, forkRaise, headOf, jerk, judge, local, offer, pick, plateau, put, receive, ropeRaise, shove, smooth, span, strike, workAt, type Carry, type Doer } from '../../../../src/robots/acting/jobs';
+import { carry, clamp, forkRaise, headOf, jerk, judge, local, offer, pick, plateau, put, ropeRaise, shove, smooth, span, strike, workAt, type Carry, type Doer } from '../../../../src/robots/acting/jobs';
 import { nodeOf } from '../../../../src/robots/acting/rig';
 import { euler, hk } from '../../../../src/robots/acting/math';
 
@@ -37,7 +37,7 @@ export function doll(id: Id): Character {
     },
     task(s, c, h0, p0) {
       const h = handsOf(h0), p = propsOf(p0); rest(c); if (upright(s)) c[I.up] = 1;
-      if (receive(d, s, c, h, p)) return; if (!s.arrived || !s.kind) return; const w = cache.at, kind = String(s.data.what ?? 'wood');
+      if (!s.arrived || !s.kind) return; const w = cache.at, kind = String(s.data.what ?? 'wood');
       if (s.kind === 'give') { offer(d, s, c, h, p, { to: s.data.to as Id, kind: s.holding || kind }); return; }
       if (PICK.test(s.kind) && w) { const it = s.data.item === undefined ? null : host!.item(+s.data.item); pick(d, s, c, h, p, { kind, shape: d.carry(kind, s).shape, lie: w, size: it?.s ?? 1, item: s.data.item === undefined ? undefined : +s.data.item }); }
       else if (PUT.test(s.kind) && w) { put(d, s, c, h, p, s.holding || kind, w); }

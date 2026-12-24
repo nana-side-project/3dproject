@@ -87,6 +87,8 @@ export class Thing {
     if (o) { o.localToWorld(n.position); n.quaternion.premultiply(o.getWorldQuaternion(_r)); }
     n.scale.setScalar(f.s); n.visible = !this.ghost; this.shown = true; n.updateMatrixWorld(true); const r = this.body.root; this.lp.copy(n.position); r.worldToLocal(this.lp); this.lq.copy(n.quaternion).premultiply(r.getWorldQuaternion(_r).invert());
   }
+  /** It comes from here (another's hands): the difference dies out on its way to where it rides. */
+  from(p: V3, q: Quat) { const r = this.body.root; this.lp.set(p.x, p.y, p.z); r.worldToLocal(this.lp); this.lq.set(q.x, q.y, q.z, q.w).premultiply(r.getWorldQuaternion(_r).invert()); this.shown = true; this.last = 'given'; this.age = 0; return this; }
   hide() { if (this.shown) { this.shown = false; this.node.visible = false; this.last = ''; } }
 }
 /** A spot in the drawn body's own frame, as the body stood at the last update. */
@@ -192,8 +194,10 @@ export class JobProps implements Props, Places {
     let t: Thing | undefined; for (const x of this.pool) if (x.key === key) { t = x; break; }
     if (!t) { for (const x of this.pool) if (!x.shown && !x.asked) { t = x; break; } t ??= this.pool[0]; t.key = key; t.hide(); }
     if (t.kind !== shape) { if (t.mesh) { t.mesh.visible = false; this.group.add(t.mesh); } const m = this.meshes.get(shape), m2 = m?.parent === this.group ? m : this.meshes.get(shape + '#2'); t.mesh = m2 ?? null; if (t.mesh) { t.mesh.position.set(0, 0, 0); t.mesh.quaternion.identity(); t.mesh.visible = true; t.node.add(t.mesh); } t.kind = shape; t.grips = this.grip.get(shape) ?? NONE; }
+    if (key === 'held' && !t.shown && !t.asked) { const o = taken(this.body.id); if (o) t.from(o.p, o.q); }   // (what was held out to it is now its own)
     if (!this.main || key === 'held') this.main = key; return t;
   }
+  shapeOf(key: string) { for (const t of this.pool) if (t.key === key && t.asked) return t.kind; return ''; }
   grips(shape: string): readonly Grip[] { return this.grip.get(shape) ?? NONE; }
   /** Is there a shape by that name? */
   known(shape: string) { return this.meshes.has(shape); }
@@ -221,10 +225,8 @@ const passing = new Map<Id, Passing & { stale: number; since: number }>();
 export const passOn = (to: Id, o: Passing) => { passing.set(to, { ...o, stale: 0, since: -1 }); };
 /** What is held out to it, if anyone does. */
 export const passed = (id: Id): Passing | null => { const o = passing.get(id); return o && o.since < 0 && o.ready > 0.5 ? o : null; };
-/** It has just become its own: where from, and how far on its way into its arms (0..1 in .75 s; the first third the giver still has it). */
-export const taken = (id: Id, kind: string, now: number): { p: V3; q: Quat; u: number } | null => { const o = passing.get(id); if (!o || o.kind !== kind || o.stale > 1 && o.since < 0) return null; if (o.since < 0) o.since = now; const u = (now - o.since) / 0.9; if (u >= 1) { passing.delete(id); return null; } return { p: o.p, q: o.q, u: Math.max(0, (u - 0.3) / 0.7) }; };
-/** The giver's side after the change: the thing it still touches, for .3 s. */
-export const givenAway = (from: Id, now: number): Passing | null => { for (const o of passing.values()) if (o.from === from && o.since >= 0 && now - o.since < 0.3) return o; return null; };
+/** It has just become its own: where from, once. */
+export const taken = (id: Id): Passing | null => { const o = passing.get(id); if (!o || o.stale > 1) return null; passing.delete(id); return o; };
 /** Offers grow old when nobody says them any more. */
 export const agePassing = (from: Id, dt: number) => { for (const [k, o] of passing) if (o.from === from) { o.stale += dt; if (o.stale > 3) passing.delete(k); } };
 
