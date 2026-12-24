@@ -60,8 +60,8 @@ The drawing is done in software: the tool says nothing about speed on the stream
 |---|---|
 | `list` | the films and what they show |
 | `<film>`, `rakko*` or `all`, with `--strip --every .33 --from 2 --upto 4 --w 480 --cols 4` | a strip; about a minute for all |
-| the same with `--film` | mp4, 1280 by 720, 30 a second; about half an hour for all twelve |
+| the same with `--film` | mp4, 1280 by 720, 30 a second; about half an hour for all twelve. `--max 2.9`: a film larger than this many MB is made again in two passes to fit; the finer one stays in `<out>/master` |
 | the same with `--numbers` | missed hands, slipping soles, jumps |
 | `--out <folder>` `--jobs 3` | where to, how many pages at once |
 
-`node tools/lab/acting/show/join.mjs <folder> <out.mp4>` makes the joined film with the names. It needs `art/setup.sh` to have been run once.
+`node tools/lab/acting/show/join.mjs <out>/master <out.mp4>` makes the joined film with the names (`CRF`, 24 by default). It needs `art/setup.sh` to have been run once.
