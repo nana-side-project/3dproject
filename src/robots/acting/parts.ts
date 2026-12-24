@@ -13,6 +13,7 @@ import { Deeds, deedOf } from './deeds';
 import { rakkoDeed } from './rakko';
 import { deed as lanternDeed } from './lantern';
 import { deed as kameDeed } from './kamemaru';
+import { useStage } from './dot';
 import { Holds } from './held';
 import { clamp } from './math';
 
@@ -20,6 +21,7 @@ import { clamp } from './math';
 export interface JobParts extends Parts { hands: JobHands; props: JobProps; state: State; look: Gaze; react: React; talking: Talk; deeds: Deeds }
 export const makeParts: MakeParts = (ch, rig, host): JobParts => {
   const props = new JobProps(rig as Body, host), hands = new JobHands(rig), state = new State(rig), gaze = new Gaze(ch, rig, host, props), react = new React(ch, gaze), talk = new Talk(ch, gaze), deeds = new Deeds(ch, host);
+  if (ch.id === 'dot') useStage(props);   // (Dot draws what he carries himself)
   hands.places = props; const work: V3 = { x: 0, y: 0, z: 0 }; let worked = false;
   // which of the island's lying things a job is about: told, or the nearest to where the job is; asked once a spell
   const holds = new Holds(rig as Body); let spell = -1, no = -1;
