@@ -57,7 +57,7 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 
 ## What you get without asking
 
-- Near, mid and far by each instance's own distance, blended pixel by pixel over 16% of it: no jump.
+- Near, mid and far by each instance's own distance, with 6% of slack; a change is a cross-fade of about half a second, so nothing jumps and a view at rest shows no screen. After a cut the right level is there at once.
 - Only what the camera sees is drawn; shadows come from lists of everything, whichever way the camera looks. Things that have stood still for 2 s go into the shadows that are kept from frame to frame; carried things do not.
 - Each shared picture once on the graphics card. Shaders are made ready and pictures sent up before the model is first shown.
 - The wind, for files with sway. Soft shade from the file's own, and from what stands about.

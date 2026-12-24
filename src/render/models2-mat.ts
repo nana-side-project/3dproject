@@ -6,8 +6,8 @@
 //  - In the file: colour (linear), _ao (which way a point is open, and how much), _nb (how much ground it sees, and its
 //    neighbours' colour), _sway (how freely it moves), _pbr. Pictures are read at their own slopes outside any branch.
 //  - Everything is drawn as instances, one or many. The instance colour is not a colour: r how far it is seen through
-//    (ocean/ghost.ts), g and b the distances where this level comes in and goes out. Over that stretch two levels share the
-//    pixels between them by one fixed screen, so no place is drawn twice or left open, and nothing jumps.
+//    (ocean/ghost.ts), g how far this level has come in and b how far it has gone out. For the moment that takes (models2.ts)
+//    two levels share the pixels between them by one fixed screen, so no place is drawn twice or left open, and nothing jumps.
 import * as THREE from 'three';
 import { mat } from './common';
 import { AIRLIT } from './airlit';
@@ -16,10 +16,6 @@ import { OPEN2 } from './open2';
 import { REEF_LIT2 } from './reef-lit';
 import { GHOST_FS, GHOST_VS } from '../ocean/ghost';
 
-/** The change from one level to the next is spread over this share of its distance. */
-export const BLEND = 0.16;
-/** How near things look: how far off things look for how far they are: 1 through the 60-degree lens the distances are for, less through a longer one (models2.ts view). */
-export const M2ZOOM = { value: 1 };
 
 /** What a piece of a model is made of, as its file says. */
 export interface Stuff {
@@ -47,7 +43,7 @@ vec2 m2Bend(vec2 o, float size, float b){
 const VS = /* glsl */ `
 ${GHOST_VS}
 ${BEND}
-uniform float uM2Zoom;
+
 attribute vec4 color; attribute vec4 _ao;
 #ifdef M_NB
 attribute vec4 _nb; varying vec4 vNB;
@@ -108,8 +104,7 @@ void main(){
   #else
   ghostVs();
   #ifdef USE_INSTANCING_COLOR
-  { float d = distance(uCamPos, o) * uM2Zoom; vec2 b = instanceColor.gb;
-    vLv = vec2(b.x > 0.0 ? clamp((d / b.x - 1.0) / ${BLEND.toFixed(3)}, 0.0, 1.0) : 1.0, b.y > 0.0 ? clamp((d / b.y - 1.0) / ${BLEND.toFixed(3)}, 0.0, 1.0) : 0.0); }
+  vLv = instanceColor.gb;
   #endif
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -257,7 +252,7 @@ export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
     on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr);
     on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
-    const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(1, 1, 1) }, uM2Zoom: M2ZOOM, ...(use.uniforms ?? {}) };
+    const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(1, 1, 1) }, ...(use.uniforms ?? {}) };
     const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));
     look2Own.add(o); return o;

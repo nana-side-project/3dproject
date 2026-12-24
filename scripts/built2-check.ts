@@ -52,7 +52,7 @@ function island() {
   return { group, hut, HUT, house: house.group, parts: house.parts, pier, bases, posts, planks, raft, raftLogs, held, bench, flyer, loose: () => loose };
 }
 const I = island(); Math.random = () => { if (!off) taken++; return real(); };
-const seen = (b: Built2, e: { x: number; y: number; z: number }[]) => { b.update(); I.group.updateMatrixWorld(true); b.view(e[0], 1); };
+let turn = 0; const seen = (b: Built2, e: { x: number; y: number; z: number }[]) => { b.update(); I.group.updateMatrixWorld(true); b.view(b, { n: ++turn, t: turn * 1000, at: new V(), zoom: 1, cut: true }, e[0]); };
 const B = makeBuilt2(I, bank), eye = [{ x: 60, y: 3, z: -146 }];
 const news = () => { const l: THREE.Mesh[] = []; I.group.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && o.userData.built2) l.push(o as THREE.Mesh); }); return l; };
 const drawn = (o: THREE.Object3D) => { let n = 0; o.traverse((c) => { if ((c as THREE.Mesh).isMesh && !c.userData.built2 && c.layers.mask !== 0) n++; }); return n; };

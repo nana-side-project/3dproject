@@ -4,11 +4,11 @@
 // a frame, it is read which of them are shown and where, and the new pieces are drawn there. Nothing is told to the
 // residents, no ray meets the new pieces, and nothing is drawn from the world's chance.
 //  - What stands is merged, a shape a material (built2-merge.ts), made anew only when a piece comes or goes. Near, mid and
-//    far are blended by the common material (render/models2-mat.ts), by how far off the thing's own middle is.
+//    far go by how far off the thing's own middle is, and change as all models do (render/models2.ts Levels).
 //  - A piece on its way (on the bench, in the hands, in flight) is known by its geometry, which is that of its place.
 import * as THREE from 'three';
 import { look2Gone, quietIds } from '../render/light2';
-import { BLEND } from '../render/models2-mat';
+import { levelOf, Levels, type Eye } from '../render/models2';
 import { mergeParts, type Part } from './built2-merge';
 import { HUT_MODELS, HOUSE_MODELS, PIER_MODELS, RAFT_MODELS, LATTICE, CLAY, gripsOfModel, type PieceModel } from './built2-table';
 import type { Grip } from './built2-types';
@@ -39,8 +39,8 @@ export interface Built2Host {
 export interface Built2 {
   /** Once a frame, when the residents have been moved. */
   update(): void;
-  /** Just before a camera draws: from where, and how near its lens makes things look (render/models2.ts). */
-  view(eye: { x: number; y: number; z: number }, zoom: number): void;
+  /** Just before a camera draws, and from where (render/models2.ts models2View). */
+  view(cam: object, v: Eye, at: { x: number; y: number; z: number }): void;
   /** The drawn model of a piece, for a hand (or anything else) to hold: a new object each time, with the piece's own origin,
    *  without the rope that ties it in its place; null while it is not there. geo: today's shape of the piece. */
   piece(geo: THREE.BufferGeometry, level?: Level): THREE.Group | null;
@@ -51,7 +51,7 @@ export interface Built2 {
   stats(): { at: string; level: Level; pieces: number; draws: number; tris: number; shadowTris: number }[];
 }
 const MARK = 'built';
-const noRay = () => {}, ID = new THREE.Matrix4();
+const noRay = () => {}, ID = new THREE.Matrix4(), ORDER: Level[] = ['near', 'mid', 'far'];
 const long = (g: THREE.BufferGeometry): 'x' | 'y' => (g.type === 'CylinderGeometry' ? 'y' : 'x');
 
 export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
@@ -71,20 +71,31 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
   const taken = (o: THREE.Object3D) => (look2Gone.has(o) || o.userData.record !== undefined) && o.userData.record !== MARK;
   const meshesOf = (o: THREE.Object3D) => { const l: THREE.Object3D[] = []; o.traverse((c) => { if ((c as THREE.Mesh).isMesh && !c.userData.built2) l.push(c); }); return l; };
   const put = (o: THREE.Object3D, away: boolean) => { if (away) { o.layers.mask = 0; o.userData.record = MARK; look2Gone.add(o); } else if (o.userData.record === MARK) { o.layers.mask = 1; delete o.userData.record; look2Gone.delete(o); } };
-  // (one instance of the bank's material: its instance colour says from where to where this level is drawn, metres; 0: no end)
-  const lod = (geo: THREE.BufferGeometry, name: string, from: number, to: number) => {
-    const m = new THREE.InstancedMesh(geo, bank.material(name), 1); m.setMatrixAt(0, ID); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array([0, from, to]), 3); m.raycast = noRay; m.userData.built2 = m.userData.decor = true; return m;
+  // (one instance of the bank's material: its instance colour says how far this level has come in and gone out)
+  const lod = (geo: THREE.BufferGeometry, name: string) => {
+    const m = new THREE.InstancedMesh(geo, bank.material(name), 1); m.setMatrixAt(0, ID); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array([0, 1, 0]), 3); m.raycast = noRay; m.userData.built2 = m.userData.decor = true; return m;
+  };
+  const fade = (g: THREE.Group | null | undefined, on: boolean, from = 1, out = 0) => {
+    if (!g) return; g.visible = on; if (!on) return;
+    for (const c of g.children) { const q = (c as THREE.InstancedMesh).instanceColor; if (q && (q.getY(0) !== Math.fround(from) || q.getZ(0) !== Math.fround(out))) { q.setXYZ(0, 0, from, out); q.needsUpdate = true; } }
+  };
+  /** What a camera sees of one thing: its level by the distance, and for a moment the one it had (as models2.ts Draw.put). */
+  const show = (lv: WeakMap<object, Levels>, cam: object, v: Eye, d: number, u: { near: number; mid: number }, of: (l: Level, on: boolean) => THREE.Group | null | undefined): Level => {
+    let q = lv.get(cam); if (!q) lv.set(cam, q = new Levels(1));
+    const l = q.step(0, { level: (x, now) => levelOf(x, now, (y) => (y < u.near ? 0 : y < u.mid ? 1 : 2)) }, d * v.zoom, v), f = q.how(0, v), was = f < 1 ? q.was[0] : -1;
+    for (let i = 0; i < 3; i++) { if (i === l) fade(of(ORDER[i], true), true, f, 0); else if (i === was) fade(of(ORDER[i], true), true, 1, f); }
+    for (let i = 0; i < 3; i++) if (i !== l && i !== was) fade(of(ORDER[i], false), false);
+    return ORDER[l];
   };
   const caster = (geo: THREE.BufferGeometry) => { const m = new THREE.Mesh(geo, bank.shadow()); m.raycast = noRay; m.userData.built2 = true; m.layers.mask = 0; return m; };
-  const within = (d: number, from: number, to: number) => d >= from * 0.999 && (!to || d <= to * (1 + BLEND) * 1.001);
 
   /* ---------- what stands ---------- */
-  interface Stand { b: Built; meshes: THREE.Object3D[][]; key: string; group: THREE.Group; levels: Partial<Record<Level, THREE.Group>>; level: Level; reach: { near: number; mid: number }; pieces: number; ready: boolean }
+  interface Stand { b: Built; meshes: THREE.Object3D[][]; key: string; group: THREE.Group; levels: Partial<Record<Level, THREE.Group>>; level: Level; reach: { near: number; mid: number }; pieces: number; ready: boolean; lv: WeakMap<object, Levels> }
   const stands: Stand[] = quietIds(() => built.map((b) => { const group = new THREE.Group(); group.userData.built2 = true; group.name = 'built2-' + b.name; b.root.add(group);
     // (about its own middle: the pier's root is the island's, and how far off it is goes by the middle)
     const box = new THREE.Box3(); for (const o of b.old) box.expandByPoint(o.position); if (!box.isEmpty()) { box.getCenter(group.position); group.position.y = 0; }
-    return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false }; }));
-  const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), ORDER: Level[] = ['near', 'mid', 'far'];
+    return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false, lv: new WeakMap() }; }));
+  const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
   const place = (b: Built, k: number, out: THREE.Matrix4) => {   // (at rest: the little bump as it lands is not part of the merged shape)
     const p = b.models[k], o = b.old[k]; if (p.whole) return out.identity();
     out.compose(o.position, o.quaternion, ONE);
@@ -94,13 +105,12 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
   };
   const shownOf = (s: Stand) => (k: number) => s.b.old[k].visible && !!modelOf(s.b.models[k]);
   const drawnOf = (s: Stand) => { const shown = shownOf(s), l: number[] = []; for (let k = 0; k < s.b.old.length; k++) if (shown(k) && !s.b.hide?.(k, shown)) l.push(k); return l; };
-  const span = (s: Stand, l: Level): [number, number] => (l === 'near' ? [0, s.reach.near] : l === 'mid' ? [s.reach.near, s.reach.mid] : [s.reach.mid, 0]);
   const make = (s: Stand, level: Level) => {
     const by = new Map<string, Part[]>();
     for (const k of drawnOf(s)) { const p = s.b.models[k], L = modelOf(p)!.get(p.state, level) ?? (level === 'far' ? modelOf(p)!.get(p.state, 'mid') : null); if (!L) continue;
       for (const f of L) { const n = level === 'shadow' ? 'shadow' : f.name; let l = by.get(n); if (!l) by.set(n, l = []); l.push({ geo: f.geo, k: 1, m: place(s.b, k, new THREE.Matrix4()).premultiply(_t.makeTranslation(-s.group.position.x, 0, -s.group.position.z)) }); } }
-    const g = new THREE.Group(), [from, to] = span(s, level); g.userData.built2 = true;
-    for (const [n, parts] of by) { const { geo } = mergeParts(parts, level === 'shadow'); g.add(level === 'shadow' ? caster(geo) : lod(geo, n, from, to)); }
+    const g = new THREE.Group(); g.userData.built2 = true;
+    for (const [n, parts] of by) { const { geo } = mergeParts(parts, level === 'shadow'); g.add(level === 'shadow' ? caster(geo) : lod(geo, n)); }
     s.group.add(g); return g;
   };
   const drop = (g?: THREE.Group) => { if (!g) return; g.removeFromParent(); for (const c of g.children) { (c as THREE.Mesh).geometry.dispose(); (c as THREE.InstancedMesh).isInstancedMesh && (c as THREE.InstancedMesh).dispose(); } };
@@ -115,14 +125,15 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
 
   /* ---------- what is on its way ---------- */
   const kept = new Map<string, THREE.Group>(), roving = quietIds(() => { const g = new THREE.Group(); g.userData.built2 = true; g.name = 'built2-loose'; h.group.add(g); return g; });
-  const pieceOf = (p: PieceModel, level: Level, from = 0, to = 0): THREE.Group | null => {
+  const pieceOf = (p: PieceModel, level: Level): THREE.Group | null => {
     const L = modelOf(p)?.get(p.state, level); if (!L) return null;
     return quietIds(() => { const g = new THREE.Group(); g.userData.built2 = true;
-      for (const f of L) if (!f.name.startsWith('rope')) g.add(level === 'shadow' ? caster(f.geo) : lod(f.geo, f.name, from, to));
+      for (const f of L) if (!f.name.startsWith('rope')) g.add(level === 'shadow' ? caster(f.geo) : lod(f.geo, f.name));
       return g; });
   };
   const worldShown = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-  const out: { g: THREE.Group; at: THREE.Vector3; from: number; to: number }[] = [];   // (what is on its way now, each at near and mid)
+  interface Rover { near: THREE.Group; mid: THREE.Group; at: THREE.Vector3; upto: { near: number; mid: number }; lv: WeakMap<object, Levels> }
+  const rovers = new Map<string, Rover>(), out: Rover[] = [];   // (each piece on its way, at near and mid; those there now)
   const rove = () => {
     for (const g of kept.values()) g.visible = false;
     out.length = 0; let i = 0;
@@ -136,12 +147,9 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
       } else if (what === 'held' && p.id === 'sanbashi-ita') { M.decompose(_p, _q, _s); M.compose(_p, _q, _s.setScalar(_s.x)); }   // (smaller, not squeezed)
       else if (p.id === 'sanbashi-hashira') { const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox(); M.scale(_s.set(1, g.boundingBox!.max.y - g.boundingBox!.min.y, 1)); }
       if (p.turn) M.multiply(_t.makeRotationAxis(Y, p.turn));
-      for (const lv of ['near', 'mid', 'shadow'] as Level[]) {
-        const key = `${i} ${p.id}/${p.state}/${lv}`, from = lv === 'mid' ? m.upto.near : 0, to = lv === 'near' ? m.upto.near : 0; let g = kept.get(key);
-        if (!g) { const q = pieceOf(p, lv, from, to); if (!q) continue; g = q; g.matrixAutoUpdate = false; kept.set(key, g); roving.add(g); }
-        // (a log of the raft stands in the raft's space, a piece in its own: nothing of the raft is ever on its way)
-        g.visible = true; g.matrix.copy(M); g.matrixWorldNeedsUpdate = true; if (lv !== 'shadow') out.push({ g, at: new THREE.Vector3().setFromMatrixPosition(M), from, to });
-      }
+      const id = `${i} ${p.id}/${p.state}`, at = (lv: Level) => { let g = kept.get(`${id}/${lv}`) ?? null; if (!g) { g = pieceOf(p, lv); if (!g) return null; g.matrixAutoUpdate = false; kept.set(`${id}/${lv}`, g); roving.add(g); } g.visible = true; g.matrix.copy(M); g.matrixWorldNeedsUpdate = true; return g; };
+      const near = at('near'), mid = at('mid') ?? near; at('shadow'); if (!near) continue;
+      let q = rovers.get(id); if (!q) rovers.set(id, q = { near, mid: mid!, at: new THREE.Vector3(), upto: { near: m.upto.near, mid: Infinity }, lv: new WeakMap() }); q.at.setFromMatrixPosition(M); out.push(q);
     }
   };
 
@@ -155,17 +163,12 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
       }
       rove();
     },
-    view(eye, zoom) {
+    view(cam, v, at) {
       for (const s of stands) {
-        if (!s.pieces || !worldShown(s.b.root)) continue;
-        const E = s.group.matrixWorld.elements, d = Math.hypot(E[12] - eye.x, E[13] - eye.y, E[14] - eye.z) * zoom; let first = true;
-        for (const l of ORDER) {
-          const [from, to] = span(s, l), on = within(d, from, to); if (on && first) { s.level = l; first = false; }
-          if (on && !s.levels[l]) { s.levels[l] = quietIds(() => make(s, l)); s.levels[l]!.updateMatrixWorld(true); }
-          if (s.levels[l]) s.levels[l]!.visible = on;
-        }
+        if (!s.pieces || !worldShown(s.b.root)) continue; const E = s.group.matrixWorld.elements;
+        s.level = show(s.lv, cam, v, Math.hypot(E[12] - at.x, E[13] - at.y, E[14] - at.z), s.reach, (l, on) => { if (on && !s.levels[l]) { s.levels[l] = quietIds(() => make(s, l)); s.levels[l]!.updateMatrixWorld(true); } return s.levels[l]; });
       }
-      for (const o of out) o.g.visible = within(Math.hypot(o.at.x - eye.x, o.at.y - eye.y, o.at.z - eye.z) * zoom, o.from, o.to);
+      for (const o of out) show(o.lv, cam, v, Math.hypot(o.at.x - at.x, o.at.y - at.y, o.at.z - at.z), o.upto, (l) => (l === 'near' ? o.near : l === 'mid' ? o.mid : null));
     },
     piece: (geo, level = 'near') => { const p = byGeo.get(geo); return p ? pieceOf(p, level) : null; },
     grips: (geo) => { const p = byGeo.get(geo); return p ? gripsOfModel(p) : null; },
