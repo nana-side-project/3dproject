@@ -1,0 +1,14 @@
+{
+ "id": "ki-hau", "lane": "A", "name": "オオハマボウ (Hibiscus tiliaceus), grown",
+ "builder": "src/ocean/forest.ts:91-100 (treeGeo kind 1)",
+ "note": "Unit height, foot at the origin; the island scales it by the tree's height, and across by 1.25 of it. Line of the first stem (userData.trunk), island axes: a base [0,-0.0569,0] top [-0.1249,0.3237,-0.0987] r0 .0250 r1 .0188; b base [0,-0.0559,0] top [-0.2206,0.2891,-0.0504] r0 .0246 r1 .0185. Grown by ../ki-teriha/grow.py.",
+ "states": {
+  "a": { "frozen": { "min": [-0.706, -0.0569, -0.715], "max": [0.737, 1, 0.603], "tol": 0.01 } },
+  "b": { "frozen": { "min": [-0.759, -0.0559, -0.590], "max": [0.784, 1, 0.131], "tol": 0.01 } } },
+ "old": { "a": { "from": "src/ocean/forest.ts", "get": "treeGeo(1,false,18)" }, "b": { "from": "src/ocean/forest.ts", "get": "treeGeo(1,false,114)" } },
+ "triangles": { "near": 16000, "mid": 4000, "far": 1000, "shadow": 400 }, "upto": { "near": 12, "mid": 35 },
+ "materials": 3, "bytes": 1800000, "sway": "plant", "match": false, "needs": [ "a_trunk_base", "a_trunk_top", "b_trunk_base", "b_trunk_top" ],
+ "anchors": { "a_trunk_base": { "at": [0, -0.0569, 0] }, "a_trunk_top": { "at": [-0.1249, 0.3237, -0.0987] }, "b_trunk_base": { "at": [0, -0.0559, 0] }, "b_trunk_top": { "at": [-0.2206, 0.2891, -0.0504] } },
+ "stage": { "scale": 4.5, "sample": "Bench" },
+ "sources": [ "bark: art/photos (photograph, CC0)", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+}

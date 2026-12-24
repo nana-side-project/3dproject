@@ -13,8 +13,8 @@ def limb(a,az,L,up0,up1,r0,r1,crook=.10,seed=0,n=6):
     for i in range(n):
         t=(i+.5)/n; e=math.radians(up0+(up1-up0)*t)+rng.normal(0,crook*.8); w+=rng.normal(0,crook)-w*.35; P.append(P[-1]+L/n*np.array([math.cos(az+w)*math.cos(e),math.sin(az+w)*math.cos(e),math.sin(e)]))
     return np.array(P),np.linspace(r0,r1,n+1)**1.0
-def crown(tufts,n,seed,low=-.62,deep=.42,wob=.10,cover=.80):
-    """tufts: [(centre, radii)]. n shoots over their skins in proportion to size. -> pos, out (away from the tuft's heart), dep (1 skin .. .5 inside), tuft number"""
+def crown(tufts,n,seed,low=-.62,deep=.42,wob=.10,cover=.80,lone=0.):
+    """tufts: [(centre, radii)]. n shoots over their skins in proportion to size. -> pos, out (away from the tuft's heart), dep (1 skin .. .5 inside), tuft number. lone: this share, standing furthest from its neighbours, is left out (a sprig alone in the sky looks lost)"""
     rng=np.random.default_rng(seed); A=np.array([np.prod(np.sort(r)[1:]) for _,r in tufts]); K=np.maximum(3,np.round(n*1.35*A/A.sum())).astype(int); P=[];D=[];Q=[];T=[]
     for i,((c,r),k) in enumerate(zip(tufts,K)):
         c,r=np.array(c,float),np.array(r,float); d=mound(k,rng,low,wob); d=d@np.array(RZ(rng.uniform(0,360)))[:3,:3].T; dep=1-deep*rng.random(k)**2.2; bump=1+.13*np.sin(d[:,0]*5+c[0]*31)*np.sin(d[:,1]*5+c[1]*37)
@@ -22,7 +22,7 @@ def crown(tufts,n,seed,low=-.62,deep=.42,wob=.10,cover=.80):
         for j,(c2,r2) in enumerate(tufts):
             if j!=i: ok&=np.linalg.norm((p-c2)/r2,axis=1)>cover
         P.append(p[ok]);D.append(d[ok]);Q.append(dep[ok]);T.append(np.full(ok.sum(),i))
-    P,D,Q,T=map(np.concatenate,(P,D,Q,T)); o=rng.permutation(len(P))[:n]; return dict(pos=P[o],out=D[o],dep=Q[o],tuft=T[o],rank=np.arange(len(o))/len(o),lum=rng.uniform(.9,1.1,len(o)))
+    P,D,Q,T=map(np.concatenate,(P,D,Q,T)); near=np.sort(np.linalg.norm(P[:,None]-P[None],axis=-1),axis=1)[:,3]; ok=near<np.quantile(near,1-lone) if lone else near<9; P,D,Q,T=P[ok],D[ok],Q[ok],T[ok]; o=rng.permutation(len(P))[:n]; return dict(pos=P[o],out=D[o],dep=Q[o],tuft=T[o],rank=np.arange(len(o))/len(o),lum=rng.uniform(.9,1.1,len(o)))
 def stretch(p,box,z0,at):
     """ease points above z0 onto box=(x0,x1,y0,y1,top): each side by itself, nothing at z0, all of it a little higher"""
     p=p.copy(); t=np.clip((p[:,2]-z0)/.12,0,1); t=t*t*(3-2*t); lo,hi=p.min(0),p.max(0)
@@ -30,21 +30,22 @@ def stretch(p,box,z0,at):
         q=p[:,a]-at[a]; k=np.where(q>0,(box[2*a+1]-at[a])/max(hi[a]-at[a],1e-6),(box[2*a]-at[a])/min(lo[a]-at[a],-1e-6)); p[:,a]=at[a]+q*(1+(k-1)*t)
     k=(box[4]-z0)/(hi[2]-z0); p[:,2]=np.where(p[:,2]>z0,z0+(p[:,2]-z0)*k,p[:,2]); return p
 class Tree:
-    def __init__(s,limbs,tip=.0022,power=.45,pull=.35,top=None,stems=()):
-        """limbs: [(points, radii)], the trunk first; each later one begins on an earlier one; top: where the trunk forks, if its first line runs on as the leader (it should: no seam at the fork); stems: numbers of further trunks from the ground, drawn as finely"""
-        s.limbs=limbs; s.stems=set(stems); s.top=limbs[0][0][-1] if top is None else np.asarray(top,float); s.tip=tip; s.power=power; s.pull=pull; s.X=[];s.par=[];s.path=[];s.dir=[];s.free=[]
+    def __init__(s,limbs,tip=.0022,power=.45,pull=.35,top=None,stems=(),wander=0.,closed=()):
+        """limbs: [(points, radii)], the trunk first; each later one begins on an earlier one; top: where the trunk forks, if its first line runs on as the leader (it should: no seam at the fork); stems: numbers of further trunks from the ground, drawn as finely; wander: how far a long twig strays from its line, in its own lengths; closed: limbs nothing grows out of (pillar roots)"""
+        s.wander=wander; s.rng=np.random.default_rng(7)
+        s.limbs=limbs; s.stems=set(stems); s.closed=set(closed); s.top=limbs[0][0][-1] if top is None else np.asarray(top,float); s.tip=tip; s.power=power; s.pull=pull; s.X=[];s.par=[];s.path=[];s.dir=[];s.free=[]
         for q,(P,r) in enumerate(limbs):
             L=np.linalg.norm(np.diff(P,axis=0),axis=1).sum(); C=catmull(P,max(4,int(L/.03))); last=-1 if not q else int(np.argmin(np.linalg.norm(np.array(s.X)-C[0],axis=1)))
             for i,c in enumerate(C):
                 if i==0 and q: continue
-                s.node(c,last,q!=0 and i>len(C)*.45 or (q==0 and c[2]>s.top[2]+.05)); last=len(s.X)-1
+                s.node(c,last,q not in closed and (q!=0 and i>len(C)*.45) or (q==0 and c[2]>s.top[2]+.05)); last=len(s.X)-1
         s.nl=len(s.X)
     def node(s,p,par,free=True):
         p=np.asarray(p,float); s.par.append(par); s.path.append(0 if par<0 else s.path[par]+np.linalg.norm(p-s.X[par])); s.dir.append(np.array([0,0,1.]) if par<0 else unit(p-s.X[par])); s.X.append(p); s.free.append(free); return len(s.X)-1
     def reach(s,p,via=.05,sag=0.,last=False):
         """join point p to the wood; the way there gets nodes of its own, so later ones can leave from it"""
-        X=np.array(s.X); v=p-X; d=np.linalg.norm(v,axis=1)+1e-9; turn=1-(v*np.array(s.dir)).sum(1)/d; c=d*(1+.45*turn)+s.pull*np.array(s.path); c[~np.array(s.free)]=9e9; k=int(np.argmin(c)); L=d[k]; m=max(1,int(L/via)); a=X[k]; b=a+s.dir[k]*L*.35
-        for i in range(1,m+1): t=i/m; q=(1-t)**2*a+2*t*(1-t)*(b*.6+(a+p)/2*.4)+t*t*p; k=s.node(q+[0,0,-sag*math.sin(t*math.pi)*L] if i<m else p,k,i<m or not last)
+        X=np.array(s.X); v=p-X; d=np.linalg.norm(v,axis=1)+1e-9; turn=1-(v*np.array(s.dir)).sum(1)/d; c=d*(1+.45*turn)+s.pull*np.array(s.path); c[~np.array(s.free)]=9e9; k=int(np.argmin(c)); L=d[k]; m=max(1,int(L/via)); a=X[k]; b=a+s.dir[k]*L*.35; g=s.rng.normal(0,s.wander*L,(2,3)) if s.wander and m>2 else np.zeros((2,3))
+        for i in range(1,m+1): t=i/m; q=(1-t)**2*a+2*t*(1-t)*(b*.6+(a+p)/2*.4)+t*t*p; k=s.node(q+[0,0,-sag*math.sin(t*math.pi)*L]+g[0]*math.sin(t*math.pi)+g[1]*math.sin(2*t*math.pi) if i<m else p,k,i<m or not last)
         return k
     def join(s,hubs,sh,via=.05,sag=0.):
         for h in sorted(hubs,key=lambda h:np.linalg.norm(np.array(h)-s.top)): s.reach(np.array(h,float),via,sag)
@@ -64,13 +65,13 @@ class Tree:
             r=R[C]; r[0]=r[1]; out.append((np.array([s.X[c] for c in C]),r,w[i]))
         return sorted(out,key=lambda q:-q[2])
     def wood(s,bag,keep,trunk=(44,24),limb=(14,12),bough=6,twig=True,disp=None,roots=(),col=(1,1,1),dark=.55,ring=.065,weld=.010,tile=.62,mini=0.,lowest=1):
-        """bark of everything. trunk, limb: rings and sides; bough: most sides of a grown branch; twig: single shoots too; mini: nothing thinner than this; roots: caps the trunk swells round"""
+        """bark of everything. trunk, limb: rings and sides (0 rings: one at every given point, so that coarse limbs still meet); bough: most sides of a grown branch; twig: single shoots too; mini: nothing thinner than this; roots: caps the trunk swells round, (from, to, radius, radius[, which root]): pieces with one number make one root"""
         caps=[]
         for g,(P,r) in enumerate(s.limbs): C=catmull(P,max(6,len(P)*3)); rr=np.interp(np.linspace(0,len(P)-1,len(C)),np.arange(len(P)),r); caps+=[(C[i],C[i+1],rr[i],rr[i+1],g) for i in range(len(C)-1)]
-        for g,(a,b,ra,rb) in enumerate(roots): caps.append((np.array(a,float),np.array(b,float),ra,rb,len(s.limbs)+g))
+        for g,(a,b,ra,rb,*q) in enumerate(roots): caps.append((np.array(a,float),np.array(b,float),ra,rb,len(s.limbs)+(q[0] if q else g)))
         u=(tile/M5,)*2
         for g,(P,r) in enumerate(s.limbs):
-            n,sg=trunk if g==0 else (max(3,int(trunk[0]*.72)),max(3,int(trunk[1]*.8))) if g in s.stems else limb; v,f,uv,c=tube(P,r,n,sg,caps if weld else None,weld or .01,disp(g) if disp else None,uvs=u,dive=.10 if g==0 else .05,dive0=0 if g==0 else .12); bag.add(v,f,uv,c*np.asarray(col)*(1 if g==0 else .92))
+            n,sg=trunk if g==0 else (trunk[0] and max(3,int(trunk[0]*.72)),max(3,int(trunk[1]*.8))) if g in s.stems else (min(limb[0],max(3,limb[0]-3)),max(3,limb[1]-2)) if g in s.closed else limb; n=n or len(P); v,f,uv,c=tube(P,r,n,sg,caps if weld else None,weld or .01,disp(g) if disp else None,uvs=u,dive=.10 if g==0 else 0 if g in s.closed else .05,dive0=0 if g==0 else .12); bag.add(v,f,uv,c*np.asarray(col)*(1 if g==0 else .92))
         for P,r,w in s.chains(keep):
             if mini>1 or max(r)<mini or (w<=lowest and not twig): continue
             L=np.linalg.norm(np.diff(P,axis=0),axis=1).sum()
@@ -102,7 +103,7 @@ def blades(bag,P,Dr,Up,L,W,bend,fold,colm,tint,shape='calo',soft=None,detail=4,r
     hz=-bend[:,None]*v[None]**2+fold[:,None]*np.abs(u)[None]*2; vs=P[:,None]+Dr[:,None]*(v[None]*L[:,None])[...,None]+S[:,None]*(u[None]*W[:,None])[...,None]+Up[:,None]*(hz*L[:,None])[...,None]
     nr=unit(Up[:,None]+Dr[:,None]*(2*bend[:,None]*v[None])[...,None]-S[:,None]*(np.sign(u)[None]*fold[:,None]*L[:,None]/np.maximum(W[:,None],1e-6)*1.6)[...,None])
     if soft is not None: nr=unit(nr*(1-lean)+unit(soft)[:,None]*lean)
-    uv=np.stack([(colm[:,None]+(.30+u[None]*.36 if plain else .5+u[None]*.80))/4,np.repeat(np.clip(v,0,1)[None],n,0)*.98+.01],-1); g=(np.arange(n)[:,None,None]*m+f[None]).reshape(-1,3); at=(np.arange(n)+bag.n)*.6180339%1; R=at if rank is None else np.asarray(rank,float)
+    uv=np.stack([(colm[:,None]+(.28+u[None]*.10 if plain else .5+u[None]*.80))/4,np.repeat(np.clip(v,0,1)[None],n,0)*(.12 if plain else .98)+(.4 if plain else .01)],-1); g=(np.arange(n)[:,None,None]*m+f[None]).reshape(-1,3); at=(np.arange(n)+bag.n)*.6180339%1; R=at if rank is None else np.asarray(rank,float)
     sw=np.stack([np.repeat(np.clip(v,0,1)[None],n,0),np.repeat(at[:,None],m,1),np.zeros((n,m)),np.repeat(R[:,None],m,1)],-1); bag.add(vs.reshape(-1,3),g,uv.reshape(-1,2),np.repeat(tint,m,0),nr.reshape(-1,3),sw.reshape(-1,4))
 def foliage(bag,sh,keep,leaf,per,shape,seed=0,wide=.5,detail=(4,4,2),pairs=False,back=.35,stalk=.10,el=(-.15,1.1),droop=.12,bend=(.05,.24),fold=(.04,.10),size=(1.,.45),young=.72,old=.04,dark=(.72,.30),tint=(1,1,.95),second=.45,soft=1.1,heart=None,jit=.25,lean=.28,filler=2,plain=False,fresh=0.):
     """leaves at the shoots `keep`: per a shoot, in pairs crosswise or in a spiral, the lower ones further down the twig (back, in leaf lengths), on stalks.
@@ -117,15 +118,10 @@ def foliage(bag,sh,keep,leaf,per,shape,seed=0,wide=.5,detail=(4,4,2),pairs=False
         base=P-A*(back*leaf*(1-k))[:,None] if np.ndim(k) else P-A*back*leaf*(1-k); base=base+unit(d)*stalk*leaf
         w=s*wide*rng.uniform(.9,1.1,n); bd=rng.uniform(*bend,n); fo=rng.uniform(*fold,n); tn=np.stack([q*tint[0]*rng.uniform(.93,1.08,n),q*tint[1],q*tint[2]],1); so=O*[1,1,soft]+[0,0,.15]; rr=(rk+j*.0137)%1
         for M_,D_ in((m&~inn,D),(m&inn,filler)): blades(bag,base[M_],d[M_],up[M_],s[M_],w[M_],bd[M_],fo[M_],c[M_],np.round(tn[M_]*64)/64,shape,so[M_],D_,rr[M_],lean,plain)
-def smoothskin(A=.012,F=1.6):
-    """bark without plates: low swellings and hollows along the stem, darker in the hollows"""
-    def f(th,s,R,p): c,q=math.cos(th)*F,math.sin(th)*F; n=nz(c+p[0]*4,q+p[1]*4,s*7)+.5*nz(c*2+5,q*2,s*16); return n*A*min(1,R/.03),.94+.42*max(-.8,min(.35,n))
-    return f
-SMOOTH=dict(d='ki-hau/bark_d.png',n='ki-hau/bark_n.png',rough=.82,nstr=1.0,spec=.5,px=512,note='smooth bark with pores: ki-hau/bark.py')
-def barkskin(A,F,**k):
-    """nature.bark_disp worked at the size of a 5 m tree"""
+def barkskin(A,F,deep=1.,**k):
+    """nature.bark_disp worked at the size of a 5 m tree; deep: how dark the cracks are (1 plated bark, .4 smooth bark)"""
     g=bark_disp(A,F,**k)
-    def f(th,s,R,p): d,c=g(th,s*M5,R*M5,p*M5); return d/M5,c
+    def f(th,s,R,p): d,c=g(th,s*M5,R*M5,p*M5); return d/M5,1-(1-c)*deep
     return f
 def roots(base,r,n,seed,reach=2.6,drop=.045,h=.05,size=.62):
     """caps for the swelling at the foot: n root heads running out and down from the trunk"""
