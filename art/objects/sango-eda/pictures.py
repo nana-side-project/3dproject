@@ -1,6 +1,7 @@
 """The reef's own pictures, drawn by formula (own work, CC0). art/.venv/bin/python art/objects/sango-eda/pictures.py [names]
 polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark cup that opens towards the tip (up v), on a finely ribbed skeleton. sango-eda, umi-kakera
-nubs : a table coral from above. sango-taku"""
+nubs : a table coral from above. sango-taku
+brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari"""
 import sys,os,math; import numpy as np
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__))+'/'
@@ -44,6 +45,23 @@ def nubs(n=512):
     H,T,K=cones(n,Q); gr=noise(n,20,.8,3,120); ao=np.clip(.62+(H-blur(H,11))*1.1,0,1.15); w=r.uniform(.88,1.12,len(Q))[K]; tip=ss(.52,.86,T); eye=ss(.90,.97,T)
     c=(.44+.28*ao*ss(.0,.5,H+.05))*w+.17*ss(.60,.90,T)*(.6+.4*w)-.10*eye+.03*gr
     t=np.clip(c,.1,1.0)[...,None]*(1-(1-ss(.1,.5,H))[...,None]*np.array([.0,.08,.22])); save('nubs_d.png',t); normal('nubs_n.png',H+.03*gr,n/512*7.)
-ALL=dict(polyp=polyp,nubs=nubs)
+def brain(n=512):
+    """a brain coral: long winding valleys between rounded ridges, fine septa across the ridges, a pale crest, green depth. The pattern grows out of noise (a band of one wavelength, pushed to black and white again and again), so the tile has no seam"""
+    k0=17.; f=np.hypot(np.fft.fftfreq(n,1/n)[:,None],np.fft.rfftfreq(n,1/n)[None]); band=np.exp(-((f-k0)/3.6)**2); a=noise(n,8,.4,31,24)
+    for i in range(9): a=np.fft.irfft2(np.fft.rfft2(np.tanh(a*2.2))*band,s=(n,n)); a/=a.std()
+    a=blur(a,1.2); a/=np.abs(a).max(); gy,gx=np.gradient(a); g=np.hypot(gx,gy)+1e-6; ph=np.zeros((n,n))
+    y,x=np.mgrid[0:n,0:n]/n*2*np.pi; w=np.zeros((n,n)); W=0    # septa: short stripes down the slope, drawn for sixteen directions and mixed by the slope's own
+    th=np.arctan2(gy,gx)%np.pi; K=92
+    for q in range(16):
+        t=q*np.pi/16; d=np.abs((th-t+np.pi/2)%np.pi-np.pi/2); m=np.exp(-(d/.13)**2); fx,fy=round(-math.sin(t)*K),round(math.cos(t)*K); w+=m*np.cos(x*fx+y*fy+q); W=W+m
+    w=w/np.maximum(W,1e-6)*ss(.004,.02,g); gr=noise(n,24,.7,3,140); H=ss(-.50,.42,a); crest=ss(.40,.75,a); 
+    c=.45+.35*H+.10*w*ss(-.35,.0,a)+.10*crest+.025*gr; low=(1-ss(-.45,.05,a))[...,None]
+    save('brain_d.png',np.clip(c,.1,1)[...,None]*(1-low*np.array([.20,.03,.26]))); normal('brain_n.png',H+.10*w*ss(-.35,.0,a)*(1-.5*crest)+.015*gr,n/512*8.)
+def pits(n=512):
+    """Porites: a fine net of thin pale walls round shallow cups, each with the dark star of its polyp"""
+    P=scatter(40,36,.26,7); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(5); q=r.uniform(.85,1.12,len(P))[k]; e=(d2-d)*36; wall=1-ss(.05,.60,e); th=np.arctan2(vy,vx); u=d*36; star=np.exp(-(u/.20)**2)*.9+(.5+.5*np.cos(th*6+k))*np.exp(-((u-.27)/.10)**2)*.5
+    lo=noise(n,2,1.3,9,14); gr=noise(n,30,.6,3,160); H=wall*.9+.18*np.exp(-(u/.12)**2)+.02*gr
+    save('pits_d.png',np.clip((.70+.10*(q-1)+.06*wall-.20*star+.045*gr+.05*lo),.1,1)[...,None]*(1-star[...,None]*np.array([.0,.05,.16]))); normal('pits_n.png',H,n/512*1.0)
+ALL=dict(polyp=polyp,nubs=nubs,brain=brain,pits=pits)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)

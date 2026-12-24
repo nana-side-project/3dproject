@@ -75,3 +75,19 @@ def report(o,st,key,log=[]):
 def pal(i,k,kind): return [np.array(q) for q in PALETTE[kind][i]][k]
 PALETTE=dict(branch=[[[.62,.50,.36],[.88,.82,.72]],[[.44,.47,.40],[.45,.62,.88]],[[.55,.38,.55],[.88,.66,.86]],[[.40,.50,.30],[.72,.88,.55]],[[.74,.70,.58],[.96,.86,.76]]],
  thicket=[[[.86,.56,.22],[.94,.80,.50]],[[.80,.54,.18],[.92,.76,.42]]],table=[[[.40,.33,.22],[.58,.52,.38]]])
+
+def zip_(A,B):
+    """triangles between two rings of unlike count, each a list of (index, angle), counter-clockwise from above when A is inside"""
+    f=[];i=j=0;n,m=len(A),len(B); a0=lambda i:A[i%n][1]+2*np.pi*(i//n); b0=lambda j:B[j%m][1]+2*np.pi*(j//m)
+    while i<n or j<m:
+        if j>=m or (i<n and a0(i+1)<=b0(j+1)): f.append((A[i%n][0],B[j%m][0],A[(i+1)%n][0])); i+=1
+        else: f.append((A[i%n][0],B[j%m][0],B[(j+1)%m][0])); j+=1
+    return f
+def dome(counts,end=np.pi/2,first=None):
+    """directions over a half ball in rings of the given counts, the pole first: unit vectors, (angle from the pole, angle round), triangles"""
+    m=len(counts); T_=[0.]; A=[0.]; I=[]; f=[]; k=1
+    for i,c in enumerate(counts):
+        a=(np.arange(c)+.5*(i%2))/c*2*np.pi; T_+=[end*(i+1)/m]*c; A+=list(a); I.append([(k+j,x) for j,x in enumerate(a)]); k+=c
+    f=[(0,I[0][j][0],I[0][(j+1)%counts[0]][0]) for j in range(counts[0])]
+    for a,b in zip(I,I[1:]): f+=zip_(a,b)
+    T_=np.array(T_); A=np.array(A); return np.stack([np.sin(T_)*np.cos(A),np.sin(T_)*np.sin(A),np.cos(T_)],1),T_,A,np.array(f)
