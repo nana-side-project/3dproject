@@ -31,7 +31,10 @@ def build(o):
     lo=[(-1.2,1.64,.285),(1.2,1.64,.285),(1.2,.285,.285),(-1.2,.285,.285)]; hi=[(x,y,.336) for x,y,_ in lo]; add('fside',np.array(lo+hi),[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(3,2,1,0)],'bamboo',uv=np.array([(0,0),(0,3),(1,3),(1,0),(.1,0),(.1,3),(1.1,3),(1.1,0)]),col=np.full((8,3),.6),smooth=20)
     for x in(-X,X):
         for z in(-1.6,-.35): v3=np.array([[x+.04*math.cos(a),-z+.04*math.sin(a),h] for h in(-.08,.29) for a in(.3,2.4,4.5)]); add(f'fl{x}{z}',v3,[(0,1,4,3),(1,2,5,4),(2,0,3,5)],'wood',uv=np.array([[h,a*.05] for h in(0,.37) for a in range(3)]),col=np.full((6,3),.6),smooth=60)
-    o.shape(s,'shadow'); box('st',(-1.19,.295,.300),(1.19,1.63,.343),'wood',(1,1,1))
-    for x in(-X,X):
-        for z in(-1.6,-.35): stub(Rod(V(x,-z,-.08),V(x,-z,.28),.033),I4,f'sl{x}{z}',4,(1,1,1))
-    o.fit(s)
+    for again in(0,1):   # fit would stretch the shadow shape onto the full box, proud of the culms: so once for fit, and once more as it should be
+        if again:
+            o.fit(s)
+            for q in o.meshes(s,'shadow'): bpy.data.objects.remove(q)
+        o.shape(s,'shadow'); box(f'st{again}',(-1.17,.300,.292),(1.17,1.625,.322),'wood',(1,1,1))
+        for x in(-X,X):
+            for z in(-1.6,-.35): stub(Rod(V(x,-z,-.08),V(x,-z,.29),.033),I4,f'sl{again}{x}{z}',4,(1,1,1))
