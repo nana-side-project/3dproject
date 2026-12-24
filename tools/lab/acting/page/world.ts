@@ -41,3 +41,20 @@ export function stage() {
 }
 /** Dot's bench: a split trunk on four legs, its top .47 m high. */
 export function bench() { const g = new THREE.Group(), add = (a: number, b: number, c: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), mats.wood2); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); }; add(1.3, 0.06, 0.3, 0, 0.44, 0); for (const x of [-0.52, 0.52]) for (const z of [-0.1, 0.1]) add(0.06, 0.41, 0.06, x, 0.205, z); return g; }
+
+const box = (g: THREE.Group, m: THREE.Material, a: number, b: number, c: number, x: number, y: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); };
+/** The island's cairn as far as n stones (residents.ts buildCairns): the one that makes it higher is laid by Lantern. */
+const cairnGeo = new THREE.DodecahedronGeometry(0.16, 0);
+export function cairn(n: number, x: number, y: number, z: number) { const g = new THREE.Group(); for (let k = 0; k < n; k++) { const m = new THREE.Mesh(cairnGeo, mats.stone), c = 1 - k * 0.2; m.position.set(x, y + 0.1 + k * 0.22, z); m.rotation.set(k, k * 2.1, 0); m.scale.set(c, c * 0.75, c); m.castShadow = m.receiveShadow = true; g.add(m); } return g; }
+/** What stands round a character's own scene: told by its slots, its `built`, its `decor` (trunks), its water. Pictures only. */
+export function furniture(sc: any): THREE.Group {
+  const g = new THREE.Group(), S = sc.slots ?? {}, gy = (x: number, z: number) => sc.ground ? sc.ground(x, z) : Math.tan(sc.slope ?? 0) * z;
+  for (const q of S.bench ?? []) { const b = bench(); b.position.set(q.at.x, gy(q.at.x, q.at.z), q.at.z); if (q.q) b.quaternion.set(q.q.x, q.q.y, q.q.z, q.q.w); g.add(b); }
+  for (const q of S.shelf ?? []) { const { x, y, z } = q.at; box(g, mats.wood2, 1.2, 0.04, 0.32, x, y - 0.12, z); for (const e of [-0.55, 0.55]) box(g, mats.wood2, 0.05, y - 0.12, 0.05, x + e, (y - 0.12) / 2, z + 0.12); }
+  if (S.cairn?.length && sc.built) g.add(cairn(sc.built, S.cairn[0].at.x, gy(S.cairn[0].at.x, S.cairn[0].at.z), S.cairn[0].at.z));
+  for (const d of sc.decor ?? []) if (d.r) { const m = new THREE.Mesh(new THREE.CylinderGeometry(d.r * 0.85, d.r, d.h, 10), mats.wood2); m.position.set(d.at[0], gy(d.at[0], d.at[2]) + d.h / 2, d.at[2]); m.castShadow = true; g.add(m); }
+  const sea = sc.sea ?? sc.water; if (sea !== undefined) { const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x4fa6a8, transparent: true, opacity: 0.45, roughness: 0.15, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = sea; g.add(m); }
+  return g;
+}
+/** The evening fire: a ring of stones, three logs and a still flame. */
+export function fire() { const g = new THREE.Group(); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, m = new THREE.Mesh(geo('stone'), mats.stone); m.position.set(Math.sin(a) * 0.3, 0.04, Math.cos(a) * 0.3); m.rotation.y = k; m.scale.setScalar(0.8); g.add(m); } for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.42, 7), mats.wood2); m.position.y = 0.08; m.rotation.set(Math.PI / 2 - 0.3, k * 2.1, 0, 'YXZ'); g.add(m); } const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 9), new THREE.MeshBasicMaterial({ color: 0xffa53c })); f.position.y = 0.26; g.add(f); return g; }
