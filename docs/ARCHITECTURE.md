@@ -54,6 +54,19 @@ URL のハッシュだけを変更した場合も `hashchange` から世界を�
 
 依存の向きは完全には分かれていない（例：`eco` が `render/common` や `ocean/models` を読み、`ocean/build` が `robots/residents` を作る）。今すぐ直す対象ではないが、**新しく書くコードでは「世界の状態 → 見た目」の一方向を守る**。
 
+### 住人の新しい体（`src/robots/acting/`、`?look=2` のときだけ）
+
+住人の「事実」と「見た目」の境目。設計は `docs/proposals/look-acting/DESIGN.md`。
+
+- 位置・状態・記憶・目線は、これまでどおり `residents.ts` と古い体（`models.ts`）が持つ。古い体は `look=2` でも同じように動かし続け、どのカメラにも写さず影も落とさない（`acting/record.ts` の印。`render/land-shadow.ts` が読む）。
+- 新しい体は、その回の決定がすべて終わった後に `acting.update()` が一度だけ動かす。読むのは `acting/land.ts` に並べた窓口だけで、島へは何も書き戻さない。例外は「落ちている物をしばらく描かない」（`items.veil`）で、描画だけ。
+- 出来事は `ended`・`mark`・`line` などの一行で届く。本当に起きたことだけを渡す（変わらなかった仕事は「できた」にしない）。
+- three.js の物は `quietly()` の中で作り、モデルは1つずつ読む（同時に読むと乱数の貸し借りが入れ替わる）。
+- 立っている物の判定は「見えているか」から作られるので、新しい体のために `visible` を早めたり遅らせたりしない（`scripts/acting-launch-check.ts`）。
+- 描いている位置は最大で約1 m、島の位置と違う（手が仕事に届くため）。島の判断は島の位置で行う。
+- 体のどれかが読めない・動かせないときは、その住人だけ古い体に戻る。
+- 確認：`scripts/acting-life-check.ts`（新しい体の有無で乱数・暮らし・保存が同じ）、`scripts/acting-launch-check.ts`、`scripts/acting-check.ts`（手・足・関節の数値。まだ全部は通らない）、`tools/lab/acting-live.mts`（島での連続写真）。
+
 ## 3. 時間の種類
 
 | 時間 | 実体 | 使う場所 |

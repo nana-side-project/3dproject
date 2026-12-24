@@ -1,0 +1,51 @@
+// The new bodies, read from their model files and dressed in the island's material (material.ts). A body has up to three
+// levels by distance (near, mid, far) and a coarse shape for its shadow, all on the same joints; a level its file lacks is
+// stood in for by the next finer one. Everything of three.js's is made here, inside quietly(): none of the world's chance
+// is drawn, now or at the first frame (the joints' picture is made here too).
+import * as THREE from 'three';
+import { loadModelFile, quietly } from '../../render/model-file';
+import { actorCaster, actorMaterial, heldBall, newSkin, type Skin } from './material';
+import type { Id } from './types';
+
+const FILE: Record<Id, string> = { dot: 'dot', lantern: 'lantern', rakko: 'rakko', kame: 'kamemaru' };
+const TALL: Record<Id, number> = { dot: 1.2, lantern: 1.1, rakko: 1.1, kame: 0.9 };
+export const LEVELS = ['near', 'mid', 'far'] as const; export type Level = 0 | 1 | 2 | 3;   // (3: none of it)
+export interface NewBody { id: Id; root: THREE.Object3D; skin: Skin; parts: THREE.SkinnedMesh[][]; shadow: THREE.SkinnedMesh[]; level: Level; show(level: Level): void; tris: number[]; dispose(): void }
+
+export async function loadBody(id: Id, base = import.meta.env?.BASE_URL ?? './'): Promise<NewBody> {
+  const g = await loadModelFile(`${base}models/${FILE[id]}.glb`);
+  return quietly(() => dress(id, g.scene));
+}
+/** (inside quietly) */
+export function dress(id: Id, root: THREE.Object3D): NewBody {
+  const skin = newSkin(), parts: THREE.SkinnedMesh[][] = [[], [], []], shadow: THREE.SkinnedMesh[] = [], mats = new Map<THREE.Material, THREE.Material>();
+  root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; if (!m.isSkinnedMesh) throw Error(`${id}: ${m.name} hangs on no joints`);
+    const lod = m.name.split('__')[1]; if (lod === 'shadow') shadow.push(m); else parts[Math.max(0, LEVELS.indexOf(lod as 'near'))].push(m); });
+  if (!parts[0].length) throw Error(`${id}: no near level in its file`);
+  for (const p of parts) for (const m of p) { const m0 = m.material as THREE.MeshPhysicalMaterial; let k = mats.get(m0); if (!k) mats.set(m0, k = actorMaterial(m0, m.geometry, skin)); m.material = k; if (m0.name === 'glass') m.renderOrder = 3; }
+  // (its shadow: the coarse shape if the file has one, or the coarsest level's opaque parts)
+  const cast = actorCaster();
+  if (!shadow.length) for (const m of (parts[2].length ? parts[2] : parts[1].length ? parts[1] : parts[0])) if (!/__(glass|glow|warm|face|solar)$/.test(m.name)) { const s = new THREE.SkinnedMesh(m.geometry, cast); s.name = 'shadow'; s.bind(m.skeleton, m.bindMatrix); m.parent!.add(s); shadow.push(s); }
+  for (const s of shadow) { s.material = cast; s.layers.mask = 0; }   // (seen by the shadow maps' cameras only: land-shadow.ts puts casters on theirs)
+  const all = [...parts.flat(), ...shadow], sk = new Set<THREE.Skeleton>();
+  for (const m of all) { heldBall(m, TALL[id]); m.raycast = () => {}; m.castShadow = m.receiveShadow = false; sk.add(m.skeleton); }
+  for (const s of sk) s.computeBoneTexture();
+  const tris = [...parts, shadow].map((p) => p.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0));
+  const B: NewBody = { id, root, skin, parts, shadow, level: 0, tris,
+    show(l) { B.level = l; let k = l as number; while (k > 0 && k < 3 && !parts[k].length) k--; parts.forEach((p, i) => { for (const m of p) m.visible = i === k; }); for (const m of shadow) m.visible = l < 3; },
+    dispose() { for (const m of all) m.geometry.dispose(); for (const m of mats.values()) m.dispose(); cast.dispose(); for (const s of sk) s.dispose(); } };
+  B.show(0); return B;
+}
+
+/** Things of their own (tools, a slate, a stone) from a file of the kit, by name, the near shape of each, dressed as the bodies
+ *  are: `wood__near__end` is part of `wood`. A thing within another (the stars on the slate) comes along inside it. */
+export async function loadThings(file: string, base = import.meta.env?.BASE_URL ?? './'): Promise<Map<string, THREE.Object3D>> {
+  const g = await loadModelFile(`${base}models/${file}.glb`), out = new Map<string, THREE.Object3D>();
+  quietly(() => {
+    const skin = newSkin(), mats = new Map<THREE.Material, THREE.Material>(), away: THREE.Object3D[] = [];
+    g.scene.traverse((o) => { if (/__(mid|far|shadow|hull)$/.test(o.name)) away.push(o); const m = o as THREE.Mesh; if (!m.isMesh) return; const m0 = m.material as THREE.MeshPhysicalMaterial; let k = mats.get(m0); if (!k && m.geometry.attributes.normal) mats.set(m0, k = actorMaterial(m0, m.geometry, skin, true)); if (k) m.material = k; });
+    for (const o of away) o.removeFromParent();
+    g.scene.updateWorldMatrix(true, true); for (const o of [...g.scene.children]) if (o.name) out.set(o.name, o);
+  });
+  return out;
+}

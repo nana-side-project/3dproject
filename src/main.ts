@@ -3869,7 +3869,7 @@ function frameBody(ts: number) {
     cur.residents?.focus(watch.r);
     cur.residents?.setStudyWeather(wx.cloud, wx.ok ? 'live' : 'simulation');
     // The review mode's island follows real world time, independent of viewing presets (ADR 0001).
-    profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos); profEnd('住人'); cur.things?.update();
+    profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos, noPip ? [camera.position] : [camera.position, pipCam.position]); profEnd('住人'); cur.things?.update();
     if (cur.residents) cur.crabs?.update(dt, cur.residents.worldTime, camera.position);   // (the night beach's crabs, by the island's clock)
     // (through its eyes: the camera on where they are now that the model has been posed for this frame)
     if (watch.r && watch.pov && cur.residents) { const sn = cur.residents.sense(watch.r); camera.position.copy(sn.eye); povEye.copy(sn.eye); }
@@ -4108,6 +4108,7 @@ const _head = new THREE.Vector3();
 function headAt(r: any, sight = true) {
   if (!cur?.T || !r?.pos) return null;
   _head.set(r.pos.x, r.pos.y + (HEAD_TOP[r.id] ?? headOf(r) + 0.15) + OVER_HEAD, r.pos.z);
+  if (cur.residents?.acting?.drawnHead(r.id, _head)) _head.y += 0.28 + OVER_HEAD;   // (look 2: over the head as it is drawn)
   const at = { x: _head.x, y: _head.y, z: _head.z };
   _head.project(camera);
   const W = innerWidth, H = innerHeight, x = ((_head.x + 1) / 2) * W, y = ((1 - _head.y) / 2) * H, front = _head.z < 1;
@@ -4231,6 +4232,7 @@ function shotEye(eye: number[], look: number[], size: number): [number, number, 
 }
 if (/[?&]journalshot\b/.test(location.search)) (window as any).seaglassShot =(rec: { who: string; eye: number[]; look: number[]; others: any[]; subject?: { kind: string } }) => {
   if (!cur?.residents) return false;
+  if (cur.residents.acting && !cur.residents.acting.settled) return false;   // (look 2: with their new bodies on)
   if (watch.r) stopWatch(false);
   if (drone.sky) setSky(false);
   setMode('manual'); setHud(false); document.body.classList.add('journalshot');

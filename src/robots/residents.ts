@@ -36,6 +36,11 @@ import { wickQuality } from '../science/step/oil-lamp';
 import { compactScienceLedger, recentScienceRuns } from '../world/science-records';
 import { abortRun, addLot, advance, assemble, assembleParts, commit, emptyLedger, canTakeMass, nextRequest, refreshAssembled, refreshAssembledParts, startRun, takeMass, toClock, toReal, type Committed } from '../world/process-runner';
 import { CATALOG, canResumeProcessVersion, MATERIAL_JA, CLAY_PIT_PLAN, COOK_POT_ASSEMBLY, POT_ASSEMBLY, RETORT_ASSEMBLY, LAMP_DISH_ASSEMBLY, WICKS, TOOLS, SEASONED_PPM, RETORT_UPPER_ML, RETORT_LOWER_ML, SEAL_JAR_ML, RETORT_CHARGE_MG, WEATHER_POT_WATER_MG, type CatalogEntry } from '../world/process-catalog';
+import { KNEAD_PROCESS } from '../science/step/knead';
+import { COCONUT_BOIL_PROCESS } from '../science/step/coconut';
+import { CHARCOAL_PROCESS } from '../science/step/charcoal';
+import { POT_SHAPE_PROCESS } from '../science/step/pottery';
+import { PIT_FIRE_PROCESS } from '../science/step/pit-fire';
 import { clayPitMaterials, clayPitParams, CLAY_PIT } from '../science/step/clay-pit';
 import { BAMBOO_SOUTH, RAW_CLAY_SOUTH } from '../world/planet-map';
 import { makeHuskHost, emptyHuskHostState, POOL_REACH_M, type HuskHostState, type HuskDevEntry, type HuskPool } from './husk-host';
@@ -60,6 +65,8 @@ import { swap } from '../render/models2';
 import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA, houseLevel, houseCover, insideHouse, underHouseRoof, stepsBefore, HW, HD, EAVE as EAVE_H, type HouseStep } from './house';
 import { MODELS2 } from '../render/models2';
 import { makeBuilt2OnIsland } from './built2-island';
+import { makeActing, type OnIsland } from './acting';
+import type { Host, V3 } from './acting/types';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
 const findPath = profed('道探し', findPathRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
 /** How deep the tide may be over the shore and a body still walk through it (m): the husks' standing spot (+0.47 m) is
@@ -208,7 +215,7 @@ const SPECS: Spec[] = [
   { id: 'rakko', make: 'makeRakko', home: [-117, -290], range: 170, speed: 0.35, swimSpeed: 0.9, swims: true, nightOwl: false, scale: 1.2, color: '#f7a36b', social: 0.8, living: true },
 ];
 
-interface Task { kind: string; x: number; z: number; act: Act; dur: number; t: number; arrived: boolean; wet?: boolean; then?: string; data?: any;
+export interface Task { kind: string; x: number; z: number; act: Act; dur: number; t: number; arrived: boolean; wet?: boolean; then?: string; data?: any;
   opt?: string; failed?: Outcome; reported?: boolean; label?: string }   // (opt: the step of its own plan this is — ADR 0004 — and how it went)
 /** A gauge's record (village.gaugeLog): a reading, or — placed — the gauge set up (again). runId is the setup the reading
  *  belongs to: a gauge set again starts from a new zero (the air and pressure of that moment), so readings are compared
@@ -217,7 +224,9 @@ interface Task { kind: string; x: number; z: number; act: Act; dur: number; t: n
 interface GaugeEntry { at: number; processId: string; runId?: string; mark?: number; text?: string; airC?: number | null; placed?: { from?: string; why: string; lotsOut?: string[]; lotsIn: string[]; pressureHPa?: number | null } }
 interface Hypo { processId?: string; runId?: string; at: number; by: string; mark: number; airs: number[]; alarm: null | { at: number; mark: number; air?: number; matched?: boolean }; storms: { at: number; end?: number; caught: boolean; settled: boolean }[];
   hits: number; falses: number; misses: number; leads: number[]; status: 'testing' | 'held' | 'doubted'; heat: boolean; kind?: 'level' | 'day' }   // (Lantern's guess about its gauge and storms, and how the world has answered it)
-interface Line { who: string; text: string; isl?: Tok[]; en?: string }
+interface Line { who: string; text: string; isl?: Tok[]; en?: string; f?: Said4 }
+/** What a line means, for the acting (look 2; never kept or read by the world): its frame, or only its act, and the place spoken of. */
+type Said4 = { f: Frame | { act: string }; at?: [number, number] };
 interface Talk { a: Resident; b: Resident; lines: Line[]; i: number; t: number; stage: number; pending?: boolean; waited?: number; conv: number; shares: { from: Resident; to: Resident; ob: Observation }[] }
 export interface Mark { x: number; y: number; z: number; kind: string; label: string; sub?: string; hot?: boolean; color?: string }
 // eye / look: where its eyes are and which way its head faces, from the model as it is drawn (its turn, nod and
@@ -265,7 +274,8 @@ export interface Resident {
 export interface Residents {
   list: Resident[]; bonds: Record<string, Bond>; talks: Entry[];
   group: THREE.Group;
-  update(dt: number, ms: number, cam: THREE.Vector3): void;
+  update(dt: number, ms: number, cam: THREE.Vector3, eyes?: readonly V3[]): void;   // (eyes: the cameras that draw this frame — the acting of look 2 only)
+  acting?: OnIsland;                       // the new bodies (look 2)
   subjects(): Subject[];
   status(r: Resident): string;
   save(): void;
@@ -335,6 +345,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const L = { h: (x: number, z: number) => loc.f(x, z) };
   const kit = robotKit(mats()), ckit = creatureKit(cmats());
   const group = new THREE.Group(), T2 = (T.things2 ?? null) as Things2 | null;   // (T2: look 2 alone — the models drawn where the things made here are: robots/things2.ts)
+  let acting: OnIsland | null = null;   // (look 2: the new bodies and their acting, robots/acting — it is told what happens, and changes nothing)
   const cover = (x: number, z: number) => T.landCover?.(x, z) ?? { can: 0, sand: 1 };
 
   /* ---------- things they make ---------- */
@@ -370,11 +381,12 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const ghostM = new THREE.MeshBasicMaterial({ color: 0x8ff6ff, wireframe: true, transparent: true, opacity: 0.35, depthWrite: false });
   const ghost = new THREE.Mesh(new THREE.BufferGeometry(), ghostM); ghost.visible = false; hut.add(ghost);
   const flyer = new THREE.Mesh(new THREE.BufferGeometry(), wood); flyer.visible = false; group.add(flyer);
-  const fly = { t: -1, m: null as THREE.Mesh | null, from: new THREE.Vector3(), fromQ: new THREE.Quaternion() };
+  const fly = { t: -1, still: false, m: null as THREE.Mesh | null, from: new THREE.Vector3(), fromQ: new THREE.Quaternion() };
   // something carried lifts from the hands and swings into its place (the place is the hidden mesh itself)
   function launch(r: Resident, m: THREE.Mesh, fast: boolean) {
     if (fast || !r.model.root.visible) { m.visible = true; return; }
     if (fly.m) { fly.m.visible = true; }
+    acting?.mark(r, 'raised'); fly.still = !!acting?.ready[r.id as 'dot'];   // (look 2: brought to its place by hand, it is drawn standing there; when it counts as standing stays as it was)
     fly.t = 0; fly.m = m; r.held.getWorldPosition(fly.from); r.held.getWorldQuaternion(fly.fromQ); flyer.geometry = m.geometry; (flyer as THREE.Mesh).material = m.material as THREE.Material;
   }
   const CHIPS = 24, chipsM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.012, 0.018), itemMat.wood, CHIPS); chipsM.count = 0; chipsM.frustumCulled = false; group.add(chipsM);
@@ -530,7 +542,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   /** Whether a resident is called away (a gathering, its bed) within so many hours from now. */
   const calledSoon = (r: Resident | undefined, h: number) => { if (!r) return false; const hr = localHour(clockMs); for (let k = 0; k <= 8; k++) { const x = (hr + (h * k) / 8) % 24; if (meetHours(x) || sleepTime(r, x)) return true; } return false; };
   let fireK = 0, fireTalkT = 5, lastSpeaker = '', fireSaid = false, fireConv = 0, fireLines = 0, lastFireAt = 0;
-  const fireQueue: { who: string; line: string; isl?: Tok[]; en?: string }[] = [];
+  const fireQueue: { who: string; line: string; isl?: Tok[]; en?: string; f?: Said4 }[] = [];
   const fireUsed = new Set<string>();
   const atFire = new Set<string>();
 
@@ -585,10 +597,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // is missed. A wrong alarm on a hot day it notes, once (warmth swells the bulb too), and each wrong alarm raises the mark.
   const HYPO_READS = 16, HYPO_DAY = islandWait(24 * 3.6e6);
   const tally = (h: Hypo) => `当たり ${h.hits}・外れ ${h.falses}・見逃し ${h.misses}`;
-  function hypoNote(text: string, event = false) {
+  function hypoNote(text: string, event = false, shows: 'note' | 'alarm' | 'hit' | 'miss' = event ? 'alarm' : 'note') {
     const r = byId.lantern; if (!r) return;
     r.diary.push({ at: clockMs, text, key: 'study' }); if (r.diary.length > 800) r.diary.shift();
     if (event) tell('science', `${r.v.name}：${text}`, r);
+    acting?.mark(r, shows);
   }
   /** The readings of one setup of a gauge (its own zero): never compared with another's. */
   const sameSetup = (g: GaugeEntry, processId: string, runId?: string) => g.processId === processId && g.runId === runId && g.mark !== undefined;
@@ -671,15 +684,15 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         h.falses++; h.mark = Math.max(h.mark, a.mark + 2);
         const usual = h.airs.length ? h.airs.reduce((n, x) => n + x, 0) / h.airs.length : undefined;
         const hot = a.air !== undefined && usual !== undefined && a.air >= usual + 2;
-        hypoNote(`気圧計は${up(a.mark)}上がったが、台風は来なかった（${tally(h)}）。次からは${day ? '前の日より' : ''}${h.mark}以上を待つ${hot && !h.heat ? '。あの時は暑かった。温まっても目盛りが上がるのかもしれない' : ''}`);
+        hypoNote(`気圧計は${up(a.mark)}上がったが、台風は来なかった（${tally(h)}）。次からは${day ? '前の日より' : ''}${h.mark}以上を待つ${hot && !h.heat ? '。あの時は暑かった。温まっても目盛りが上がるのかもしれない' : ''}`, false, 'miss');
         if (hot) h.heat = true;
         hypoJudge(h);
       }
     }
     for (const s of h.storms) if (!s.settled && s.end !== undefined && clockMs - s.end > HYPO_DAY) {
       s.settled = true;
-      if (s.caught) { h.hits++; const lead = h.leads[h.leads.length - 1] ?? 0; hypoNote(lead > 0 ? `気圧計は台風の約${lead}時間前に${day ? '前の日より' : ''}上がっていた（${tally(h)}）` : `気圧計は台風が来てから上がった。前もってはわからなかった（${tally(h)}）`); }
-      else { h.misses++; hypoNote(`台風が来たのに、気圧計は${up(h.mark)}上がらなかった（${tally(h)}）`); }
+      if (s.caught) { h.hits++; const lead = h.leads[h.leads.length - 1] ?? 0; hypoNote(lead > 0 ? `気圧計は台風の約${lead}時間前に${day ? '前の日より' : ''}上がっていた（${tally(h)}）` : `気圧計は台風が来てから上がった。前もってはわからなかった（${tally(h)}）`, false, lead > 0 ? 'hit' : 'note'); }
+      else { h.misses++; hypoNote(`台風が来たのに、気圧計は${up(h.mark)}上がらなかった（${tally(h)}）`, false, 'miss'); }
       hypoJudge(h);
     }
   }
@@ -1115,24 +1128,25 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const pa = w.pile > 0 ? stonePile() : null;
     if (pa) for (let i = 0; i < Math.min(w.pile, 8); i++) { const a = i * 2.4, d = 0.2 + Math.sqrt(i) * 0.25, x = pa[0] + Math.cos(a) * d, z = pa[1] + Math.sin(a) * d, m = stoneMesh(100 + i, 1.1); m.position.set(x, L.h(x, z) + 0.12 + (i > 4 ? 0.2 : 0), z); wallG.add(m); }
   }
+  const nestStone = (at: [number, number] | number[], i: number): [number, number] => { const a = 0.6 + i / NEST_N * 5.2; return [at[0] + Math.cos(a) * 1.6, at[1] + Math.sin(a) * 1.6]; };
   function drawNest() {
     const at = village.nest.at; if (!at || !village.nest.n) return;
     if (!nestG) { nestG = new THREE.Group(); group.add(nestG); }
     clearG(nestG);
     for (let i = 0; i < Math.min(village.nest.n, NEST_N); i++) {
-      const a = 0.6 + i / NEST_N * 5.2, x = at[0] + Math.cos(a) * 1.6, z = at[1] + Math.sin(a) * 1.6, h = L.h(x, z), top = 0.15, m = stoneMesh(200 + i, 1.5, Math.max(0.6, (top - h) / 0.48));   // (a gap on one side: the way in)
+      const [x, z] = nestStone(at, i), h = L.h(x, z), top = 0.15, m = stoneMesh(200 + i, 1.5, Math.max(0.6, (top - h) / 0.48));   // (a gap on one side: the way in)
       m.position.set(x, (h + top) / 2, z); nestG.add(m);
     }
   }
   // the pieces put by the bench: a little stack of shaped boards
   let spareG: THREE.Group | null = null, boardGeo: THREE.BufferGeometry | null = null, boardM: THREE.Material | null = null;
+  const spareBoard = (i: number): [number, number, number, number] => { const w = atHut(-1.6, 1.0); return [w.x + (i % 3 - 1) * 0.17, L.h(w.x, w.z) + 0.04 + Math.floor(i / 3) * 0.065, w.z, 0.3 + (Math.floor(i / 3) % 2) * 0.12]; };
   function drawSpare() {
     if (!village.spare && !spareG) return;
     if (!spareG) { spareG = new THREE.Group(); group.add(spareG); }
     clearG(spareG);
     boardGeo ??= new THREE.BoxGeometry(0.9, 0.06, 0.14); boardM ??= smat(0xb08a5e, 0.05);
-    const w = atHut(-1.6, 1.0);
-    for (let i = 0; i < Math.min(village.spare, 12); i++) { const m = new THREE.Mesh(boardGeo, boardM); m.position.set(w.x + (i % 3 - 1) * 0.17, L.h(w.x, w.z) + 0.04 + Math.floor(i / 3) * 0.065, w.z); m.rotation.y = 0.3 + (Math.floor(i / 3) % 2) * 0.12; spareG.add(m); if (T2) D2.dressBoard(T2, m); }
+    for (let i = 0; i < Math.min(village.spare, 12); i++) { const m = new THREE.Mesh(boardGeo, boardM), [x, y, z, ry] = spareBoard(i); m.position.set(x, y, z); m.rotation.y = ry; spareG.add(m); if (T2) D2.dressBoard(T2, m); }
   }
   // the driftwood set down beside the bench (to free the hands for the axe: science on #221, 11/3): logs as they lie on
   // the beach, side by side on the ground at the bench's far end — as many as there are, a few at most drawn
@@ -1147,14 +1161,14 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       m.position.set(w.x, L.h(w.x, w.z) + 0.03 + Math.floor(i / 3) * 0.02, w.z); m.rotation.y = hut.rotation.y + 1.45 + (i % 2) * 0.12; benchWoodG.add(m); if (T2) D2.dressLog(T2, m);
     }
   }
+  const ledgeStone = (at: [number, number] | number[], i: number): [number, number] => { const home = byId.kame.sp.home, a = Math.atan2(at[1] - home[1], at[0] - home[0]) + (i / (LEDGE_N - 1) - 0.5) * 2.2; return [at[0] + Math.cos(a) * 2.4, at[1] + Math.sin(a) * 2.4]; };
   function drawLedge() {
     const at = village.kameBed; if (!at || !village.ledge.n) { if (ledgeG) clearG(ledgeG); return; }
     if (!ledgeG) { ledgeG = new THREE.Group(); group.add(ledgeG); }
     clearG(ledgeG);
     // (on the seaward side, away from the step it lies under: the way the swell comes in)
-    const home = byId.kame.sp.home, out = Math.atan2(at[1] - home[1], at[0] - home[0]);
     for (let i = 0; i < Math.min(village.ledge.n, LEDGE_N); i++) {
-      const a = out + (i / (LEDGE_N - 1) - 0.5) * 2.2, x = at[0] + Math.cos(a) * 2.4, z = at[1] + Math.sin(a) * 2.4, m = stoneMesh(300 + i, 1.6, 1.3);
+      const [x, z] = ledgeStone(at, i), m = stoneMesh(300 + i, 1.6, 1.3);
       m.position.set(x, L.h(x, z) + 0.18, z); ledgeG.add(m);
     }
   }
@@ -1255,7 +1269,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function endVoyage(r: Resident, tk: Task, outcome: 'reached' | 'turned', sailWords?: string[]) {
     voyaging = false; r.model.root.visible = true; drawRaft();
     if (sailWords?.length) r.diary.push({ at: clockMs, text: `帆の筏：${sailWords.map((w) => w.replace(/。$/, '')).join('。')}`, key: 'got' });   // (what it saw and felt aboard: the science side's words)
-    if (!tk.data?.sail) { const c = cord.voyageHome(clockMs); if (c) { r.diary.push({ at: clockMs, text: c, key: 'got' }); if (/切れた/.test(c)) tell('cord', `${r.v.name}の筏の縄が切れた`, r); } }   // (the lashing took the day's sea)
+    if (!tk.data?.sail) { const c = cord.voyageHome(clockMs); if (c) { r.diary.push({ at: clockMs, text: c, key: 'got' }); if (/切れた/.test(c)) { tell('cord', `${r.v.name}の筏の縄が切れた`, r); acting?.mark(r, 'snapped'); } } }   // (the lashing took the day's sea)
     const i = ISLES.find((x) => x.id === tk.data.isle)!, w = village.map.seen[i.id]?.word ?? i.id;
     if (outcome === 'reached') {
       // what the raft brings home goes on the shelf by the hut, as the world's own lots: Lantern's science draws on them
@@ -1529,7 +1543,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function tell(kind: string, text: string, r: Resident) {
     const key = milestoneKey(kind, text), firsts = ((village as any).firsts ??= {}) as Record<string, number>;
     const first = key && firsts[key] === undefined ? key : undefined;
-    if (first) firsts[first] = clockMs;
+    if (first) { firsts[first] = clockMs; acting?.mark(r, 'milestone', undefined, undefined, first); }
     res.onEvent(kind, text, r, first ? { milestone: first } : undefined);
   }
 
@@ -1617,7 +1631,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
    *  was; its habit's own mark moves a little earlier (robots/body.ts). */
   function troubled(r: Resident, kind: Trouble, text: string, popText: string, detail?: string) {
     if (!r.body) return;
-    newDay(r.body, r.id, dayOf(clockMs)); trouble(r.body, kind);
+    newDay(r.body, r.id, dayOf(clockMs)); trouble(r.body, kind); acting?.mark(r, kind);
     r.diary.push({ at: clockMs, text, key: 'body' }); if (r.diary.length > 800) r.diary.shift();
     tell('body', `${r.v.name}：${text}`, r);
     pops.push({ r, text: popText, k: 'bad', born: performance.now() }); if (pops.length > 24) pops.shift()?.el?.remove();
@@ -2684,7 +2698,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (tending && lab.runs[x.runId]?.status !== 'running' && lab.runs[x.runId]?.status !== 'starting') by.task!.t = by.task!.dur;   // (its hand work done: it is free)
       if (fo) for (const c of out) for (const o of c.observations ?? []) {
         if (o.channel !== 'touch' || !o.text) continue;
-        if (o.text !== x.felt) { x.felt = o.text; by?.diary.push({ at: toReal(e.clock, o.at), text: `${e.ja}：さわってみた。${o.text}`, key: 'study' }); }
+        if (o.text !== x.felt) { x.felt = o.text; if (by) acting?.mark(by, 'note'); by?.diary.push({ at: toReal(e.clock, o.at), text: `${e.ja}：さわってみた。${o.text}`, key: 'study' }); }
         if (!x.outAt && (o.text.includes(fo.ready) || fo.tooFar.some((t) => o.text!.includes(t)))) x.outAt = Math.max(o.at + 60_000, lab.runs[x.runId]?.lastTo ?? 0);   // (out a moment after: the next request carries it)
       }
       if (e.gauge) for (const c of out) for (const o of c.observations ?? []) {
@@ -2744,11 +2758,14 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       knowledge: a.knowledge, results: a.results, options: opts, hits: a.values.hits(6), metrics: metricsOf(r),
     };
   }
+  // (something new it has just seen: told to the acting once, not at every look while it is on its mind)
+  const struckBy = new WeakMap<Agent, string>();
+  function struck(r: Resident, a: Agent) { if (!acting || struckBy.get(a) === a.why) return; struckBy.set(a, a.why); acting.saw(r); }
   // its own next step, as a task (undefined: it has nothing of its own in mind, the habits below decide)
   function agentTask(r: Resident): Task | null | undefined {
     const a = agentOf(r); if (!a) return undefined;
-    a.look(observe(r));
-    const opts = optionsFor(r, a), step = a.next(opts, () => brainInput(r, a, opts), clockMs, Date.now());
+    a.look(observe(r)); if (a.struck) struck(r, a);
+    const opts = optionsFor(r, a), step = (acting?.cause(r, a.why), a).next(opts, () => brainInput(r, a, opts), clockMs, Date.now());
     flushMind(r, a);
     if (step === 'ponder') return task('ponder', [r.pos.x, r.pos.z], 'look', 0.5, { arrived: true });   // (asked again each half second: on as soon as the thought is in)
     if (!step) return undefined;
@@ -2759,6 +2776,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   }
   // how a step of its own went: told to its mind once
   function report(r: Resident, tk: Task | null | undefined, outcome: Outcome, detail?: string) {
+    acting?.ended(r, tk, outcome, detail);
     const a = agentOf(r); if (!a || !tk?.opt || tk.reported) return;
     // (a step that set its driftwood down by the bench first says so, whatever came of the rest — felled, or stopped on the
     // way: science on #221, 11/3)
@@ -2794,6 +2812,76 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       res.onEvent('trial', `${r.v.name}：${e.kind === 'start' ? '試み' : TRIAL_JA[e.result!]}${why ? ` ・ ${why}` : ''}：${e.text}`, r, { trial: { kind: e.kind, result: e.result, text, outcome: why, metric: e.metric, now: e.now } });
     }
     if (r.trial && !a.trying) r.trial.active = false;
+  }
+  /* ---------- what the acting may ask of the island (look 2: robots/acting/land.ts) ---------- */
+  // Every answer from what is already there: nothing here finds, chooses or notes a place (a place is found once, with a
+  // draw of chance or a line in a diary, by whoever goes there).
+  function landOf(): Parameters<typeof makeActing>[0] {
+    const at = (x: number, y: number, z: number) => ({ x, y, z }), Q0 = { x: 0, y: 0, z: 0, w: 1 }, one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), num = new Map<number, number>(); let nextNum = 0;
+    const of = (m: THREE.Object3D, geo: string, shown = m.visible) => { m.updateWorldMatrix(true, false); m.matrixWorld.decompose(p, q, one); return { at: at(p.x, p.y, p.z), q: { x: q.x, y: q.y, z: q.z, w: q.w }, geo, shown }; };
+    const turned = (x: number, y: number, z: number) => { q.setFromEuler(e.set(x, y, z)); return { x: q.x, y: q.y, z: q.z, w: q.w }; };
+    const cairnNow = (): number[] | null => { const ln = byId.lantern, tk = ln.task; if (tk?.kind === 'stack') return tk.data && cairnSpots.includes(tk.data) ? tk.data : tk.arrived ? [ln.pos.x + 0.7, ln.pos.z, 0] : null; let b: number[] | null = null, d = 1e9; for (const c of cairnSpots) { const k = Math.hypot(c[0] - ln.pos.x, c[1] - ln.pos.z); if (k < d) { d = k; b = c; } } return b; };
+    const slot: Host['slot'] = (what, n) => {
+      switch (what as string) {
+        case 'hut': return HUT[n] ? of(HUT[n], n < 4 ? 'post' : n < 8 ? 'piece' : 'long') : null;
+        case 'house': return houseLook.parts[n] ? of(houseLook.parts[n], 'long') : null;
+        case 'base': return bases[n] ? of(bases[n], 'stone') : null;
+        case 'post': return posts[n] ? of(posts[n], 'post') : null;
+        case 'plank': return planks[n] ? of(planks[n], 'plank') : null;
+        case 'bench': { const b = of(bench, 'bench', true); b.at.y += 0.495; return b; }
+        case 'wall': { if (n >= WALL_N) return null; const w = wallStone(n); return { at: at(w.x, w.y, w.z), q: Q0, geo: 'stone', shown: n < village.wall.n }; }
+        case 'pile': { const [x, z] = pileAt(n); return { at: at(x, L.h(x, z) + 0.01 + Math.floor(n / 12) * 0.02, z), q: turned(0, n * 1.7, 0), geo: 'shell', shown: n < byId.rakko.stats.shells }; }
+        case 'cairn': { const c = cairnNow(); return c ? { at: at(c[0], L.h(c[0], c[1]) + 0.1 + n * 0.22, c[1]), q: turned(n, n * 2.1, 0), geo: 'stone', shown: n < c[2] } : null; }
+        case 'nest': { const a = village.nest.at; if (!a || n >= NEST_N) return null; const [x, z] = nestStone(a, n); return { at: at(x, L.h(x, z) + 0.12, z), q: Q0, geo: 'stone', shown: n < village.nest.n }; }
+        case 'ledge': { const a = village.kameBed; if (!a || n >= LEDGE_N) return null; const [x, z] = ledgeStone(a, n); return { at: at(x, L.h(x, z) + 0.18, z), q: Q0, geo: 'stone', shown: n < village.ledge.n }; }
+        case 'raft': { const a = raftDrawnAt(); return a && raftLogs[n] ? { ...of(raftLogs[n], 'long'), shown: raftG.visible && raftLogs[n].visible } : null; }
+        case 'shelf': { const m = shelfItems[n] ?? shelfItems[0]; return of(m, 'drift'); }
+        case 'stack': { const b = spareBoard(n); return { at: at(b[0], b[1], b[2]), q: turned(0, b[3], 0), geo: 'plank', shown: n < village.spare }; }
+        case 'husk': { const s = husk.sites().pool; return { at: at(s.x, L.h(s.x, s.z), s.z), q: Q0, geo: 'coconut', shown: true }; }
+      }
+      return null;
+    };
+    const lab4 = (r: Resident) => { const tk = r.task, d = tk?.data; return d && typeof d === 'object' && typeof d.runId === 'string' ? lab.runs[d.runId] : undefined; };
+    return {
+      group, list, h: L.h, floor: G, drawnFloor: (x, z) => { const g = G(x, z), h = L.h(x, z); return g > h + 0.02 || !T.drawn ? g : Math.max(h, T.drawn(x, z)); }, water: (x, z) => waterTop(x, z),
+      free: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }; if (solids.hit(x, z, b, G(x, z))) return false; for (const o of list) if (o !== r && Math.hypot(o.pos.x - x, o.pos.z - z) < 0.35) return false; return true; },
+      slot,
+      next: (id) => {
+        const r = byId[id], k = r?.task?.kind; switch (k) {
+          case 'place': return r.stats.built < HUT.length ? { what: 'hut', n: r.stats.built, appears: 'fly' } : null;
+          case 'house': { const h = village.house, n = h.lost > 0 && h.n >= ROOF_N ? ROOF_N - h.lost : h.n; return n < HOUSE_N ? { what: 'house', n, appears: houseLook.parts[n] instanceof THREE.Mesh ? 'fly' : 'now' } : null; }
+          case 'deck': return { what: 'plank', n: village.deck, appears: 'fly' };
+          case 'base': return { what: 'base', n: village.bases, appears: 'fly' };
+          case 'post': return { what: 'post', n: village.posts, appears: 'fly' };
+          case 'lash': return { what: 'raft', n: village.raft.parts, appears: 'now' };
+          case 'stow': return { what: 'stack', n: village.spare, appears: 'now' };
+          case 'stack': return { what: 'cairn', n: Math.min(3, cairnNow()?.[2] ?? 0), appears: 'now' };
+          case 'pile': return { what: 'pile', n: r.stats.shells, appears: 'now' };
+          case 'nest': return { what: 'nest', n: village.nest.n, appears: 'now' };
+          case 'ledge': return { what: 'ledge', n: village.ledge.n, appears: 'now' };
+          case 'wall': return { what: 'wall', n: village.wall.n, appears: 'now' };
+          case 'shelve': return { what: 'shelf', n: Math.max(0, drift.kind), appears: 'now' };
+        } return null;
+      },
+      // (is what it is about still there to be had: not whether the work will come to anything — nobody knows that)
+      sure: (id) => { const r = byId[id], tk = r?.task; if (!tk) return true; if (/^(gather|collect|fetch)$/.test(tk.kind)) return !!tk.data && items.has(tk.data); if (tk.kind === 'chop') return !!tk.data && !tk.data.down; if (tk.kind === 'find') return drift.kind >= 0 && drift.by === r.id; if (tk.kind === 'wallfetch') return village.wall.pile > 0; if (tk.kind === 'woodtake') return village.benchWood > 0; return true; },
+      run: (id) => { const r = byId[id], x = r && lab4(r); return x ? { process: x.processId, stage: String((r.task?.data as any)?.op ?? ''), share: Math.min(1, r.task!.t / Math.max(1, r.task!.dur)), lots: [] } : null; },
+      weather: (_x, _z, o) => { const w = wxNow; o.rain = w ? w.rainMeasured ?? w.rain ?? 0 : 0; o.wind = w ? w.windMeasured ?? w.wind ?? 0 : 0; o.dir = -(w?.windDir ?? 90) * Math.PI / 180; o.storm = storm(); o.rough = roughK(); return o; },
+      sun: (o) => { const d = U.uSunDir.value; o.x = d.x; o.y = d.y; o.z = d.z; return o; },
+      shiver: (i, a) => { const t = TREES[i]; if (t && t.fallT < 0 && !t.down) t.pivot.rotation.z = a; },
+      stage: (a, b) => bonds[pair(a, b)]?.stage ?? -1,
+      items: () => items.list, veil: (id, on) => items.veil(id, on), isItem: (d) => items.list.includes(d as Item), itemNumber: (id) => { let n = num.get(id); if (n === undefined) { n = nextNum++; if (num.size > 600) { const now = new Set(items.list.map((i) => i.id)); for (const k of num.keys()) if (!now.has(k)) num.delete(k); } num.set(id, n); } return n; },
+      drawn: (r) => r.model.root.visible, still: () => still, pace: wearSlow, share: (r, k) => r.task?.kind === 'pit' ? Math.min(1, ((village as any).pitDug ?? 0) / Math.max(1, r.task.dur)) : k,
+      facts: (_r, tk, f) => { if (tk.kind === 'stack') f.n = Math.min(3, cairnNow()?.[2] ?? 0); if (tk.kind === 'plant' || tk.kind === 'till' || tk.kind === 'harvest' || tk.kind === 'harvest-early') delete f.n;
+        if (tk.kind === 'stackwood') f.n = freeWood().length;
+        // (what the hands do at a bench process: only where the process says what that is)
+        if (tk.kind === 'lab' && typeof tk.data?.processId === 'string') { const p = tk.data.processId; f.op = p === KNEAD_PROCESS.processId ? 'knead' : p === POT_SHAPE_PROCESS.processId || p === 'p11x_test_tile_shape' ? 'coil' : p === COCONUT_BOIL_PROCESS.processId || p === CHARCOAL_PROCESS.processId || p === PIT_FIRE_PROCESS.processId ? 'watch' : ''; } },
+      findKind: () => drift.kind, findLies: () => driftMesh, veilFind: (on) => { if (!!driftMesh.userData.record !== on) { driftMesh.userData.record = on; driftMesh.layers.mask = on ? 0 : 1; } }, night: () => 1 - dayK(localHour(clockMs)), bedtime: (r) => sleepTime(r, localHour(clockMs)), sheltered: shelterK, roofed: (r) => roofCover(r).roof,
+      thinking: (r) => { const t = agentOf(r)?.thinking; return t && !t.done ? Math.max(0, (Date.now() - t.since) / 1000) : -1; },
+      light: LIGHT as any, beamGeo: BEAM_GEO as any, shade: shades[list.indexOf(byId.kame)] ?? null,
+      old: (id) => id === 'dot' ? [byId.dot.model.root] : [byId[id].model.root], bench: () => [benchLog, benchPiece, chipsM],
+      shapes: { geo: items.geo, mat: itemMat, wood, wood2, grass: grassGeo, grassM, plank: planks[0].geometry, finds: DRIFT, plain: (hex, k = 0.2) => rmat(hex, k) },
+    };
   }
   const TRIAL_JA: Record<string, string> = { confirmed: '確かめた', refuted: '違っていた', done: 'やりとげた', 'not-yet': 'まだ届かない', 'steps-done': 'やってみた', failed: 'うまくいかなかった' };   // (PROGRAM.md §1-2)
   const trialWords = (t: string) => { const s = t.trim(); return !s || s.length > 40 || /[A-Za-z_]+[:：_][A-Za-z]|[A-Za-z]{3,}|\d+\s*\/\s*\d+/.test(s) ? null : s; };
@@ -2897,7 +2985,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       }
       case 'chop': {
         const t = tk.data; if (!t || t.down) break;
-        t.down = true; r.stats.felled++;
+        t.down = true; r.stats.felled++; if (!fast) acting?.mark(r, 'felled', { x: t.x, y: L.h(t.x, t.z), z: t.z });
         if (fast) { t.pivot.visible = false; t.stump.visible = true; } else t.fallT = 0;
         const fx = Math.sin(t.dir), fz = Math.cos(t.dir);   // the logs lie where it fell
         items.addAt('wood', t.x + fx * 1.0, t.z + fz * 1.0); items.addAt('wood', t.x + fx * 1.9, t.z + fz * 1.9);
@@ -3049,7 +3137,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // that has gone bad inside, which Lantern finds when it lifts it and leaves it: ADR 0006, owner's decision 2026-10-06)
         if (r.holding !== 'coconut') break;
         r.holding = '';
-        if (Math.random() < COCONUT_BAD) { note(r, 'coconut-bad', {}, 'ヤシの実は中が腐っていた（棚に置かなかった）'); break; }
+        if (Math.random() < COCONUT_BAD) { note(r, 'coconut-bad', {}, 'ヤシの実は中が腐っていた（棚に置かなかった）'); acting?.mark(r, 'badnut'); break; }
         const mg = Math.round((1.15 + Math.random() * 0.7) * 1e6), n = storeCoconut(mg);
         note(r, 'coconut', {}, `ヤシの実を棚に置いた（${(mg / 1e6).toFixed(2)}kg。棚に${n}個）`);
         drawStore(); break;
@@ -3099,7 +3187,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       case 'fell': {
         const t = T.forest?.fell(tk.data.x, tk.data.z); if (!t) { tk.failed = 'gone'; break; }
         const dir = Math.atan2(t.x - r.pos.x, t.z - r.pos.z), fx = Math.sin(dir), fz = Math.cos(dir), n = t.h > 7 ? 3 : 2;
-        if (!fast) fallFrom(t, dir);
+        if (!fast) { fallFrom(t, dir); acting?.mark(r, 'felled', { x: t.x, y: t.y, z: t.z }); }
         for (let k = 0; k < n; k++) items.addAt('wood', t.x + fx * (1.2 + k * 1.1), t.z + fz * (1.2 + k * 1.1));   // (the logs lie where it fell)
         { const mg = Math.round((6 + Math.random() * 6) * 1e6); addLot(lab, { materialId: 'firewood', amount: { value: mg, unit: 'mg' }, quality: { water_ppm: GREEN_WOOD_WATER }, location: 'shelf' }); drawStore(); }
         const fuel = !!tk.data.fuel;   // (felled to burn, its stump to be planted for: D-charcoal-pit §6.2; else, land opened)
@@ -3160,6 +3248,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const w = tk.kind === 'cord-dry' ? cord.putToDry(r.id, clockMs) : tk.kind === 'cord-takein' ? cord.takeIn(r.id, clockMs) : tk.kind === 'cord-clear' ? cord.clearAway(r.id, clockMs) : tk.kind === 'cord-hang' ? cord.hang(r.id, clockMs) : tk.kind === 'cord-unhang' ? cord.unhang(r.id, clockMs) : cord.lash(r.id, clockMs);
         if (w) tk.data = { ...tk.data, detail: w }; else tk.failed = 'blocked';
         // (what the island sees happen: a pot hung by a cord — or the cord giving under it — a raft lashed)
+        if (w && tk.kind === 'cord-hang' && /切れた/.test(w)) acting?.mark(r, 'snapped');
         if (w && tk.kind === 'cord-hang') tell('cord', /切れた/.test(w) ? `${r.v.name}が吊るそうとした鍋の縄が切れた` : `${r.v.name}が縄で鍋を軒下に吊るした`, r);
         if (w && tk.kind === 'cord-lash') tell('cord', `${r.v.name}が縄で筏を縛った`, r);
         break;
@@ -3555,13 +3644,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const bd = bonds[pair(a.id, b.id)];
     const lines: Line[] = [], shares: Talk['shares'] = [];
     const stage = bd.stage;
-    const line = (r: Resident, m: Said) => lines.push({ who: r.id, text: m.ja, isl: m.isl, en: m.en });
-    if (stage === 0) for (const r of [a, b]) line(r, phrase({ act: 'greet', who: r.id as Who }));
+    const line = (r: Resident, m: Said, f: Said4) => lines.push({ who: r.id, text: m.ja, isl: m.isl, en: m.en, f });
+    if (stage === 0) for (const r of [a, b]) line(r, phrase({ act: 'greet', who: r.id as Who }), { f: { act: 'greet' } });
     else {
-      for (const r of [a, b]) line(r, phrase({ act: 'tell-progress', counts: countsOf(r) }));
+      for (const r of [a, b]) line(r, phrase({ act: 'tell-progress', counts: countsOf(r) }), { f: { act: 'tell-progress' } });
       for (const [f, t] of [[a, b], [b, a]] as Resident[][]) {
         const ob = tip(f, t); if (!ob) continue;
-        line(f, phrase({ act: 'tell-where', what: ob.kind as 'wood' | 'shell' | 'stone', metres: ob.dist, to: t.id as Who })); shares.push({ from: f, to: t, ob });
+        const w: Frame = { act: 'tell-where', what: ob.kind as 'wood' | 'shell' | 'stone', metres: ob.dist, to: t.id as Who }; line(f, phrase(w), { f: w, at: [ob.x, ob.z] }); shares.push({ from: f, to: t, ob });
       }
     }
     keep(a); keep(b);
@@ -3599,7 +3688,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!line) { endTalk(tk); return; }
     const speaker = byId[line.who], other = speaker === tk.a ? tk.b : tk.a;
     if (tk.t === dt || speaker.saying !== line.text) {
-      other.saying = ''; say(speaker, line.text, tk.conv, fast, line.isl, line.en);
+      other.saying = ''; say(speaker, line.text, tk.conv, fast, line.isl, line.en, line.f);
     }
     // face each other
     for (const [r, o] of [[tk.a, tk.b], [tk.b, tk.a]] as Resident[][]) {
@@ -3697,7 +3786,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (r.task?.kind === 'fire' && !meetHours(hr)) {
       if (r.task.arrived) r.mo.backFrom = [r.pos.x, r.pos.z];
       if (atFire.has(r.id)) note(r, 'fire', {}, hr < 12 ? '朝の集まりに出た' : '焚き火の会に出た');
-      r.task = null; r.saying = '';
+      acting?.ended(r, r.task, 'done'); r.task = null; r.saying = '';
     }
     if (!r.task && r.resume) {
       // back to what it was doing before it stopped to talk, if it still can be: a look at it first
@@ -3889,7 +3978,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           }
         }
       }
-      if (tk.t > tk.dur) { done(r, tk, fast); report(r, tk, tk.failed ?? 'done', tk.data?.detail); }
+      if (tk.t > tk.dur) { acting?.before(r, tk); done(r, tk, fast); report(r, tk, tk.failed ?? 'done', tk.data?.detail); }
     }
     placeY(r);
   }
@@ -4132,6 +4221,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
             if (d.task) { report(d, d.task, 'interrupted', '台風'); items.release(d.id); }
             d.task = task('haul', [rf.x, rf.z], 'work', rr(40, 70), { data: { quick: true } });
           } }
+        if (acting) for (const r of list) if (!sleepTime(r, localHour(clockMs))) acting.mark(r, 'stormcall');
         // (one who is up tells those near it, plainly: to shelter)
         { const awake = (x: Resident) => !sleepTime(x, localHour(clockMs)) && !x.talk, caller = [byId.lantern, byId.dot].find((x) => x && awake(x));
           if (caller) for (const o of list.filter((x) => x !== caller && awake(x) && Math.hypot(x.pos.x - caller.pos.x, x.pos.z - caller.pos.z) < 60).slice(0, 3)) {
@@ -4213,7 +4303,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       return { eye, look, head: r.head, marks, target, task: tk?.kind ?? 'idle', built: byId.dot.stats.built, hutN: HUT.length, food: byId.dot.stats.food, ...(goal ? { goal } : {}) };
     },
     gibber: (id: string) => { const r = byId[id]; return r?.sayIsl ? `${glyphs(r.sayIsl)}<small>${kana(r.sayIsl)}</small>` : ''; },
-    update(dt, ms, cam) {
+    update(dt, ms, cam, eyes) {
       camAt.set(cam.x, cam.y, cam.z);
       clockMs = ms; inspectCool -= dt; admireCool -= dt; seeCool -= dt; showCool -= dt;
       items.tick(dt); tickDrift(dt); catchRain(dt);
@@ -4233,7 +4323,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (tries >= 3) failRequest(q, '何度か届けに行ったが、渡せなかった');
         else if (clockMs - q.at > 60 * 60e3) failRequest(q, '時間がたっても、届けられなかった');
       }
-      if ((lookT -= dt) < 0) { lookT = 1; for (const r of list) { const a = agentOf(r); if (!a || r.act === 'sleep' || r.talk) continue; a.look(observe(r));
+      if ((lookT -= dt) < 0) { lookT = 1; for (const r of list) { const a = agentOf(r); if (!a || r.act === 'sleep' || r.talk) continue; a.look(observe(r)); if (a.struck) struck(r, a);
         // (at the tide pool, it sees how the husks lying there are: only when it is there; noted once, as it changes)
         { const p = husk.sites().pool, seen = husk.lookIntoPool(r.id, Math.hypot(r.pos.x - p.x, r.pos.z - p.z) <= POOL_REACH_M ? 'here' : 'away', clockMs); if (seen) act(r, 'got', `潮だまりの殻を見た：${seen}`); }
         { const seen = cord.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `縄の作業場を見た：${seen}`); }
@@ -4247,7 +4337,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (w?.talk && clockMs - u.at < 90e3) continue;   // (in a conversation of its own: said when that is over, if soon)
         utterQ.splice(i--, 1);
         if (!w || w.talk || w.act === 'sleep') continue;   // (asleep, or still talking long after: let go)
-        remark(w, phrase(u.f), u.conv || heading(w.v.name), false);
+        remark(w, phrase(u.f), u.conv || heading(w.v.name), false, { f: u.f });
       }
       if (!still && dt < 2) gains();   // (what rest, food and sun gave back: shown, softly, by each of them — not while catching up)
       fireCircle(dt, false);
@@ -4311,6 +4401,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         r.subject.prio = r.talk ? 7 : r.act === 'sleep' ? 1.2 : 2.6;
       }
       built2?.update();
+      if (acting) { profBegin('演技'); acting.update(dt, ms, eyes ?? [cam]); profEnd('演技'); }   // (everything is decided: what is drawn of them)
       if ((saveT -= dt) < 0) { saveT = 20; profBegin('保存'); save(); profEnd('保存'); }
     },
     subjects: () => list.map((r) => r.subject),
@@ -4338,7 +4429,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const el = bubbleEl(r);
         const show = !!r.saying && r.model.root.visible;
         if (show) {
-          v.copy(r.pos); v.y += 1.35 * r.sp.scale + (r.wet ? 0.4 : 0);
+          if (acting?.drawnHead(r.id as any, v)) v.y += r.id === 'dot' ? 0.4 : 0.34; else { v.copy(r.pos); v.y += 1.35 * r.sp.scale + (r.wet ? 0.4 : 0); }
           const d = v.distanceTo((camera as any).position);
           v.project(camera);
           const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && d < 45;
@@ -4354,7 +4445,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (age > 3.2 || !box) { p.el?.remove(); pops.splice(i, 1); continue; }
         if (!p.el) { p.el = document.createElement('div'); p.el.className = `gain gain-${p.k}`; p.el.textContent = p.text; box.appendChild(p.el); }
         const stack = pops.filter((q) => q.r === p.r && q.born > p.born).length;   // (two at once: one above the other)
-        v.copy(p.r.pos); v.y += 1.0 * p.r.sp.scale + (p.r.wet ? 0.3 : 0) + age * 0.12;
+        if (acting?.drawnHead(p.r.id as any, v)) v.y += 0.2 + age * 0.12; else { v.copy(p.r.pos); v.y += 1.0 * p.r.sp.scale + (p.r.wet ? 0.3 : 0) + age * 0.12; }
         const d = v.distanceTo((camera as any).position); v.project(camera);
         const on = p.r.model.root.visible && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && d < 35;
         p.el.style.opacity = on ? String(Math.min(1, age * 3) * Math.min(1, (3.2 - age) / 1.2) * 0.9) : '0';
@@ -4372,15 +4463,15 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   (res as any).meetAt = MEET_AT; (res as any).meets = (hr: number) => meetHours(hr);   // (whether the custom keeps at that hour today — the live screen's knock of wood: src/live/cues.ts)
   (res as any).patches = patches; (res as any).beds = beds;   // (for checks: robots/body.ts)
   let convN = 0;
-  function say(r: Resident, text: string, conv: number, fast: boolean, isl?: Tok[], en?: string) {
-    r.saying = text; r.sayT = 0; r.sayIsl = isl ?? null; r.sayEn = en ?? null; r.sayUntil = 0;
+  function say(r: Resident, text: string, conv: number, fast: boolean, isl?: Tok[], en?: string, m?: Said4) {
+    r.saying = text; r.sayT = 0; r.sayIsl = isl ?? null; r.sayEn = en ?? null; r.sayUntil = 0; if (!fast) acting?.line(r, m?.f, m?.at, conv);
     talks.push({ at: clockMs, who: r.id, text, conv }); if (talks.length > 300) talks.shift();
     if (!fast) res.onSay(r, text);
   }
   // (a remark on its own — an offer, an answer, a word passed on — is up for as long as it takes to read: 4 s and 0.15 s a
   // character, 10 s at most, on the world's clock; the lines of a conversation and of the fire stay until the next)
-  function remark(r: Resident, m: { ja: string; isl?: Tok[]; en?: string }, conv: number, fast: boolean) {
-    say(r, m.ja, conv, fast, m.isl, m.en);
+  function remark(r: Resident, m: { ja: string; isl?: Tok[]; en?: string }, conv: number, fast: boolean, m4?: Said4) {
+    say(r, m.ja, conv, fast, m.isl, m.en, m4);
     r.sayUntil = clockMs + Math.min(10, 4 + m.ja.length * 0.15) * 1000;
   }
   function heading(text: string) { const c = Math.floor(clockMs / 1000) * 10 + (++convN % 10); talks.push({ at: clockMs, text, conv: c, head: true }); if (talks.length > 300) talks.shift(); return c; }
@@ -4401,7 +4492,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       : r.stats.built < HUT.length ? 'hut' : Object.keys(village.map.seen).length > Object.keys(village.map.reached).length ? 'map' : 'wood';
   const morningPlans: Record<string, string> = {};
   let nightTold = false;
-  const say_ = (who: string, f: Frame) => { const m = phrase(f); return { who, line: m.ja, isl: m.isl, en: m.en }; };
+  const say_ = (who: string, f: Frame) => { const m = phrase(f); return { who, line: m.ja, isl: m.isl, en: m.en, f: { f } as Said4 }; };
   const qs = (who: string, f: Frame) => fireQueue.push(say_(who, f));
   let lastNight: { f: Frame; at: number; heard: Set<string> } | null = null;
   // (what one has to tell another — that what it brought was of use, that what it was told was not there — said when
@@ -4454,11 +4545,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const asker = seated.find((r) => r.id === lastSpeaker && r !== who) ?? seated.find((r) => r !== who)!;
     for (const r of seated) if (r !== asker) r.saying = '';
     if (!fireConv) fireConv = heading('朝の集まり');
-    { const m = phrase({ act: 'ask-plan', to: who.id as Who }); say(asker, m.ja, fireConv, fast, m.isl, m.en); }
+    { const m = phrase({ act: 'ask-plan', to: who.id as Who }); say(asker, m.ja, fireConv, fast, m.isl, m.en, { f: { act: 'ask-plan', to: who.id } as Frame }); }
     // (one whose getting ready has paid before asks, of itself, whether a storm is coming — of the one whose sign it heeded)
     askStorm(seated);
     const doing = planOf(who); morningPlans[who.id] = doing;
-    { const m = phrase({ act: 'plan', doing }); fireQueue.push({ who: who.id, line: m.ja, isl: m.isl, en: m.en }); }
+    { const m = phrase({ act: 'plan', doing }); fireQueue.push({ who: who.id, line: m.ja, isl: m.isl, en: m.en, f: { f: { act: 'plan', doing } } }); }
     // (Kamemaru, who knows the sea, tells of a long swell — the long-period kind that runs ahead of a storm, a thing any
     // sailor knows; the world keeps count of whether a storm followed: swellTick)
     if (who.id === 'kame') swellMorning();
@@ -4611,7 +4702,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const k = byId.kame, w = wxNow, g = village.swellGuess;
     if (!k || !w || storm() || g.alarm || w.swellPeriod === undefined || w.swellPeriod < SWELL_T) return;
     if (sleepTime(k, localHour(clockMs)) || !['watch', 'swim', 'graze'].includes(k.task?.kind ?? '')) return;
-    g.alarm = clockMs; village.swellSeen = { at: clockMs, swell: w.swell ?? 0, period: w.swellPeriod };
+    acting?.mark(byId.kame, 'swell'); g.alarm = clockMs; village.swellSeen = { at: clockMs, swell: w.swell ?? 0, period: w.swellPeriod };
     k.diary.push({ at: clockMs, text: `長いうねりが来ている（高さ${(w.swell ?? 0).toFixed(1)}m、${Math.round(w.swellPeriod)}秒ごと）。台風が来るかもしれない`, key: 'study' });
     tell('weather', `カメマルが長いうねりに気づいた。台風が来るかもしれない（${Math.round(w.swellPeriod)}秒ごとのうねり）`, k);
     const near = list.filter((x) => x !== k && !sleepTime(x, localHour(clockMs)) && !x.talk && Math.hypot(x.pos.x - k.pos.x, x.pos.z - k.pos.z) < 60).slice(0, 2);
@@ -4676,10 +4767,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (seated.length >= 2 && !fireSaid) {
       fireSaid = true; tell('fire', '焚き火の会が始まった', seated[0]); eveDone.clear();
       const found = village.treasures.filter((t) => t.at > lastFireAt);
-      for (const t of found) { const f = list.find((r) => r.v.name === t.who); if (f) { const m = phrase({ act: 'found-put', thing: t.what }); fireQueue.push({ who: f.id, line: m.ja, isl: m.isl, en: m.en }); } }
+      for (const t of found) { const f = list.find((r) => r.v.name === t.who); if (f) { const m = phrase({ act: 'found-put', thing: t.what }); fireQueue.push({ who: f.id, line: m.ja, isl: m.isl, f: { f: { act: 'found-put' } }, en: m.en }); } }
       if (village.pier === 'none' && village.fires >= 2) {
-        { const m = phrase({ act: 'propose', deed: 'pier', mine: 'measure-place' }); fireQueue.push({ who: 'kame', line: m.ja, isl: m.isl, en: m.en }); }
-        for (const id of ['dot', 'rakko', 'lantern']) { const m = phrase({ act: 'agree-do', deed: id === 'dot' ? 'planks' : id === 'rakko' ? 'posts' : 'base-stones' }); fireQueue.push({ who: id, line: m.ja, isl: m.isl, en: m.en }); }
+        { const m = phrase({ act: 'propose', deed: 'pier', mine: 'measure-place' }); fireQueue.push({ who: 'kame', line: m.ja, isl: m.isl, en: m.en, f: { f: { act: 'propose' } } }); }
+        for (const id of ['dot', 'rakko', 'lantern']) { const m = phrase({ act: 'agree-do', deed: id === 'dot' ? 'planks' : id === 'rakko' ? 'posts' : 'base-stones' }); fireQueue.push({ who: id, line: m.ja, isl: m.isl, en: m.en, f: { f: { act: 'agree-do' } } }); }
         fireQueue.push({ who: '', line: 'pier' });   // (then it is agreed)
       }
     }
@@ -4705,7 +4796,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       const w = byId[q.who]; if (!w || !seated.includes(w)) continue;
       for (const r of seated) if (r !== w) r.saying = '';
       if (!fireConv) fireConv = heading(circleMorning ? '朝の集まり' : '焚き火の会');
-      say(w, q.line, fireConv, fast, q.isl, q.en); lastSpeaker = w.id;
+      say(w, q.line, fireConv, fast, q.isl, q.en, q.f); lastSpeaker = w.id;
       return;
     }
     // each reports once: its progress and the last thing it did; then what it can pass on to another; then quiet
@@ -4716,7 +4807,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       for (const f of seated) for (const t of seated) {
         if (f === t) continue;
         const ob = tip(f, t); if (!ob) continue;
-        { const m = phrase({ act: 'tell-where', what: ob.kind as 'wood' | 'shell' | 'stone', metres: ob.dist, to: t.id as Who }); fireQueue.push({ who: f.id, line: m.ja, isl: m.isl, en: m.en }); }
+        { const m = phrase({ act: 'tell-where', what: ob.kind as 'wood' | 'shell' | 'stone', metres: ob.dist, to: t.id as Who }); fireQueue.push({ who: f.id, line: m.ja, isl: m.isl, en: m.en, f: { f: { act: 'tell-where', to: t.id } as unknown as Frame, at: [ob.x, ob.z] } }); }
         agentOf(t)?.hear(ob, f.id, `${f.v.name}によると、${ob.label}が${Math.round(ob.dist)}mほど先にある`, clockMs);
         t.diary.push({ at: clockMs, text: `焚き火の会で、${f.v.name}から${ob.label}の位置を聞いた（約${Math.round(ob.dist)}m）`, key: 'met', with: f.id });
       }
@@ -4729,8 +4820,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const asker = seated.find((r) => r.id === lastSpeaker && r !== who) ?? seated.find((r) => r !== who)!;
     for (const r of seated) if (r !== asker) r.saying = '';
     if (!fireConv) fireConv = heading(circleMorning ? '朝の集まり' : '焚き火の会');
-    { const m = phrase({ act: 'ask-day', to: who.id as Who }); say(asker, m.ja, fireConv, fast, m.isl, m.en); }
-    { const did = dayCounts(who), m = phrase({ act: 'tell-day', did }); fireQueue.push({ who: who.id, line: m.ja, isl: m.isl, en: m.en }); }
+    { const m = phrase({ act: 'ask-day', to: who.id as Who }); say(asker, m.ja, fireConv, fast, m.isl, m.en, { f: { act: 'ask-day', to: who.id } as Frame }); }
+    { const did = dayCounts(who), m = phrase({ act: 'tell-day', did }); fireQueue.push({ who: who.id, line: m.ja, isl: m.isl, en: m.en, f: { f: { act: 'tell-day', did } } }); }
     // (Lantern, with processes ended today: asked how they went, it says)
     if (who.id === 'lantern') {
       const done = village.labDone.filter((d) => clockMs - d.at < 14 * 3.6e6).map((d) => ({ d, made: MADE_OF.find(([re]) => re.test(d.processId))?.[1] })).filter((x) => x.made).slice(-2);
@@ -4783,7 +4874,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     // the outline of the next piece in its place while Dot is working toward it
     const working = (dot.holding === 'wood' || dot.holding === 'piece') && next < HUT.length;
-    ghost.visible = working;
+    ghost.visible = working && !(acting?.ready.dot && dot.model.root.visible && dot.task?.kind === 'place' && dot.task.arrived);   // (look 2: the piece itself is in its hands there)
     if (working) { ghost.geometry = HUT[next].geometry; ghost.position.copy(HUT[next].position); ghost.rotation.copy(HUT[next].rotation); ghostM.opacity = 0.22 + 0.12 * Math.sin(performance.now() * 0.004); }
     // chips
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1, 1, 1);
@@ -4798,7 +4889,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // the piece lifts from Dot's hands and swings up into its place
     if (fly.t >= 0) {
       fly.t += dt;
-      const k = Math.min(1, fly.t / 1.4), s = k * k * (3 - 2 * k);
+      const k = Math.min(1, fly.t / 1.4), s = fly.still ? 1 : k * k * (3 - 2 * k);
       fly.m!.updateMatrixWorld(); fly.m!.matrixWorld.decompose(_sw, _sq, _ss); const to = _sw, toQ = _sq;
       flyer.visible = true;
       flyer.position.lerpVectors(fly.from, to, s); flyer.position.y += Math.sin(s * Math.PI) * 0.6;
@@ -4808,7 +4899,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // and settles with a little bump
     for (let i = reveal.length - 1; i >= 0; i--) {
       const rv = reveal[i]; rv.t += dt;
-      const b = rv.t < 0.35 ? 1 + 0.12 * Math.sin(rv.t / 0.35 * Math.PI) : 1; rv.m.scale.setScalar(b);
+      const b = rv.t < 0.35 && !acting ? 1 + 0.12 * Math.sin(rv.t / 0.35 * Math.PI) : 1; rv.m.scale.setScalar(b);
       if (rv.t >= 0.35) { rv.m.scale.setScalar(1); reveal.splice(i, 1); }
     }
     // where the watched one is going
@@ -4886,6 +4977,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   }
   firstLoad();
   for (const r of list) placeY(r);
+  if (LOOK2 && typeof window !== 'undefined') res.acting = acting = makeActing(landOf());
   return res;
   // The first load from the island to the south (案 A: the owner, 2026-10-27; the amounts the science team's,
   // specs/early-science-bootstrap.md, cc6862d): they came over with 25 kg of clay — the pit's lining and a batch to
