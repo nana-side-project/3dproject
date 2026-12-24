@@ -79,6 +79,46 @@ function between(kind: string, at: V3, lift: number, e: number, yaw: number) {
 /* ---------- last of all: what is held goes over from one place to the next, shoulders give, paws lie in line with their arms ---------- */
 const hold0 = { kind: '', on: '', p: new THREE.Vector3(), d: new THREE.Vector3(), t: 9 }, shrug = [0, 1].map(() => [0, 1, 2].map(() => ({ x: 0, v: 0 }) as Spring)), GIVE = 0.034, ARM = 0.128, OVER = 0.3;
 const _t = new THREE.Vector3(), _s = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Quaternion();
+interface Was { p: THREE.Vector3; q: THREE.Quaternion; e: THREE.Vector3; d: THREE.Vector3; w: number; eff: number; g: number; pole: THREE.Vector3 | null; t: THREE.Vector3; ask: number; first: boolean }
+const was: Was[] = [0, 1].map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Vector3(), d: new THREE.Vector3(0, -1, 0), w: 0, eff: 0, g: 0, pole: null, t: new THREE.Vector3(), ask: 1, first: false }));
+/** How a paw lies as a foot, in the body's own frame: from the file's pose. */
+const sole: THREE.Quaternion[] = [];
+function soles(r: Rig) { const root = (r as { root?: THREE.Object3D }).root; for (let i = 0; i < 2; i++) { const q = new THREE.Quaternion(); let o: THREE.Object3D | null = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!; while (o && o !== root) { const j = r.marks[o.name] ?? r.joints[o.name], k = j?.rest.q; q.premultiply(k ? _q2.set(k.x, k.y, k.z, k.w) : o.quaternion); o = o.parent; } sole[i] = q; } }
+interface Leg { up: THREE.Object3D; end: THREE.Object3D | null; pole: THREE.Vector3; bones: unknown }
+/** Elbows stay behind and knees before, whichever way the limb points: the side is taken square to where it pointed last (a fixed one turns the limb over when it reaches along it). */
+function sides(r: Rig) {
+  const B = r as unknown as { root?: THREE.Object3D; legs?: Leg[] }; if (!B.root || !B.legs) return;
+  for (let i = 0; i < 4; i++) { const L = B.legs[i], fore = i < 2, sn = i % 2 ? -1 : 1; if (!L?.end) continue; L.up.getWorldPosition(_t); L.end.getWorldPosition(_s).sub(_t).normalize().applyQuaternion(B.root.getWorldQuaternion(_r0).invert()); _w.set(fore ? 1 : -1, 0, 0.28 * sn).normalize(); L.pole.crossVectors(_w, _s).normalize(); L.pole.y -= 0.35; }
+}
+/** To which side of the line from shoulder to wrist the elbow stands now, as its chest sees it (nothing if the arm is straight). */
+function elbowSide(r: Rig, i: number, chest: THREE.Object3D, out: THREE.Vector3) {
+  const S = i ? 'R' : 'L'; nodeOf(r.joints['JArm' + S]).getWorldPosition(_t); chest.worldToLocal(_t); nodeOf(r.joints['JPaw' + S]).getWorldPosition(_s); chest.worldToLocal(_s).sub(_t).normalize(); nodeOf(r.joints['JElbow' + S]).getWorldPosition(_u); chest.worldToLocal(_u).sub(_t); _u.addScaledVector(_s, -_u.dot(_s)); if (_u.length() > 0.006) out.copy(_u).normalize(); else out.set(0, 0, 0); return out;
+}
+/** Before the joints are set anew: how each arm was shown last (its paw as the body's root sees it, its elbow's side as the chest does). */
+function before(r: Rig) {
+  const root = (r as { root?: THREE.Object3D }).root; if (!root) return; const chest = nodeOf(r.joints.JChest); if (!sole.length) soles(r); sides(r);
+  for (let i = 0; i < 2; i++) {
+    const S = i ? 'R' : 'L', m = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!, W = was[i]; m.getWorldPosition(W.p); root.worldToLocal(W.p); m.getWorldQuaternion(W.q).premultiply(root.getWorldQuaternion(_r0).invert());
+    elbowSide(r, i, chest, W.e); W.d.copy(_s);
+  }
+}
+/** The side its elbow keeps to goes over from the one it had as a leg to the one it has as an arm, and back. */
+function elbow(r: Rig, i: number, on: boolean, leaving: boolean) {
+  const L = (r as unknown as { arms?: { pole: THREE.Vector3; bones: unknown; own?: THREE.Vector3 }[] }).arms?.[i], W = was[i]; if (!L) return;
+  // (one hinge, whether it stands on the arm or holds with it: or the arm would twist about its own bones at the change)
+  if (!L.own) { L.own = L.pole.clone(); L.bones = (r as unknown as { legs: { bones: unknown }[] }).legs[i].bones; } W.pole = L.own; const T = _t.copy(W.pole);
+  if (leaving) {
+    if (cFore < 0.5 && elbowSide(r, i, nodeOf(r.joints.JChest), _e2).lengthSq() > 0) _t.copy(_e2);
+    else { _t.copy((r as unknown as { legs: Leg[] }).legs[i].pole); _t.y += 0.35; const root = (r as { root?: THREE.Object3D }).root!; _t.applyQuaternion(root.getWorldQuaternion(_r0)).applyQuaternion(nodeOf(r.joints.JChest).getWorldQuaternion(_r0).invert()); }
+  }
+  T.normalize(); if (jump || W.e.lengthSq() === 0) { L.pole.copy(T); return; }
+  // (always from where it really was, round the line of the arm: a side fixed in the chest lies along that line now and then, and there the arm would turn over)
+  const d = W.d, k0 = T.dot(d); T.addScaledVector(d, -k0); const len = T.length(); L.pole.copy(W.e); if (len < 0.05) return; T.multiplyScalar(1 / len);
+  const a = Math.acos(clamp(W.e.dot(T), -1, 1)); if (a < 1e-4) return; const k = a * Math.min(1 - Math.exp(-dt / 0.07), 12 * dt / a) * sm(0.05, 0.45, len); _s.crossVectors(W.e, T); L.pole.applyQuaternion(_q2.setFromAxisAngle(d, (_s.dot(d) >= 0 ? 1 : -1) * k));
+}
+const LET = 0.24, _e2 = new THREE.Vector3(), _q3 = new THREE.Quaternion();
+/** How the paw is turned where nothing asks for it: as a foot, or as the arm hangs. In the root's frame. */
+const idle = (i: number, root: THREE.Object3D, out: THREE.Quaternion) => cFore >= 0.5 ? out.copy(sole[i]) : nodeAt(i ? 'at_paw_r' : 'at_paw_l')!.getWorldQuaternion(out).premultiply(root.getWorldQuaternion(_q3).invert());
 function finish(r: Rig) {
   const H = hands, root = (r as { root?: THREE.Object3D }).root; if (!H || !root) return; root.updateMatrixWorld(true); const hn = held.on ? nodeAt(held.on) : null;
   if (held.kind) {
@@ -89,16 +129,21 @@ function finish(r: Rig) {
     if (h.t < OVER) { h.t += dt; const k = clamp(1 - h.t / OVER), e = k * k * (3 - 2 * k); _s.addScaledVector(h.d, e); root.localToWorld(_s); _u.copy(_s).sub(_t); if (hn) { hn.worldToLocal(_s); } const dx = _s.x - held.p.x, dy = _s.y - held.p.y, dz = _s.z - held.p.z; held.p.x = _s.x; held.p.y = _s.y; held.p.z = _s.z; for (let i = 0; i < 2; i++) if (grips[i]) { const o = H.goals[i]; o.p.x += dx; o.p.y += dy; o.p.z += dz; } }
   } else hold0.kind = '';
   const chest = nodeOf(r.joints.JChest); for (let i = 0; i < 2; i++) {
-    const o = H.goals[i] as HandGoal, S = i ? 'R' : 'L', arm = nodeOf(r.joints['JArm' + S]), on = o.on ? nodeAt(o.on) : null, g = shrug[i]; let gx1 = 0, gy1 = 0, gz1 = 0;
+    const o = H.goals[i] as HandGoal, S = i ? 'R' : 'L', arm = nodeOf(r.joints['JArm' + S]), on = o.on ? nodeAt(o.on) : null, g = shrug[i], Z = was[i]; let gx1 = 0, gy1 = 0, gz1 = 0;
+    // (a paw comes and goes in its own time, however suddenly it is asked for or let go: lent out, it blends from wherever the arm has it)
+    const ask = o.w > 0; let leaving = false; if (jump) Z.w = ask ? 1 : 0; else Z.w = ask ? Math.min(Z.w + dt / LET, Math.max(Z.w - dt / LET, 1)) : Math.max(0, Z.w - dt / LET);
+    if (ask) { elbow(r, i, true, false); if (Z.g <= 0) Z.first = true; Z.g = 1; Z.ask = o.w; o.w = Math.min(o.w, sm(0, 1, Z.w)); if (!jump) o.w = Math.max(o.w, Z.eff - dt / 0.16); }
+    else if (Z.w > 0 && Z.g > 0 && !jump) { leaving = true; elbow(r, i, true, true); _t.copy(Z.t); root.localToWorld(_t); Z.w = Math.min(Z.w, 1); o.w = Math.min(sm(0, 1, Z.w) * Z.ask, Z.eff); o.on = ''; o.p.x = _t.x; o.p.y = _t.y; o.p.z = _t.z; o.claims = false; } else { Z.g = 0; Z.w = 0; }
+    Z.eff = o.w;
+    if (leaving) { const a = turns[i].angleTo(idle(i, root, _q1)); if (a > 1e-4) turns[i].slerp(_q1, Math.min(1 - Math.exp(-dt / 0.05), 13 * dt / a)); o.turn = sm(0, 0.3, o.w) / Math.max(0.02, o.w); _q2.copy(turns[i]).premultiply(root.getWorldQuaternion(_r0)); _w.set(0, 1, 0).applyQuaternion(_q2); _v.set(0, 0, 1).applyQuaternion(_q2); o.along.x = _w.x; o.along.y = _w.y; o.along.z = _w.z; o.out.x = _v.x; o.out.y = _v.y; o.out.z = _v.z; } else
     if (o.w > 0) {
       _t.set(o.p.x, o.p.y, o.p.z); if (on) on.localToWorld(_t); _s.copy(_t); chest.worldToLocal(_s).sub(arm.position); const d = _s.length(), k = clamp((d - ARM) / GIVE) * GIVE * clamp(o.w); _s.normalize(); gx1 = _s.x * k; gy1 = _s.y * k; gz1 = _s.z * k;
       // toes no further from the line of the arm than a wrist bends; and turned there in its own time, not in one update
       arm.getWorldPosition(_u); _u.sub(_t).negate().normalize(); _w.set(o.along.x, o.along.y, o.along.z); _v.set(o.out.x, o.out.y, o.out.z); if (on) { on.getWorldQuaternion(_p); _w.applyQuaternion(_p); _v.applyQuaternion(_p); } _w.normalize(); const c = _w.dot(_u); if (c < 0.62) _w.addScaledVector(_u, -c).normalize().multiplyScalar(0.785).addScaledVector(_u, 0.62);
-      root.getWorldQuaternion(_r0).invert(); frameOf(_q1, _w, _v); _q1.premultiply(_r0); const T = turns[i], m = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!, W = there[i]; if (o.w < 0.99 || W.on !== o.on) W.t = 0; else W.t += dt; W.on = o.on; if (jump) W.t = 9; if (W.t < 0.28) o.claims = false; if (o.w < 0.999) { m.getWorldQuaternion(_q2).premultiply(_r0); _q2.slerp(_q1, sm(0, 0.6, o.w)); } else _q2.copy(_q1);
-      if (jump) T.copy(_q2); else { const a = T.angleTo(_q2); if (a > 1e-4) T.slerp(_q2, Math.min(1 - Math.exp(-dt / 0.045), 13 * dt / a)); } o.turn = 1 / Math.max(0.05, o.w); _p.copy(T).premultiply(_r0.invert()); if (on) _p.premultiply(on.getWorldQuaternion(_r0).invert());
+      root.getWorldQuaternion(_r0).invert(); frameOf(_q1, _w, _v); _q1.premultiply(_r0); const T = turns[i], m = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!, W = there[i]; if (o.w < 0.99 || W.on !== o.on) W.t = 0; else W.t += dt; W.on = o.on; if (jump) W.t = 9; if (W.t < 0.28) o.claims = false; if (o.w < 0.999) { if (!sole.length) soles(r); idle(i, root, _q2); _q2.slerp(_q1, sm(0, 0.6, o.w)); } else _q2.copy(_q1); void m; _p.copy(_r0).invert(); Z.t.copy(_t); root.worldToLocal(Z.t);
+      if (Z.first) { T.copy(Z.q); Z.first = false; } if (jump) T.copy(_q2); else { const a = T.angleTo(_q2); if (a > 1e-4) T.slerp(_q2, Math.min(1 - Math.exp(-dt / 0.045), 13 * dt / a)); } o.turn = sm(0, 0.3, o.w) / Math.max(0.02, o.w); _p.copy(T).premultiply(_r0.invert()); if (on) _p.premultiply(on.getWorldQuaternion(_r0).invert());
       _w.set(0, 1, 0).applyQuaternion(_p); _v.set(0, 0, 1).applyQuaternion(_p); o.along.x = _w.x; o.along.y = _w.y; o.along.z = _w.z; o.out.x = _v.x; o.out.y = _v.y; o.out.z = _v.z;
-    } else { there[i].t = 0; const m = nodeAt(i ? 'at_paw_r' : 'at_paw_l')!; m.getWorldQuaternion(turns[i]).premultiply(root.getWorldQuaternion(_r0).invert());
-    }
+    } else there[i].t = 0;
     if (jump) { g[0].x = gx1; g[1].x = gy1; g[2].x = gz1; } else { spring(g[0], gx1, 0.05, dt); spring(g[1], gy1, 0.05, dt); spring(g[2], gz1, 0.05, dt); } arm.position.x += g[0].x; arm.position.y += g[1].x; arm.position.z += g[2].x;
   }
 }
@@ -381,9 +426,9 @@ export const rakko: Character = {
     if (hungry && dry && s.speed > 0.02) { c[I.low] += 0.35 * hungry; c[B.headPitch] += 0.18 * hungry; c[B.headYaw] += 0.22 * Math.sin(s.now * 1.7) * hungry; }
     if (tired && s.act !== 'eat') { const T = 5.5, x = (s.now + 1.3 * hk(3, Math.floor(s.now / T))) % T, k = (sm(0.8, 2.0, x) - sm(2.0, 2.3, x)) * tired; c[B.neckPitch] += 0.32 * k; c[B.headPitch] += 0.42 * k; c[I.low] += dry ? 0.25 * k * (1 - c[I.up]) : 0; c[B.lids] = Math.max(c[B.lids], (0.45 + 0.4 * k) * tired); }
     // a blink, every 3 to 6 s, sometimes twice
-    const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.07, 0.10, 0.2) + (hk(10, n) < 0.2 ? plateau(x, 0.3, 0.37, 0.4, 0.5) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
+    const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.16, 0.2, 0.42) + (hk(10, n) < 0.2 ? plateau(x, 0.5, 0.66, 0.7, 0.92) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
     c[I.whisk] += 0.12 * Math.sin(s.now * 2.3) * (0.5 + 0.5 * noise(s.now * 0.3, 4)); void tint;
-    if (hands && !wet(s)) { const u = c[I.up]; if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands && rollTo > 1) restPaws(hands, 1);
+    if (hands && !wet(s)) { const u = Math.max(c[I.up], s.jump ? 0 : upNow); if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands && rollTo > 1) restPaws(hands, 1);
   },
   gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
     hands = h; const u = clamp(age / g.dur), m = g.main, k = plateau(u, 0, m, 0.8, 1), dry = !wet(s), full = !!s.holding, up = () => { if (dry) rise(c, k); };
@@ -429,8 +474,8 @@ export const rakko: Character = {
     void FAR;
   },
   apply(c: Chan, r: Rig) {
-    rig = r; const C = work_, J = r.joints, set = (n: string, p: number, y: number, z: number) => { const j = J[n]; if (!j) return; const o = nodeOf(j), q = j.rest.q; o.quaternion.set(q.x, q.y, q.z, q.w).multiply(euler(p, y, z)); }, move = (n: string, x: number, y: number, z: number) => { const j = J[n]; if (!j) return; nodeOf(j).position.set(j.rest.p.x + x, j.rest.p.y + y, j.rest.p.z + z); }, scale = (n: string, x: number, y = x, z = x) => { const j = J[n]; if (j) nodeOf(j).scale.set(x, y, z); };
-    C.set(c); const u = clamp(c[I.up], 0, 1.1), lo = clamp(c[I.low], 0, 1.2), cu = clamp(c[I.curl]), us = sm(0, 1, u);
+    rig = r; if (!jump) before(r); const C = work_, J = r.joints, set = (n: string, p: number, y: number, z: number) => { const j = J[n]; if (!j) return; const o = nodeOf(j), q = j.rest.q; o.quaternion.set(q.x, q.y, q.z, q.w).multiply(euler(p, y, z)); }, move = (n: string, x: number, y: number, z: number) => { const j = J[n]; if (!j) return; nodeOf(j).position.set(j.rest.p.x + x, j.rest.p.y + y, j.rest.p.z + z); }, scale = (n: string, x: number, y = x, z = x) => { const j = J[n]; if (j) nodeOf(j).scale.set(x, y, z); };
+    C.set(c); cFore = c[B.fore]; const u = clamp(c[I.up], 0, 1.1) * (1 - sm(0, 0.55, c[B.fore])); upNow = u; const lo = clamp(c[I.low], 0, 1.2), cu = clamp(c[I.curl]), us = sm(0, 1, u);
     // up on its haunches: back over the hind feet, belly and seat settled, face kept level
     C[B.bodyPitch] -= 1.15 * u; C[B.bodyZ] -= 0.15 * us; C[B.bodyY] += 0.058 * u * (1 - u) + 0.012 * u; C[B.chestPitch] -= 0.10 * u; C[B.neckPitch] += 0.18 * u; C[B.headPitch] += 1.05 * u;
     // forehand down and ahead
@@ -454,7 +499,7 @@ export const rakko: Character = {
     hang(r, c); finish(r);
   },
 };
-const work_ = new Float32Array(N); let breathe = 0;
+const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;
 /** One paw stretched toward a place, as far as it goes. */
 function reachToward(h: Hands, at: V3, k: number) {
