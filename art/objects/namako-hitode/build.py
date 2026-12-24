@@ -8,14 +8,14 @@ def cucumber(lod):
     k_=lambda x:.012*np.sin(x*17+.6)+.010*np.sin(x*9)   # it lies in a slack curve
     prof=lambda u:np.clip(1-np.abs(2*u-1)**3.2,0,1)**.5*(1+.10*(u-.5))
     for i,(q,xx) in enumerate(zip(u,x)):
-        r=(.0335 if lod=='near' else .0375)*prof(q)*(1+(.055*math.sin(q*31)+.035*math.sin(q*53+1) if lod=='near' else 0)); y=np.cos(a)*r*1.10; z=np.sin(a)*r*.98; w=np.array([nz(xx*42,math.cos(t)*1.6,math.sin(t)*1.6) for t in a[:-1]]+[0]); w[-1]=w[0]; g=1+.11*w*(lod=='near'); y,z=y*g,z*g; z=np.where(z<0,z*.62,z*1.18)+.027
+        r=(.0335 if lod=='near' else .0375)*prof(q)*(1+(.035*math.sin(q*24)+.02*math.sin(q*41+1) if lod=='near' else 0)); y=np.cos(a)*r*1.10; z=np.sin(a)*r*.98; w=np.array([nz(xx*42,math.cos(t)*1.6,math.sin(t)*1.6) for t in a[:-1]]+[0]); w[-1]=w[0]; g=1+.055*w*(lod=='near'); y,z=y*g,z*g; z=np.where(z<0,z*.62,z*1.18)+.027
         V.append(np.stack([np.full(m+1,xx),y+k_(xx),z],1)); U.append(np.stack([np.full(m+1,xx/.13),a/(2*np.pi)*1.6],1)); up=np.sin(a); s=.55+.45*np.clip(up*.8+.6,0,1); C.append(np.stack([s,s,s],1)*(1-.10*np.clip(w,0,1))[:,None])
     F=[(i*(m+1)+j,i*(m+1)+j+1,(i+1)*(m+1)+j+1,(i+1)*(m+1)+j) for i in range(n-1) for j in range(m)]; b.add(np.concatenate(V),F,np.concatenate(U),np.concatenate(C),0)
     for e,i,o_ in((-.1652,0,1),(.1652,n-1,0)):   # the two ends
         v=np.concatenate([V[i],[[e,float(k_(e)),.024]]]); f=[(j+1,j,m+1) if o_ else (j,j+1,m+1) for j in range(m)]; b.add(v,f,np.concatenate([U[i],[[e/.13,.4]]]),np.concatenate([C[i],[[.55]*3]]),0)
     return b
 def star(lod):
-    b=Soup(); rng=np.random.default_rng(5); nr=lod=='near'; LN=[.120,.121,.119,.119,.121]; BL,TI=np.array([.05,.20,.86]),np.array([.10,.30,.98])
+    b=Soup(); rng=np.random.default_rng(5); nr=lod=='near'; LN=[.120,.121,.119,.119,.121]; BL,TI=np.array([.03,.13,.66]),np.array([.13,.36,1.05])
     for k in range(5):
         a=k*2*np.pi/5; d=np.array([math.cos(a),math.sin(a),0]); s=np.array([-d[1],d[0],0]); L=LN[k]; q=np.linspace(0,1,7 if nr else 3); bend=[.010,-.013,.008,.012,-.010][k]
         C=np.outer(.004+q*L,d)+np.outer(np.sin(q*2.7)*bend,s)+np.outer(.0135-.0035*q+(.0035*np.sin(q*4+k)*q if nr else 0),[0,0,1]); r=np.interp(q,[0,.15,.5,1],[.0165,.0150,.0128,.0098]); c=mix(BL,TI,q)*rng.uniform(.95,1.05)
