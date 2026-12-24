@@ -1,0 +1,128 @@
+{
+ "id": "koya-kui",
+ "name": "小屋の垣の杭（the hut's fence stake）",
+ "lane": "G",
+ "file": "models/koya-kui.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 967932,
+ "pictureBytes": 934472,
+ "pictures": {
+  "wood_d.png": {
+   "px": 1024,
+   "bytes": 38870
+  },
+  "wood_n.png": {
+   "px": 1024,
+   "bytes": 228126
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "end",
+  "wood"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 620,
+    "draws": 2,
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ]
+   },
+   "mid": {
+    "triangles": 136,
+    "draws": 2,
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ]
+   },
+   "far": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ]
+   },
+   "shadow": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.0114,
+     -0.3481,
+     -0.0142
+    ],
+    "max": [
+     0.0149,
+     0.3459,
+     0.0105
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "whole/far": [
+   0.9,
+   0.94,
+   0.99
+  ]
+ }
+}
