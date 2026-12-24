@@ -24,7 +24,7 @@ def slab(name,at,n,L,front,nx,nz_,seed,near,far=False):
                 f=.05*nz(u*1.2,v*1.2,seed+side) ; tt,zz=t,z
                 if near and .04<e and .04<z<2.0 and not(front and abs(t-L/2)<DOOR+.10 and z<DH+.12): tt+=rng.uniform(-.03,.03); zz+=rng.uniform(-.03,.03)
                 if front and near and z<DH and abs(abs(t-L/2)-DOOR)<.05: tt+=.016*(.5+.5*nz(z*5,seed,1.))*(1 if t>L/2 else -1)   # the jamb was shaped by hand
-                vs.append(at(tt,zz,side*(th-dp*k))); uv.append(lay(tt,zz,seed,side,far)); damp=np.clip(1-(z+.02-.10*nz(t*2.2,seed,2.))/.42,0,1); m=1.02*(1+.16*nz(u*.7,v*1.1,side+seed*2.)+.06*nz(u*2.3,v*2.9,side*2.+seed)); c=np.array([.84,.92,1.02])*m; c=c*(1-damp**.7*np.array([.50,.52,.52])); c*=(.90+.10*k)*(1-.16*np.clip((z-1.9)/.2,0,1)); cc.append(c)
+                vs.append(at(tt,zz,side*(th-dp*k))); uv.append(lay(tt,zz,seed,side,far)); damp=np.clip(1-(z+.02-.10*nz(t*2.2,seed,2.))/.42,0,1); m=1.02*(1+.10*nz(u*.7,v*1.1,side+seed*2.)+.05*nz(u*2.3,v*2.9,side*2.+seed)); c=np.array([.84,.92,1.02])*m; c=c*(1-damp**.7*np.array([.50,.52,.52])); c*=(.90+.10*k)*(1-.16*np.clip((z-1.9)/.2,0,1)); cc.append(c)
     vs=np.array(vs); G=lambda s,i,j:s*I*J+i*J+j; f=[]
     for i in range(I-1):
         for j in range(J-1):
@@ -38,9 +38,9 @@ def slab(name,at,n,L,front,nx,nz_,seed,near,far=False):
     if fn@n<0: f=f[:,::-1]
     used=np.unique(f); re=np.zeros(len(vs),int); re[used]=np.arange(len(used)); return add(name,vs[used],re[f],'claywall',uv=np.array(uv)[used],col=np.array(cc)[used],smooth=180 if not far else 40)
 si_=lambda s:s*3.1
-mats.extra('claywall',**mats.two('clay'),rough=.80,nstr=.7,spec=.5,note='the shared daub picture, laid on by uv: larger, turned and bent, so that its cracks do not come back in rows')
+mats.extra('claywall',**mats.two('clay'),rough=.80,nstr=.30,spec=.5,note='the shared daub picture, laid on by uv: larger, turned and bent, so that its cracks do not come back in rows')
 def lay(t,z,seed,side,far):
-    a=(.62,-.95,.40,2.4)[seed]; k=.60; w=0 if far else .13; x=t+w*nz(t*.8+seed*3.,z*.8,1.)+.05*side; y=z+w*nz(t*.8,z*.8+seed*3.,7.)+.03*side; return (k*(x*math.cos(a)-y*math.sin(a))+seed*.37,k*(x*math.sin(a)+y*math.cos(a))+seed*.21)
+    a=(.30,-.42,.24,2.85)[seed]; k=.52; w=0 if far else .10; x=t+w*nz(t*.8+seed*3.,z*.8,1.)+.05*side; y=z+w*nz(t*.8,z*.8+seed*3.,7.)+.03*side; return (k*(x*math.cos(a)-y*math.sin(a))+seed*.37,k*(x*math.sin(a)+y*math.cos(a))+seed*.21)
 def build(o):
     for si,(s,(a,b)) in enumerate(SIDES.items()):
         A,B=V(a[0],-a[1],0),V(b[0],-b[1],0); L=np.linalg.norm(B-A); d=(B-A)/L; n=np.cross(d,[0,0,1.]); front=s=='front'; at=lambda t,z,e=0.: A+d*t+np.array([0,0,z])+n*e
