@@ -45,3 +45,9 @@ The drawing is done in software: the tool says nothing about speed on the stream
 `node tools/lab/acting/film.cjs sheet rakko` (or `dot lantern kame`, several at once; about 5 s each) writes `sheet-rakko.jpg`: every state of one resident as a black shape, mixed and numbered, each from two sides, and `sheet-rakko-key.txt`: what each one is. `--n 8` mixes them another way. Which film at which second stands for a state is the table in `tools/lab/acting/page/sheets.ts`: a wrong second there is a line to change. Give the picture, never the key, to someone who has read none of this.
 
 `--grey` draws any film with plain sticks and boxes in one colour ("which of the four is it?").
+
+## Strips for a judge, and the long watch
+
+`--blind` leaves the title off, so that a strip can be shown to someone who is to say what it is. Rename the files to numbers first.
+
+`node --import tsx tools/lab/acting/long-watch.mts [hours]` goes through hours of the real island without drawing and tells for each of the four how the time was spent, which small deeds, reactions and lines were shown, and the longest stand without anything. `TIME=16:00`, `WX=`, `DT=`, `OUT=file.json`; `TAG=` when several run at once. It fails when a deed is shown too often.

@@ -31,3 +31,16 @@ Whoever plays `give` with `data.to` need do nothing: where its `held` thing is d
 
 - For Rakko: after `give` it drops to all fours at once, through the legs of the one in front (`film.cjs give-log --strip --at 3 --from 9`, 9.8 to 10.2 s). Wanted: upright until it has turned away or walked .3 m.
 - For Rakko: in black, `ask`, `refuse`, `notices` and `thinking` ashore are one shape (`film.cjs sheet rakko`, 1 5 10 15).
+
+## First judging (2026-12-24): what a stranger saw
+
+Someone who had not read the design got only pictures: eleven strips in black, the same in colour from 8 m, four sheets. Told right: the hand-over, foraging, diving, the circle, the cairn, the coconut, fitting the beam, that the empty paws were a failure. Nobody was called sad in colour except Dot after a failure ("a bit dejected"; its head hung too low, corrected in the stand-in). What it found, by whose file it is in:
+
+- **Dot**: every load looks weightless (log, beam, pole: no strain, an ordinary walk); at the bench the pale stick changes at once into a thicker, longer pole; tools are there and gone between two frames. No gestures, reactions, thinking or small deeds of his own yet: the films use plain ones from `tools/lab/acting/page/dolls.ts` (`plainGesture`, `plainReact`), on the island he shows none. In the long watch he is the only one with no deed at all, and stands up to 60 s.
+- **Rakko**: drops through the other's legs after giving; stands out of the water to the hips after coming up (empty paws, about 43 to 45 s); in black, sitting up looks the same whether it asks, refuses, notices or thinks (1 15 10 13 5), and afloat asleep / weak / resting (8 14 19).
+- **Lantern**: the stone sticks to the foot without a grip; idle, listening, asking are one shape (8 10 9 6 16); sun and low charge (2 13).
+- **Kamemaru**: the coconut lies on the slope of the shell with nothing to hold it, and at 7 to 9 s is inside the face; idle and looking far are one shape (1 3 9 12), so are 7 10 16 and picking up / asleep (2 14 15).
+
+## Long watch
+
+`node --import tsx tools/lab/acting/long-watch.mts 1` (one island hour of all four, under a minute; `TIME=16:00`). At 9, 11, 16 and 19 h: no deed over 6 an hour, no signature over 2, none again within 4 minutes. On the island itself Dot sometimes wants to join the circle and finds no way, and asks again at every step (`noway` 30 times a second, from the life check's save at 9 h without warm-up): not touched here; a setback at the same place is now shown once in five minutes.
