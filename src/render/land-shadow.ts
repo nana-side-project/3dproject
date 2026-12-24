@@ -107,7 +107,7 @@ export class LandShadow {
     const tan = Math.tan(cam.fov * Math.PI / 360) * Math.sqrt(1 + cam.aspect * cam.aspect), fwd = cam.getWorldDirection(this.f); this.look(cam, fwd);
     const live: THREE.Mesh[] = [], plants: Row[] = [], tiny = n > 1 ? 4 * R[1] / this.size : 0;
     root.traverseVisible((o) => {
-      const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return;
+      const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.userData.record) return;   // (record: a resident's old body, moved but not drawn — robots/acting)
       const plant = look2Plants.get(m), all = plant && standOf(m); if (plant) { if (all?.n) plants.push({ src: m as THREE.InstancedMesh, plant, all }); return; }
       if (!(m.material as THREE.Material).userData.l2Cast) return;
       if ((m as THREE.InstancedMesh).isInstancedMesh && !(m as THREE.InstancedMesh).count) return;
