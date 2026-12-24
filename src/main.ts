@@ -2725,7 +2725,7 @@ const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
 async function prepareShaders(oc: Ocean) {
   const seen = new Map<THREE.Material, THREE.Object3D>(), own = new Map<THREE.Material, THREE.Object3D>(); let left = own;   // (own: the new look's alone, look2Own; their stand-ins below draw no ids from the world's chance)
   const take = (root: THREE.Object3D) => root.traverse((o: any) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { const to = look2Own.has(m) || o.userData.decor ? own : seen; if (!to.has(m)) to.set(m, o); } });
-  take(oc.group); take(oceanScene); take(topScene); for (const _ of sea2Steps(oc)) await nextFrame(); sea2Things(oc).forEach(take);
+  take(oc.group); take(oceanScene); take(topScene); { let t = performance.now(); for (const _ of sea2Steps(oc)) if (performance.now() - t > 8) { await nextFrame(); t = performance.now(); } } sea2Things(oc).forEach(take);   // (a breath only where time has gone by: on a clock that stands still, the island is entered in the same frame as without)
   const par = !!renderer.extensions.get('KHR_parallel_shader_compile');
   let i = 0; const total = seen.size;
   if (dbg) console.log(`[load] ${total} materials, parallel ${par}`);
