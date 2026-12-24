@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3078588,
+ "bytes": 3349432,
  "pictureBytes": 1441360,
  "pictures": {
   "hau_d.png": {
@@ -35,7 +35,7 @@
  "states": {
   "a": {
    "near": {
-    "triangles": 15124,
+    "triangles": 15870,
     "draws": 3,
     "min": [
      -0.7061,
@@ -49,7 +49,7 @@
     ]
    },
    "mid": {
-    "triangles": 3398,
+    "triangles": 3834,
     "draws": 3,
     "min": [
      -0.7061,
@@ -63,7 +63,7 @@
     ]
    },
    "far": {
-    "triangles": 948,
+    "triangles": 980,
     "draws": 2,
     "min": [
      -0.7061,
@@ -71,7 +71,7 @@
      -0.7151
     ],
     "max": [
-     0.7708,
+     0.7371,
      1.0,
      0.603
     ]
@@ -85,7 +85,7 @@
      -0.6936
     ],
     "max": [
-     0.7263,
+     0.7148,
      0.9861,
      0.585
     ]
@@ -93,7 +93,7 @@
   },
   "b": {
    "near": {
-    "triangles": 15052,
+    "triangles": 15735,
     "draws": 3,
     "min": [
      -0.759,
@@ -107,7 +107,7 @@
     ]
    },
    "mid": {
-    "triangles": 3378,
+    "triangles": 3824,
     "draws": 3,
     "min": [
      -0.759,
@@ -121,7 +121,7 @@
     ]
    },
    "far": {
-    "triangles": 948,
+    "triangles": 980,
     "draws": 2,
     "min": [
      -0.759,
@@ -129,7 +129,7 @@
      -0.5901
     ],
     "max": [
-     0.7839,
+     0.7854,
      1.0,
      0.1311
     ]
@@ -206,7 +206,7 @@
  },
  "sway": true,
  "sources": [
-  "bark: art/photos (photograph, CC0)",
+  "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
   "leaf pictures: own (art/kit/tex.py)",
   "shape: own"
  ],
