@@ -7,7 +7,7 @@ import { Actor } from '../../../src/robots/acting/actor.ts'
 import { rigOf } from '../../../src/robots/acting/rig.ts'
 import { lantern, glow as light } from '../../../src/robots/acting/lantern.ts'
 import { shape, THINGS } from '../../../src/robots/acting/lantern-things.ts'
-import { chart, MARKS } from '../../../src/robots/acting/lantern-jobs.ts'
+import { chart } from '../../../src/robots/acting/lantern-jobs.ts'
 import { ownReach, playing } from './reach.js'
 import { makeParts } from '../../../src/robots/acting/parts.ts'
 import { useStock } from '../../../src/robots/acting/props.ts'
@@ -27,25 +27,24 @@ const H = Math.PI / 2
 const SHAPES = {
   stone: () => [stoneGeo(), M(0x9a958a)], coconut: () => [coconutGeo(), M(0x6b4a2c)],
   jar: () => { const g = new THREE.LatheGeometry([[.0, 0], [.09, 0], [.13, .07], [.13, .15], [.08, .21], [.09, .24], [.08, .24], [.07, .2]].map(p => new THREE.Vector2(...p)), 20); return [g, M(0xa8623c)] },
-  'lantern-slate': () => [new THREE.BoxGeometry(.27, .012, .235), M(0x2b3035, .6)],
+  'lantern-slate': () => [new THREE.BufferGeometry(), M(0x2b3035, .6)],
 }
 const lib = { shape: n => { const f = SHAPES[n]; if (!f) return shape(n); const [geo, mat] = f(); return { geo, mat } }, tool: () => null }
-const ink = M(0xf0ece4), slate = new THREE.Group()
-MARKS.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 6), ink); d.position.set(x, .007, z - .11); d.name = 's' + i; slate.add(d); if (i) { const [a, b] = MARKS[i - 1], l = Math.hypot(x - a, z - b), m = new THREE.Mesh(new THREE.BoxGeometry(.003, .002, l), ink); m.position.set((x + a) / 2, .007, (z + b) / 2 - .11); m.rotation.y = Math.atan2(x - a, z - b); m.name = 'l' + (i - 1); slate.add(m) } })
+const slate = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/lantern-slate.glb')).scene, marks = {}; slate.traverse(o => { const k = o.name.match(/^([sl]\d)(__|$)/); if (k) marks[k[1]] ??= o; if (/mid|far|shadow/.test(o.name)) o.visible = false; if (o.isMesh) o.castShadow = o.receiveShadow = true })
 if (!location.search.includes('plain')) ownReach(Actor)
 const all = [...sharedScenes('lantern'), ...scenes]
-useStock({ lib, names: [...Object.keys(SHAPES), ...Object.keys(THINGS)], rope: M(0xcdb98a), bits: M(0xb9a688) }); const CHR = playing(lantern)
+useStock({ lib, names: [...Object.keys(SHAPES), ...Object.keys(THINGS)], rope: M(0xcdb98a), bits: M(0xb9a688) })
 /** The shared parts, with the slate's marks on the slate. */
-const parts = (ch, body, host) => { const P = makeParts(ch, body, host); stageGroup.add(P.props.group); P.props.meshes.get('lantern-slate').add(slate); return P }
+const parts = (ch, body, host) => { const P = playing(makeParts(ch, body, host)); stageGroup.add(P.props.group); P.props.meshes.get('lantern-slate').add(slate); return P }
 let stageGroup, W, A, name = ''
-const start = n => { const sc = all.find(q => q.name === n); if (!sc) throw Error('no scene ' + n + '; there are: ' + all.map(q => q.name).join(' | ')); name = n; stageGroup = new THREE.Group(); if (sc.night) { sun.intensity = .35 } const root = clone(file); W = new World(sc); const body = rigOf(root, 'lantern'); A = new Actor(CHR, body, W.host, parts(CHR, body, W.host)); stageGroup.add(root)
+const start = n => { const sc = all.find(q => q.name === n); if (!sc) throw Error('no scene ' + n + '; there are: ' + all.map(q => q.name).join(' | ')); name = n; stageGroup = new THREE.Group(); if (sc.night) { sun.intensity = .35 } const root = clone(file); W = new World(sc); const body = rigOf(root, 'lantern'); A = new Actor(lantern, body, W.host, parts(lantern, body, W.host)); stageGroup.add(root)
   for (const it of sc.items ?? []) { const m = new THREE.Mesh(...SHAPES[it.kind]()); m.position.set(it.x, W.ground(it.x, it.z) + .05 * (it.s ?? 1), it.z); m.scale.setScalar(it.s ?? 1); m.rotation.y = it.ry ?? 0; m.castShadow = true; stageGroup.add(m); m.name = 'item' + (sc.items.indexOf(it)) }
   W.host.veil = (i, on) => { const m = stageGroup.getObjectByName('item' + i); if (m) m.visible = !on }
   for (const w of Object.keys(sc.slots ?? {})) for (const [n, q] of sc.slots[w].entries()) if (w === 'cairn' && n < (sc.built ?? 0)) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.16, 0), M(0x9a958a)); const k = 1 - n * .2; m.scale.set(k, k * .75, k); m.rotation.set(n, n * 2.1, 0); m.position.set(q.at.x, W.ground(q.at.x, q.at.z) + .1 + .22 * n, q.at.z); m.castShadow = true; stageGroup.add(m) } else if (w === 'shelf' && !n) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, .03, .35), M(0x9a7a52)); m.position.set(q.at.x, q.at.y - .015, q.at.z); m.castShadow = true; stageGroup.add(m) }
   for (const o of [...scene.children]) if (o.isGroup) scene.remove(o); scene.add(stageGroup)
   { const n = 90, S = 9, g = new THREE.PlaneGeometry(S, S, n, n); g.rotateX(-H); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) + sc.from[0]); p.setZ(i, p.getZ(i) + sc.from[1] + 1.5); p.setY(i, W.ground(p.getX(i), p.getZ(i))) } g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xd9c9a4, roughness: 1 })); m.receiveShadow = true; m.name = 'sand'
     m.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() { vW=position;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vW;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\nvec2 q=abs(fract(vW.xz*10.+.5)-.5)/fwidth(vW.xz*10.); vec2 r=abs(fract(vW.xz+.5)-.5)/fwidth(vW.xz); diffuseColor.rgb*=1.-.16*clamp(1.2-min(q.x,q.y),0.,1.)-.3*clamp(1.4-min(r.x,r.y),0.,1.);') }; stageGroup.add(m) } return sc.steps.length }
-const step = dt => { W.step(dt); for (const e of W.events) A.event(e); if (!W.done) A.update(W.snap); glow.value.set(light.ring, light.up, light.low, light.disc); if (warm) {} for (const c of slate.children) c.visible = +c.name.slice(1) < (c.name[0] === 's' ? chart.stars : chart.lines); return !W.done }
+const step = dt => { W.step(dt); for (const e of W.events) A.event(e); if (!W.done) A.update(W.snap); glow.value.set(light.ring, light.up, light.low, light.disc); if (warm) {} for (const k in marks) marks[k].visible = +k[1] < (k[0] === 's' ? chart.stars : chart.lines); return !W.done }
 /** One picture. view: [turn round it from its front (degrees, + from its left), height of the eye, distance, height looked at]; black: only its shape */
 window.shot = (w, h, view, { black = false, hold = null } = {}) => {
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); const st = A.stance, at = hold ?? { x: st.x, z: st.z, head: st.head }, a = at.head + view[0] * Math.PI / 180, y = W.ground(at.x, at.z), ahead = view[4] ?? .15, cx = at.x + Math.sin(at.head) * ahead, cz = at.z + Math.cos(at.head) * ahead

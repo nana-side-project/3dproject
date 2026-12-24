@@ -12,7 +12,7 @@ import { job, load, seats, workOf } from './lantern-jobs';
 
 /** From standing down to its seat ring on the sand. */
 const B_SEAT = 0.2765;
-const TAU = Math.PI * 2, HOLD = TIMING.lantern.hold;
+const TAU = Math.PI * 2, DELAY = TIMING.lantern.delay, HOLD = TIMING.lantern.hold;
 /** What the light shows now: the materials read it (notes/lantern.md). ring 0..1, its upper and lower half, the dial behind it, the lamp below. */
 export const glow = { ring: 0.8, up: 1, low: 1, disc: 0, lamp: 0 };
 
@@ -53,26 +53,25 @@ function scan(s: Snap, c: Chan, w: number, wide = 1) {
   const p = 4.6, n = Math.floor(s.now / p), u = s.now / p - n, a = (k: number) => (hk(17, k) * 2 - 1) * 0.42 * wide, d = sm(0.02, 0.16, u), b = sm(0.12, 0.42, u), from = a(n - 1), to = a(n);
   c[CH.eyeX] += w * clamp((lerp(from, to, d) - lerp(from, to, b)) * 2.6, -1, 1); c[CH.chestYaw] += w * lerp(from, to, b); c[CH.eyeY] += w * (hk(23, n) - 0.6) * 0.5 * d;
 }
-/** Between jobs: a small deed if the shared layer has picked one, else it looks about. */
-function rest(s: Snap, c: Chan) { const d = deedOf('lantern'); if (d && me.hands) { deed(d.name, d.t, d.at, s, c, me.hands); return; } if (s.act === 'sleep' || s.speed > 0.02 || s.look) return; scan(s, c, 1 - me.fold); }
+/** Between jobs it looks about (a small deed goes before: the shared layer calls it). */
+function rest(s: Snap, c: Chan) { if (deedOf('lantern') || s.act === 'sleep' || s.speed > 0.02 || s.look) return; scan(s, c, 1 - me.fold); }
 
 /* ---------- what has just happened ---------- */
 const MISS = /^(gone|noway|nowhere|blocked|timeout|interrupted|unavailable|refused|refuted|not-yet|failed|lost|empty|snapped|turnedback|miss|fumble)$/, HIT = /^(confirmed|steps-done|milestone|hit|first|raised|roof)$/, DONE = /^(done|accepted|laid|fitted|got|note|felled)$/;
-const LONG = [0.8, 1.4, 2];
-/** t: seconds since it began to show (the shared layer has waited its delay, turns the box to e.at, and ends it after LONG). */
+/** e.age: seconds since it happened. The shared layer turns the box to e.at for the first part and shows it for 3 s (an alarm 4.5). */
 export function react(e: Ev, s: Snap, c: Chan, h: Hands) {
-  const t = e.age, T = LONG[e.size]; if (me.fold > 0.3) return; const up = 1 - me.sit;
+  const t = e.age - DELAY, T = /alarm|storm|swell/.test(e.kind) ? 4.2 : 2.3; if (t < 0 || me.fold > 0.3) return; const up = 1 - me.sit;
   if (MISS.test(e.kind)) {
     // set back: attention, not sorrow. The dot goes to the empty place, the foot is drawn back, the box tips toward it, the ring stays bright; then level, and on
-    const k = sm5(0.15, 0.5, t) * (1 - sm5(T - 0.2, T + 0.3, t)), side = e.at && turnTo(s, e.at) > 0 ? 0 : 1; if (!e.at) { c[CH.eyeY] -= 0.7 * sm(0, 0.2, t); tip(c, 0.24 * k); }
+    const k = sm5(0.15, 0.5, t) * (1 - sm5(T - 0.6, T, t)), side = e.at && turnTo(s, e.at) > 0 ? 0 : 1; if (!e.at) { c[CH.eyeY] -= 0.7 * sm(0, 0.2, t); tip(c, 0.24 * k); }
     c[CH.bodyPitch] += 0.05 * k; c[CH.light] = Math.max(c[CH.light], 0.9 * k);
     if (e.size && up > 0.5 && s.speed < 0.02 && h.free(side)) { const g = bump(t, 0.2, 0.6, T - 0.4, T); if (g > 0) { footOut(h, side, 0, -0.18, lift(bump(t, 0.2, 0.35, 0.45, 0.6) + bump(t, T - 0.4, T - 0.25, T - 0.15, T), 0.05), g); c[CH.bodyZ] -= 0.08 * g; c[CH.bodyX] += (side ? 1 : -1) * 0.03 * g; } }
-  } else if (HIT.test(e.kind)) { const k = sm5(0.1, 0.45, t); c[CH.light] = lerp(c[CH.light], 1, sm(0, 0.25, t)); c[LC.disc] += sm(0, 0.25, t); c[CH.bodyY] += (0.06 + 0.03 * e.size) * k * (1 - me.sit * 0.5); }
+  } else if (HIT.test(e.kind)) { const k = bump(t, 0.1, 0.45, 1.6, 2.3), l = bump(t, 0, 0.25, 1.8, 2.4); c[CH.light] = lerp(c[CH.light], 1, l); c[LC.disc] += l; c[CH.bodyY] += (0.06 + 0.03 * e.size) * k * (1 - me.sit * 0.5); }
   else if (DONE.test(e.kind)) { c[CH.light] = lerp(c[CH.light], 1, 0.8 * bump(t, 0, 0.2, 0.4, 0.8)); if (s.speed < 0.02) c[CH.bodyY] -= 0.025 * bump(t, 0.1, 0.35, 0.4, 0.8); }
   else if (e.kind === 'alarm' || e.kind === 'stormcall' || e.kind === 'swell') {
     // up at once; the shared look has the box on the place for the first part, and then it looks to the other side of it
-    const k = sm5(0.05, 0.45, t), a = e.at ? clamp(turnTo(s, e.at), -0.5, 0.5) || 0.4 : 0.4; c[CH.light] = lerp(c[CH.light], 1, sm(0, 0.2, t)); c[LC.disc] += k; c[CH.bodyY] += 0.12 * k * up;
-    if (!e.at) { c[CH.chestYaw] += a * k * (1 - sm(0.5 * T, 0.65 * T, t)); c[CH.eyeX] += k * (1 - sm(0.45 * T, 0.5 * T, t)); } c[CH.chestYaw] -= a * sm(0.72 * T, 0.9 * T, t); c[CH.eyeX] -= Math.sign(a) * sm(0.7 * T, 0.76 * T, t);
+    const k = bump(t, 0.05, 0.45, T - 0.6, T), a = e.at ? clamp(turnTo(s, e.at), -0.5, 0.5) || 0.4 : 0.4; c[CH.light] = lerp(c[CH.light], 1, k); c[LC.disc] += k; c[CH.bodyY] += 0.12 * k * up;
+    if (!e.at) { c[CH.chestYaw] += a * k * (1 - sm(0.5 * T, 0.65 * T, t)); c[CH.eyeX] += k * (1 - sm(0.45 * T, 0.5 * T, t)); } c[CH.chestYaw] -= a * bump(t, 0.66 * T, 0.76 * T, T - 0.5, T); c[CH.eyeX] -= Math.sign(a) * bump(t, 0.62 * T, 0.67 * T, T - 0.5, T);
   } else if (e.kind === 'handed' || e.kind === 'received') c[CH.bodyY] -= 0.05 * bump(t, 0, 0.35, 0.4, 0.8);
   else if (e.kind === 'badnut') { c[CH.eyeX] += 0.8 * bump(t, 0, 0.2, 0.8, 1.2); c[CH.chestYaw] += 0.3 * bump(t, 0.2, 0.6, 0.9, 1.4); }
   else if (e.kind === 'woke') { c[CH.light] = lerp(0.08, c[CH.light], sm(0, 0.8, t)); c[CH.bodyY] -= 0.12 * up * (1 - sm(0.9, 2, t)); }
@@ -82,8 +81,14 @@ export function react(e: Ev, s: Snap, c: Chan, h: Hands) {
 function shake(t: number, c: Chan) { for (let i = 0; i < 4; i++) { const u = t - i * 0.42; if (u > 0 && u < 0.36) { const k = Math.sin(u / 0.36 * Math.PI) * Math.sin(u * 52); c[CH.bodyRoll] += (i % 2 ? -1 : 1) * 0.03 * k; c[CH.bodyPitch] += (i < 2 ? 1 : -1) * 0.022 * k; } } }
 
 /* ---------- what a line means (names: talk.ts) ---------- */
+/** The stroke for a name: the shared talk says some by the act of the line, some by the stroke itself. */
+function strokeOf(n: string) {
+  if (/^(accept|agree|noted|will-go)/.test(n)) return 'yes'; if (/^(refuse|decline|object|forbid)/.test(n)) return 'no'; if (n === 'full') return 'full-hands'; if (/^ask-where/.test(n)) return 'look-round'; if (/^(ask|offer)/.test(n)) return 'ask';
+  if (/ ok$|^helped/.test(n)) return 'ok'; if (/ not$/.test(n)) return 'not'; if (/^(tell-where|warn|found)/.test(n)) return 'point'; if (/^(order|assign|propose|plan|counter|lecture|teach)/.test(n)) return 'parts'; if (/^tell-(measure|progress|day|night)/.test(n)) return 'count';
+  if (/^(dont-know|heard-wrong|correct)/.test(n)) return 'unknown'; if (n === 'hand-over') return 'give'; if (n === 'received') return 'take'; return n;
+}
 export function gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
-  const n = g.name, D = Math.max(1.4, g.dur), m = clamp(g.main, 0.05, 0.4) * D, still = s.speed < 0.02 && me.fold < 0.3, up = 1 - me.sit, a = g.at ? clamp(turnTo(s, g.at), -0.5, 0.5) : 0, k = bump(age, Math.max(0.05, m - 0.45), m, m + HOLD, m + HOLD + 0.6);
+  const n = strokeOf(g.name), D = Math.max(1.4, g.dur), m = clamp(g.main, 0.05, 0.4) * D, still = s.speed < 0.02 && me.fold < 0.3, up = 1 - me.sit, a = g.at ? clamp(turnTo(s, g.at), -0.5, 0.5) : 0, k = bump(age, Math.max(0.05, m - 0.45), m, m + HOLD, m + HOLD + 0.6);
   const dip = (at: number, d = 0.1) => { const q = d * bump(age, at - 0.4, at, at + 0.1, at + 0.65); c[CH.bodyY] -= q * (0.35 + 0.65 * up) * (still ? 1 : 0.4); c[LC.disc] += q * 3; };
   const beats = (d: number) => { for (let i = 0, b = clamp(g.beats, 1, 4); i < b; i++) dip(0.6 + i * Math.max(0.9, (D - 1) / b), d); };
   if (n === 'greet') { if (s.meet <= 0) { c[CH.bodyY] += 0.12 * up * bump(age, 0.1, 0.6, 1, 1.5); tip(c, 0.34 * bump(age, 1.1, 1.6, 2, 2.7)); c[CH.light] = lerp(c[CH.light], 1, bump(age, 0, 0.4, 1.5, 2.4)); } else dip(m, 0.06); }
@@ -146,6 +151,6 @@ export const lantern: Character = {
     { row: 'alarm', marker: 'at_look', from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0.12, z: 0 }, heldFor: 1.5 }, { row: 'accept', marker: 'at_look', from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -0.08, z: 0 }, heldFor: 0.1 }, { row: 'low charge', marker: 'at_look', from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -0.06, z: 0 }, heldFor: 2 },
   ],
   work(s: Snap, host: Host) { me.host = host; return workOf(s, host); },
-  ground, task(s, c, h, props) { me.busy = false; me.hands = h; job(s, c, h, props); }, load, face, gesture, react, rest, apply,
+  ground, task(s, c, h, props) { me.busy = false; job(s, c, h, props); }, load, face, gesture, react, rest, apply,
   half: (name) => HALF[name] as number,
 };

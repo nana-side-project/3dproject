@@ -180,7 +180,7 @@ function inspect(b: Bout, c: Chan) { const k = bump(b.r, 0.12, 0.36, 0.7, 0.95);
 const atIt = (s: Snap, from = 1.1) => sm5(from, from + 1, s.t) * (s.ends === 'time' ? sm5(0.9, 1.9, s.leftSeen) : 1);
 /** A foot at local x, y, z of the work, as far as it is at it. */
 function hand(h: Hands, c: Chan, side: 0 | 1, x: number, y: number, z: number, k: number, touch: boolean, o = 0.3) { home(side, A); world(x, y, z, Bp); foot(h, side, along(A, Bp, k, 0.12), k > 0 ? sm5(0, 0.12, k) : 0, touch && k >= 1); open(c, side, o * k); }
-const bow = (c: Chan, k: number, a = 0.26) => { tip(c, a * k); c[CH.eyeY] -= 0.5 * k; };
+const bow = (c: Chan, k: number, a = 0.26) => { tip(c, a * k); c[CH.eyeY] -= 2 * a * k; };
 
 function tool(s: Snap, c: Chan, h: Hands) {
   me.busy = true; const k = atIt(s), b = bout(Math.max(0, s.t - 2.4), 2.4, 6), on = b.r > 0 || s.t < 2.4 ? 0 : 1, u = b.u, cut = sm(0.12, 0.62, u) - sm5(0.7, 1, u), up = on * (1 - sm(0, 0.1, u) + sm(0.62, 0.72, u)); bow(c, k);
@@ -246,7 +246,7 @@ function lab(s: Snap, c: Chan, h: Hands) {
     world(0, 0, 0.52, D); lay('pot', 'pot', D, me.g.head - (b.i * 6 + b.n + a) * 1.1, 1);
   } else if (op === 'soak') {
     me.busy = true; const T = 14, i = Math.floor(t / T), q = t - i * T, dip = bump(q, 1, 2.2, 3.4, 4.6), stir = Math.sin(q * 3) * dip; bow(c, k * (0.4 + 0.6 * sm(0, 1, q) * (1 - sm(6, 7, q)))); hand(h, c, 1, -0.05 + 0.03 * stir, 0.24 - 0.15 * dip, 0.52 + 0.02 * stir, k, false, 0.5 * (1 - dip)); B.r = clamp((q - 5) / 3); B.side = i % 2 ? -1 : 1; inspect(B, c); world(0, 0, 0.52, D); lay('jar', 'jar', D, me.g.head, 1);
-  } else { bow(c, k, 0.1); if (s.look) see(s, c, s.look, 0.5 * k, 0.6 * k); }
+  } else { bow(c, k, -0.05); if (s.look) see(s, c, s.look, 0.5 * k, 0.6 * k); }
 }
 
 /* ---------- looking ---------- */
