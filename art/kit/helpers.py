@@ -9,16 +9,41 @@ def bevel(ob,w=.006,k=2,angle=35):
     m=ob.modifiers.new('b','BEVEL'); m.width=w; m.segments=k; m.limit_method='ANGLE'; m.angle_limit=math.radians(angle); m.harden_normals=False; return apply(ob)
 def apply(ob):
     dg=bpy.context.evaluated_depsgraph_get(); dg.update(); me=bpy.data.meshes.new_from_object(ob.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); ob.modifiers.clear(); ob.data=me; return ob
-def lighter(ob,tris,name=None):
-    """a copy with about `tris` triangles (edges collapsed, colours and uv kept). Good for solid things; foliage is thinned by building it with fewer leaves"""
+def lighter(ob,tris,name=None,smooth=60):
+    """a copy with about `tris` triangles (edges collapsed, colours and uv kept). Good for solid things; foliage is thinned by building it with fewer leaves.
+    smooth: folds sharper than this many degrees stay hard; 180 for stone, clay, skin and all that has no made edge, or thinning leaves razor folds"""
     c=ob.copy(); c.data=ob.data.copy(); bpy.context.collection.objects.link(c); c.name=name or ob.name+'_lt'
     for k,q in NOW.items(): c[k]=q
     n=sum(len(p.vertices)-2 for p in c.data.polygons)
     if n>tris:
         if c.data.has_custom_normals: c.data.normals_split_custom_set([(0,0,0)]*len(c.data.loops))
         b=bmesh.new(); b.from_mesh(c.data); bmesh.ops.triangulate(b,faces=b.faces); bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-5); b.to_mesh(c.data); b.free()   # (the uv seam is kept: uv live on corners)
-        m=c.modifiers.new('d','DECIMATE'); m.ratio=tris/max(1,len(c.data.polygons)); m.use_collapse_triangulate=True; m.delimit={'UV'} if False else set(); apply(c); c.data.shade_smooth(); c.data.set_sharp_from_angle(angle=math.radians(60))
+        m=c.modifiers.new('d','DECIMATE'); m.ratio=tris/max(1,len(c.data.polygons)); m.use_collapse_triangulate=True; m.delimit={'UV'} if False else set(); apply(c); c.data.shade_smooth()
+        if smooth<180: c.data.set_sharp_from_angle(angle=math.radians(smooth))
+        elif c.data.attributes.get('sharp_edge'): c.data.attributes.remove(c.data.attributes['sharp_edge'])
     return c
+def tuck(o,state,near='near',lod='shadow',most=.05,rounds=14):
+    """draw the shadow shape in under the near shape, after o.fit: where it stands proud of it, it throws dark patches on the thing itself. most: how far a point may go, as a part of the longest side"""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update(); W=lambda q:[q.matrix_world@v.co for v in q.data.vertices]; P=[];N=[]
+    for q in o.meshes(state,near):
+        n3=q.matrix_world.to_3x3().inverted().transposed()
+        for v in q.data.vertices: P.append(q.matrix_world@v.co); N.append((n3@v.normal).normalized())
+        for t in q.data.polygons: P.append(q.matrix_world@t.center); N.append((n3@t.normal).normalized())
+    a,b=o.bounds(state,near); cap=most*float(max(b-a)); eps=cap*.04
+    for q in o.meshes(state,lod):
+        F=[tuple(t.vertices) for t in q.data.polygons]; X0=np.array([list(c) for c in W(q)]); X=X0.copy()
+        for _ in range(rounds):
+            T=BVHTree.FromPolygons([Vector(c) for c in X],F); push=np.zeros(len(X)); way=np.zeros_like(X)
+            for p,n in zip(P,N):
+                _,fn,i,d=T.ray_cast(p-n*eps,n,cap*1.5)
+                if i is None or fn.dot(n)<=0: continue
+                for v in F[i]: way[v]-=np.array(fn)*d; push[v]=max(push[v],d)
+            if push.max()<=0: break
+            X+=unit(way)*(push*.6)[:,None]; m=X-X0; l=np.linalg.norm(m,axis=1,keepdims=True); X=X0+m*np.minimum(1,cap/np.maximum(l,1e-9))
+        I=q.matrix_world.inverted()
+        for v,c in zip(q.data.vertices,X): v.co=I@Vector(c)
+        q.data.update()
 def wear(ob,edge=.35,dirt=.35,grain=.10,scale=9.,foot=None,seed=0):
     """vertex colour from the shape itself: outer edges rubbed light, hollows dark, slow blotches; foot=(z0,z1): darker and damp towards the ground. Needs vertices to live on: bevel first"""
     me=ob.data; n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); nr=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',nr); nr=nr.reshape(-1,3)

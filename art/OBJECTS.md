@@ -147,7 +147,7 @@ Measured from today's shape (its own units, before the island scales it):
 
 ## kirikabu
 
-Lane A. Stump left by a felled tree. States: teriha, hau, hasunoha, gajumaru, small. Frozen: r .17 top, .22 foot, h .28; `small` r .10/.11, h .18. Anchors, data: none. Budget: 2000/500/100/80. Builder: src/robots/residents.ts:896-900, src/robots/residents.ts:896-913.
+Lane A. Stump left by a felled tree. States: teriha, hau, hasunoha, gajumaru, small. Frozen: r .17 top, .22 foot, h .28; both centred on their middle, along y (the island lifts them: .1, `small` .09); `small` r .10/.11, h .18. Anchors, data: none. Budget: 2000/500/100/80. Builder: src/robots/residents.ts:896-900, src/robots/residents.ts:896-913.
 
 **Stumps**
 
@@ -316,7 +316,7 @@ Measured from today's shape (its own units, before the island scales it):
 
 ## maruta
 
-Lane B. Loose driftwood log: lying, across the arms, on the bench, beside it. States: whole. Frozen: the shape itself .8529 x .1347 x .1172 along x (measured); as an item the island shows it at .8 of that, .68236 x .10774 x .09378. Anchors, data: `grip`. Budget: 2000/500/100/80. Builder: src/robots/items.ts:38, src/robots/residents.ts:431-438, src/render/common.ts:200, src/robots/items.ts:29-108, src/robots/residents.ts:1467.
+Lane B. Loose driftwood log: lying, across the arms, on the bench, beside it. States: whole. Frozen: the shape itself .8529 x .1347 x .1172 along x (measured); lying, the island scales it by .8 to 1.25; in the arms by .8. Anchors, data: `grip`. Budget: 2000/500/100/80. Builder: src/robots/items.ts:38, src/robots/residents.ts:431-438, src/render/common.ts:200, src/robots/items.ts:29-108, src/robots/residents.ts:1467.
 
 Measured from today's shape (its own units, before the island scales it):
 
@@ -564,7 +564,7 @@ Lane C. Dot: body with all moving parts, antenna, face. States: whole (parts, se
 
 ## dot-dogu
 
-Lane C. Hammer, axe, hoe. States: hammer, axe, hoe. Frozen: handle lengths .2, .34, .5 along z, r .012; head at .35 of the length + .1, .15, .24. Anchors, data: `grip` at the origin. Budget: 2500/500/80/60. Builder: src/robots/models.ts:128-133, src/robots/models.ts.
+Lane C. Hammer, axe, hoe. States: hammer, axe, hoe. Frozen: handle lengths .2, .34, .5 along z, r .012; handle centred at z = .35 of its length; heads at that + .1, .15, .24: .05 x .05 x .1; .02 x .1 x .08, .04 up; .12 x .012 x .07, .03 down. Anchors, data: `grip` at the origin. Budget: 2500/500/80/60. Builder: src/robots/models.ts:128-133, src/robots/models.ts.
 
 **Dot's hand tools: hammer, axe, hoe**
 
@@ -599,7 +599,7 @@ Lane C. Workbench: stump and plank. States: whole. Frozen: plank top at y .495, 
 
 ## ita
 
-Lane C. Shaped board, and the curl of a shaving. States: board, chip. Frozen: board .9 x .06 x .14; chip as today (measure). Anchors, data: `grip`. Budget: 1200/300/30/20. Builder: src/robots/residents.ts:1107-1115, src/robots/residents.ts:346-353.
+Lane C. Shaped board, and the curl of a shaving. States: board, chip. Frozen: board .9 x .06 x .14; chip .025 x .012 x .018, centred. Anchors, data: `grip`. Budget: 1200/300/30/20. Builder: src/robots/residents.ts:1107-1115, src/robots/residents.ts:346-353.
 
 Measured from today's shape (its own units, before the island scales it):
 
@@ -642,7 +642,7 @@ Lane D. Lantern: box, ring face, eye dot, four legs, under-lamp. States: whole (
 
 ## lantern-slate
 
-Lane D. Its fold-out recording slate (last: hardly ever seen). States: folded, open. Frozen: as today: measure. Anchors, data: `hinge`. Budget: 2000/500/100/80. Builder: src/robots/models.ts:337-366, 423-441, src/robots/models.ts.
+Lane D. Its fold-out recording slate (last: hardly ever seen). States: folded, open. Frozen: `open`: frame .29 x .018 x .27, its near edge at the hinge (z 0 to .27), face .265 x .244 on top; hinge bar .24 long, r .012, at (0,.39,.22) of the body. No folded shape exists today. Anchors, data: `hinge`. Budget: 2000/500/100/80. Builder: src/robots/models.ts:337-366, 423-441, src/robots/models.ts.
 
 **Lantern's fold-out recording slate (star study)**
 
@@ -677,7 +677,7 @@ Lane E. Rakko: sea otter, kelp scarf, tuft. No mouth, no cheeks, big black nose,
 
 ## rakko-ishi
 
-Lane E. Its banded stone. States: whole. Frozen: as today: measure. Anchors, data: `grip`. Budget: 1000/250/40/30. Builder: src/robots/creatures.ts:155-157.
+Lane E. Its banded stone. States: whole. Frozen: .1 x .052 x .084 with a pale band round it, standing out to x +-.0485; centred. Anchors, data: `grip`. Budget: 1000/250/40/30. Builder: src/robots/creatures.ts:155-157.
 
 **Rakko's food and stone: urchin, crab, clam, banded stone**
 
@@ -776,6 +776,12 @@ See also `koya-hashira`: Hut (Dot's first shelter): 4 posts, 4 beams, 10 roof sl
 
 Lane G. House post (0-5). States: whole. Frozen: r .07 (foot .077), from y -.35 to 2.15 in the house; centred, along y. Anchors, data: none. Budget: 800/250/40/30. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
 
+Measured from today's shape:
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| whole | -0.07507, -1.25, -0.06937 | 0.07507, 1.25, 0.077 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[0].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+
 **House, posts and frame (6 posts, 6 plates/ties/ridge steps, 4 braces, 8 rafters)**
 
 - Where: src/robots/house.ts:62-80; steps :21-31; shown by drawHouse src/robots/residents.ts:948-953; placed :444-455
@@ -787,25 +793,60 @@ Lane G. House post (0-5). States: whole. Frozen: r .07 (foot .077), from y -.35 
 
 ## ie-keta
 
-Lane G. Plates, ties, ridge with its two king posts (6-11). States: plate, tie, ridge. Frozen: plate r .06 l 3.7; tie r .055 l 2.8; ridge r .05 l .9 at y 3.45, king posts r .04 from 2.14. Anchors, data: none. Budget: 1500/400/60/40. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
+Lane G. Plates, ties, ridge with its two king posts (6-11). States: plate, tie, ridge. Frozen: radius at the top end, the foot 1.1 times that; plate r .06 l 3.7 and tie r .055 l 2.8, along y, centred; ridge in the house's own space: r .05 l .9 along z at y 3.45, king posts r .04 at z +-.45 from y 2.14. Anchors, data: none. Budget: 1500/400/60/40. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
+
+Measured from today's shape:
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| plate | -0.06435, -1.85, -0.05946 | 0.06435, 1.85, 0.066 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[6].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| tie | -0.05898, -1.4, -0.05451 | 0.05898, 1.4, 0.0605 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[8].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| ridge (house space) | -0.05362, 2.14, -0.48964 | 0.05362, 3.49955, 0.494 | 84 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[11]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
 
 See also `ie-hashira`: House, posts and frame (6 posts, 6 plates/ties/ridge steps, 4 braces, 8 rafters).
 
 ## ie-sujikai
 
-Lane G. House brace (12-15). States: whole. Frozen: r .035, l 1.2021 (.85 rise, .85 run), along y, centred. Anchors, data: none. Budget: 800/250/40/30. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
+Lane G. House brace (12-15). States: whole. Frozen: r .035 (foot .0385), l 1.2021 (.85 rise, .85 run), along y, centred. Anchors, data: none. Budget: 800/250/40/30. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
+
+Measured from today's shape:
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| whole | -0.03753, -0.60104, -0.03469 | 0.03753, 0.60104, 0.0385 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[12].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
 
 See also `ie-hashira`: House, posts and frame (6 posts, 6 plates/ties/ridge steps, 4 braces, 8 rafters).
 
 ## ie-taruki
 
-Lane G. Rafters (16-23). States: hip, side, end. Frozen: r .035; from the eave (y 1.6, .5 out) to the ridge (y 3.45): lengths follow from the points in the facts. Anchors, data: none. Budget: 800/250/40/30. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
+Lane G. Rafters (16-23). States: hip, side, end. Frozen: r .035 (foot .0385, the eave end), along y, centred; lengths hip 3.2043, side and end 2.6163. Anchors, data: none. Budget: 800/250/40/30. Builder: src/robots/house.ts:62-80, src/robots/residents.ts:948-953.
+
+Measured from today's shape:
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| hip | -0.03753, -1.60215, -0.03469 | 0.03753, 1.60215, 0.0385 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[16].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| side | -0.03753, -1.30815, -0.03469 | 0.03753, 1.30815, 0.0385 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[20].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| end | -0.03753, -1.30815, -0.03469 | 0.03753, 1.30815, 0.0385 | 28 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[22].geometry` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
 
 See also `ie-hashira`: House, posts and frame (6 posts, 6 plates/ties/ridge steps, 4 braces, 8 rafters).
 
 ## ie-kaya
 
-Lane G. Thatched roof, 8 courses and the cap (24-31). States: k0 to k7. Frozen: each course its own state, in the house's own space; eave y 1.6, half width 1.85, half depth 2.3, ridge 3.45 (+.3 cap); a neat edge when the course above is gone; the underside is seen. Anchors, data: none. Budget: each 2500/600/60/40. Builder: src/robots/house.ts:82-102, src/robots/residents.ts:950, :1174.
+Lane G. Thatched roof, 8 courses and the cap (24-31). States: k0 to k7. Frozen: each course its own state, in the house's own space; measured boxes in the facts: k0 from y 1.512, k7 to y 3.75; a neat edge when the course above is gone; the underside is seen. Anchors, data: none. Budget: each 2500/600/60/40. Builder: src/robots/house.ts:82-102, src/robots/residents.ts:950, :1174.
+
+Measured from today's shape (in the house's own space):
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| k0 | -1.87775, 1.51225, -2.32775 | 1.87775, 2.05125, 2.32775 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[24]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k1 | -1.702, 1.688, -2.152 | 1.702, 2.2825, 2.152 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[25]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k2 | -1.47075, 1.91925, -1.92075 | 1.47075, 2.51375, 1.92075 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[26]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k3 | -1.2395, 2.1505, -1.6895 | 1.2395, 2.745, 1.6895 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[27]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k4 | -1.00825, 2.38175, -1.45825 | 1.00825, 2.97625, 1.45825 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[28]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k5 | -0.777, 2.613, -1.227 | 0.777, 3.2075, 1.227 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[29]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k6 | -0.54575, 2.84425, -0.99575 | 0.54575, 3.43875, 0.99575 | 16 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[30]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| k7 | -0.3145, 3.0755, -0.7645 | 0.3145, 3.75, 0.7645 | 24 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[31]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
 
 **House thatched roof (8 courses and ridge cap)**
 
@@ -820,6 +861,15 @@ Lane G. Thatched roof, 8 courses and the cap (24-31). States: k0 to k7. Frozen: 
 
 Lane G. Bamboo lattice, 4 walls (32-35). States: back, right, front, left. Frozen: walls at x +-1.35, z +-1.8; to y 2.05; rods r .012; door on the front .9 x 1.45. Anchors, data: none. Budget: each 4000/800/60/40. Builder: src/robots/house.ts:104-128.
 
+Measured from today's shape (in the house's own space):
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| back | -1.35, 0, -1.81189 | 1.35, 2.05, -1.7868 | 560 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[32]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| right | 1.33713, 0, -1.8 | 1.36287, 2.05, 1.8 | 560 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[33]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| front | -1.35, 0, 1.78811 | 1.35, 2.05, 1.8132 | 560 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[34]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| left | -1.36287, 0, -1.8 | -1.33713, 2.05, 1.8 | 560 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[35]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+
 **House walls: bamboo lattice, then clay daub, with doorway**
 
 - Where: src/robots/house.ts:104-128
@@ -833,11 +883,26 @@ Lane G. Bamboo lattice, 4 walls (32-35). States: back, right, front, left. Froze
 
 Lane G. Clay daub over it, 4 walls (36-39). States: back, right, front, left. Frozen: slabs .07 thick, y -.1 to 2.1, same door. Anchors, data: none. Budget: each 1500/300/40/30. Builder: src/robots/house.ts:104-128.
 
+Measured from today's shape (in the house's own space):
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| back | -1.35, -0.1, -1.835 | 1.35, 2.1, -1.765 | 12 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[36]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| right | 1.315, -0.1, -1.8 | 1.385, 2.1, 1.8 | 12 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[37]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| front | -1.35, -0.1, 1.765 | 1.35, 2.1, 1.835 | 36 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[38]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+| left | -1.385, -0.1, -1.8 | -1.315, 2.1, 1.8 | 12 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[39]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
+
 See also `ie-kabeshita`: House walls: bamboo lattice, then clay daub, with doorway.
 
 ## ie-yuka
 
-Lane G. Raised bamboo floor (40). States: whole. Frozen: 16 poles r .04 l 2.4 at y .32, z -1.6 to -.325; four legs. Anchors, data: none. Budget: 4000/800/80/60. Builder: src/robots/house.ts:129-134.
+Lane G. Raised bamboo floor (40). States: whole. Frozen: in the house's own space: 16 poles r .04 l 2.4 at y .32, z -1.6 to -.325; four legs. Anchors, data: none. Budget: 4000/800/80/60. Builder: src/robots/house.ts:129-134.
+
+Measured from today's shape (in the house's own space):
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| whole | -1.2, -0.08, -1.64 | 1.2, 0.35464, -0.285 | 480 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[40]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
 
 **House interior: raised bamboo sleeping floor and Lantern's work table**
 
@@ -850,7 +915,13 @@ Lane G. Raised bamboo floor (40). States: whole. Frozen: 16 poles r .04 l 2.4 at
 
 ## ie-dai
 
-Lane G. Lantern's work table (41). States: whole. Frozen: top .9 x .05 x .5 at y .75. Anchors, data: `top`. Budget: 1500/400/60/40. Builder: src/robots/house.ts:129-134.
+Lane G. Lantern's work table (41). States: whole. Frozen: in the house's own space: top .9 x .05 x .5 at (-.8, .75, 1.3), legs r .025 at +-.38, +-.2 of that. Anchors, data: `top`. Budget: 1500/400/60/40. Builder: src/robots/house.ts:129-134.
+
+Measured from today's shape (in the house's own space):
+
+| state | min x, y, z | max x, y, z | triangles today | how |
+|---|---|---|---|---|
+| whole | -1.25, -0.005, 1.05 | -0.35, 0.775, 1.55 | 108 | `makeHouseLook({ wood: M, wood2: M, mk: () => M }).parts[41]` in src/robots/house.ts (M: new THREE.MeshBasicMaterial()) |
 
 See also `ie-yuka`: House interior: raised bamboo sleeping floor and Lantern's work table.
 
@@ -1008,7 +1079,7 @@ Lane H. Oil lamp dish. States: whole. Frozen: r .09 top .06 foot, h .04; needs a
 
 ## kamado
 
-Lane H. Fire pit: ring of nine stones, sticks. States: ring, sticks. Frozen: stones r .11 on a ring of .45; sticks .6 long; solid r .45. Anchors, data: `flame` (0,.2,0). Budget: 4000/1000/120/100. Builder: src/robots/residents.ts:431-438, src/render/common.ts:200.
+Lane H. Fire pit: ring of nine stones, sticks. States: ring, sticks. Frozen: stones r .11 on a ring of .45; sticks .6 long; solid r .45. Anchors, data: `flame` (0,.1,0): foot of the flames, which reach y .6; the fire's light is at y .5. Budget: 4000/1000/120/100. Builder: src/robots/residents.ts:431-438, src/render/common.ts:200.
 
 See also `maruta`: Fire pit: stone ring, sticks, flames, sparks and firelight.
 
@@ -1298,7 +1369,7 @@ See also `tsunomegani`: Night beach crabs, coconut crab and burrows.
 
 ## kani-ana
 
-Lane I. Burrow mouths of both crabs, the den at the foot of a pandanus. States: ghost, coconut. Frozen: burrow depth .06, den depth .17 (open mouth sizes: see the code); lies on the ground, origin at the middle of the mouth. Anchors, data: none. Budget: 200/60/-/-. Builder: src/ocean/crab.ts:264-311.
+Lane I. Burrow mouths of both crabs, the den at the foot of a pandanus. States: ghost, coconut. Frozen: today a flat darkening of the sand: mouth about .04 across, thrown sand to z .11; `coconut` is drawn at 3 times that by the island (mouth about .14), without thrown sand; both in the unit size, .85 to 1.15 by burrow; origin in the middle of the mouth. Anchors, data: none. Budget: 200/60/-/-. Builder: src/ocean/crab.ts:264-311.
 
 **Burrow mouths and dens**
 
@@ -1582,7 +1653,7 @@ Measured from today's shape (its own units, before the island scales it):
 
 ## utsubo
 
-Lane J. Moray with the mouth of its hole, sea kraits. States: moray, krait, krait2, hole. Frozen: as today: measure. Anchors, data: aS aA aM. Budget: 2400/600/-/-. Builder: src/eco/critters.ts:261.
+Lane J. Moray with the mouth of its hole, sea kraits. States: moray, krait, krait2, hole. Frozen: moray, straight: 1 long along y, .0242 x .028; `hole` flat, x +-1.8 by y +-1.5 with a ragged edge, facing z (the island scales it by .075 of the moray's length); kraits: see the code. Anchors, data: aS aA aM. Budget: 2400/600/-/-. Builder: src/eco/critters.ts:261.
 
 Measured from today's shape (its own units, before the island scales it):
 

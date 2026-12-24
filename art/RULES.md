@@ -22,7 +22,7 @@ What makes it good, and what your object must have too:
 - **Leaves as shapes, not a green ball**: whole rosettes, young and old leaves, gaps you can see into.
 - **Lively, clear colour.** Not grey, not neon. The sample's palette is in `art/kit/mats.py`.
 
-Two finished examples to copy from: `art/objects/coconut` (a solid thing, two states) and `art/objects/kusatobera` (a plant).
+Three finished examples to copy from: `art/objects/coconut` (a solid thing, two states), `art/objects/kusatobera` (a plant) and `art/objects/iwa` (stone: shaped fine, then thinned to every level).
 
 ## Begin
 
@@ -32,7 +32,7 @@ art/make coconut                  # proves your machine works; compare with art/
 ```
 
 1. Take an id nobody has from the table below. Read its entry in `art/OBJECTS.md`, then **the builder's code** at the line given. The table is a guide; where code and table disagree, the code is right, and say so in your commit.
-2. Make `art/objects/<id>/object.json` and `build.py` (next section). Measure today's shape with `art/make --old <id>`: that prints the real box to freeze.
+2. Make `art/objects/<id>/object.json` and `build.py` (next section). Measure today's shape with `art/make --old <id>` (it reads `old` in your `object.json`, so write `id` and `old` first): that prints the real box to freeze.
 3. `art/make <id> --fast --no-stills` while you shape it (seconds), `--only=close` or `--only=compare` to look, then `art/make <id>` for everything.
 4. Judge your pictures (below), change, repeat. Expect many rounds; the first is never good enough.
 5. Commit your one folder and its `.glb`.
@@ -42,6 +42,7 @@ art/make coconut                  # proves your machine works; compare with art/
 | `art/make <id>` | build, checks, light, `.glb`, `entry.json`, all stills | 2 to 3 min |
 | `art/make <id> --fast --no-stills` | the same without pictures, coarser light | 1 to 10 s |
 | `art/make <id> --only=close` | one still: `times`, `compare`, `levels`, `close`, `turn` | 10 to 60 s each |
+| `art/make <id> --only=levels --states=c,d` | the same stills of other states (`times`, `compare`, `close` show the first, `levels` three, `turn` four): kept in the cache | 20 to 60 s each |
 | `art/make --old <id>` | size and triangles of today's shape | 2 s |
 | `art/make --swatches [names]` | the shared materials on a ball, a bar and a plate | 1 to 4 min |
 | `art/make --shot '<json>' <id> out.jpg` | a picture of your own; the fields are listed at `shoot` in `art/kit/stage/stage.js` | 10 to 20 s |
@@ -68,8 +69,8 @@ public/models/<id>.glb         the result                                   made
 | `triangles` | budget for `near`, `mid`, `far`, `shadow` |
 | `upto` | metres to which near and mid are used |
 | `materials` | how many materials at most: each is a draw call |
-| `textures` | `{ "bark": 1024 }`: picture size in pixels, only where the default is too large |
-| `bytes` | largest `.glb` |
+| `textures` | `{ "mine": 512 }`: picture size in pixels, for a material of your own only. A shared picture keeps the size in `mats.py` everywhere, or it cannot be shared |
+| `bytes` | largest `.glb`, shared pictures not counted (default 1,000,000) |
 | `anchors`, `needs` | named places, `at` and `turn` (degrees); `needs` lists those that must exist |
 | `sway` | `"plant"` for anything the wind moves |
 | `shade` | `"part"` when the parts move against each other (residents) or are built one by one: each is shaded only by itself |
@@ -88,7 +89,7 @@ def build(o):
     o.fit('whole')              # onto the frozen box; refuses to stretch more than 25%
 ```
 
-Read the one-line descriptions in `art/kit/helpers.py` and `art/kit/lib.py`: bevel, wear, pipe, culm (bamboo), rope, lash, bind, thatch, rosettes, blob, lighter (a coarser copy), lathe, rbox, tube, leaves.
+Read the one-line descriptions in `art/kit/helpers.py` and `art/kit/lib.py`: bevel, wear, pipe, culm (bamboo), rope, lash, bind, thatch, rosettes, blob, lighter (a coarser copy; `smooth=180` for stone, clay and skin, or thinning leaves razor folds), tuck (the shadow shape drawn in under the near one), lathe, rbox, tube, leaves.
 
 ## Rules that are checked
 
@@ -96,7 +97,7 @@ Read the one-line descriptions in `art/kit/helpers.py` and `art/kit/lib.py`: bev
 
 **Frozen sizes.** The residents live by numbers measured from today's shapes. `make` fails if a frozen side is off by more than `tol` (mid 4 times, far 8 times that). If a box is not in the table, measure it and freeze it. Never "improve" a proportion that is frozen; put the beauty inside the box.
 
-**Levels.** `near`, `mid`, `far` and `shadow` (never seen, only casts, one mesh a part). Mid and far are matched to near's mean colour by the kit. They must keep near's outline and mass: look at `levels.jpg`, bottom row, at the real distance. Things under 30 cm may leave out `far` if the island would not draw them there.
+**Levels.** `near`, `mid`, `far` and `shadow` (never seen, only casts, one mesh a part). The shadow shape must lie just inside near, or it throws black patches on the thing itself: call `tuck(o, state)` after `o.fit` for anything solid; it may be up to 6% smaller than the frozen box. Mid and far are matched to near's mean colour by the kit. They must keep near's outline and mass: look at `levels.jpg`, bottom row, at the real distance. Things under 30 cm may leave out `far` if the island would not draw them there.
 
 | Kind | near | mid | far | shadow |
 |---|---|---|---|---|
@@ -111,7 +112,7 @@ Read the one-line descriptions in `art/kit/helpers.py` and `art/kit/lib.py`: bev
 
 A budget is a ceiling. Spend triangles where the outline shows; let the picture do the rest.
 
-**Materials and pictures.** Use the shared ones in `art/kit/mats.py`; everything made of the same thing then shares one picture. At most 4 materials an object, fewer is better. A material of your own only if none fits: `mats.extra(...)` in your `build.py`, pictures in your folder. Default picture size 1,024 or less. All land models together are to stay under 40 MB to load and 600 MB on the graphics card, so aim for under 1.5 MB a file; a small thing under 0.5 MB.
+**Materials and pictures.** Use the shared ones in `art/kit/mats.py`; everything made of the same thing then shares one picture. At most 4 materials an object, fewer is better. A material of your own only if none fits: `mats.extra(...)` in your `build.py`, pictures in your folder. Every file carries its own copy of the shared pictures (named `rock_d.png@768` and so on); they are to be kept once when the lanes are put together, so do not save on them. All land models together are to stay under 40 MB to load and 600 MB on the graphics card: aim for under 1 MB a file without shared pictures, a small thing under 0.3 MB (`art/make` prints both).
 
 **States.** One glTF node a state, in the order of `object.json`. The names in the table are proposals from the plan; keep them so that whoever wires the object finds them.
 
@@ -141,6 +142,7 @@ Open all five pictures at full size. Write down three things that are worse than
 - Lines beginning `note:` or `FAIL` that `art/make` prints: a "small open rim" is usually a hole.
 - `close.jpg`: is every edge soft, does each material read, is any picture stretched, smeared or repeated? Are there holes, grey or black faces?
 - `times.jpg`: morning, late morning, evening, overcast. In the evening the sunny side must turn warm, in overcast it must not look flat. Beside the sample's prop, is it too bright, too grey, too green?
+- Black patches in the picture `near + shadow shape`: the shadow shape stands proud of near (`tuck`).
 - `levels.jpg`: top row, all levels at one distance; bottom row, near and mid, then mid and far, at the real distance. Would you see the change? Does the shadow of `shadow` match near's?
 - `turn.jpg`: all sides, also those nobody looks at. Things the residents carry are seen from below.
 
@@ -157,7 +159,7 @@ The pictures are drawn by software: they judge looks, never speed. Do not claim 
 
 ## Who makes what
 
-91 objects, two of them made. The plan counted about 82 rows; some rows are several separate shapes, and some shapes serve several rows, so the number of folders differs. Sizes in metres, island axes, `+-` for both sides. Budget: near/mid/far/shadow. Most boxes were also **measured** and stand in `art/OBJECTS.md`; where a rounded number here differs from a measured one, the measured one counts. "As today: measure" means nobody has yet: do it with `--old` first and freeze it. The rest was read from the code and partly checked: look at the code before you trust it. `art/model-sizes.json` is the list of numbers the island's own check compares (copied from branch look/fingerprint): residents, held things, solids, tree trunks, corals.
+91 objects, three of them made. The plan counted about 82 rows; some rows are several separate shapes, and some shapes serve several rows, so the number of folders differs. Sizes in metres, island axes, `+-` for both sides. Budget: near/mid/far/shadow. Most boxes were also **measured** and stand in `art/OBJECTS.md`; where a rounded number here differs from a measured one, the measured one counts. "As today: measure" means nobody has yet: do it with `--old` first and freeze it. The rest was read from the code and partly checked: look at the code before you trust it. `art/model-sizes.json` is the list of numbers the island's own check compares (copied from branch look/fingerprint): residents, held things, solids, tree trunks, corals.
 
 Lanes C, D, E and F (the residents) show the owner pictures of the shape before anything goes into the island. `sakumotsu` waits for the owner to say which plant it is.
 
@@ -170,7 +172,7 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 | `ki-hasunoha` | ハスノハギリ, grown (forest and beach edge) | src/ocean/forest.ts:101-105, src/ocean/shore.ts:318-352 | a, b | top at y 1, foot at y -.05 (unit height; the island scales by 2.2 m or more); 2 shapes `a` `b` in this order; line of the first trunk | as above | 16000/4000/1000/400 |
 | `ki-gajumaru` | ガジュマル, grown | src/ocean/forest.ts:106-118 | a, b | top at y 1, foot at y -.05 (unit height; the island scales by 2.2 m or more); 2 shapes `a` `b` in this order; line of the first trunk (this kind has none) | none; no new collision for the hanging roots | 16000/4000/1000/400 |
 | `wakagi` | Young trees, one of each kind; the hau one is also what Dot clears | src/ocean/forest.ts:228, src/robots/residents.ts:388-406, src/robots/residents.ts:389-406 | teriha, hau, hasunoha, gajumaru | unit height, as the grown ones; .9-3.2 m on the island, 2.7 m at the homestead | none | 2000/500/150/100 |
-| `kirikabu` | Stump left by a felled tree | src/robots/residents.ts:896-900, src/robots/residents.ts:896-913 | teriha, hau, hasunoha, gajumaru, small | r .17 top, .22 foot, h .28; `small` r .10/.11, h .18 | none | 2000/500/100/80 |
+| `kirikabu` | Stump left by a felled tree | src/robots/residents.ts:896-900, src/robots/residents.ts:896-913 | teriha, hau, hasunoha, gajumaru, small | r .17 top, .22 foot, h .28; both centred on their middle, along y (the island lifts them: .1, `small` .09); `small` r .10/.11, h .18 | none | 2000/500/100/80 |
 | `kusatobera` | クサトベラ shrub (made: the example) | src/ocean/shore.ts:613-625 | whole | -.747..771 x -.684..755, top .669 | none | 8000/1500/250/200 |
 | `monpanoki` | モンパノキ, silver shrub-tree | src/ocean/shore.ts:626-642 | whole | -.665..595 x -.592..656, from y -.008 to .945 | none | 8000/1500/250/250 |
 | `adan` | アダン on the beach, and the two cut for the sail | src/ocean/shore.ts:514-549,677 | full, thinned, stripped | trunk line: base (0,.12,0) top (.05,.42,0), radius .035 to .028; crown today 1.43 x .97 x 1.38, unit height | `trunk_base` `trunk_top` `den` (at the root) | 5000/1000/150/150 |
@@ -182,8 +184,8 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 | id | what | today's builder | states | frozen size, origin | anchors, data | budget |
 |---|---|---|---|---|---|---|
 | `ryuboku` | Big driftwood on the high-tide line (never picked up) | src/ocean/shore.ts:646-654 | whole | -.557..502 along x, y -.049..188, z -.115..124; straight; solid along x -.5..5; root plate at x = -.5 | none | 4000/1000/100/100 |
-| `maruta` | Loose driftwood log: lying, across the arms, on the bench, beside it | src/robots/items.ts:38, src/robots/residents.ts:431-438, src/render/common.ts:200, src/robots/items.ts:29-108, src/robots/residents.ts:1467 | whole | the shape itself .8529 x .1347 x .1172 along x (measured); as an item the island shows it at .8 of that, .68236 x .10774 x .09378 | `grip` | 2000/500/100/80 |
-| `iwa` | Raised limestone rocks on beach and land | src/ocean/shore.ts:655-672 | a, b, c, d | -1.044..1.089 x -.932..880, from y -.2 to .61; solid radius 1.05, top .7 (unit scale) | none | 3000/600/120/100 |
+| `maruta` | Loose driftwood log: lying, across the arms, on the bench, beside it | src/robots/items.ts:38, src/robots/residents.ts:431-438, src/render/common.ts:200, src/robots/items.ts:29-108, src/robots/residents.ts:1467 | whole | the shape itself .8529 x .1347 x .1172 along x (measured); lying, the island scales it by .8 to 1.25; in the arms by .8 | `grip` | 2000/500/100/80 |
+| `iwa` | Raised limestone rocks on beach and land (made: the example) | src/ocean/shore.ts:655-672 | a, b, c, d | -1.044..1.089 x -.932..880, from y -.2 to .61; solid radius 1.05, top .7 (unit scale) | none | 3000/600/120/100 |
 | `ishi` | Loose stone; three round the pot | src/robots/items.ts:57, src/robots/residents.ts:1278-1280, src/robots/residents.ts:854-858, :883, src/robots/items.ts:29-108, src/robots/residents.ts:1467 | whole | .26412 x .14019 x .22186 | `grip` | 2000/500/100/80 |
 | `tsumi-ishi` | Flat stone of a cairn | src/robots/items.ts:57, src/robots/residents.ts:1278-1280 | a, b, c | radius .16; stacks every .22 m at scale 1, .8, .6, .4: flat top and bottom | none | 800/250/40/30 |
 | `kai` | Shell: lying, held, and on Rakko's pile | src/robots/items.ts:50, src/robots/residents.ts:1276-1277 | top (loose), pile | .12153 x .06964 x .06736; `pile` half dome r .05, flat side down | `grip` | 1500/300/40/30 |
@@ -196,23 +198,23 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 | id | what | today's builder | states | frozen size, origin | anchors, data | budget |
 |---|---|---|---|---|---|---|
 | `dot` | Dot: body with all moving parts, antenna, face | src/robots/models.ts:108-210, src/robots/residents.ts:165-171, src/robots/models.ts:126-127, 185, src/robots/residents.ts:4279, src/robots/residents.ts | whole (parts, see the facts) | r .18983, height 1.1770, step .38841, foot 0; eye (0,.87,.17); hips (+-.1,.36), shoulders (+-.22,.64), head .86; front +z | one per joint, same name as the part; `hand_l` `hand_r` `eye` `held` (0,.5,.27) | 25000/8000/2000/800 |
-| `dot-dogu` | Hammer, axe, hoe | src/robots/models.ts:128-133, src/robots/models.ts | hammer, axe, hoe | handle lengths .2, .34, .5 along z, r .012; head at .35 of the length + .1, .15, .24 | `grip` at the origin | 2500/500/80/60 |
+| `dot-dogu` | Hammer, axe, hoe | src/robots/models.ts:128-133, src/robots/models.ts | hammer, axe, hoe | handle lengths .2, .34, .5 along z, r .012; handle centred at z = .35 of its length; heads at that + .1, .15, .24: .05 x .05 x .1; .02 x .1 x .08, .04 up; .12 x .012 x .07, .03 down | `grip` at the origin | 2500/500/80/60 |
 | `sagyodai` | Workbench: stump and plank | src/robots/residents.ts:346-353 | whole | plank top at y .495, 1.1 x .05 x .3; stump r .22/.26, h .45; origin on the ground | `top` (0,.53,0) | 5000/1000/100/100 |
-| `ita` | Shaped board, and the curl of a shaving | src/robots/residents.ts:1107-1115, src/robots/residents.ts:346-353 | board, chip | board .9 x .06 x .14; chip as today (measure) | `grip` | 1200/300/30/20 |
+| `ita` | Shaped board, and the curl of a shaving | src/robots/residents.ts:1107-1115, src/robots/residents.ts:346-353 | board, chip | board .9 x .06 x .14; chip .025 x .012 x .018, centred | `grip` | 1200/300/30/20 |
 
 ### Lane D: Lantern
 
 | id | what | today's builder | states | frozen size, origin | anchors, data | budget |
 |---|---|---|---|---|---|---|
 | `lantern` | Lantern: box, ring face, eye dot, four legs, under-lamp | src/robots/models.ts:324-444, src/robots/models.ts:330-336, 414-422, 442 | whole (parts) | r .3741, height .83389, step .27518; eye (0,.59,.22); thigh .22, shin .4, hips (+-.2,.48) | one per joint; `eye` `lamp` `held` (0,.5,.27) | 25000/8000/2000/800 |
-| `lantern-slate` | Its fold-out recording slate (last: hardly ever seen) | src/robots/models.ts:337-366, 423-441, src/robots/models.ts | folded, open | as today: measure | `hinge` | 2000/500/100/80 |
+| `lantern-slate` | Its fold-out recording slate (last: hardly ever seen) | src/robots/models.ts:337-366, 423-441, src/robots/models.ts | folded, open | `open`: frame .29 x .018 x .27, its near edge at the hinge (z 0 to .27), face .265 x .244 on top; hinge bar .24 long, r .012, at (0,.39,.22) of the body. No folded shape exists today | `hinge` | 2000/500/100/80 |
 
 ### Lane E: Rakko and food
 
 | id | what | today's builder | states | frozen size, origin | anchors, data | budget |
 |---|---|---|---|---|---|---|
 | `rakko` | Rakko: sea otter, kelp scarf, tuft. No mouth, no cheeks, big black nose, drooping eyes, round seat, scarf low | src/robots/creatures.ts:75-279 | whole, sit (the sitting rump) | r .38974, height .42605, step .10651 at its scale of 1.2; eye (0,.0863,.5844) | one per joint; `eye` `hand` (0,-.18,.168) | 25000/8000/2000/800 |
-| `rakko-ishi` | Its banded stone | src/robots/creatures.ts:155-157 | whole | as today: measure | `grip` | 1000/250/40/30 |
+| `rakko-ishi` | Its banded stone | src/robots/creatures.ts:155-157 | whole | .1 x .052 x .084 with a pale band round it, standing out to x +-.0485; centred | `grip` | 1000/250/40/30 |
 | `uni` | Sea urchin (food) | src/robots/creatures.ts:51-70, src/robots/creatures.ts:57, src/robots/residents.ts | whole | test r .032, spines to 1.55 of it, .8 flat | `grip` | 2000/400/60/40 |
 | `kani-esa` | Red rock crab (food) | src/robots/creatures.ts:51-70, src/robots/creatures.ts:57, src/robots/residents.ts | whole | shell .08 x .032 x .064, legs to about x .072 | `grip` | 2000/400/60/40 |
 | `nimaigai` | Clam (food) | src/robots/creatures.ts:51-70, src/robots/creatures.ts:57, src/robots/residents.ts | whole | two halves .068 x .024 x .056, at y +-.008 | `grip` | 1200/300/40/30 |
@@ -232,14 +234,14 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 | `koya-yane` | Hut roof slat (parts 8-17) | src/robots/residents.ts:327-343 | a, b | 2.1 x .04 x .17, centred | `grip` | 800/250/40/30 |
 | `koya-kui` | Hut fence stake (parts 18-23) | src/robots/residents.ts:327-343 | whole | .7 long, r .035/.04, along y, centred | `grip` | 800/250/40/30 |
 | `ie-hashira` | House post (0-5) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | whole | r .07 (foot .077), from y -.35 to 2.15 in the house; centred, along y | none | 800/250/40/30 |
-| `ie-keta` | Plates, ties, ridge with its two king posts (6-11) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | plate, tie, ridge | plate r .06 l 3.7; tie r .055 l 2.8; ridge r .05 l .9 at y 3.45, king posts r .04 from 2.14 | none | 1500/400/60/40 |
-| `ie-sujikai` | House brace (12-15) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | whole | r .035, l 1.2021 (.85 rise, .85 run), along y, centred | none | 800/250/40/30 |
-| `ie-taruki` | Rafters (16-23) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | hip, side, end | r .035; from the eave (y 1.6, .5 out) to the ridge (y 3.45): lengths follow from the points in the facts | none | 800/250/40/30 |
-| `ie-kaya` | Thatched roof, 8 courses and the cap (24-31) | src/robots/house.ts:82-102, src/robots/residents.ts:950, :1174 | k0 to k7 | each course its own state, in the house's own space; eave y 1.6, half width 1.85, half depth 2.3, ridge 3.45 (+.3 cap); a neat edge when the course above is gone; the underside is seen | none | each 2500/600/60/40 |
+| `ie-keta` | Plates, ties, ridge with its two king posts (6-11) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | plate, tie, ridge | radius at the top end, the foot 1.1 times that; plate r .06 l 3.7 and tie r .055 l 2.8, along y, centred; ridge in the house's own space: r .05 l .9 along z at y 3.45, king posts r .04 at z +-.45 from y 2.14 | none | 1500/400/60/40 |
+| `ie-sujikai` | House brace (12-15) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | whole | r .035 (foot .0385), l 1.2021 (.85 rise, .85 run), along y, centred | none | 800/250/40/30 |
+| `ie-taruki` | Rafters (16-23) | src/robots/house.ts:62-80, src/robots/residents.ts:948-953 | hip, side, end | r .035 (foot .0385, the eave end), along y, centred; lengths hip 3.2043, side and end 2.6163 | none | 800/250/40/30 |
+| `ie-kaya` | Thatched roof, 8 courses and the cap (24-31) | src/robots/house.ts:82-102, src/robots/residents.ts:950, :1174 | k0 to k7 | each course its own state, in the house's own space; measured boxes in the facts: k0 from y 1.512, k7 to y 3.75; a neat edge when the course above is gone; the underside is seen | none | each 2500/600/60/40 |
 | `ie-kabeshita` | Bamboo lattice, 4 walls (32-35) | src/robots/house.ts:104-128 | back, right, front, left | walls at x +-1.35, z +-1.8; to y 2.05; rods r .012; door on the front .9 x 1.45 | none | each 4000/800/60/40 |
 | `ie-kabe` | Clay daub over it, 4 walls (36-39) | src/robots/house.ts:104-128 | back, right, front, left | slabs .07 thick, y -.1 to 2.1, same door | none | each 1500/300/40/30 |
-| `ie-yuka` | Raised bamboo floor (40) | src/robots/house.ts:129-134 | whole | 16 poles r .04 l 2.4 at y .32, z -1.6 to -.325; four legs | none | 4000/800/80/60 |
-| `ie-dai` | Lantern's work table (41) | src/robots/house.ts:129-134 | whole | top .9 x .05 x .5 at y .75 | `top` | 1500/400/60/40 |
+| `ie-yuka` | Raised bamboo floor (40) | src/robots/house.ts:129-134 | whole | in the house's own space: 16 poles r .04 l 2.4 at y .32, z -1.6 to -.325; four legs | none | 4000/800/80/60 |
+| `ie-dai` | Lantern's work table (41) | src/robots/house.ts:129-134 | whole | in the house's own space: top .9 x .05 x .5 at (-.8, .75, 1.3), legs r .025 at +-.38, +-.2 of that | `top` | 1500/400/60/40 |
 | `takezao` | Bamboo: the yard's 6 poles, the store's 4 | src/robots/residents.ts:459-462, src/robots/residents.ts:783-795 | yard, store | yard 2.2 long, store 1.6 long, r .035, along x, as piled today | none | 2500/600/80/60 |
 | `tsuchi` | Heap of clay in the yard; lump in the store | src/robots/residents.ts:459-462, src/robots/residents.ts:783-795 | heap, lump | heap r .45, .4 flat; lump r .22, .55 flat | none | 1500/400/60/40 |
 | `tana` | Shelf by the hut | src/robots/residents.ts:772-776 | whole | top .9 x .05 x .3 at y .55; legs at x +-.4 | `find0` to `find3`: x -.3 + .2 i, y .66 | 2000/500/60/40 |
@@ -255,7 +257,7 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 |---|---|---|---|---|---|---|
 | `tsubo` | Round pot: wet clay, dry, fired, cooking pot (soot), sherds, small jar of oil | src/robots/residents.ts:849-852, src/robots/residents.ts:854-858, :883, src/robots/residents.ts:859, src/robots/residents.ts:778-785, src/robots/residents.ts:783-795 | green, dry, fired, cook, sherds, oil | r .17, height .27, mouth r .12, on the ground; sherds within r .15; oil at .45 | `mouth` (0,.27,0) `cord` | 2500/600/100/80 |
 | `abura-zara` | Oil lamp dish | src/robots/residents.ts:2428-2448 | whole | r .09 top .06 foot, h .04; needs a small foot or stand of its own height as it hangs at .75 today | `wick` (.05,.08,0) | 1500/300/40/30 |
-| `kamado` | Fire pit: ring of nine stones, sticks | src/robots/residents.ts:431-438, src/render/common.ts:200 | ring, sticks | stones r .11 on a ring of .45; sticks .6 long; solid r .45 | `flame` (0,.2,0) | 4000/1000/120/100 |
+| `kamado` | Fire pit: ring of nine stones, sticks | src/robots/residents.ts:431-438, src/render/common.ts:200 | ring, sticks | stones r .11 on a ring of .45; sticks .6 long; solid r .45 | `flame` (0,.1,0): foot of the flames, which reach y .6; the fire's light is at y .5 | 4000/1000/120/100 |
 | `noyaki` | Fuel heaped round the pot | src/robots/residents.ts:849-852 | heap | nine logs on r .22 leaning in, height about .6; room for the pot (r .19, h .30) | `pot` (0,0,0) | 3000/700/100/80 |
 | `ashi` | Reeds, thatch bundle, tied | src/robots/residents.ts:783-795, src/robots/residents.ts:463,4283, src/robots/residents.ts:4279-4286 | reed, thatch | reed 1.3 long r .09 along x at y .09; thatch .24 x .9 x .24 along y, centred | `grip` | 2000/500/60/40 |
 | `sekkai` | Limestone lump; heap of ash; half shell of coconut milk | src/robots/residents.ts:783-795 | stone, ash, milk | stone r .18 at y .12; ash r .12, .3 flat; milk half ball r .1, surface at y .095 | none | 1500/400/60/40 |
@@ -277,7 +279,7 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 |---|---|---|---|---|---|---|
 | `tsunomegani` | Horned ghost crab | src/ocean/crab.ts:88,103-137 | whole | body .045 wide, .15 across the legs; feet at y 0, front +z; burrow depth .06 | data of today's shader: part, leg, root, tip | 1700/400/-/40 |
 | `yashigani` | Coconut crab | src/ocean/crab.ts:119,141-170 | whole | shell .10, .50 across the legs; feet at y 0; den depth .17 | same | 2800/700/-/60 |
-| `kani-ana` | Burrow mouths of both crabs, the den at the foot of a pandanus | src/ocean/crab.ts:264-311 | ghost, coconut | burrow depth .06, den depth .17 (open mouth sizes: see the code); lies on the ground, origin at the middle of the mouth | none | 200/60/-/- |
+| `kani-ana` | Burrow mouths of both crabs, the den at the foot of a pandanus | src/ocean/crab.ts:264-311 | ghost, coconut | today a flat darkening of the sand: mouth about .04 across, thrown sand to z .11; `coconut` is drawn at 3 times that by the island (mouth about .14), without thrown sand; both in the unit size, .85 to 1.15 by burrow; origin in the middle of the mouth | none | 200/60/-/- |
 | `ajisashi` | Black-naped and roseate tern (one shape) | src/ocean/seabird.ts:38-43,89 | whole | wing span 1, front +z | wing, fold, tail, feet data | 2500/600/120/60 |
 | `katsuodori` | Brown booby | src/ocean/seabird.ts:32-37,89 | whole | wing span 1; the folded shape is the data `aFold` | same | 2500/600/120/60 |
 
@@ -296,7 +298,7 @@ Lanes C, D, E and F (the residents) show the owner pictures of the shape before 
 | `namako-hitode` | Sea cucumber, blue starfish | src/ocean/build.ts:1122-1138 | cucumber, star | as measured | none | 600/120/-/- |
 | `sakana` | Reef fish, 14 kinds; the mucus cocoon of the sleeping parrotfish | src/ocean/models.ts:825,908, src/eco/fish.ts:122 | one a kind, cocoon | each its length and axis | aFin aSwim aBend aAge aHide | 2900/356/-/- |
 | `oogata-gyo` | Triggerfish, grouper, reef shark, barracuda, remora | src/ocean/bony.ts:272, src/ocean/models.ts:628, src/eco/riders.ts:17 | one a kind | length, outline (the remora sits on them) | as the fish | 7500/1500/300/- |
-| `utsubo` | Moray with the mouth of its hole, sea kraits | src/eco/critters.ts:261 | moray, krait, krait2, hole | as today: measure | aS aA aM | 2400/600/-/- |
+| `utsubo` | Moray with the mouth of its hole, sea kraits | src/eco/critters.ts:261 | moray, krait, krait2, hole | moray, straight: 1 long along y, .0242 x .028; `hole` flat, x +-1.8 by y +-1.5 with a ragged edge, facing z (the island scales it by .075 of the moray's length); kraits: see the code | aS aA aM | 2400/600/-/- |
 | `madara-ei` | Spotted eagle ray | src/eco/eaglerays.ts:21, src/ocean/eagleray.ts | whole | 2 across in the file, tail to z -2.66; the island scales it to 1.3-2.2 m | aPart aUp aRay | 9000/2000/300/- |
 | `manta` | Manta | src/eco/events.ts:139, src/data/locations.ts:449, src/eco/events.ts:425-447, src/ocean/manta.ts | whole | as measured | its wing and mouth data | 9000/2000/300/- |
 | `umigame` | Green turtle of the lagoon | src/ocean/models.ts:1602,1862 | whole (flippers apart) | 1.6 x .33 x 1.37 with flippers spread; rests at .065 of its size | one per flipper; the remora's seat | 12000/3000/500/- |

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# art/make <id> [--fast] [--no-stills] [--only=times,compare,levels,close,turn]   one object, from its folder to its .glb, entry and pictures
+# art/make <id> [--fast] [--no-stills] [--only=times,compare,levels,close,turn] [--states=c,d]   one object, from its folder to its .glb, entry and pictures
 # art/make --all [--no-stills]     every object folder, one after another       art/make --list   sizes and triangles, and what is over
 # art/make --manifest              public/models/manifest.json from the folders (whoever puts the lanes together runs this; workers do not)
 # art/make --swatches [names]      every material on a ball, a bar and a plate  art/make --old <id>   size and triangles of the shape as it is today
@@ -7,7 +7,7 @@
 set -euo pipefail; A="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; export ART_CACHE="${ART_CACHE:-$A/.cache/}"; [[ "$ART_CACHE" == */ ]] || ART_CACHE="$ART_CACHE/"
 PY="$A/.venv/bin/python"; N="nice -n 5"; export PYTHONDONTWRITEBYTECODE=1
 [ -x "$PY" ] && [ -x "$ART_CACHE/trace" ] && [ -f "$ART_CACHE/stage.glb" ] || { echo "the workshop is not set up here: run art/setup.sh first"; exit 1; }
-one() { local id="$1"; shift; local mk=() st=() stills=1; for a in "$@"; do case "$a" in --fast) mk+=("$a");; --no-stills) stills=0;; --only=*) st+=("$a");; *) echo "what is $a?"; exit 1;; esac; done
+one() { local id="$1"; shift; local mk=() st=() stills=1; for a in "$@"; do case "$a" in --fast) mk+=("$a");; --no-stills) stills=0;; --only=*|--states=*) st+=("$a");; *) echo "what is $a?"; exit 1;; esac; done
   [ -f "$A/objects/$id/object.json" ] || { echo "no art/objects/$id/object.json"; exit 1; }
   $N "$PY" "$A/kit/make.py" "$id" ${mk[@]+"${mk[@]}"}
   if [ $stills = 1 ]; then node "$A/kit/old.mjs" "$id" 2>&1 | grep -v "Multiple instances" || true; $N node "$A/kit/stills.mjs" "$id" ${st[@]+"${st[@]}"}; fi; }

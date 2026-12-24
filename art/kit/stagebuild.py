@@ -3,7 +3,7 @@ import sys,os,subprocess; sys.path.insert(0,os.path.dirname(os.path.abspath(__fi
 import bpy,numpy as np,lib,export as X,nature as N
 from lib import *
 from paths import *
-bpy.ops.wm.read_factory_settings(use_empty=True); G=X.Glb(dict(bark=1024,sand=2048,rock=1024))
+bpy.ops.wm.read_factory_settings(use_empty=True); G=X.Glb(dict(bark=1024,sand=2048,rock=1024,husk=1024,scae=1024))
 def out(name,obs,light=True):
     bpy.context.view_layer.update(); P={}; occ=np.concatenate([X.tris(o) for o in obs]) if light else None
     for o in obs: P.setdefault(X.mname(o),[]).append(X.pull(o,X.lightdata(o,occ,128,.004) if light else None))

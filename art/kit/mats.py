@@ -10,7 +10,7 @@ MAT=dict(
  bark=M('japanese_camphor_bark_diff.jpg','japanese_camphor_bark_nor_gl.jpg',.88,1.5,.6,mul=(.98,1.02,1.10),note='photograph, CC0; one tile = .62 m; plates and cracks come from nature.bark_disp; ends of vertex colour: dark in cracks'),
  # -- 2 leaf (atlas of 4 columns: fresh, dark, young, old; use lib.leaves)
  calo=M(**two('calo'),rough=.40,nstr=.45,spec=.56,trans=.30,note='thick, glossy, fine side veins: テリハボク'),
- scae=M(**two('scae'),rough=.36,nstr=.5,trans=.32,note='fleshy, light green: クサトベラ'),
+ scae=M(**two('scae'),rough=.36,nstr=.5,trans=.32,px=768,note='fleshy, light green: クサトベラ'),
  vine=M(**two('vine'),rough=.40,nstr=.5,trans=.30,note='soft, notched: グンバイヒルガオ'),
  helio=M(**two('helio'),rough=.82,nstr=.5,spec=.35,trans=.16,note='silvery felt: モンパノキ'),
  hau=M(**two('hau'),rough=.55,nstr=.5,spec=.6,trans=.34,note='heart shaped, dull: オオハマボウ, ハスノハギリ'),
@@ -21,7 +21,7 @@ MAT=dict(
  wood=M(**two('wood'),rough=.62,nstr=.8,spec=.7,note='planed or split, grain along u'),
  drift=M(**two('drift'),rough=.85,nstr=.9,spec=.5,note='bleached grey, grain along u'),
  end=M(**two('end'),rough=.7,nstr=.7,spec=.6,note='rings with cracks, centre of the picture = heart'),
- husk=M(**two('husk'),rough=.75,nstr=.9,note='coconut husk and coir, fibres along v'),
+ husk=M(**two('husk'),rough=.75,nstr=.9,px=512,note='coconut husk and coir, fibres along v'),
  # -- 6 bamboo
  bamboo=M(**two('bamboo'),rough=.38,nstr=.7,spec=.8,note='culm skin, straw; vertex colour (.55,.85,.40) turns it green; nodes by helpers.culm; along v'),
  cane=M(**two('cane'),rough=.7,nstr=.8,spec=.6,mul=(.86,.80,.70),note='split bamboo, palm strips, reed; along v'),
@@ -29,7 +29,7 @@ MAT=dict(
  thatch=M(**two('thatch'),rough=.88,nstr=1.1,spec=.4,note='laid straw or leaf strips, along v'),
  rope=M(**two('rope'),rough=.85,nstr=1.0,spec=.4,note='three strands, u once round, along v: helpers.rope'),
  # -- 8 stone (laid on from three sides in the thing\'s own space: needs no uv)
- rock=M(**two('rock'),rough=.88,nstr=.8,spec=.6,mul=(1.25,1.2,1.12),tri=1.9,note='raised limestone'),
+ rock=M(**two('rock'),rough=.88,nstr=.8,spec=.6,px=768,mul=(1.25,1.2,1.12),tri=1.9,note='raised limestone'),
  # -- 9 soil and clay (three sides too)
  soil=M(**two('soil'),rough=.95,nstr=1.1,spec=.3,tri=1.6,mul=(.50,.56,.66),note='tilled earth, crumbs'),
  clay=M(**two('clay'),rough=.80,nstr=.9,spec=.5,tri=1.1,note='daub, raw and dry clay; wet clay: darker vertex colour'),
@@ -54,9 +54,10 @@ def path(fn):
     for p in (TEX+fn,PH+fn,OBJ+fn):
         if os.path.exists(p): return p
     raise SystemExit(f'no picture {fn}: run art/setup.sh, or kit/tex.py')
+OWN=set()
 def extra(name,**k):
     """a material only one object uses: mats.extra('hermit', d='crab/hermit_d.png', n=..., rough=.5). Pictures live in the object's own folder; at most one own material an object"""
-    MAT[name]=M(**k); return name
+    MAT[name]=M(**k); OWN.add(name); return name
 _avg={}
 def avg(m):
     """mean colour of a material, linear: what it hands on to its neighbours"""

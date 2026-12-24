@@ -22,7 +22,7 @@ for st in o.states:
         if n>top: fail(f'{st}/{l}: {n} triangles, at most {top}')
         p=o.points(st,l); lo,hi=p.min(0),p.max(0); BO[st,l]=(lo,hi)
         if not np.isfinite(p).all(): fail(f'{st}/{l}: a point that is not a number')
-        F=o.frozen(st); tol=F.get('tol',.01)*(1 if l=='near' else 4 if l=='mid' else 8)
+        F=o.frozen(st); tol=F.get('tol',.01)*(1 if l=='near' else 4 if l=='mid' else 8); tol=max(tol,.06*float(max(hi-lo))) if l=='shadow' else tol   # (a shadow shape lies a little inside: helpers.tuck)
         for k,v in(('min',lo),('max',hi),('size',hi-lo)):
             for a,(want,got) in enumerate(zip(F.get(k,[]),v)):
                 if want is not None and abs(want-got)>tol: fail(f'{st}/{l}: {k} {"xyz"[a]} is {got:.4f} m, frozen at {want} (+-{tol:.3f})')
@@ -54,6 +54,9 @@ own=sorted({X.mname(q) for q in bpy.data.objects if q.type=='MESH' and q.get('lo
 if len(own)>S.get('materials',4): fail(f'{len(own)} materials ({", ".join(own)}), at most {S.get("materials",4)}: each is a draw call')
 for a in S.get('needs',[]):
     if a not in o.anchors: fail(f'anchor {a} is missing')
+SHARED=set(mats.MAT)-getattr(mats,'OWN',set())
+for k in S.get('textures') or {}:
+    if k in SHARED: note.append(f"textures: '{k}' is a shared picture; at a size of its own it cannot be shared on the graphics card")
 for n in note: print('note:',n)
 if bad: print('\n'.join('FAIL '+b for b in bad)); sys.exit(1)
 say('checked',{f'{s}/{l}':n for (s,l),n in TR.items() if n})
@@ -81,9 +84,10 @@ an=G.node(root=True,name='anchors') if o.anchors else None
 for k,a in o.anchors.items():
     e=lib.Matrix.Rotation(np.radians(a['turn'][1]),4,'Y')@lib.Matrix.Rotation(np.radians(a['turn'][0]),4,'X')@lib.Matrix.Rotation(np.radians(a['turn'][2]),4,'Z'); q=e.to_quaternion(); G.node(parent=an,name='at_'+k,translation=a['at'],rotation=[q.x,q.y,q.z,q.w],extras=dict(anchor=k))
 G.J['scenes'][0]['extras']=dict(id=id_,states=o.states,avg={k:[round(float(x),4) for x in mats.avg(k)] for k in own}); os.makedirs(OUT,exist_ok=True); raw=f'{CACHE}{id_}.raw.glb'; out=f'{OUT}{id_}.glb'; G.write(raw); subprocess.run(['node',KIT+'pack.mjs',raw,out],check=True); os.remove(raw)
-b=os.path.getsize(out); pics=sum(p['bytes'] for p in G.pic.values()); lim=S.get('bytes',1500000)
+b=os.path.getsize(out); pics=sum(p['bytes'] for p in G.pic.values()); lim=S.get('bytes',1000000)
+shared={mats.MAT[k][w] for k in SHARED for w in('d','n','extra') if mats.MAT[k].get(w)}; alone=b-sum(p['bytes'] for f,p in G.pic.items() if f in shared)   # (shared pictures are to be kept once for the whole island, so they do not count here)
 r3=lambda v:[round(float(x),4) for x in v]
 E=dict(id=id_,name=S['name'],lane=S['lane'],file=f'models/{id_}.glb',stateNames=o.states,bytes=b,pictureBytes=pics,pictures=G.pic,materials=sorted(own),states={st:{l:dict(triangles=TR[st,l],**(dict(draws=len({(X.mname(q),q.get('part','')) for q in o.meshes(st,l)})) if l!='shadow' else dict(draws=len({q.get('part','') for q in o.meshes(st,l)}))),min=r3(BO[st,l][0]),max=r3(BO[st,l][1])) for l in LODS if TR[st,l]} for st in o.states},upto=S.get('upto'),anchors=o.anchors,sway=bool(o.sway),sources=S.get('sources',[]),matched=MATCH)
 json.dump(E,open(o.dir+'entry.json','w'),indent=1,ensure_ascii=False); open(o.dir+'entry.json','a').write('\n')
-say(f'{out[len(REPO):]} {b/1e3:.0f} KB (pictures {pics/1e3:.0f} KB)')
-if b>lim: print(f'FAIL {b} bytes, at most {lim}'); sys.exit(1)
+say(f'{out[len(REPO):]} {b/1e3:.0f} KB (pictures {pics/1e3:.0f} KB; without the shared ones {alone/1e3:.0f} KB)')
+if alone>lim: print(f'FAIL {alone} bytes without the shared pictures, at most {lim}'); sys.exit(1)
