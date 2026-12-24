@@ -45,18 +45,18 @@ def build(o):
         for i,(az,L,u0,u1,r) in enumerate(S['limbs']): a=tp-[0,0,.012+.016*(i%3)]; T.append(limb(a,az,L,u0,u1,r,r*.26,.15,sd+i,7))
         nl=len(T)
         for i,t,dx,dy,r in S['pillars']:   # a pillar leaves the limb's under side, comes down nearly plumb, a little swollen at the foot
-            a=catmull(T[1+i][0],41)[int(t*40)]; w=rng.normal(0,.007,(2,2)); T.append((np.array([a+[0,0,.002],[a[0]+dx*.3+w[0,0],a[1]+dy*.3+w[0,1],a[2]*.68],[a[0]+dx*.7+w[1,0],a[1]+dy*.7+w[1,1],a[2]*.32],[a[0]+dx,a[1]+dy,.02],[a[0]+dx*1.1,a[1]+dy*1.1,-.11]]),[r*.80,r*.72,r*.80,r*1.15,r*1.7]))
+            a=catmull(T[1+i][0],41)[int(t*40)]; w=rng.normal(0,.007,(2,2)); T.append((np.array([a+[0,0,.002],[a[0]+dx*.3+w[0,0],a[1]+dy*.3+w[0,1],a[2]*.68],[a[0]+dx*.7+w[1,0],a[1]+dy*.7+w[1,1],a[2]*.32],[a[0]+dx,a[1]+dy,.02],[a[0]+dx*1.1,a[1]+dy*1.1,-.11]]),[r*.80,r*.72,r*.80,r*1.30,r*2.2]))
         for i in range(3):   # roots that run down beside the trunk, not yet grown in
             q,P=[(0,.13),(2,.15),(4,.12)][i]; a=catmull(T[1+q][0],41)[int(P*40)+3]; h=unit(np.array([a[0],a[1],0])-[tp[0],tp[1],0]); f=h*rng.uniform(.105,.125); T.append((np.array([a,[*(a[:2]*.95),a[2]*.6],[*f[:2]*.95,.10],[*f[:2]*1.1,-.11]]),[.0068,.0058,.0066,.0110]))
         b=S['box']; e=.030; sh=crown(S['tufts'],440,sd,deep=.42,low=-.35,cover=.82,lone=.02); sh['pos']=stretch(sh['pos'],[b[0]+e,b[1]-e,b[2]+e,b[3]-e,.975],.42,tp)
         t=Tree(T,tip=.0017,power=.45,pull=.55,top=tp,closed=range(nl,len(T)),wander=.03).join([np.array(c)-[0,0,r[2]*.5] for c,r in S['tufts']],sh); shoot_axis(sh,.55,.2,sd); N=len(sh['pos']); rt=strands(ft,tp-[0,0,.02],6,sd,.0175,.045,.030,.060,ft)
-        Q=leafage(sh,.047,10,sd,'turn',back=2.3,el=(.0,.9),flat=.7,inner=1.10,few=.85)
+        Q=leafage(sh,.046,10,sd,'turn',back=2.3,el=(.0,.9),flat=.7,inner=1.16,few=.85,tip=.6)
         def level(l,n,trunk,limb_,bough,hang,cls,big,wood={},**k):
             o.shape(st,l); keep=pick(sh,n); w,b=Bag(),Bag(); t.wood(w,keep,trunk,limb_,bough,roots=rt,**{**dict(dark=.60,col=GREY,weld=.003),**wood}); flute(w,*trunk) if l in('near','mid') else None; beards(w,T[:nl],np.random.default_rng(sd+50),*hang[:2],RUST*hang[2],*hang[3:]); w.out('wood','bark',smooth=180)
             fr=Bag(); figs(fr,sh,keep,np.random.default_rng(sd),13) if l=='near' else None; fr.out('figs','petal',smooth=180)
             m=dress(b,Q,o.spec['triangles'][l]-w.tris()-fr.tris()-4,'fig',.62,cls,big,**{**dict(bend=(.03,.16),stalk=.14,tint=(1.06,1.04,.84),dark=(.66,.54),second=.35,old=.004,fold=1.9),**k}); b.out('leaves','calo',smooth=180); print(f'  {l}: {m} of {len(Q["P"])} leaves, wood {w.tris()}')
-        level('near',N,(20,20),(8,6),3,(13,6,.85,False),((6,.18),(4,.36),(3,.46)),1.,dict(twig=1,disp=lambda g:barkskin(.012 if g==0 else .008,1.5,.38),ring=.19),plain='fine')
-        level('mid',N*36//100,(8,10),(4,4),3,(9,3,.75,False,1.7),((2,.62),(1,.38)),1.34,dict(twig=False,ring=.34,col=GREY*.88),plain='fine')
-        level('far',N*40//100,(3,6),(3,3),3,(6,2,.7,False,2.6),((1,1.),),2.05,dict(twig=False,ring=.2,mini=9,weld=0,fat=1.9,col=GREY*.88),plain=True,old=0)
+        level('near',N,(20,20),(8,6),3,(13,6,.85,False),((6,.26),(4,.34),(3,.40)),1.,dict(twig=1,disp=lambda g:barkskin(.012 if g==0 else .008,1.5,.38),ring=.19))
+        level('mid',N*36//100,(8,10),(4,4),3,(9,3,.75,False,1.7),((2,.62),(1,.38)),1.38,dict(twig=False,ring=.34,col=GREY*.88),plain='fine')
+        level('far',N*40//100,(3,6),(3,3),3,(6,2,.7,False,2.6),((1,1.),),2.30,dict(twig=False,ring=.2,mini=9,weld=0,fat=1.9,col=GREY*.88),plain=True,old=0)
         o.shape(st,'shadow'); keep=pick(sh,140); w,b=Bag(),Bag(); t.wood(w,keep,(3,3),(2,3),3,twig=False,mini=9,weld=0); m=dress(b,Q,396-w.tris(),'fig',.95,((1,1.),),3.1,flat_=True); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')
         settle(o,st,S['box'],.40,ft[2],tp)
