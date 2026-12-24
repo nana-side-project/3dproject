@@ -72,8 +72,8 @@ const way = (a: V3, b: V3, e: number, arc: number) => { const k = e * e * e * (e
 const along = (a: V3, b: V3, e: number, arc: number) => { G.x = lerp(a.x, b.x, e); G.y = lerp(a.y, b.y, e) + arc * Math.sin(Math.PI * e); G.z = lerp(a.z, b.z, e); return G; };
 const open = (c: Chan, side: 0 | 1, k: number) => { c[side ? LC.openR : LC.openL] = clamp(k); c[side ? CH.grip1 : CH.grip0] = 1 - clamp(k); };
 /** Shut round the crown of a thing: the tips go down past the sole, as far as its curve asks. */
-const HUG: Record<string, number> = { stone: -0.24, coconut: -0.42 };
-const hug = (c: Chan, side: 0 | 1, kind: string, k: number) => { c[side ? LC.openR : LC.openL] = lerp(clamp(1 - k), HUG[kind] ?? -0.24, clamp(k)); c[side ? CH.grip1 : CH.grip0] = clamp(k); };
+const HUG: Record<string, number> = { stone: -0.40, coconut: -0.45 };
+const hug = (c: Chan, side: 0 | 1, kind: string, k: number) => { c[side ? LC.openR : LC.openL] = lerp(clamp(1 - k), HUG[kind] ?? -0.4, clamp(k)); c[side ? CH.grip1 : CH.grip0] = clamp(k); };
 /** How much taller it stands for its tray to pass over the edge of the shelf. */
 const overShelf = (dy: number) => W?.thing === 'shelf' ? clamp(W.at.y - me.g.y - 0.32 + dy, 0, 0.13) : 0;
 /** The box moved back over the three feet that stay. */
@@ -124,9 +124,9 @@ export function load(s: Snap, c: Chan) {
 /** Trying the footing: weight back, one fore foot out and slowly down on the true ground, pressed; then the box comes over it, or draws away. */
 function probe(s: Snap, c: Chan, h: Hands) {
   const p = s.probe, k = bump(p, 0.02, 0.24, 0.72, 0.98), out = sm5(0.14, 0.5, p) * (1 - sm5(0.78, 1, p)), up = bump(p, 0.12, 0.26, 0.36, 0.56) + bump(p, 0.78, 0.88, 0.9, 1), press = bump(p, 0.53, 0.6, 0.72, 0.8);
-  me.busy = true; c[CH.bodyZ] -= 0.08 * k - 0.13 * press; c[CH.bodyX] += 0.035 * k; c[CH.eyeY] -= 0.9 * bump(p, 0, 0.1, 0.85, 1); c[CH.eyeX] -= 0.4 * k; tip(c, 0.3 * bump(p, 0.05, 0.25, 0.75, 0.98)); c[CH.chestYaw] -= 0.15 * k; c[CH.bodyPitch] += 0.09 * press; c[CH.bodyRoll] += 0.05 * press; c[CH.bodyY] -= 0.02 * k + 0.04 * press;
+  me.busy = true; c[CH.bodyZ] -= 0.08 * k - 0.13 * press; c[CH.bodyX] += 0.045 * k; c[CH.eyeY] -= 0.9 * bump(p, 0, 0.1, 0.85, 1); c[CH.eyeX] -= 0.4 * k; tip(c, 0.3 * bump(p, 0.05, 0.25, 0.75, 0.98)); c[CH.chestYaw] -= 0.15 * k; c[CH.bodyPitch] += 0.09 * press; c[CH.bodyRoll] += 0.05 * press; c[CH.bodyY] -= 0.02 * k + 0.04 * press;
   // (from where it stands to the true ground ahead, whatever step lies between: straight, and lifted)
-  home(1, A); world(-STAND + 0.04, 0, STAND + 0.17, Bp); G.x = lerp(A.x, Bp.x, out); G.z = lerp(A.z, Bp.z, out); G.y = lerp(A.y, Bp.y, out) + 0.085 * up + 0.05 * bump(out, 0, 0.5, 0.5, 1); foot(h, 1, G, sm(0.1, 0.16, p) * (1 - sm(0.97, 1, p)));
+  home(1, A); world(-STAND - 0.05, 0, STAND + 0.17, Bp); G.x = lerp(A.x, Bp.x, out); G.z = lerp(A.z, Bp.z, out); G.y = lerp(A.y, Bp.y, out) + 0.085 * up + 0.05 * bump(out, 0, 0.5, 0.5, 1); foot(h, 1, G, sm(0.1, 0.16, p) * (1 - sm(0.97, 1, p)));
 }
 function fetch(s: Snap, c: Chan, h: Hands) {
   if (!W) return; me.busy = true; const u = s.p, [a, b, g, l] = PICK, kind = W.thing, f = formOf(kind), at = W.at, side: 0 | 1 = local(at, D).x > 0.03 ? 0 : 1, top = f.up * size;
