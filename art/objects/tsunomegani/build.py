@@ -16,7 +16,7 @@ def top(u,v): a=2*np.asarray(u,float)-1; b=2*np.asarray(v,float)-1; return np.st
 def ring(u):   # once round the rim: front, right, back, left
     s=np.asarray(u,float)%1*4; k=np.clip(np.floor(s),0,3); t=s-k; a=np.select([k==0,k==1,k==2,k==3],[2*t-1,1+0*t,1-2*t,-1+0*t]); b=np.select([k==0,k==1,k==2,k==3],[1+0*t,1-2*t,-1+0*t,2*t-1]); return a,b
 def wall(u,v):
-    a,b=ring(u); r=top((a+1)/2,(b+1)/2); v=np.asarray(v,float); k=keys(v,[(0,1),(.10,1.015),(.35,.945),(.62,.76),(.82,.47),(1,0)]); y=keys(v,[(0,0),(.10,-.12),(.35,-.53),(.62,-.86),(.82,-.98),(1,-1)]); f=ss(b,.6,1); low=Y-.0095
+    a,b=ring(u); r=top((a+1)/2,(b+1)/2); v=np.asarray(v,float); k=keys(v,[(0,1),(.10,1.015),(.35,.915),(.62,.72),(.82,.47),(1,0)]); y=keys(v,[(0,0),(.10,-.12),(.35,-.53),(.62,-.86),(.82,-.98),(1,-1)]); f=ss(b,.6,1); low=Y-.0095
     return np.stack([r[...,0]*k,r[...,1]+(r[...,1]-low)*y,(r[...,2])*k*(1+.05*f*bump(v,.45,.3))-.001*(1-k)],-1)
 GR=lambda P,f: cells(P,f)[0]
 def grain(P,f,hi): d=GR(P,f); return hi*(1-ss(d,.05,.55))   # rounded granules
@@ -33,7 +33,7 @@ def floor_(u,v,P):   # where the near level's last triangles, that run together 
     i=np.clip(np.searchsorted(US,u,'right')-1,0,len(US)-2); a,b=US[i],US[i+1]; s=np.clip((v-.72)/.28,0,.999); d=np.clip(((u-a)/(b-a)-np.where(i%2==0,s,0))/(1-s),0,1); A,B=wall(a,.72+0*v),wall(b,.72+0*v); L=wall(0*u,1+0*v); return np.where((v>.72)[...,None],(A+(B-A)*d[...,None])*(1-s)[...,None]+L*s[...,None],P)
 def p_wall(u,v,P,N):
     a,b=ring(u); n1=fbm(P@TURN+.0012*np.stack([noise(P@TURN,310,k) for k in(5,6,7)],-1),260,4,2); c=mixc(CREAM,PALE,ss(v,.05,.4)*.7+.2*n1); f=ss(b,.9,1)*ss(np.abs(a),.98,.8); c=mixc(c,MAROON,.75*f*ss(v,.05,.2)*ss(v,.75,.45)*ss(n1,-.7,.2)); c=mixc(c,hexc('a9724a'),(1-f)*.45*ss(n1+.4*(1-v),.0,.7)*ss(v,.75,.2)); c=mixc(c,WHITE,ss(v,.45,.85)*.6)
-    x=np.abs(P[...,0]); jaw=f*ss(v,.22,.3)*ss(v,.8,.66); ln=np.minimum(np.abs(x-.0001),np.minimum(np.abs(x-.0082+.010*(v-.5)**2*4),9*np.abs(v-.40-.02*np.cos(x*500))*.012+9*ss(x,.0078,.0082))); c=mixc(c,hexc('d3b083'),.8*jaw*ss(x,.0088,.0078)); c=mixc(c,hexc('4a2417'),.65*jaw*ss(ln,.00045,.0001)); c=mixc(c,hexc('b9703a'),.5*bump(v,.03,.02))   # the mouth's two lids
+    x=np.abs(P[...,0]); jaw=f*ss(v,.22,.3)*ss(v,.8,.66); ln=np.minimum(np.abs(x-.0001),np.minimum(np.abs(x-.0082+.010*(v-.5)**2*4),9*np.abs(v-.40-.02*np.cos(x*500))*.012+9*ss(x,.0078,.0082))); c=mixc(c,hexc('d3b083'),.8*jaw*ss(x,.0108,.0068)); c=mixc(c,hexc('4a2417'),.65*jaw*ss(ln,.00045,.0001)); c=mixc(c,hexc('b9703a'),.5*bump(v,.03,.02))   # the mouth's two lids
     lo=ss(v,.56,.66); Q=floor_(u,v,P); ax=np.abs(Q[...,0]); z=Q[...,2]; hw=keys(np.clip((z+.018)/.026,0,1),[(0,.0052),(.25,.0060),(.45,.0030),(.8,.0018),(1,0)]); bone=ss(ax,.0125,.0115); seg=bump(((z/.0036)%1)-.5,0,.07)*ss(ax,hw,hw-.0003); sut=bump((((z+.35*ax)/.0052)%1)-.5,0,.05)*ss(ax,hw,hw+.0004)*bone; st=np.maximum(np.maximum(bump(ax,hw,.00022)*ss(z,.0085,.0075),.8*bump(ax,.012,.0003)),np.maximum(.7*seg,.9*sut))*lo*ss(z,-.0165,-.0155)*ss(z,.013,.012)   # beneath: the narrow tail flap folded up over the breast's plates
     c=mixc(c,hexc('8f6d49'),.62*st); g=grain(P,1500,.00009); return c*(.9+.14*g/.00009)[...,None],g-.0003*jaw*ss(ln,.0005,.0001)-.00016*st
 # ---- the walking legs: today's roots, knees and tips
@@ -72,7 +72,7 @@ def p_arm(u,v,P,N):
 # ---- the eyes: one stalk from its foot to the tip of the horn, the eye swollen out of its side
 EB=np.array([.012,Y+.006,.017]); ET=np.array([.016,Y+.019,.019]); EP=[EB-(ET-EB)*.28-[0,0,.0032],EB+(ET-EB)*.45,ET,(.01675,Y+.0252,.0184)]
 def eyef(u,v):
-    v=np.asarray(v,float); r=lambda q:keys(q,[(0,.0013),(.16,.0015),(.27,.0017),(.34,.0025),(.45,.0032),(.56,.0029),(.64,.0018),(.69,.0011),(.80,.0008),(.93,.00045),(1,0)]); f=limb(EP,(1,0,.1),r,lambda q:r(q)*1.0,fil=.3); p=f(u,v); return p+np.stack([.0007*bump(v,.46,.12),0*v,.0004*bump(v,.46,.12)],-1)
+    v=np.asarray(v,float); r=lambda q:keys(q,[(0,.0030),(.16,.0024),(.27,.0019),(.34,.0025),(.45,.0032),(.56,.0029),(.64,.0018),(.69,.0011),(.80,.0008),(.93,.00045),(1,0)]); f=limb(EP,(1,0,.1),r,lambda q:r(q)*1.0,fil=.3); p=f(u,v); return p+np.stack([.0007*bump(v,.46,.12),0*v,.0004*bump(v,.46,.12)],-1)
 def p_eye(u,v,P,N):
     n1=fbm(uvp(u*3,v*8),1,3,12); a=u*2*np.pi; e=ss(v,.315,.35)*ss(v,.655,.61); inner=ss(np.cos(a),-.75,-.97); eye=e*(1-inner); st=mixc(PALE,GREY,.4+.3*n1); st=mixc(st,hexc('b87a58'),.6*ss(v,.2,.02)); hn=ss(v,.63,.70); st=mixc(st,hexc('6a2a1e'),hn*.9); st=mixc(st,hexc('2f1512'),ss(v,.8,.95)*.8)
     F1,F2,_=cells(uvp(u*40,v*70),1,4,flat=True); c=mixc(st,mixc(hexc('17110f'),hexc('45332a'),ss(np.abs(v-.48),.05,.15)*.7+.15*n1),eye); c=mixc(c,hexc('8a7663'),.8*bump(e,.5,.25)*(1-inner)); return c,.00001*F1*eye
@@ -82,8 +82,8 @@ def shapes():
     K.patch('hand',(.46,.20,.27,.22),lambda u,v:Hand(BR,WR,TI).hand(u,v),p_hand,wrap=True); K.patch('dact',(.73,.20,.15,.22),lambda u,v:Hand(BR,WR,TI).dact(u,v),p_dact,wrap=True)
     K.patch('arm',(.88,.20,.12,.22),armf(1.15,(.015,Y-.0045,.011),EL,(.0232,Y-.0035,.0268)),p_arm,wrap=True); K.patch('leg',(0,.42,.20,.58),legf(1),p_leg,wrap=True); K.patch('eye',(.20,.42,.14,.34),eyef,p_eye,wrap=True); return K
 C01=lambda n:np.linspace(0,1,n+1)
-LV=dict(near=dict(top=(10,8),wall=[0,.1,.4,.72,1],leg=(5,[0,.05,.105,.22,.315,.37,.55,.655,.72,1]),arm=(6,[.1,.36,.47,.56,.74,.9,1]),hand=(8,[0,.05,.2,.40,.48,.56,.75,.92,1]),dact=(5,[0,.12,.45,.8,1]),eye=(8,[0,.27,.345,.41,.49,.57,.655,.72,1])),
-        mid=dict(top=(4,3),wall=[0,.4,1],leg=(3,[0,.2,.345,.66,1]),arm=(4,[.1,.5,1]),hand=(5,[0,.2,.42,.55,1]),dact=(3,[0,.4,1]),eye=(4,[0,.33,.48,.67,1])))
+LV=dict(near=dict(top=(10,8),wall=[0,.1,.4,.72,1],leg=(5,[0,.05,.105,.22,.315,.37,.55,.655,.72,1]),arm=(6,[0,.11,.36,.48,.62,.88,1]),hand=(8,[0,.05,.2,.40,.48,.56,.75,.92,1]),dact=(5,[0,.12,.45,.8,1]),eye=(8,[0,.06,.27,.345,.45,.56,.655,.72,1])),
+        mid=dict(top=(4,3),wall=[0,.4,1],leg=(3,[0,.2,.345,.66,1]),arm=(4,[0,.13,.5,1]),hand=(5,[0,.2,.42,.55,1]),dact=(3,[0,.4,1]),eye=(4,[.10,.33,.48,.67,1])))
 def build(o):
     K=shapes(); K.paint(__file__); P=K.P
     for lod,L in LV.items():
@@ -92,7 +92,7 @@ def build(o):
         rng=np.random.default_rng(4)
         for sx in S:
             m=sx<0; big=BR if sx>0 else BL; so=.0 if sx>0 else .0
-            eb=(sx*EB[0],EB[1],EB[2]); n,vs=L['eye']; P['eye'].mesh(C01(n),vs,mirror=m,data=D(lambda u,v:np.where((v>.3)&(v<.62),2.,1.),-1,eb,lambda u,v:np.where((v>.3)&(v<.62),np.clip((v-.345)/.225,0,1),np.where(v<=.3,v,np.clip(v,0,1)))),poles=(True,True))
+            eb=(sx*EB[0],EB[1],EB[2]); n,vs=L['eye']; P['eye'].mesh(C01(n),vs,mirror=m,data=D(lambda u,v:np.where((v>.3)&(v<.62),2.,1.),-1,eb,lambda u,v:np.where((v>.3)&(v<.62),np.clip((v-.345)/.225,0,1),np.where(v<=.3,v,np.clip(v,0,1)))),poles=(vs[0]==0,True))
             w=WR if sx>0 else WL; t=TI if sx>0 else TL; H=Hand(big,w,t); wr=(w[0]-.0008,w[1],w[2]+.0002); s0=(.015,Y-.0045,.011); el=EL
             for k,f in(('arm',armf(1.15 if sx>0 else .9,s0,el,wr)),('hand',H.hand),('dact',H.dact)):
                 q=Patch(K,k,P[k].r,f,P[k].paint,wrap=True); n,vs=L[k]; q.mesh(C01(n),vs,name=f'{k}{sx}',mirror=m,data=D(5 if k=='dact' else 3,-1,dict(arm=(sx*.014,Y-.002,.016),hand=(sx*.017,Y-.002,.032),dact=(sx*.008,Y-.003,.034))[k],lambda u,v:v),poles=(vs[0]==0,True))
