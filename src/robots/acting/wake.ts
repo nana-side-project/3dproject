@@ -48,9 +48,9 @@ export class Wake {
     this.mesh.visible = any; if (!any) return;
     const day = clamp(0.12 + 1.6 * this.host.sun(this.sun).y) * wakeLook.light; this.mat.color.setRGB(0.92 * day, 0.97 * day, 1.0 * day); const P = this.pos.array as Float32Array, A = this.col.array as Float32Array;
     for (let i = 0; i < N; i++) {
-      const u = this.t[i] / this.life[i], on = u < 1, e = 1 - (1 - Math.min(1, u)) ** 2, R = this.r[i] * (0.8 + 2.0 * e), w = 0.016 + 0.034 * e, al = on ? 0.8 * this.a[i] * sm(0, 0.08, u) * (1 - u) ** 1.4 : 0;
+      const u = this.t[i] / this.life[i], on = u < 1, e = 1 - (1 - Math.min(1, u)) ** 2, R = this.r[i] * (0.8 + 2.0 * e), w = 0.03 + 0.03 * e, al = on ? 0.7 * this.a[i] * sm(0, 0.22, u) * (1 - u) ** 1.4 : 0;
       for (let k = 0; k < K; k++) {
-        const g = k / K * 6.2832, sd = this.seed[i], rr = R * (1 + 0.05 * Math.sin(2 * g + sd) + 0.03 * Math.sin(5 * g + 2 * sd)), c = Math.cos(g), q = Math.sin(g), part = 0.45 + 0.55 * clamp(0.5 + 0.7 * Math.sin(3 * g + sd * 1.7) + 0.4 * hk(sd, k));
+        const g = k / K * 6.2832, sd = this.seed[i], rr = R * (1 + 0.05 * Math.sin(2 * g + sd) + 0.03 * Math.sin(5 * g + 2 * sd)), c = Math.cos(g), q = Math.sin(g), part = 0.12 + 0.88 * clamp(0.1 + 0.9 * (0.5 + 0.7 * Math.sin(3 * g + sd * 1.7) + 0.4 * hk(sd, k)));
         for (let l = 0; l < 3; l++) { const j = (i * 3 + l) * K + k, d = rr + (l - 1) * w; P[j * 3] = this.x[i] + c * d; P[j * 3 + 1] = this.y[i] + wakeLook.lift; P[j * 3 + 2] = this.z[i] + q * d; A[j * 4] = A[j * 4 + 1] = A[j * 4 + 2] = 1; A[j * 4 + 3] = l === 1 ? al * part : 0; }
       }
     }

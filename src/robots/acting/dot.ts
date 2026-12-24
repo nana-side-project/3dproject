@@ -248,7 +248,7 @@ function pick(s: Snap, c: Chan, h: Hands, props: Props, kind: string, from: Pose
   // (at the length of his arms before his knees, then up)
   onChest(P2, R.at); setPose(P4, lerp(from.p.x, P2.p.x, 0.6), low ? lerp(0.32, 0.15, W) : (from.p.y + P2.p.y) / 2 + 0.03, low ? Math.max(0.25, from.p.z - 0.03) : lerp(from.p.z, P2.p.z, 0.75)); mixPose(P3, from, P2, 0.3 * A + 0.7 * B); P3.p.copy(from.p).addScaledVector(_a.copy(P4.p).sub(from.p), A).addScaledVector(_a.copy(P2.p).sub(P4.p), B);
   const up = 0.5 * A + 0.5 * B; lookAt(c, P3.p.x, P3.p.y, P3.p.z, (1 - 0.75 * sm(e - 0.1, 1, u)) * (1 - (low ? 0.6 : 0) * sm(b - 0.06, b + 0.1, u)) * sm(-0.02, a, u + 0.02));   // (once he has it he looks up over it: bent and looking straight down he showed nobody his face)
-  { const tries = Math.max(slack, pull, 0.8 * heave); if (tries > 0) { c[F.open] = Math.min(c[F.open], -0.42 * tries); c[F.wide] += 0.12 * tries; c[F.mouth] = Math.min(c[F.mouth], -0.35 * tries); } dotGlad(c, W * 0.8 * span(u, e - 0.02, e + 0.04, 0.96, 1.02)); }
+  { const tries = Math.max(slack, pull, 0.8 * heave); if (tries > 0) { c[F.open] = Math.min(c[F.open], -0.42 * tries); c[F.wide] += 0.12 * tries; c[F.mouth] = Math.min(c[F.mouth], -0.35 * tries); } dotGlad(c, W * span(u, e - 0.06, e, 0.97, 1.04)); }
   const go = sm5(a * 0.35, b, u), near = sm(b - 0.03, b + 0.02, u), gap = 0.05 * (1 - near);
   // the hands come open from the outside, stop a finger's breadth off, close
   P4.q.copy(P3.q); P4.p.copy(P3.p); P4.p.y -= gap * 0.6; if (go > 0) { clasp(c, h, R, P4, go, false, low ? 1 - sm(0.4, 0.95, up) : 0); for (const x of BOTH) if (h.goals[hand(x)].w > 0) { const g = h.goals[hand(x)], k = 1 - near; turnW(_y, x * 0.035 * k, 0, 0); g.p.x += _y.x; g.p.z += _y.z; g.claims = near >= 1; fingers(c, x, 'open', k); } }
@@ -817,7 +817,7 @@ function gestureOf(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
   switch (g.name) {
     case 'greet': {
       const far = to ? Math.hypot(to.x - s.x, to.z - s.z) > 6 : false, q = free1(to ? bear(to) : 0); if (no) { chest(c, -7 * on); hipAt(c, 0, 0.012 * on, 0); head(c, -5 * on); return; }
-      if (s.meet === 0) { const k = once(age, 0.35, Math.min(g.dur, 2.2) - 0.4, Math.min(g.dur, 2.2)), w = Math.sin(clamp((age - 0.35) / 1.4) * Math.PI * 6); air(c, q, 0.44 + 0.055 * w, 0.84, 0.05, 0.25 + 0.35 * w, 0.95, 0, 0, 0, 1, k, 'open'); elbow(c, q, 1, -0.5, -0.1, k); chest(c, -2 * k, 0, -q * 5 * k); head(c, -3 * k, 0, q * 5 * k); return; }
+      if (s.meet === 0) { const k = once(age, 0.35, Math.min(g.dur, 2.2) - 0.4, Math.min(g.dur, 2.2)), w = Math.sin(clamp((age - 0.35) / 1.4) * Math.PI * 6); dotGlad(c, k); air(c, q, 0.52 + 0.085 * w, 0.8 - 0.02 * w * w, 0.04, 0.3 + 0.5 * w, 0.95, 0, 0, 0, 1, k, 'open'); elbow(c, q, 1, -0.5, -0.1, k); chest(c, -2 * k, 0, -q * 5 * k); head(c, -3 * k, 0, q * 5 * k); return; }
       const k = once(age, 0.25, 1.0, 1.4); air(c, q, 0.33, (far ? 0.82 : 0.67), 0.15, 0.15, 1, 0.05, 0, 0, 1, k, 'open'); elbow(c, q, 0.8, -0.8, -0.3, k); head(c, -4 * k); return;
     }
     case 'ask': head(c, 0, 0, z * 20 * on); if (lone) { const k = once(age, 0.3, Math.min(g.dur, 2) - 0.4, Math.min(g.dur, 2)); air(c, -z as S1, 0.34, 0.5, 0.2, 0.5, 0.1, 0.8, 0.1, 1, 0.1, k, 'open'); } return;

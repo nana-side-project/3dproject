@@ -173,7 +173,7 @@ function drawn() {
 /* ---------- postures ---------- */
 /** On its back, water at a third of the body: head up along its chest, feet out of the water. h: 0 head laid back .. 1 looking down its chest. */
 function onBack(c: Chan, s: Snap, h = 0.7) {
-  rollTo = Math.PI; c[B.bodyY] = -0.28; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
+  rollTo = Math.PI; c[B.bodyY] = -0.305; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
   const t = s.now, sway = 0.5 + s.rough; c[B.bodyRoll] += 0.13 * noise(t * 0.5, 3) * sway; c[B.bodyPitch] += -0.04 + 0.07 * noise(t * 0.55, 5) * sway; c[B.bodyY] += 0.03 * noise(t * 0.6, 9) * sway;
   { const over = sm(0.8, 2.7, Math.abs(wrap(roll.x))); h = lerp(-0.35, h, over); } c[B.neckPitch] += 0.05 + 0.33 * h; c[B.headPitch] += 0.05 + 0.50 * h;   // (its head goes round with it and comes up along its chest only then)
   c[B.chestPitch] += 0.12 * h; c[I.waistPitch] += 0.03; c[I.tailPitch] = -0.12 + 0.06 * noise(t * 0.5, 7); c[I.tailYaw] = 0.18 * noise(t * 0.45, 8);
@@ -583,7 +583,7 @@ export const rakko: Character = {
     // no post: standing, its weight goes a little from one foot to the other
     { const q = us * (1 - wk) * (1 - sm(0, 0.3, afloat)); C[B.bodyRoll] += 0.035 * q * noise(alive * 0.55, 21); C[B.bodyYaw] += 0.05 * q * noise(alive * 0.4, 22); C[B.chestPitch] += 0.02 * q * c[I.breath]; }
     // walking so it leans into its load, or its seat would drag on the sand at each long step
-    { const q = LEAN * us * wk; C[B.bodyPitch] += q; C[B.headPitch] -= 0.7 * q; C[B.chestPitch] -= 0.2 * q; C[B.bodyY] -= LOW * us * wk; }   // (and lower, or each long step would let the whole of it drop)
+    { const q = LEAN * us * wk; C[B.bodyPitch] += q; C[B.headPitch] -= 0.7 * q; C[B.chestPitch] -= 0.2 * q; C[B.bodyY] -= LOW * us * wk; const S2 = Math.cos(gaitA) * us * wk; C[B.bodyRoll] += 0.075 * S2; C[B.chestRoll] -= 0.03 * S2; C[B.headRoll] -= 0.045 * S2; C[B.bodyY] += 0.007 * Math.cos(2 * gaitA) * us * wk; }   // (and lower, or each long step would let the whole of it drop)
     // forehand down and ahead
     C[B.bodyPitch] += 0.12 * lo; C[B.bodyZ] += 0.015 * lo; C[B.chestPitch] += 0.10 * lo; C[B.neckPitch] -= 0.16 * lo;
     // a ball
@@ -592,7 +592,7 @@ export const rakko: Character = {
     set('JWaist', c[I.waistPitch] - 0.04 * u + 0.55 * cu, c[I.waistYaw], c[I.waistRoll]); { const n = J.JNeck?.rest.p; if (n) nodeOf(J.JNeck).position.set(n.x, n.y, n.z - 0.016 * us + C[B.neckSlide] / 1.2); }
     move('JChest', 0, 0, -0.030 * us); move('JHead', 0, -0.006 * us, -0.022 * us); scale('JChest', 1);
     move('JSeat', 0, -0.035 * us * (1 - wk), 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
-    set('JTail', c[I.tailPitch] + 1.2 * u + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
+    set('JTail', c[I.tailPitch] + 1.2 * u + 0.5 * us * wk + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
       const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li, 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
       move(`JArm${S}`, 0, 0, -0.045 * us); const legs = LEGS[k]; set(`JThigh${S}`, c[legs[0]] - 0.75 * cu, 0, sn * c[legs[1]]); set(`JKnee${S}`, c[legs[2]] + 0.9 * cu, 0, 0); set(`JFoot${S}`, c[legs[3]], 0, 0); set(`JToes${S}`, c[legs[4]], 0, 0);

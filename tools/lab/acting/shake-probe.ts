@@ -7,7 +7,7 @@ import { Actor } from '../../../src/robots/acting/actor';
 import { makeParts } from '../../../src/robots/acting/parts';
 import { quietly } from '../../../src/render/model-file';
 import { World, type Scene } from '../../../scripts/fixtures/acting/shared';
-const id = process.argv[2] ?? 'rakko', file = await import(`../../../scripts/fixtures/acting/${id}.ts`), mod = await import(`../../../src/robots/acting/${id === 'kame' ? 'kamemaru' : id}.ts`), ch = mod[id] ?? mod.kamemaru ?? Object.values(mod).find((v: any) => v?.id === id && v.apply);
+const id = process.argv[2] ?? 'rakko', file = await import(`../../../scripts/fixtures/acting/${id === 'kame' ? 'kamemaru' : id}.ts`), mod = await import(`../../../src/robots/acting/${id === 'kame' ? 'kamemaru' : id}.ts`), ch = mod[id] ?? mod.kamemaru ?? Object.values(mod).find((v: any) => v?.id === id && v.apply);
 const list = (file.scenes as Scene[]).filter((x) => !process.argv[3] || x.name === process.argv[3]), out: [number, string][] = []; let all = 0, end = Date.now() + 50000, ran = 0;
 for (const sc of list) {
   if (Date.now() > end) break; ran++; const w = new World(sc), { body, actor } = quietly(() => { const body = rigOf(jointsOf(id as never), id as never); return { body, actor: new Actor(ch, body, w.host, makeParts(ch, body, w.host)) }; }), s = w.snap, J = ['JNeck', 'JHead'].map((n) => body.joints[n]?.node as THREE.Object3D).filter(Boolean), was = J.map(() => new THREE.Quaternion()), turn = J.map(() => new THREE.Vector3()); let n = 0, worst = 0, at = 0, f = 0;

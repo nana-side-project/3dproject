@@ -147,8 +147,8 @@ for m in MN:
                     CC=mix(CC,hx('d9d6b4'),.35*sm(.93,1.,lead)*sm(-.3,.4,n2[j])); CC=mix(CC,PALE,.35*sm(.90,1.,u[j])); C2[j]=CC; h[j]+=.0009*hh+.0002*n2[j]
             C=C2; X=c[:,3]; arm=np.where(back,1-sm(.050,.088,X+.010*n1+.006*n2),1-sm(.068,.122,X+.014*n1+.008*n2)); cr=np.exp(-((((X-.0244+.0025*n1)/.0165+.5)%1-.5)/.17)**2)*sm(.02,.035,X)*(1-sm(.06,.10,X)); Cb,hb,rb=bare(P,Nn,n1,n2,cr); C=mix(C,Cb,arm); h=h*(1-arm)+hb*arm; r=.62+.07*n2+.08*arm; k=.03*(1-arm)
     elif m=='cheek': C=np.tile(hx('c94a3e'),(len(P),1))*(1+.05*n2)[:,None]; C=mix(C,hx('a8443a'),.6*sm(.86,1.,c[:,0])); C=mix(C,hx('d2675a'),.30*sm(.5,.0,c[:,0])); r=.80+.06*n2; k=0*n1; h+=.00012*n3;
-    elif m=='lid': C=mix(np.tile(hx('5a9079'),(len(P),1)),hx('33574a'),1-sm(.76,.86,c[:,0])); r=.66+0*n1; k=0*n1
-    elif m=='eyelid': e,w=cells(P*np.array([230,230,230.]),6); C=mix(np.tile(hx('5b957b'),(len(P),1)),DEEP,.18*w); ln=np.exp(-((c[:,0]-.335-.13*(2*c[:,1]-1)**2)/(.064*(1-.35*(2*c[:,1]-1)**2)))**4)*(1-sm(.42,.49,np.abs(c[:,1]-.5))); C=mix(C,hx('1c211c'),.95*ln); h+=.00014*sm(0,.3,e)-.0006*ln; r=.8+0*n1
+    elif m=='lid': C=mix(np.tile(hx('5a9079'),(len(P),1)),hx('447060'),1-sm(.76,.86,c[:,0])); r=.66+0*n1; k=0*n1
+    elif m=='eyelid': e,w=cells(P*np.array([230,230,230.]),6); C=mix(np.tile(hx('5b957b'),(len(P),1)),DEEP,.18*w); ln=np.exp(-((c[:,0]-.335-.13*(2*c[:,1]-1)**2)/(.115*(1-.45*(2*c[:,1]-1)**2)))**4)*(1-sm(.42,.49,np.abs(c[:,1]-.5))); C=mix(C,hx('1c211c'),.95*ln); h+=.00014*sm(0,.3,e)-.0006*ln; r=.8+0*n1
     elif m=='eye': C=np.tile(hx('140f0d'),(len(P),1)); r=.16+0*n1; k=.8+0*n1
     elif m=='mouth': C=np.tile(hx('241812'),(len(P),1)); r=.5+0*n1
     elif m=='claw': C=mix(np.tile(hx('6a5838'),(len(P),1)),hx('d8c79c'),c[:,0]); r=.4+0*n1; k=.3+0*n1
