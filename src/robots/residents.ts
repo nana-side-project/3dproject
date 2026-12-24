@@ -201,7 +201,7 @@ const SPECS: Spec[] = [
   { id: 'rakko', make: 'makeRakko', home: [-117, -290], range: 170, speed: 0.35, swimSpeed: 0.9, swims: true, nightOwl: false, scale: 1.2, color: '#f7a36b', social: 0.8, living: true },
 ];
 
-interface Task { kind: string; x: number; z: number; act: Act; dur: number; t: number; arrived: boolean; wet?: boolean; then?: string; data?: any;
+export interface Task { kind: string; x: number; z: number; act: Act; dur: number; t: number; arrived: boolean; wet?: boolean; then?: string; data?: any;
   opt?: string; failed?: Outcome; reported?: boolean; label?: string }   // (opt: the step of its own plan this is — ADR 0004 — and how it went)
 /** A gauge's record (village.gaugeLog): a reading, or — placed — the gauge set up (again). runId is the setup the reading
  *  belongs to: a gauge set again starts from a new zero (the air and pressure of that moment), so readings are compared
