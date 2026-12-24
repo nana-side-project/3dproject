@@ -8,6 +8,8 @@ type P3 = [number, number, number];
 /** A place, a turn (radians, x y z) and a size, as a matrix. */
 const M = (p: P3 = [0, 0, 0], r: P3 = [0, 0, 0], s: number | P3 = 1) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s));
 const fit = (id: string, state: string, m?: THREE.Matrix4): Fit => ({ id, state, m });
+/** The same, lit as the sea lights it: under water, or at times. */
+const wet = (f: Fit): Fit => ({ ...f, water: true });
 const meshes = (o: THREE.Object3D) => { const out: THREE.Object3D[] = []; o.traverse((c) => { if ((c as THREE.Mesh).isMesh) out.push(c); }); return out; };
 /** The model as `want` in the frame of the parent, whatever turn and size today's shape has in it (its x and z kept). */
 const undo = (o: THREE.Object3D, want: THREE.Matrix4) => new THREE.Matrix4().compose(o.position, o.quaternion, o.scale).invert().multiply(M([o.position.x, 0, o.position.z])).multiply(want);
@@ -20,7 +22,7 @@ export function makeThings2(root: THREE.Object3D): Things2 | null { return MODEL
 /** What lies about, by its shape: loose, in the hand, on the bench. */
 export function dressItems(T: Things2, items: { geo: Record<'wood' | 'shell' | 'stone' | 'coconut', THREE.BufferGeometry>; meshes: Record<'wood' | 'shell' | 'stone' | 'coconut', THREE.InstancedMesh> }) {
   const is = { wood: fit('maruta', 'whole'), shell: fit('kai', 'top'), stone: fit('ishi', 'whole'), coconut: fit('coconut', 'whole') };
-  for (const k of ['wood', 'shell', 'stone', 'coconut'] as const) { const f = [is[k]]; T.shape(items.geo[k], f); T.wearEach(items.meshes[k], { id: is[k].id, state: is[k].state }); }
+  for (const k of ['wood', 'shell', 'stone', 'coconut'] as const) { T.shape(items.geo[k], wet(is[k])); T.wearEach(items.meshes[k], { id: is[k].id, state: is[k].state }); }
 }
 /** The finds of the sea (residents.ts DRIFT): on the beach, in the hand, on the shelf. Today they hang a little over what
  *  they lie on, or stand in it, being all put at one height: lifted or let down to lie. */
@@ -91,7 +93,7 @@ export function dressCraft(T: Things2, c: { stack: THREE.Group; logs: THREE.Mesh
   T.wear(c.idle, [fit('tsubo', 'cook')], meshes(c.idle));
 }
 /** A stone from the sea in a wall, a heap, a nest or a ledge (i: its number there). */
-export function dressStone(T: Things2, m: THREE.Mesh, r: number) { T.wear(m, [fit('ishigaki', abcd[Math.min(3, Math.floor(r * 4))])]); }
+export function dressStone(T: Things2, m: THREE.Mesh, r: number) { T.wear(m, [wet(fit('ishigaki', abcd[Math.min(3, Math.floor(r * 4))]))]); }
 export function dressBoard(T: Things2, m: THREE.Mesh) { T.wear(m, [fit('ita', 'board')]); }
 export function dressLog(T: Things2, m: THREE.Mesh) { T.wear(m, [fit('maruta', 'whole')]); }
 export function dressPit(T: Things2, g: THREE.Group, cm: number) { T.wear(g, [fit('nendo-ike', 'whole', M([0, 0, 0], [0, 0, 0], [cm / 50, 1, cm / 50]))], meshes(g)); }
@@ -100,10 +102,10 @@ export function dressLamp(T: Things2, g: THREE.Group, dish: THREE.Mesh) { T.wear
 
 /** What the old bodies carry and eat, by name (models.ts, creatures.ts); a body the acting has taken over is left alone. */
 export function dressBody(T: Things2, root: THREE.Object3D) {
-  const is: Record<string, Fit> = { hammer: fit('dot-dogu', 'hammer'), axe: fit('dot-dogu', 'axe', M([0, 0, 0], [0, 0, Math.PI])), hoe: fit('dot-dogu', 'hoe'), urchin: fit('uni', 'whole'), crab: fit('kani-esa', 'whole'), clam: fit('nimaigai', 'whole'),
+  const is: Record<string, Fit> = { hammer: fit('dot-dogu', 'hammer'), axe: fit('dot-dogu', 'axe', M([0, 0, 0], [0, 0, Math.PI])), hoe: fit('dot-dogu', 'hoe'), urchin: wet(fit('uni', 'whole')), crab: wet(fit('kani-esa', 'whole')), clam: wet(fit('nimaigai', 'whole')),
     carry: fit('maruta', 'whole', M([0, 0, -0.02], [0, 0, 0], 0.82)) };
   root.traverse((o) => { const n = /^thing:(.+)$/.exec(o.name)?.[1]; if (!n) return; if (is[n]) T.wear(o, [is[n]], meshes(o));
-    else if (n === 'rakko-stone') T.wear(o, [fit('rakko-ishi', 'whole', new THREE.Matrix4().makeScale(1 / o.scale.x, 1 / o.scale.y, 1 / o.scale.z))], meshes(o)); });   // (today's is a ball drawn out: its size is in its scale)
+    else if (n === 'rakko-stone') T.wear(o, [wet(fit('rakko-ishi', 'whole', new THREE.Matrix4().makeScale(1 / o.scale.x, 1 / o.scale.y, 1 / o.scale.z)))], meshes(o)); });   // (today's is a ball drawn out: its size is in its scale)
 }
 
 /** The work with husk, fibre, rope and leaf, and the sail's (coir-look.ts sets, by its own keys). */

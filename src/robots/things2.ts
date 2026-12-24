@@ -11,11 +11,11 @@ import { quietly } from '../render/model-file';
 import { look2Gone } from '../render/light2';
 import { gripsOfThing, HELD, type Grips } from './things2-grips';
 import { standOf } from '../ocean/plant-cull';
-import { bank, many, swap, type ManyOpts, type Swap } from '../render/models2';
+import { bank, many, swap, type Many, type ManyOpts, type Swap } from '../render/models2';
 
 /** A model in the place of a mesh: which, in which state, and how it sits in the mesh's own axes (none: as the mesh does).
  *  up: lifted so much in the world (m), where today's things hang over what they lie on. */
-export interface Fit { id: string; state: string; m?: THREE.Matrix4; up?: number }
+export interface Fit { id: string; state: string; m?: THREE.Matrix4; up?: number; /** under the sea, or at times */ water?: true }
 export type Fits = readonly Fit[];
 /** What a thing is drawn as now; null: as it is today; []: not at all. */
 export type Ask = () => Fits | null;
@@ -23,11 +23,11 @@ interface Peg { peg: THREE.Object3D; swap: Swap; up: number }
 interface Worn { o: THREE.Object3D; ask: Ask; hides: THREE.Object3D[]; pegs: Map<string, Peg>; hid: boolean }
 
 const ids = new WeakMap<THREE.Matrix4, number>(); let idN = 0;
-const keyOf = (f: Fit) => { let k = 0; if (f.m) { k = ids.get(f.m) ?? 0; if (!k) ids.set(f.m, k = ++idN); } return `${f.id}/${f.state}/${k}/${f.up ?? 0}`; };
+const keyOf = (f: Fit) => { let k = 0; if (f.m) { k = ids.get(f.m) ?? 0; if (!k) ids.set(f.m, k = ++idN); } return `${f.id}/${f.state}/${k}/${f.up ?? 0}/${f.water ? 'sea' : ''}`; };
 const _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _u = new THREE.Vector3();
 
 export class Things2 {
-  private crowds: [THREE.InstancedMesh, ManyOpts][] = []; private moved: [string, THREE.InstancedMesh][] = []; private worn = new Set<Worn>(); private ofGeo = new WeakMap<THREE.BufferGeometry, Fits>(); private was = new WeakMap<THREE.Object3D, number>();
+  private crowds: [THREE.InstancedMesh, ManyOpts][] = []; private moved: [string, THREE.InstancedMesh][] = []; private worn = new Set<Worn>(); private sharing = new Map<THREE.Object3D, [Many, THREE.InstancedMesh][]>(); private ofGeo = new WeakMap<THREE.BufferGeometry, Fits>(); private was = new WeakMap<THREE.Object3D, number>();
   /** What else is to be seen to once a frame. */
   ticks: (() => void)[] = [];
   /** LAB: switched off, today's shapes are drawn (of what is asked for once a frame). */
@@ -47,19 +47,19 @@ export class Things2 {
   /** As the geometry it has at the moment (what is held, in flight, on the bench). */
   wearShape(o: THREE.Mesh) { this.wear(o, () => this.fitsOf(o.geometry)); }
   /** Each instance of an instanced mesh as a model; hides: other meshes that are part of the same drawing. */
-  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { this.crowds.push([mesh, o]); this.start(mesh, o, hides); }
-  // (its file at once, its drawing with the first of them: begun with none it would count as ready, and be made ready only as
-  // it is first seen)
-  private start(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[]) {
-    bank(o.id, () => {}); const go = () => { if (!mesh.count) return; const k = this.ticks.indexOf(go); if (k >= 0) this.ticks.splice(k, 1); many(mesh, o, () => { for (const h of hides) this.hush(h); }); };
-    this.ticks.push(go); go();
+  wearEach(mesh: THREE.InstancedMesh, o: ManyOpts, hides: THREE.Object3D[] = []) { this.crowds.push([mesh, o]); this.crowd(many(mesh, o), mesh, hides); }
+  // (today's shape is put away while every crowd that stands for some of it is there: the sail lying and the sail stood up are two)
+  private crowd(m: Many, own: THREE.InstancedMesh, hides: THREE.Object3D[]) {
+    if (!hides.length) return; const of = hides[0]; let l = this.sharing.get(of); if (l) { l.push([m, own]); return; }
+    const mine = l = [[m, own]] as [Many, THREE.InstancedMesh][]; this.sharing.set(of, mine);
+    const see = () => { const all = mine.every(([c, o]) => c.shown || !o.count) && mine.some(([c]) => c.shown); for (const h of hides) if (all) this.hush(h); else this.back(h); }; this.ticks.push(see); see();
   }
   /** The same, each instance put where `put` says from where it is in today's mesh (null: not one of these). */
   wearMoved(mesh: THREE.InstancedMesh, o: ManyOpts, put: (m: THREE.Matrix4, i: number) => THREE.Matrix4 | null, hides: THREE.Object3D[] = []) {
     // (places of its own, in a mesh nobody draws, filled again whenever today's has changed)
     const own = quietly(() => { const m = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.instanceMatrix.count); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); return m; }), M = new THREE.Matrix4(); let ver = -1, n0 = -1;
     const fill = () => { own.visible = mesh.visible; if (mesh.instanceMatrix.version === ver && mesh.count === n0) return; ver = mesh.instanceMatrix.version; n0 = mesh.count; let n = 0; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, M); const q = put(M, i); if (q) own.setMatrixAt(n++, q); } own.count = n; own.instanceMatrix.needsUpdate = true; };
-    fill(); mesh.parent!.add(own); this.ticks.push(fill); this.crowds.push([own, o]); this.moved.push([o.id, mesh]); this.start(own, o, [mesh, ...hides]);
+    fill(); mesh.parent!.add(own); this.ticks.push(fill); this.crowds.push([own, o]); this.moved.push([o.id, mesh]); this.crowd(many(own, o), own, [mesh, ...hides]);
   }
 
   // (as render/models2.ts puts today's shape away: on no layer, and passed over by the shadows and the soft shade)
@@ -73,7 +73,7 @@ export class Things2 {
     const theirs = w.hides.length > 0 && w.hides.every((h) => this.taken(h)), fits = !this.on || theirs ? null : w.ask(), now = new Set<string>(); let all = !!fits;
     if (fits) for (const f of fits) {
       const k = keyOf(f); now.add(k); let p = w.pegs.get(k);
-      if (!p) { const peg = quietly(() => new THREE.Object3D()); peg.name = 'model'; peg.visible = false; w.o.add(peg); p = { peg, swap: swap(peg, { id: f.id, state: f.state, at: f.m, hide: [] }), up: f.up ?? 0 }; w.pegs.set(k, p); }
+      if (!p) { const peg = quietly(() => new THREE.Object3D()); peg.name = 'model'; peg.visible = false; w.o.add(peg); p = { peg, swap: swap(peg, { id: f.id, state: f.state, at: f.m, water: f.water, hide: [] }), up: f.up ?? 0 }; w.pegs.set(k, p); }
       if (!p.swap.shown) all = false;
     }
     if (fits && !all && w.hid) return;   // (the new one is still on its way: the one before stays till then)
@@ -93,7 +93,7 @@ export class Things2 {
    *  there, with today's middle and turn, in which the model is drawn wherever it goes; null: none is known for it. */
   model(of: THREE.BufferGeometry | Fit): THREE.Object3D | null {
     const fits = (of as THREE.BufferGeometry).isBufferGeometry ? this.fitsOf(of as THREE.BufferGeometry) : [of as Fit]; if (!fits) return null;
-    return quietly(() => { const g = new THREE.Group(); for (const f of fits) { const peg = new THREE.Object3D(); g.add(peg); swap(peg, { id: f.id, state: f.state, at: f.m, hide: [] }); } return g; });
+    return quietly(() => { const g = new THREE.Group(); for (const f of fits) { const peg = new THREE.Object3D(); g.add(peg); swap(peg, { id: f.id, state: f.state, at: f.m, water: f.water, hide: [] }); } return g; });
   }
   /** What a resident carries (residents.ts holding; HELD in things2-grips.ts has the names; the finds: 'drift/bone'), for a
    *  hand: the drawn model to hang there, the same as lies about and stands in the store, and where to take hold of it. When
