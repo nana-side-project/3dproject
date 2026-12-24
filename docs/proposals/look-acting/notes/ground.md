@@ -61,3 +61,8 @@ Added since:
 Left open: the jobs' share of a coil (Lantern) is the plain share of the time; Dot does not try the ground with a foot before a step.
 
 From the others' lists, done: Kamemaru's fins lift once a stroke; he floats from half a metre of water on, as the island has it; his find goes by `thingAt`; a body seen anew stands where it would be by then (a shelf reached unseen); a slow step takes its time (Rakko turning about).
+
+A second independent reading (what is drawn, nothing of the island's). Mended here: the spots under the feet stood up at the edge of the pier, the find shrank and snapped round in Dot's and Rakko's hands. Asked of others:
+
+- **Lantern** (`lantern-jobs.ts`): `find` has no act and `FORM` has no `drift`: the washed-up thing vanishes, she walks with an empty tray, and `shelve` puts up a sea stone. Scene: `find` then `shelve` with `holding: 'drift'`.
+- **Kamemaru** (`thingAt`): `M.pushed` is cleared only while drawn with `s.t < .5`; clear it on `s.jump` as well, or a thing reached unseen can lie up to 14 cm past its place on the shelf.

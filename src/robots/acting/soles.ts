@@ -30,7 +30,8 @@ export class Soles {
   }
   private put(i: number, host: Host, head: number, long: number, wide: number, dark: number, high: number, D: Float32Array) {
     const x = _p.x, z = _p.z, y = host.ground(x, z), e = 0.06, k = clamp(1 - (_p.y - y) / high); D[i] = dark * k * (2 - k);
-    _n.set(host.ground(x - e, z) - host.ground(x + e, z), 2 * e, host.ground(x, z - e) - host.ground(x, z + e)).normalize(); _q.setFromUnitVectors(UP, _n).multiply(_y.setFromAxisAngle(UP, head));
+    _n.set(host.ground(x - e, z) - host.ground(x + e, z), 2 * e, host.ground(x, z - e) - host.ground(x, z + e)); if (Math.max(Math.abs(_n.x), Math.abs(_n.z)) > 2 * e) _n.copy(UP); _n.normalize();   // (the edge of a step is no slope)
+    _q.setFromUnitVectors(UP, _n).multiply(_y.setFromAxisAngle(UP, head));
     this.mesh.setMatrixAt(i, _m.compose(_s.set(x, y + 0.006, z), _q, _n.set(wide, 1, long)));
   }
 }
