@@ -12,7 +12,7 @@ class Soup:
     def add(s,v,f,u,c,t):
         v=np.asarray(v,float); f=np.asarray(f,int); n=len(v)
         if f.shape[1]==4: f=np.concatenate([f[:,[0,1,2]],f[:,[0,2,3]]])
-        s.v.append(v); s.f.append(f+s.n); s.u.append(np.asarray(u,float)); s.c.append(np.broadcast_to(np.asarray(c,float),(n,3))); s.t.append(np.broadcast_to(np.asarray(t,float),(n,))); s.n+=n
+        s.v.append(v); s.f.append(f+s.n); s.u.append(np.asarray(u,float)); s.c.append(np.broadcast_to(np.asarray(c,float),(n,3))); s.t.append(np.broadcast_to(np.asarray(t,float),(n,)).copy()); s.n+=n
     def all(s): return [np.concatenate(q) for q in(s.v,s.f,s.u,s.c,s.t)]
     def tris(s): return sum(map(len,s.f))
     def out(s,name,m,v=None,smooth=180,**k):
@@ -23,7 +23,7 @@ def path_frames(C):
     X=np.array(X); return T_,X,np.cross(T_,X)
 def finger(b,C,r,t,seg,col,tile=.09,round_=2,knob=0.,rng=None,uv0=(0,0),reps=None,spike=False,dimple=False,twist=.5):
     """a coral finger along the points C, radii r, aTip t (all n). round_: rings of its rounded end (0: one point); spike: no rings, a cone of `seg` triangles; col: (n,3); knob: how far its cups stand out at the outline"""
-    C=np.asarray(C,float); n=len(C); r=np.broadcast_to(np.asarray(r,float),(n,)); t=np.asarray(t,float); col=np.broadcast_to(np.asarray(col,float),(n,3)); T_,X,Y=path_frames(C); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))])
+    C=np.asarray(C,float); n=len(C); r=np.broadcast_to(np.asarray(r,float),(n,)); t=np.broadcast_to(np.asarray(t,float),(n,)); col=np.broadcast_to(np.asarray(col,float),(n,3)); T_,X,Y=path_frames(C); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))])
     P=[(C[i],r[i],T_[i],X[i],Y[i],t[i],col[i],L[i]) for i in range(n)]
     if spike: P=P[:-1]; tip=(C[-1],T_[-1],t[-1],col[-1],L[-1])
     else:

@@ -1,7 +1,8 @@
 """The reef's own pictures, drawn by formula (own work, CC0). art/.venv/bin/python art/objects/sango-eda/pictures.py [names]
 polyp : Acropora skin. Tubular radial corallites, each a pale rim round a dark cup that opens towards the tip (up v), on a finely ribbed skeleton. sango-eda, umi-kakera
 nubs : a table coral from above. sango-taku
-brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari"""
+brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari
+soft, twig : open polyps on flesh, a strand of a sea fan. sango-yawaraka"""
 import sys,os,math; import numpy as np
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__))+'/'
@@ -62,6 +63,20 @@ def pits(n=512):
     P=scatter(40,36,.26,7); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(5); q=r.uniform(.85,1.12,len(P))[k]; e=(d2-d)*36; wall=1-ss(.05,.60,e); th=np.arctan2(vy,vx); u=d*36; star=np.exp(-(u/.20)**2)*.9+(.5+.5*np.cos(th*6+k))*np.exp(-((u-.27)/.10)**2)*.5
     lo=noise(n,2,1.3,9,14); gr=noise(n,30,.6,3,160); H=wall*.9+.18*np.exp(-(u/.12)**2)+.02*gr
     save('pits_d.png',np.clip((.70+.10*(q-1)+.06*wall-.20*star+.045*gr+.05*lo),.1,1)[...,None]*(1-star[...,None]*np.array([.0,.05,.16]))); normal('pits_n.png',H,n/512*1.0)
-ALL=dict(polyp=polyp,nubs=nubs,brain=brain,pits=pits)
+def soft(n=512):
+    """the skin of a leather coral: smooth flesh set with open polyps, each a little star of eight feathery arms round a dark mouth"""
+    P=scatter(18,16,.20,17); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(11); q=r.uniform(.7,1.15,len(P))[k]; op=(r.random(len(P))<.86)[k]; R=.0285*q; u=d/R; ph=r.uniform(0,6.28,len(P))[k]; th=np.arctan2(vy,vx)+ph
+    arm=(.5+.5*np.cos(th*8))**1.6*(1-ss(.72,1.12,u))*ss(.12,.34,u)*op; disc=(1-ss(.26,.44,u)); mouth=1-ss(.06,.17,u); lo=noise(n,3,1.2,2,20); gr=noise(n,30,.6,4,150)
+    H=arm*.9+disc*.5-mouth*.5+.03*gr+.06*lo; sh=np.exp(-np.maximum(u-.9,0)**2/.10)*(1-arm)*.12
+    c=.60+.035*lo+.02*gr+.30*arm+.10*disc-.26*mouth-sh
+    save('soft_d.png',np.clip(c,.1,1)[...,None]*np.array([1,.985,.95])); normal('soft_n.png',H,n/512*3.4)
+def twig(n=256):
+    """a strand of a sea fan: u across it (once), v along: rounded, with low polyp mounds down both sides and a groove"""
+    y,x=np.mgrid[0:n,0:n]; u=((x+.5)/n)*2-1; v=1-(y+.5)/n; H=np.sqrt(np.clip(1-u*u*.96,0,1))*n*.16/ (n/256); m=np.zeros((n,n)); r=np.random.default_rng(3)
+    for s_ in(-1,1):
+        for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
+    gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
+    H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
+ALL=dict(polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)

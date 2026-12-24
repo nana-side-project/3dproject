@@ -1,0 +1,131 @@
+{
+ "id": "sango-yawaraka",
+ "lane": "J",
+ "name": "やわらかいサンゴ (soft corals: two sea fans, leather, finger leather, tree)",
+ "builder": "src/ocean/models.ts:220 fanSheetGeo, :243 sarcophytonGeo, :261 sinulariaGeo, :275 dendroGeo",
+ "note": "Unit colonies: the island scales and tints them. _ATIP is today's aTip and drives the sway: fans the distance from the top of the stalk (stalk 0), leather 0 on the stalk to 1 on the cap, finger .3 on the mound to 1 at the ends, tree .2 at the foot to 1 on the polyps; the same at every level. The fans are a real net now: the shader's cutting of the sheet is not wanted for them. aSeed is one number a colony today (an instance attribute), so it is not in the file.",
+ "states": {
+  "fan-a": {
+   "frozen": {
+    "min": [
+     -0.98536,
+     0,
+     -0.05
+    ],
+    "max": [
+     1.01988,
+     1.15929,
+     0.07482
+    ],
+    "tol": 0.01
+   }
+  },
+  "fan-b": {
+   "frozen": {
+    "min": [
+     -0.97098,
+     0,
+     -0.05
+    ],
+    "max": [
+     1.03175,
+     1.18329,
+     0.07774
+    ],
+    "tol": 0.01
+   }
+  },
+  "leather": {
+   "frozen": {
+    "min": [
+     -0.53183,
+     0,
+     -0.54512
+    ],
+    "max": [
+     0.57933,
+     0.62637,
+     0.57434
+    ],
+    "tol": 0.01
+   }
+  },
+  "finger": {
+   "frozen": {
+    "min": [
+     -0.4,
+     0,
+     -0.43382
+    ],
+    "max": [
+     0.40178,
+     0.45597,
+     0.45127
+    ],
+    "tol": 0.01
+   }
+  },
+  "tree": {
+   "frozen": {
+    "min": [
+     -0.09528,
+     0,
+     -0.13251
+    ],
+    "max": [
+     0.41217,
+     0.80373,
+     0.38179
+    ],
+    "tol": 0.01
+   }
+  }
+ },
+ "old": {
+  "fan-a": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.fan[0]",
+   "tint": "c73329"
+  },
+  "fan-b": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.fan[1]",
+   "tint": "e0bd4d"
+  },
+  "leather": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.mushroom[0]",
+   "tint": "9e9466"
+  },
+  "finger": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.mushroom[1]",
+   "tint": "85855c"
+  },
+  "tree": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.mushroom[2]",
+   "tint": "e07a8c"
+  }
+ },
+ "triangles": {
+  "near": 3000,
+  "mid": 600,
+  "far": 60,
+  "shadow": 250
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 3,
+ "bytes": 1000000,
+ "stage": {
+  "scale": 1,
+  "sample": "Rock"
+ },
+ "sources": [
+  "soft and twig pictures: own (sango-eda/pictures.py)",
+  "shapes: own"
+ ]
+}
