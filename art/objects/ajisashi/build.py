@@ -8,17 +8,17 @@ def p_body(ros):
     def g(u,v,P,N):
         t=B.tv(v); up=N[...,1]; n1=fbm(P,70,4,1); n2=fbm(P,420,3,2); h,lip,r=scales(u,v,26,46,4,arc=.5,thin=.14); back=ss(up+.12*n1,.05,.55); c=mixc(WHITE*np.ones(3),GREY if ros else PEARL,back*ss(t,.80,.72)*(.95 if ros else .85))
         if ros: c=mixc(c,hexc('f3dcd8'),.45*ss(up,.1,-.6)*ss(t,.25,.5)*ss(t,.80,.66))
-        e=eyeish(P); y,z=e[...,1],e[...,2]; w=.10*n2; nape=ss(t,.755,.785)
-        if ros: cap=ss(y+.10*z+w,-.75,-.35)*nape*ss(P[...,2]+0*z,B.bb[1]+.002,B.bb[1]-.003); cap=np.maximum(cap,ss(up,.55,.8)*ss(t,.75,.77)*ss(t,.99,.96))
+        e=eyeish(P); y,z=e[...,1],e[...,2]; w=.10*n2; bar=fbm(uvp(u*60,t*9),1,3,4); td=t+.075*ss(up,.5,1.)**1.5-.012+.012*bar; nape=ss(td,.757,.785)
+        if ros: cap=ss(y+.10*z+w,-.75,-.35)*nape*ss(P[...,2],B.bb[1]+.002,B.bb[1]-.003); cap=np.maximum(cap,ss(up,.55,.8)*ss(td,.757,.785)*ss(t,.99,.96))
         else:   # the band: a point before the eye, through it, broad at the nape, the crown left white
-            hf=.16+.42*ss(z,2.2,-.5)+.75*ss(z,-.5,-5.)+.9*ss(z,-3.5,-7.); mid=.15-.10*z-.02*z*z*0; mid=np.where(z<0,.15+.16*np.minimum(-z,5.),.15-.10*z); cap=ss(np.abs(y-mid)+w,hf+.25,hf-.25)*ss(z+w,2.5,1.9)*ss(t+.012*np.cos(u*T2)**2,.752,.775); cap=np.maximum(cap,ss(t+.004*n2,.752,.768)*ss(t+.004*n2,.812,.794)*ss(up,.30,.55))
+            hf=.16+.42*ss(z,2.2,-.5)+.75*ss(z,-.5,-5.)+.9*ss(z,-3.5,-7.); mid=.15-.10*z-.02*z*z*0; mid=np.where(z<0,.15+.16*np.minimum(-z,5.),.15-.10*z); cap=ss(np.abs(y-mid)+w,hf+.25,hf-.25)*ss(z+w,2.5,1.9)*ss(td,.757,.782); cap=np.maximum(cap,ss(td,.757,.780)*ss(t+.004*n2,.812,.794)*ss(up,.30,.55))
         c=mixc(c,INK,cap); lid=np.exp(-((np.linalg.norm(e*[.0,1,1],axis=-1)-1.2)/.2)**2)*ss(np.abs(P[...,0]),B.eye[0]*.6,B.eye[0]*.8)*ss(N[...,1],-.2,.1); c=mixc(c,hexc('8d8f94'),.55*lid*cap); return c*(.965+.05*h*(1-cap)+.02*n2)[...,None],.00011*h+.00005*n2
     return g
 def p_wing(S,v,P,N):
     q=B.sec(v); top=ss(q,-.06,.06); p=B.plume(S,q); X=B.vane(p,p,S); n1=fbm(uvp(S*9,p['u']*3),1,4,5); u=p['u']; dk=ss(p['n']+p['fr'],24.2,28.)   # the outer primaries silvered dark on the leading web
     c=mixc(WHITE*np.ones(3),PEARL*.985,(.80+.2*n1)*ss(u,-.05,.10)); c=mixc(c,GREY,.45*X['fl']*ss(p['n'],15,22)); c=mixc(c,SOOT,.75*dk*X['fl']*ss(p['fr'],.42,.28)*ss(p['w'],.0,.2)); c=mixc(c,WHITE,.6*X['fl']*ss(p['fr'],.75,.95)); c=mixc(c,WHITE,.7*X['lip'])
-    c=c*(1-.27*X['edge']-.13*X['shaft']+.02*X['barb']-.05*X['big']*(1-X['lip']))[...,None]; c=mixc(c,WHITE,.9*ss(u,.035,.0))
-    b=mixc(WHITE*np.ones(3),hexc('dfe2e4'),.55*X['fl']); b=mixc(b,hexc('9a9ea4'),.55*dk*X['fl']*ss(p['w'],.72,.98)); b=b*(1-.15*X['edge']-.10*X['shaft']+.015*X['barb']-.03*X['cov']*0-.04*(1-X['lip'])*(1-X['fl']))[...,None]; return mixc(b,c,top),X['h']
+    c=c*(1-.20*X['edge']-.06*X['shaft']-.13*X['fl']*ss(p['fr'],1.,.25)+.02*X['barb']-.05*X['big']*(1-X['lip']))[...,None]; c=mixc(c,WHITE,.9*ss(u,.035,.0))
+    b=mixc(WHITE*np.ones(3),hexc('dfe2e4'),.55*X['fl']); b=mixc(b,hexc('9a9ea4'),.55*dk*X['fl']*ss(p['w'],.72,.98)); b=b*(1-.12*X['edge']-.04*X['shaft']-.10*X['fl']*ss(p['fr'],.2,1.)+.015*X['barb']-.03*X['cov']*0-.04*(1-X['lip'])*(1-X['fl']))[...,None]; return mixc(b,c,top),X['h']
 B_v=B.vane
 def vane(p,_,S): d=B_v(p,S); d['cov']=p['cov']; return d
 B.vane=vane
