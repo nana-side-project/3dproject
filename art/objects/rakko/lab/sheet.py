@@ -22,9 +22,12 @@ if __name__=='__main__':
     if w=='halves':      # between all fours and upright
         def up(u,sit): return dict(pose=dict(JBody=[-1.15*u],JWaist=[-.04*u],JChest=[-.10*u,0,0,0,0,-.030*u],JNeck=[.18*u,0,0,0,0,-.016*u],JHead=[1.05*u,0,0,0,-.006*u,-.022*u],JSeat=[0,0,0,0,-.035*u,.012*u,1+.24*u],JBelly=[0,0,0,0,-.018*u,-.01*u,1+.09*u],JTail=[1.2*u]),sit=sit)
         rows=[[dict(body='new',**up(u,s),yaw=y,cam=ON,w=500,h=400,say=1,ik={},words=f'up {u}') for u,s in((0,-.02),(.25,-.01),(.5,.0),(.75,.015),(1,.03))] for y in(90,)]
+    if w=='others':      # the lower levels of the other three, each at the distance where it takes over, joints bent
+        near=dict(p=[1.2,-5.2,1.3],a=[.1,-.75,.45],f=130); mid=dict(p=[7.5,-34,4],a=[.1,-.75,.45],f=600)
+        rows=[[dict(body=b,lod=l,bend=.35,yaw=30,cam=c,w=460,h=460,words=f'{b} {l} {t}') for l,c,t in(('near',near,'5 m'),('mid',near,'5 m'),('mid',mid,'35 m'),('far',mid,'35 m'),('far',near,'5 m'))] for b in(sys.argv[2:] or('dot','lantern','kamemaru'))]
     if w=='lids':
         HD=dict(p=[0.10,-1.45,0.80],a=[.10,-.75,.74],f=42); P=lambda L: dict(SIT,pose=dict(SIT['pose'],**L))
         rows=[[dict(body='new',**dict(P(LID(u,l)),yaw=y),cam=HD,w=500,h=420,words=f'lid {u} low {l}') for u,l in((0,0),(.55,0),(1.0,-.2),(1.6,-.45))] for y in(0,40)]
     if w=='far':
         rows=[[dict(body='new',**dict(SIT if y!=60 else {},yaw=y),lod=l,w=w,h=w,cam=dict(p=[.1,-.75-d,1.0],a=[.1,-.75,.47],f=f),words=f'{l} {d} m') for l in ls for y in(25,60,200)] for d,f,w,ls in((12,130,220,('near','mid')),(35,300,100,('mid','far')),(12,300,400,('near','mid')),(12,300,400,('mid','far')))]
-    print(json.dumps(dict(bodies=B,old=True,rows=rows)))
+    print(json.dumps(dict(bodies=dict((n,f'/cache/others/{n}-levels.glb') for n in('dot','lantern','kamemaru')) if w=='others' else B,old=True,rows=rows)))
