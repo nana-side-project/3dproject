@@ -103,7 +103,7 @@ function read(id: string, e: Entry, scene: THREE.Object3D): Model {
 const warm = new WeakMap<THREE.Material, Promise<void>>(), kept: THREE.Object3D[] = [], sent = new WeakSet<THREE.Texture>();
 let line: Promise<unknown> = Promise.resolve();
 /** Shaders compiled off the page's thread and pictures sent up one a frame, so that nothing is held up when they first show. */
-export function models2Ready(ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[]): Promise<void> {
+function ready(ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[]): Promise<void> {
   const fresh = ps.filter((p, i) => !warm.has(p.mat) && ps.findIndex((q) => q.mat === p.mat) === i);
   if (fresh.length) {
     const job = line.then(async () => {
@@ -166,7 +166,7 @@ class Draw {
     });
     box.getCenter(this.c); this.r = box.getSize(new THREE.Vector3()).length() / 2 + (model.sway ? 0.05 : 0);
     this.shade = s.shadow.map((p) => ({ geo: placed(p), mat: castStuff(model.sway) }));
-    void models2Ready(this.ps).then(() => { this.live = true; });
+    void ready(this.ps).then(() => { this.live = true; });
   }
   begin() { for (const l of this.lists) l.begin(); }
   end() { for (const l of this.lists) l.end(); }
@@ -206,7 +206,7 @@ export class Swap {
   state(name: string, use?: Use) {
     if (use) this.o = { ...this.o, ...use };
     const w = this.want = name + '/' + (use ? ++poolN : 0) + (this.want ? '' : ' '); if (!MODELS2) return this;
-    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; void models2Ready(p.draw.ps).then(() => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); }); });
+    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; void ready(p.draw.ps).then(() => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); }); });
     return this;
   }
   /** Off: today's shape is drawn again, until it is on. */
@@ -231,9 +231,12 @@ export class Swap {
   }
   /** @internal */ get casts() { return this.o.shadow !== false; }
 }
-function poolFor(m: Model, state: string, o: SwapOpts): Pool {
+function keyOf(m: Model, state: string, o: Use & Reach) {
   let un = 0; if (o.uniforms) { un = useIds.get(o.uniforms) ?? 0; if (!un) useIds.set(o.uniforms, un = ++poolN); }
-  const key = [m.id, state, o.water, o.plant, o.tint?.getHexString(), o.motion, o.key, un, o.near, o.mid, o.end].join('|'); let p = pools.get(key);
+  return [m.id, state, o.water, o.plant, o.tint?.getHexString(), o.motion, o.key, un, o.near, o.mid, o.end].join('|');
+}
+function poolFor(m: Model, state: string, o: SwapOpts): Pool {
+  const key = keyOf(m, state, o); let p = pools.get(key);
   if (!p) pools.set(key, p = { draw: new Draw(m, state, o, o, `${m.id} ${state}`), still: null, moving: null, users: 0 }); return p;
 }
 const left = (p: Pool) => { if (--p.users > 0) return; for (const [k, q] of pools) if (q === p) pools.delete(k); p.draw.free(); p.still?.free(); p.moving?.free(); };
@@ -254,13 +257,17 @@ export interface ManyOpts extends Use, Reach {
 interface Part { draw: Draw; name: string; at: Int32Array; n: number; mat: Float32Array; ver: number; shade: List | null; holder: THREE.InstancedMesh | null; col: Float32Array }
 interface Chunk { x: number; z: number; box: THREE.Box3; is: number[] }
 const crowds = new Set<Many>();
+// (crowds of one model, state and use — the forest's trees and the beach's — fill the same draws)
+const crowdDraws = new Map<string, { draw: Draw; users: number }>(), stale = new Set<Draw>();
+const drawFor = (m: Model, state: string, o: ManyOpts) => { const key = keyOf(m, state, o); let d = crowdDraws.get(key); if (!d) crowdDraws.set(key, d = { draw: new Draw(m, state, o, o, `${m.id} ${state}`), users: 0 }); d.users++; return d.draw; };
+const drawLeft = (d: Draw) => { for (const [k, q] of crowdDraws) if (q.draw === d) { if (--q.users > 0) stale.add(d); else { crowdDraws.delete(k); stale.delete(d); d.free(); } } };
 export class Many {
   /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private painted = -1; private E = new Float32Array(16);
   shown = false; private building = false; private model: Model | null = null; private dead = false;
-  constructor(readonly old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) { if (MODELS2) { crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); }); } }
+  constructor(public old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) { if (MODELS2) { crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); }); } }
   private part(name: string) {
     let k = this.parts.findIndex((p) => p.name === name); if (k >= 0) return k;
-    const draw = new Draw(this.model!, name, this.o, this.o, `${this.o.id} ${name}`), p: Part = { draw, name, at: new Int32Array(0), n: 0, mat: new Float32Array(0), ver: 0, shade: null, holder: null, col: new Float32Array(0) };
+    const draw = drawFor(this.model!, name, this.o), p: Part = { draw, name, at: new Int32Array(0), n: 0, mat: new Float32Array(0), ver: 0, shade: null, holder: null, col: new Float32Array(0) };
     if (this.o.shadow !== false && draw.shade.length) {
       if (this.o.plant) { // (as today's plants: gathered by land-shadow.ts from the list of all of them, under a mesh no camera draws)
         const s = draw.shade[0], h = p.holder = quietly(() => new THREE.InstancedMesh(s.geo, s.mat, 1)); h.count = 0; h.layers.mask = 0; h.name = `${this.o.id} ${name} shade`; h.frustumCulled = false; h.matrixAutoUpdate = h.matrixWorldAutoUpdate = false; h.raycast = () => {};
@@ -292,11 +299,14 @@ export class Many {
     }
     this.code.fill(255);
     for (const p of this.parts) if (p.shade) { p.shade.begin(); for (let k = 0; k < p.n; k++) p.shade.put(p.mat, k * 16); p.shade.end(); }
-    if (!this.shown && !this.building) { this.building = true; void models2Ready(this.parts.flatMap((p) => p.draw.ps)).then(() => { this.building = false; if (this.dead) return; this.shown = true; const s = standFor(old); if (s) { s.whole(); s.idle = true; } hush(old, this.was); this.then?.(); }); }
+    if (!this.shown && !this.building) { this.building = true; void ready(this.parts.flatMap((p) => p.draw.ps)).then(() => { this.building = false; if (this.dead) return; this.shown = true; this.quiet(); this.then?.(); }); }
   }
-  /** @internal */
-  view(f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean) {
-    this.sync(); if (!this.shown) return;
+  /** The same things are in another mesh of today's from now on (made anew, with room for more). */
+  onto(old: THREE.InstancedMesh) { back(this.was); this.old = old; this.n = -1; if (this.shown) this.quiet(); }
+  private quiet() { const s = standFor(this.old); if (s) { s.whole(); s.idle = true; } hush(this.old, this.was); }
+  /** @internal What this camera sees of them; true: not what is laid out. */
+  view(f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean): boolean {
+    this.sync(); if (!this.shown) return false;
     let up = this.old.parent; while (up && up.visible) up = up.parent; const none = !this.old.visible || !!up;
     const e = eye(), M = this.mid, want = this.want, stand = standFor(this.old); let same = true; want.fill(0);
     if (!none) for (const c of this.chunks) {
@@ -307,14 +317,16 @@ export class Many {
       }
     }
     for (let i = 0; i < this.n; i++) if (want[i] !== this.code[i]) { same = false; break; }
-    const pv = stand?.painted ?? 0; if (same && pv === this.painted) return; this.painted = pv; this.code.set(want);
-    for (const p of this.parts) p.draw.begin();
-    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]]; p.draw.put(want[i], p.mat, this.idx[i] * 16, this.o.plant && stand ? stand.col[i] : 0); }
-    for (const p of this.parts) p.draw.end();
+    const pv = stand?.painted ?? 0; if (same && pv === this.painted) return false; this.painted = pv; this.code.set(want); return true;
+  }
+  /** @internal */
+  lay(hot: Set<Draw>) {
+    if (!this.shown) return; const want = this.code, stand = standFor(this.old);
+    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]]; if (hot.has(p.draw)) p.draw.put(want[i], p.mat, this.idx[i] * 16, this.o.plant && stand ? stand.col[i] : 0); }
   }
   /** What instance i casts its shadow with far off, for whoever keeps the far shadows' list (light2.ts look2Far); null: today's. */
   caster(name: string) { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p?.draw.shade[0] ?? null; }
-  drop() { this.dead = true; crowds.delete(this); for (const p of this.parts) { p.draw.free(); p.shade?.free(); p.holder?.removeFromParent(); p.holder?.dispose(); } this.parts = []; const s = standFor(this.old); if (s) s.idle = false; back(this.was); this.shown = false; }
+  drop() { this.dead = true; crowds.delete(this); for (const p of this.parts) { drawLeft(p.draw); p.shade?.free(); p.holder?.removeFromParent(); p.holder?.dispose(); } this.parts = []; const s = standFor(this.old); if (s) s.idle = false; back(this.was); this.shown = false; }
 }
 /** Draw each instance of an InstancedMesh of today's as a model; it goes on being filled and read as before. then: once shown. */
 export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) => new Many(old, o, then);
@@ -322,13 +334,15 @@ export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) =
 /* ---------- each camera, each frame ---------- */
 /** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws. */
 export const models2Views: ((eye: THREE.Vector3, zoom: number) => void)[] = [];
+export { ready as models2Ready };
 /** Just before a camera draws the sea (main.ts). hides: what stands in front of a box, all of it. */
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
   if (!root) return;
   if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
   frustumOf(cam, _f); const zoom = M2ZOOM.value, e = eye();
   for (const f of models2Views) f(e, zoom);
-  for (const c of crowds) c.view(_f, zoom, hides);
+  const hot = new Set(stale); stale.clear(); for (const c of crowds) if (c.view(_f, zoom, hides)) for (const p of c.parts) hot.add(p.draw);
+  if (hot.size) { for (const d of hot) d.begin(); for (const c of crowds) c.lay(hot); for (const d of hot) d.end(); }
   for (const p of pools.values()) p.draw.begin();
   for (const r of swaps) {
     const s = r.deref(); if (!s) { swaps.delete(r); continue; } if (!s.pool || !s.place()) continue;

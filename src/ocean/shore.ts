@@ -158,6 +158,8 @@ function crowns(x: number, z: number) {
 // today's shapes and the made models that stand in for them (public/models, art/OBJECTS.md)
 const MADE: Record<string, Pick<ManyOpts, 'id' | 'state'>> = {
   naupaka: { id: 'kusatobera', state: 'whole' },
+  pandanus: { id: 'adan', state: 'full' },
+  heliotrope: { id: 'monpanoki', state: 'whole' },
   rock: { id: 'iwa', state: (_i, x, z) => 'abcd'[Math.floor(hash(x * 2.7 + 3, z * 1.9) * 4) & 3] },
 };
 
@@ -378,13 +380,14 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   }
   ghosts.setFixed(fixedGhosts);
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
-  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull);
+  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull, l2 && native);
   // Dot's world: the beach trees, as the forest draws its own (one of its two shapes of each kind, its light, its sway).
   // Which kind and which shape stand at a place is the place's own (no random draws); each as tall as the casuarina was,
   // as wide as its kind grows. Near the camera the fine shape, the coarser one further off — as the forest is drawn
   // (each refilled only when the camera has moved a good way). The ids three.js draws for them: from a stream of their own.
   type Native = { it: Spot; kind: number; v: number; m: THREE.Matrix4 };
   const natives: Native[] = [];
+  let beachCast = (kind: number, v: number): { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } => { const s = forest.shape(kind, v); return { geo: s.far, mat: s.mat }; };
   let nativeUpdate = (_c: THREE.Vector3, _now = false) => {};
   if (native && lists.casuarina.length) {
     const sc = new THREE.Matrix4();
@@ -403,13 +406,17 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
       }
     } finally { Math.random = keepM; }
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;
+    // (as made models, each with its own levels by distance: all of them in the near mesh from then on)
+    const asMade = new Map<number, Many>();
+    if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v) }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
+    { const plain = beachCast; beachCast = (kind, v) => asMade.get(kind * 2 + v)?.caster('ab'[v]) ?? plain(kind, v); }
     nativeUpdate = (c: THREE.Vector3, now = false) => {
       if (!now && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 15 * 15) return;
       at.copy(c);
       const seen: GhostPlant[] = [];   // (each as the forest's own: its trunk's girth wide, as tall as it stands)
       for (const o of meshes) {
         let n = 0;
-        for (const t of natives) if (t.kind === o.kind && t.v === o.v && ((t.it.x - c.x) ** 2 + (t.it.z - c.z) ** 2 < NEAR * NEAR) !== o.lo) {
+        for (const t of natives) if (t.kind === o.kind && t.v === o.v && ((t.it.x - c.x) ** 2 + (t.it.z - c.z) ** 2 < NEAR * NEAR || !!asMade.get(o.kind * 2 + o.v)?.shown) !== o.lo) {
           seen.push({ mesh: o.mesh, i: n, key: 'beach' + natives.indexOf(t), x: t.it.x, z: t.it.z, y0: t.it.y - 0.1, y1: t.it.y - 0.1 + t.it.s, r: Math.max(0.6, 0.5 * Math.hypot(t.m.elements[0], t.m.elements[2])), g: 0, t: 0 });
           o.mesh.setMatrixAt(n++, t.m);
         }
@@ -430,7 +437,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
       get ver() { return forest.changes + madeN; },
       each(x, z, r, put) {
         forest.casters(x, z, r, put);
-        for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) put(forest.shape(t.kind, t.v).far, forest.shape(t.kind, t.v).mat, t.m.elements, 0);
+        for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) { const c = beachCast(t.kind, t.v); put(c.geo, c.mat, t.m.elements, 0); }
         for (const k of kinds) {
           const M = made[k.kind], st = MADE[k.kind]?.state, by = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } | null>();
           for (const it of k.list) if ((it.x - x) ** 2 + (it.z - z) ** 2 < r * r) {
@@ -470,6 +477,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     },
     cleared: (x: number, z: number) => forest.cleared(x, z),
     look: (kind: number) => forest.look(kind),
+    model: l2 && native ? (kind: number, v: number) => forest.model(kind, v) : null,
   };
   solids.source((x, z, r, f) => forest.trunks(x, z, r, (t) => f({ kind: 'trunk', x: t.x, z: t.z, r: Math.max(0.55, 0.058 * t.h), y0: t.y - 0.5, y1: t.y + t.h })));   // (a tall tree's foot is wider: nature-look HANDOFF §4)
   T.vegH = (x: number, z: number, pad = 0) => {   // (pad: a margin round each plant, to keep clear of it)
