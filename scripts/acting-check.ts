@@ -6,7 +6,8 @@
 import { existsSync } from 'node:fs';
 import * as THREE from 'three';
 import type { Character, Host, Id } from '../src/robots/acting/types';
-import { IDS, rigOf, stickBody, type Body } from '../src/robots/acting/rig';
+import { IDS, rigOf, type Body } from '../src/robots/acting/rig';
+import { jointsOf } from './fixtures/acting/joints';
 import { Actor } from '../src/robots/acting/actor';
 import { makeParts } from '../src/robots/acting/parts';
 import { World, sharedScenes, type Scene } from './fixtures/acting/shared';
@@ -23,13 +24,13 @@ interface Bad { test: string; scene: string; what: string }
 const bad: Bad[] = []; let ran = 0;
 const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, sole: 0.01, spin: { dot: 14, lantern: 14, rakko: 14, kame: 3 } as Record<Id, number>, jerk: 0.025, sameRate: 0.015 };
 
-export function makeActor(id: Id, host: Host) { return quietly(() => { const body = rigOf(stickBody(id), id); return { body, actor: new Actor(CAST[id], body, host, makeParts(CAST[id], body, host)) }; }); }
+export function makeActor(id: Id, host: Host) { return quietly(() => { const body = rigOf(jointsOf(id), id); return { body, actor: new Actor(CAST[id], body, host, makeParts(CAST[id], body, host)) }; }); }
 
 function run(sc: Scene, rate: number, gaps = false) {
   const w = new World(sc), { body, actor } = makeActor(sc.id, w.host), dt0 = 1 / rate, id = sc.id, note = (test: string, what: string) => { if (!sc.skip?.[test] && (ALL || !bad.some((b) => b.test === test && b.scene === `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`))) bad.push({ test, scene: `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`, what }); };
   const watch = Object.values(body.marks).map((m) => m.node as THREE.Object3D), joints = Object.values(body.joints).map((j) => ({ n: j.node as THREE.Object3D, name: j.name, limit: j.limit }));
   const at = watch.map(() => [V(), V(), V()]), q = joints.map(() => new THREE.Quaternion()), knee = body.legs.map(() => V()), held = body.legs.map(() => V()), wasDown = body.legs.map(() => false); let frames = 0, slips = 0, downs = 0, touch = 0, touchBad = 0, worst = 0, seed = 7, acc = 0, still = 0, wasGoing = false, offMax = 0;
-  const poses: { key: string; p: THREE.Vector3[] }[] = []; let lastStep = -1; const p = V(), r = V(), up = V(), inv = new THREE.Matrix4();
+  const poses: { key: string; p: THREE.Vector3[] }[] = []; let lastStep = -1; const p = V(), r = V(), up = V(), qb = new THREE.Quaternion(), inv = new THREE.Matrix4();
   const real = Math.random; let draws = 0; Math.random = () => { draws++; return real(); };
   try {
     while (!w.done && frames < 60 * rate) {
@@ -45,14 +46,19 @@ function run(sc: Scene, rate: number, gaps = false) {
       body.legs.forEach((L, i) => {
         const f = actor.planter.feet[i], on = actor.shown[20] > 0.99 && (L.spec.name[0] !== 'f' || body.legs.length < 4 || actor.shown[21] > 0.99), hand = body.arms.findIndex((a) => a.up === L.up), busy = hand >= 0 && actor.busy(hand);
         if (f.down) any = true; if (!L.bones || !on || busy || s.wet) { wasDown[i] = false; return; }
-        L.mark.getWorldPosition(p); if (!f.down) { wasDown[i] = false; return; }
+        L.mark.getWorldPosition(p); if (f.roll > 0) { const b = actor.planter.ball; p.sub(r.set(0, b * Math.sin(f.roll), b * (1 - Math.cos(f.roll))).applyAxisAngle(up.set(0, 1, 0), f.yaw).applyQuaternion(qb.setFromUnitVectors(up, f.n))); }   // (heel up: the ball of the foot is what stands)
+        if (!f.down) { wasDown[i] = false; return; }
         if (wasDown[i]) { const d = Math.hypot(p.x - held[i].x, p.z - held[i].z); downs++; if (d > LIMIT.slip) slips++; if (d > LIMIT.slipWorst) note('T3', `${L.spec.name} slid ${(d * 100).toFixed(1)} cm at ${T} s`); } else { wasDown[i] = true; held[i].copy(p); }
         const g = p.y - w.host.ground(p.x, p.z); if (Math.abs(g) > LIMIT.sole) note('T4', `sole ${L.spec.name} ${(g * 100).toFixed(1)} cm over the ground at ${T} s`);
       });
       if (!any && !s.wet && id !== 'kame' && !actor.busy(0) && !actor.busy(1)) note('T3', `no foot down at ${T} s`);
       // T5: knees keep their side
       body.legs.forEach((L, i) => { if (!L.lo) return; L.lo.getWorldPosition(p).applyMatrix4(inv); L.up.getWorldPosition(r).applyMatrix4(inv); (L.end ?? L.mark).getWorldPosition(up).applyMatrix4(inv); const ax = up.sub(r).normalize(); p.sub(r); p.addScaledVector(ax, -p.dot(ax)); if (p.length() > 0.012) { p.normalize(); if (knee[i].lengthSq() > 0 && knee[i].dot(p) < Math.cos(0.7) && !s.jump) note('T5', `the knee of ${L.spec.name} went to another side at ${T} s (${(Math.acos(Math.min(1, knee[i].dot(p))) * 57.3).toFixed(0)} deg)`); knee[i].copy(p); } else knee[i].set(0, 0, 0); });
-      for (const j of joints) if (j.limit) { const e = new THREE.Euler().setFromQuaternion(j.n.quaternion, 'YXZ'), l = j.limit; if (e.x < l.min.x - 0.02 || e.x > l.max.x + 0.02 || e.y < l.min.y - 0.02 || e.y > l.max.y + 0.02 || e.z < l.min.z - 0.02 || e.z > l.max.z + 0.02) note('T5', `${j.name} past its limit at ${T} s`); }
+      for (const j of joints) if (j.limit) { const l = j.limit, inside = (x: number, y: number, z: number, m = 0.02) => x > l.min.x - m && x < l.max.x + m && y > l.min.y - m && y < l.max.y + m && z > l.min.z - m && z < l.max.z + m;
+        // (three angles, or one turn about one axis: a hinge past 90 degrees reads as a half turn in three angles; a joint that lies outside its own range at rest counts from there)
+        const r0 = body.joints[j.name].rest.q as THREE.Quaternion, e0 = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().copy(r0), 'YXZ'), q = !inside(e0.x, e0.y, e0.z) ? new THREE.Quaternion().copy(body.joints[j.name].rest.q as THREE.Quaternion).invert().multiply(j.n.quaternion) : j.n.quaternion, e = new THREE.Euler().setFromQuaternion(q, 'YXZ'), m = q.w < 0 ? -1 : 1, n = Math.hypot(q.x, q.y, q.z), a = n < 1e-6 ? 2 : 2 * Math.atan2(n, q.w * m) * m / n;
+        const bent = /^JFore/.test(j.name) ? new THREE.Euler().setFromQuaternion(q, 'XYZ') : e;   // (a forearm: bent at the elbow, then turned about its length)
+        if (!inside(e.x, e.y, e.z) && !inside(q.x * a, q.y * a, q.z * a) && !inside(bent.x, bent.y, bent.z) && !inside(bent.x > 0 ? bent.x - Math.PI : bent.x + Math.PI, Math.PI - Math.abs(bent.y), Math.PI - Math.abs(bent.z))) note('T5', `${j.name} past its limit (${[q.x * a, q.y * a, q.z * a].map((v) => v.toFixed(2))}) at ${T} s`); }
       // T6
       const st = actor.stance, off = Math.hypot(st.ox, st.oz); offMax = Math.max(offMax, off); if (off > Math.max(st.cap, 0.35) + 0.01) note('T6', `${off.toFixed(2)} m from the island's point`);
       if (s.speed > 0.6 * w.snap.speed && s.speed > 0.05 && !s.jump) { const k = Math.hypot(st.vx, st.vz) / s.speed; if (frames > 3 && Math.abs(s.turn) < 0.3 && (k < 0.6 || k > 1.4)) note('T6', `goes at ${(k * 100).toFixed(0)}% of the island's pace at ${T} s`); }
@@ -78,7 +84,7 @@ for (const id of who ? [who] : IDS) {
   const scenes = [...sharedScenes(id), ...await load(id)].filter((s) => !part || s.name.includes(part));
   for (const sc of scenes) {
     const a = run(sc, 60), b = run(sc, 30); run(sc, 20); run(sc, 60, true);
-    const names = Object.keys(rigOf(stickBody(id), id).marks);
+    const names = Object.keys(rigOf(jointsOf(id), id).marks);
     if (!sc.skip?.T12) for (const [k, pa] of a) { const pb = b.get(k); if (!pb) continue; let far = 0; pa.forEach((v, i) => { if (!names[i].startsWith('at_sole') && !names[i].startsWith('at_foot')) far = Math.max(far, v.distanceTo(pb[i])); }); if (far > LIMIT.sameRate * 2) { bad.push({ test: 'T12', scene: `${id} ${sc.name}`, what: `at the end of step ${k} ${(far * 100).toFixed(1)} cm between 60 and 30 a second` }); break; } }
   }
 }
