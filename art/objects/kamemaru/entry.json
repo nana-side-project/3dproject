@@ -1,0 +1,94 @@
+{
+ "id": "kamemaru",
+ "name": "カメマル",
+ "lane": "F",
+ "file": "models/kamemaru.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 1362220,
+ "pictureBytes": 582866,
+ "pictures": {
+  "kame_colour": {
+   "px": 2048
+  },
+  "kame_normal": {
+   "px": 2048
+  },
+  "kame_coat_rough": {
+   "px": 2048
+  }
+ },
+ "materials": [
+  "kame"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 38924,
+    "draws": 1,
+    "min": [
+     -0.564,
+     -0.0022,
+     -0.5376
+    ],
+    "max": [
+     0.564,
+     0.5504,
+     0.7508
+    ]
+   }
+  }
+ },
+ "joints": [
+  "JBody",
+  "JNeck",
+  "JNeckB",
+  "JNeckC",
+  "JThroat",
+  "JHead",
+  "JEyeL",
+  "JLidL",
+  "JFrontL",
+  "JWristL",
+  "JTipL",
+  "JBackL",
+  "JTipBackL",
+  "JEyeR",
+  "JLidR",
+  "JFrontR",
+  "JWristR",
+  "JTipR",
+  "JBackR",
+  "JTipBackR",
+  "JTail",
+  "JSprout",
+  "JStem",
+  "JLeafL",
+  "JLeafR"
+ ],
+ "anchors": [
+  "JEye",
+  "at_belly",
+  "at_carry",
+  "at_chest",
+  "at_chin",
+  "at_crown",
+  "at_flip_l",
+  "at_flip_r",
+  "at_light",
+  "at_look",
+  "at_nape",
+  "at_nose",
+  "at_pack",
+  "at_sole_bl",
+  "at_sole_br",
+  "at_sole_fl",
+  "at_sole_fr",
+  "at_stow"
+ ],
+ "sway": false,
+ "sources": [
+  "own"
+ ]
+}

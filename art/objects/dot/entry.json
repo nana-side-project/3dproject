@@ -1,0 +1,67 @@
+{
+ "id": "dot",
+ "name": "ドット (Dot)",
+ "lane": "C",
+ "file": "models/dot.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 987904,
+ "pictureBytes": 325054,
+ "pictures": {
+  "dot_d.png": {
+   "px": 1024,
+   "bytes": 22686
+  },
+  "dot_r.png": {
+   "px": 1024,
+   "bytes": 220318
+  },
+  "face_d.png": {
+   "px": 1024,
+   "bytes": 23724
+  },
+  "solar_d.png": {
+   "px": 512,
+   "bytes": 58326
+  }
+ },
+ "materials": [
+  "dot",
+  "face",
+  "glass",
+  "glow",
+  "solar",
+  "warm"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 24622,
+    "draws": 6,
+    "min": [
+     -0.2841,
+     0.002,
+     -0.2026
+    ],
+    "max": [
+     0.2841,
+     1.177,
+     0.161
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 35
+ },
+ "joints": 30,
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "paint, scratches, cells and display pictures: own (art/kit/tex.py)",
+  "shapes: own, the approved sample's (docs/proposals/look-b-diorama/blender/dot.py)"
+ ],
+ "matched": {}
+}
