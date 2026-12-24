@@ -104,8 +104,8 @@ def eyepaint(p,E):
     if 'top' in E: c=mix(c,E['top'],S(.05,.5,Y)*S(pu,pu+.1,r)*.8)
     if 'bar' in E: c=mix(c,E['bar'],(1-S(.42,.60,abs(X+E.get('barx',0))))*S(pu-.02,pu+.04,r)*.92)
     if 'band' in E: c=mix(c,E['band'],(1-S(.25,.4,abs(Y)))*S(pu-.02,pu+.04,r)*.9)
-    c=mix(c,(.012,.014,.02),1-S(pu-.03,pu+.03,np.hypot(X-.05,Y))); return np.clip(c,0,1),np.zeros_like(r)
-def skin(p,c,*,rows=(34,14),scale=.10,edge=.16,rim=None,rimk=0,head=.0,lips=None,gill=.45,lateral=.25,relief=1.,cheek=None,nost=True,soft=1.):
+    c=mix(c,(.012,.014,.02),1-S(pu-.03,pu+.03,np.hypot((X-.05*(1 if 'slit' not in E else 0))*E.get('slit',1.),Y))); return np.clip(c,0,1),np.zeros_like(r)
+def skin(p,c,*,rows=(34,14),scale=.10,edge=.16,rim=None,rimk=0,head=.0,lips=None,gill=.45,lateral=.25,relief=1.,cheek=None,nost=True,soft=1.,cover=1.):
     """what all bony fish have, laid over a kind's own colours: scales, gill cover, lateral line, lips and gape, nostrils"""
     f=p['f']; s,y,t=p['s'],p['y'],p['t']; M=f.M; k=f.k; h=np.zeros_like(s); u,v=p['u'],p['v']; ge=f.edge(s,y); E=k['eye']
     girth=(f.ahi-f.alo); H_,Ed,Id,dx,dy=scales(u/f.ulen*rows[0],v/girth*rows[1]*2.0*.5+100.,.70)
@@ -114,8 +114,8 @@ def skin(p,c,*,rows=(34,14),scale=.10,edge=.16,rim=None,rimk=0,head=.0,lips=None
     if rim is not None: c=mix(c,rim,on*rimk*S(.30,.02,Ed)*(dx>-.35))
     h+=on*relief*.0040*soft*H_*(34/rows[0])
     # the gill cover: its edge a step with a dark line under it, the cheek plate in front of it a softer one
-    top,bot,_=f.at(np.full_like(s,f.gill)); up=(y-(top+bot)/2)/((top-bot)/2); inv=S(-.90,-.62,up)*(1-S(.22,.55,up)); gl=np.exp(-(ge/.0032)**2)*inv; c=c*(1-gill*gl)[...,None]; h+=.0055*(1-S(-.001,.003,ge))*inv*S(-.10,-.02,ge)
-    pe=s-(f.gill-.052)+.10*np.clip(up+.25,-1,1)**2; pin=S(-.80,-.6,up)*(1-S(.05,.25,up)); c=c*(1-.20*gill*np.exp(-(pe/.0035)**2)*pin)[...,None]; h+=.0020*(1-S(-.003,.004,pe))*pin*S(-.06,-.01,pe)
+    top,bot,_=f.at(np.full_like(s,f.gill)); up=(y-(top+bot)/2)/((top-bot)/2); inv=S(-.90,-.62,up)*(1-S(.22,.55,up)); inv=inv*cover; gl=np.exp(-(ge/.0032)**2)*inv; c=c*(1-gill*gl)[...,None]; h+=.0055*(1-S(-.001,.003,ge))*inv*S(-.10,-.02,ge)
+    pe=s-(f.gill-.052)+.10*np.clip(up+.25,-1,1)**2; pin=S(-.80,-.6,up)*(1-S(.05,.25,up))*cover; c=c*(1-.20*gill*np.exp(-(pe/.0035)**2)*pin)[...,None]; h+=.0020*(1-S(-.003,.004,pe))*pin*S(-.06,-.01,pe)
     # lateral line: a row of pored scales along the upper flank
     if lateral:
         tp,bt,_=f.at(s); ll=k.get('ll',[.42,.05]); q=(ll[0]+(ll[1]-ll[0])*S(.35,.95,(s-f.gill)/(f.end-f.gill))); yl=(tp+bt)/2+q*(tp-bt)/2; g=np.exp(-((y-yl)/.0028)**2)*S(0,.02,ge)*(1-S(f.end-.01,f.end,s))*(1-S(.10,.32,abs((u/f.ulen*rows[0]*1.0)%1-.5))); c=c*(1-lateral*g)[...,None]; h-=.0012*g

@@ -57,7 +57,7 @@ def normals(P,F,key=None):
 # what each level spends: rings and columns of the body, eye rings and spokes, fin columns (a part of the spec's), rows out along the rays
 LEVEL=dict(near=dict(rings=30,cols=11,eye=(3,14),fc=1.,rows=3,cav=1),mid=dict(rings=9,cols=5,eye=None,fc=.34,rows=1,cav=0),far=dict(rings=5,cols=4,eye=None,fc=.16,rows=1,cav=0))
 def body(f,m,uvb,lv,C):
-    Mo=f.M; R,K=C['rings'],C['cols']; e=f.end; q=np.linspace(0,1,R+1); near=C['cav']; a=.0045 if near else 0; s=a+(e-a)*q**(1.32 if near else 1.45)
+    Mo=f.M; R,K=C['rings'],C['cols']; e=f.end; q=np.linspace(0,1,R+1); near=C['cav']; a=(.013 if C.get('lips') else .0045) if near else 0; s=a+(e-a)*q**(1.32 if near else 1.45)
     if near:   # a ring at the corner of the mouth and two at the gill cover
         for c in (Mo['s'],Mo['s']*1.25,f.gill-.012,f.gill+.006): i=1+np.argmin(abs(s[1:-1]-c)); s[i]=c
         s=np.sort(s)
@@ -91,9 +91,22 @@ def body(f,m,uvb,lv,C):
     b0=X[:w]; ctr=b0[[km]]*[0,1,1]; add=[]; 
     if near:
         cy=np.array([0,f.gape(0),0]); lp=b0*[1,1,0]-cy; inn=cy+lp*[.80,.56,0]; kk=np.array([ring[km]]); inn[km]=inn[km+1]=cy+[b0[km,0]*.5,0,.004]; j=(w-(km-1)-1)%w if False else [i for i in range(km+1,w) if X[i,0]<0 and abs(X[i,1]-X[km,1])<1e-9][0]; inn[j]=cy+[b0[j,0]*.5,0,.004]
-        X=np.vstack([X,inn,cy+[0,0,.016]]); uu=np.full(w,-.0055); uu[[km,km+1,j]]=-.0125; UV=np.vstack([UV,np.column_stack([uu,UV[km,1]+(UV[:w,1]-UV[km,1])*.56]),[[-.014,UV[km,1]]]]); B=np.vstack([B,B[:w],B[[km]]]); c1=N0+w
+        kj=[km,km+1,j]; uvk=UV[km,1]; dv=UV[:w,1]-uvk; op=Mo.get('open',.004); base=N0
+        def ring_(sy,sx,ds,u,sv,corner):   # one more ring round the front of the lips
+            nonlocal X,UV,B,F,base
+            q=cy+lp*[sx,sy,0]; q[:,1]+=np.where(lp[:,1]>0,op*.22,-op*.30)*(1-sy); q[:,2]=ds+b0[:,2]; q[kj]=cy+b0[kj]*[corner,0,0]+[0,0,b0[km,2]+.0025+ds*.6]; o=len(X); X=np.vstack([X,q]); uu=np.full(w,u); UV=np.vstack([UV,np.column_stack([uu,uvk+dv*sv])]); B=np.vstack([B,B[:w]])
+            pr=lambda i:(i if base==N0 else base+i)
+            for a in range(w):
+                if a!=km: p,q_=ring[a],ring[a+1]; F+=[(pr(q_),o+p,pr(p)),(pr(q_),o+q_,o+p)]
+            base=o
+        if C.get('lips'):
+            u0=float(UV[km,0])
+            for r_,z_,u_ in ((.93,-.0050,.62),(.76,-.0088,.32),(.50,-.0113,.10)): ring_(r_,.35+.65*r_,z_,u0*u_,.55+.45*r_,.35+.65*r_)
+            ring_(.10,.42,-.0116,-.0055,.42,.42)
+        else: ring_(.10,.74,-.0030,-.0055,.50,.74)
+        X=np.vstack([X,cy+[0,0,.010]]); UV=np.vstack([UV,[[-.014,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
         for a in range(w):
-            if a!=km: p,q_=ring[a],ring[a+1]; F+=[(q_,N0+p,p),(q_,N0+q_,N0+p),(N0+q_,c1,N0+p)]
+            if a!=km: F.append((base+ring[a+1],c1,base+ring[a]))
     else:
         X=np.vstack([X,ctr-[0,0,.002]]); UV=np.vstack([UV,[[0,UV[km,1]]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
         for a in range(w):
