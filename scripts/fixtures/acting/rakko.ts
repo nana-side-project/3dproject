@@ -4,7 +4,7 @@ import type { Line } from '../../../src/robots/acting/types';
 
 const id = 'rakko' as const, at0 = [0, 0, 0] as const, SEA = { wet: true, depth: 2 } as const, DRY = { wet: false, depth: 0 } as const, BODY = { hunger: 0.2, sleepy: 0.2 } as const;
 const line = (act: string, x: Partial<Line> = {}): Line => ({ text: '', to: 'dot', act, age: 0, dur: 3, ...x } as unknown as Line);
-const sea = (name: string, ...steps: Step[]): Scene => ({ name, id, from: at0, water: 0, ground: () => -2, steps: steps.map((s, i) => i ? s : { ...s, set: { ...SEA, ...BODY, ...s.set } }) });
+const sea = (name: string, ...steps: Step[]): Scene => ({ name, id, from: at0, water: 0, ground: () => (name === 'post' ? -0.9 : -2), steps: steps.map((s, i) => i ? s : { ...s, set: { ...SEA, ...BODY, ...s.set } }) });
 const land = (name: string, ...steps: Step[]): Scene => ({ name, id, from: at0, steps: steps.map((s, i) => i ? s : { ...s, set: { ...DRY, ...BODY, ...s.set } }) });
 const ev = (kind: string, at = 0.8, size = 1): Step['event'] => ({ at, e: { kind, size } as never });
 

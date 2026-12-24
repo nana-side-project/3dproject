@@ -14,8 +14,10 @@
 
 ## 地面（S-a）への要望
 
-- **腕になる前足の解き方**：`actor.ts` の `solve` は前足の付け根を目標の向きに回すので、仕事中の足が輪の前を横切り、足も常に真下しか向けない。`src/robots/acting/lantern-body.ts` の `leg(n, i, x, y, z, pole, sole)` を使ってほしい（ももの回し `JTurn*` まで使い、`pole` 1 で膝を外へ逃がす。入力は `JBody` の座標での足首と足裏の向き、戻り値は届かなかった長さ）。`pole` は手の目標の `w` × .75。そのまま入れられる形は `art/objects/lantern/act.js` の `Actor.prototype.solve` を参照。棒の体には `JTurn*` がないので、`rig.ts` の行にも足すか、ない時は今のままに。落ちる場面：`pick stone`（足が輪を隠す。`film.mjs "pick stone" --view front`、`?plain` で今の形）。
+- **腕になる前足の解き方**：`actor.ts` の `solve` は前足の付け根を目標の向きに回すので、仕事中の足が輪の前を横切り、足も常に真下しか向けない。`src/robots/acting/lantern-body.ts` の `leg(n, i, x, y, z, pole, sole)` を使ってほしい（ももの回し `JTurn*` まで使い、`pole` 1 で膝を外へ逃がす。入力は `JBody` の座標での足首と足裏の向き、戻り値は届かなかった長さ）。`pole` は手の目標の `w` × .75。そのまま入れられる形は `art/objects/lantern/reach.js`。棒の体には `JTurn*` がないので、`rig.ts` の行にも足すか、ない時は今のままに。落ちる場面：`pick stone`（足が輪を隠す。`film.mjs "pick stone" --view front`、`?plain` で今の形）。
 - **坂での足裏**：足先を `restEnd` で立てているので、坂でも足裏が水平のまま（10度で縁が 8 mm 浮く・刺さる）。上の `leg` は足裏の向きをそのまま受ける。落ちる場面：`pick nut slope`。
+- **歩き出し**：`Planter.reset` の直後（`idle` が 0）に歩き出すと「setting off」の処理に入らず、残った足が 30 cm 後ろに引かれて体が 23 cm 沈む。`reset` で `idle` を大きな値にすれば直る。場面：`after the walk`（T7、.42 s）。
+- **傾いた体の足裏**：`restEnd` で立てた足は体と一緒に傾くので、体を傾けると足裏が 7 mm 滑る。上の `leg` で直る。場面：`sign stuck`（T3）。
 - **風の日の足幅**：嵐では足を 6 cm 広げたい（設計 2.2）。`Planter` に「立つ時の広がり」がない。いまは姿勢だけで表している。場面：`sign storm`。
 
 ## 仕事と会話（S-b）への要望

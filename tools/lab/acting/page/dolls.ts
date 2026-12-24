@@ -5,7 +5,7 @@ import { BASE, CH, type Chan, type Character, type Ev, type Gesture, type Host, 
 import { REACH, plainCharacter, applyBase } from '../../../../src/robots/acting/plain';
 import { L, R, SNOUT, handsOf, inWorld, onBody, type JobHands } from '../../../../src/robots/acting/hands';
 import { propsOf, spot, turned, type JobProps, type Spot } from '../../../../src/robots/acting/props';
-import { carry, clamp, forkRaise, headOf, jerk, judge, local, offer, pick, plateau, put, receive, ropeRaise, shove, smooth, span, strike, workAt, type Carry, type Doer } from '../../../../src/robots/acting/jobs';
+import { carry, clamp, forkRaise, headOf, jerk, judge, local, offer, pick, plateau, put, ropeRaise, shove, smooth, span, strike, workAt, type Carry, type Doer } from '../../../../src/robots/acting/jobs';
 import { nodeOf } from '../../../../src/robots/acting/rig';
 import { euler, hk } from '../../../../src/robots/acting/math';
 
@@ -15,7 +15,7 @@ const X = BASE.length, OWN = ['armLX', 'armRX', 'armLZ', 'armRZ', 'foreLX', 'for
 export function doerOf(id: Id): Doer {
   const timing = plainCharacter(id).timing, sp = (on: string, p = V(), q = turned(0, 0, 0)): Spot => spot(on, p, q);
   const c = (s: Spot, hands: 0 | 1 | 2, shape: string, side: 0 | 1 | 2 = R, size = 1): Carry => ({ spot: s, grips: N, hands: hands as any, side, shape, size });
-  if (id === 'dot') return { id, timing, carry: (k) => k === 'piece' ? c(sp('at_shoulder', V(0.075, 0.03, 0.1), turned(Math.PI / 2 - 0.06, 0, 0)), 1, 'piece', L) : k === 'shell' ? c(sp('at_carry', V(-0.1, -0.02, 0)), 1, 'shell') : k === 'grass' ? c(sp('at_chest', V(0, 0, 0.12)), 2, 'grass') : c(sp('at_carry'), 2, k === 'plank' ? 'plank' : k === 'stone' ? 'stone' : k === 'coconut' ? 'coconut' : 'wood') };
+  if (id === 'dot') return { id, timing, carry: (k) => k === 'piece' ? { ...c(sp('at_shoulder', V(0.075, 0.03, 0.1), turned(Math.PI / 2 - 0.06, 0, 0)), 1, 'piece', L), grips: [{ p: V(0.045, 0.18, 0), along: V(0, -1, 0), out: V(-1, 0, 0), r: 0.045, as: 'bar' }] } : k === 'shell' ? c(sp('at_carry', V(-0.1, -0.02, 0)), 1, 'shell') : k === 'grass' ? c(sp('at_chest', V(0, 0, 0.12)), 2, 'grass') : c(sp('at_carry'), 2, k === 'plank' ? 'plank' : k === 'stone' ? 'stone' : k === 'coconut' ? 'coconut' : 'wood') };
   if (id === 'lantern') return { id, timing, down: (ch, _y, _a, k) => { ch[CH.bodyY] -= 0.13 * k; ch[CH.chestPitch] += 0.18 * k; ch[CH.bodyPitch] += 0.1 * k; }, carry: (k) => c(sp('at_tray', V(0, 0, 0.09), turned(Math.PI / 2, 0, 0)), 0, k === 'coconut' ? 'coconut' : 'stone', R, 0.9) };
   if (id === 'rakko') return { id, timing, down: (ch, _y, _a, k) => { ch[I.up] *= 1 - 0.75 * k; }, carry: (k) => k === 'shell' ? c(sp('at_carry', V(0, 0.05, -0.02), turned(-1.2, 0, 0)), 2, 'shell') : c(sp('at_carry', V(0, 0.08, 0.02)), 2, k) };
   return { id, timing, down: (ch, _y, _a, k) => { ch[CH.neckPitch] += 0.55 * k; ch[CH.headPitch] += 0.25 * k; }, carry: (k) => c(sp('at_nape', V(0, 0.09, 0)), 0, k === 'drift' ? 'wood' : k, SNOUT, k === 'drift' ? 0.5 : 1) };
@@ -33,11 +33,11 @@ export function doll(id: Id): Character {
     work(s, h) {
       host = h; const w = cache.at = PICK.test(s.kind) || PUT.test(s.kind) || s.kind === 'craft' || s.kind === 'place' || s.kind === 'give' ? at(s, h) : null; if (!w) return s.kind === 'house' ? { thing: 'house', at: V(), q: turned(0, 0, 0), grips: [{ p: V(0, 1, 0), along: V(0, 1, 0), out: V(0, 0, 1), r: 0.02, as: 'bar' }], mark: null, count: 0, tool: null, stand: 2.75, cap: 1.3, appears: 'now' } : null;
       const kind = String(s.data.what ?? (s.holding || 'wood')), g = [{ p: V(), along: V(1, 0, 0), out: V(0, 1, 0), r: 0.05, as: 'under' as const }];
-      const st = s.kind === 'place' ? 0.74 : s.kind === 'craft' ? 0.3 : s.kind === 'give' ? 0.74 : id === 'rakko' ? 0.5 : id === 'kame' ? 0.72 : REACH[id].stand.ground; return workAt(kind, g, w, 1, st, s.kind === 'place' ? 1.3 : s.kind === 'craft' ? 0.75 : 0.4);
+      const st = s.kind === 'place' ? 0.64 : s.kind === 'craft' ? 0.3 : s.kind === 'give' ? 0.74 : id === 'rakko' ? 0.5 : id === 'kame' ? 0.72 : REACH[id].stand.ground; return workAt(kind, g, w, 1, st, s.kind === 'place' ? 1.3 : s.kind === 'craft' ? 0.75 : 0.4);
     },
     task(s, c, h0, p0) {
       const h = handsOf(h0), p = propsOf(p0); rest(c); if (upright(s)) c[I.up] = 1;
-      if (receive(d, s, c, h, p)) return; if (!s.arrived || !s.kind) return; const w = cache.at, kind = String(s.data.what ?? 'wood');
+      if (!s.arrived || !s.kind) return; const w = cache.at, kind = String(s.data.what ?? 'wood');
       if (s.kind === 'give') { offer(d, s, c, h, p, { to: s.data.to as Id, kind: s.holding || kind }); return; }
       if (PICK.test(s.kind) && w) { const it = s.data.item === undefined ? null : host!.item(+s.data.item); pick(d, s, c, h, p, { kind, shape: d.carry(kind, s).shape, lie: w, size: it?.s ?? 1, item: s.data.item === undefined ? undefined : +s.data.item }); }
       else if (PUT.test(s.kind) && w) { put(d, s, c, h, p, s.holding || kind, w); }
