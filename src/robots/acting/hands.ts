@@ -56,6 +56,8 @@ export class Hands {
   readonly hand: [Hand, Hand];
   private rest: (LimbRest & { hand: THREE.Vector3; pole: THREE.Vector3 })[] | null = null;
   private dt = 0;
+  /** By how much the hands could not reach what they claim, in the root's frame, gathered over the last moments: see lend() in jobs.ts. */
+  readonly short = { x: 0, y: 0, z: 0 };
   constructor(readonly id: Id) { this.hand = [this.make(L), this.make(R)]; }
   private make(side: Side): Hand { return { side, want: null, u: 0, arc: 0, now: null, age: 0, free: 9, from: new THREE.Vector3(), v0: new THREE.Vector3(), vel: new THREE.Vector3(), at: new THREE.Vector3(), goal: new THREE.Vector3(), ok: false, miss: 0, on: '', shape: 'open', close: 0, r: 0.02 }; }
   begin(dt: number) { this.dt = dt; for (const h of this.hand) h.want = null; }
@@ -66,7 +68,7 @@ export class Hands {
   /** Is this hand asked for by anyone so far this update? */
   busy(side: Side) { return this.hand[side].want !== null; }
   /** Everything at its goal at once (Snap.jump). */
-  jump() { for (const h of this.hand) { h.now = null; h.free = 9; h.ok = false; h.age = 9; } }
+  jump() { this.short.x = this.short.y = this.short.z = 0; for (const h of this.hand) { h.now = null; h.free = 9; h.ok = false; h.age = 9; } }
 
   private measure(rig: Rig) {
     const j = rig.joints;
@@ -87,7 +89,7 @@ export class Hands {
   /** Bring the arms to the hands. The body's joints and the things must stand where they will be drawn (matrices up to date). */
   solve(rig: Rig, root: THREE.Object3D, things: Finder) {
     if (!this.rest) this.measure(rig);
-    const dt = this.dt, fade = FADE[this.id];
+    const dt = this.dt, fade = FADE[this.id], sh = this.short, leak = Math.exp(-dt * 1.2); sh.x *= leak; sh.y *= leak; sh.z *= leak;
     for (const h of this.hand) {
       const [upN, loN, endN, markN] = ARMS[this.id][h.side], up = rig.joints[upN].node as THREE.Object3D, lo = rig.joints[loN].node as THREE.Object3D, end = (rig.joints[endN] ?? rig.marks[endN]).node as THREE.Object3D, mark = rig.marks[markN].node as THREE.Object3D, rest = this.rest![h.side];
       h.on = ''; h.miss = 0;
@@ -136,7 +138,8 @@ export class Hands {
         for (let i = 0; i < 4; i++) { twoBone(up, lo, rest, _y, rest.pole); if (!rest.hand.lengthSq()) break; _q.copy(up.quaternion).multiply(lo.quaternion).multiply(end.quaternion); _c.copy(rest.hand).applyQuaternion(_q); _y.copy(_b).sub(_c); }
       }
       up.updateMatrixWorld(true);
-      mark.getWorldPosition(_a); h.miss = _a.distanceTo(h.goal); root.worldToLocal(_a); this.track(h, _a, dt);
+      mark.getWorldPosition(_a); h.miss = _a.distanceTo(h.goal); root.worldToLocal(_a);
+      if (t?.claim && h.u > 0.8 && h.miss > 0.004) { _c.copy(h.goal); root.worldToLocal(_c).sub(_a); const k = Math.min(1, dt * 14); sh.x += _c.x * k; sh.y += _c.y * k; sh.z += _c.z * k; } this.track(h, _a, dt);
     }
   }
   private track(h: Hand, at: THREE.Vector3, dt: number) { if (dt > 0) { _c.copy(at).sub(h.at).divideScalar(dt); if (_c.lengthSq() < 25) h.vel.copy(_c); else h.vel.set(0, 0, 0); } h.at.copy(at); }

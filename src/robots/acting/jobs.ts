@@ -109,6 +109,10 @@ export function lookAt(d: Doer, c: Chan, p: Props, at: V3, w = 1, share = 1) {
   c[i.eyeX] += clamp(pitch - body, -0.6, 0.6) * w; c[i.eyeY] += clamp(y, -0.6, 0.6) * w;
 }
 
+/** What the arms fell short of last time, lent by the body: hips and back go toward it (1.4: a goal out of reach moves the
+ *  body first). The actor calls this after all layers, before the springs. */
+export function lend(d: Doer, c: Chan, h: Hands) { const i = d.ch, a = h.short, z = clamp(a.z, -0.16, 0.2), y = clamp(a.y, -0.14, 0.05); c[i.hipX] += clamp(a.x, -0.08, 0.08); c[i.hipZ] += z * 0.45; c[i.bodyX] += z * 1.3; c[i.drop] -= y; c[i.chestX] -= Math.min(0, y) * 1.2; }
+
 /* ---------- blocks ---------- */
 /** Weight in the arms: leans against it, sinks a little, and it swings late. */
 export function burden(d: Doer, s: Snap, c: Chan, kind: string, w = 1) {
@@ -168,7 +172,7 @@ const rodGrip = (y: number): Grip => ({ p: V(0, y, 0), along: V(0, 1, 0), out: V
  *  the whole leaned in with three pushes; the fork let down and stowed; the rope's end pulled twice; a look along it. */
 export function forkRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Raise, ground: number) {
   const i = d.ch, u = s.t / s.dur, root = p.root!, cr = d.carry('piece', s), T = w.place.p;
-  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.36;
+  const v = local(p, T, _v), D = Math.hypot(v.x, v.z), fx = v.x / D, fz = v.z / D, near = 0.29;
   const foot = root.localToWorld(_w.set(fx * near, 0, fz * near)), F = V(foot.x, ground, foot.z);
   // the cradle's way: up over the foot, then in over the place, in three pushes
   const topY = T.y - w.half - 0.0, over = topY + 0.05;
@@ -187,10 +191,10 @@ export function forkRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Rais
   if (home) th.at('world', T, q); else if (take < 1) th.goes(cr.spot, on, take, 0.05); else th.at('world', on.p, on.q);
   // hands. While it is still on the shoulder: left on the piece, right for the fork
   const g = cr.grips.length ? cr.grips : th.grips;
-  const lowG = rodGrip(clamp(0.42 + 0.0 * open, 0.2, 0.5)), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
-  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.62 + 0.26 * rise), 0.3, 0.95));
-  if (u < 0.36) h.to(L, onThing('held', g[0])); else if (u < 0.86) h.to(L, onThing('fork', hi, ':up'), span(u, 0.36, 0.40));
-  if (u > 0.03 && away < 0.55) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.03, 0.15));
+  const lowG = rodGrip(0.36), k4 = P * 4, stroke = k4 - Math.floor(k4), rise = P > 0 && P < 1 ? smooth(stroke, 0.1, 0.8) - jerk(stroke, 0.82, 1) : 0;
+  const hi = rodGrip(clamp(Math.min(shut - 0.06, 0.52 + 0.22 * rise), 0.3, 0.95));
+  if (u < 0.325) h.to(L, onThing('held', g[0])); else if (u < 0.86) h.to(L, onThing('fork', hi, ':up'), span(u, 0.325, 0.38));
+  if (u > 0.03 && away < 0.3) h.to(R, onThing('fork', lowG, ':low'), span(u, 0.03, 0.15));
   // the body: to the pack, under the piece, up with the rod, into each push
   const low = plateau(u, 0.12, 0.24, 0.3, 0.42);
   c[i.drop] += 0.09 * low; c[i.chestX] += 0.22 * low; c[i.hipZ] -= 0.03 * low;
@@ -223,7 +227,7 @@ export function hauls(t: number, t0: number, t1: number, n: number, seed: number
   let x = span(t, t0, t1) * sl, q = 0;
   for (let k = 0; k < n; k++) {
     if (x < len[k] || k === n - 1) {
-      const u = clamp(x / len[k]), slip = k === bad ? plateau(u, 0.6, 0.66, 0.74, 0.86) : 0, e = k === bad ? smooth(u, 0.18, 0.55) : smooth(u, 0.22, 0.8);
+      const u = clamp(x / len[k]), slip = k === bad ? plateau(u, 0.58, 0.72, 0.76, 0.94) : 0, e = k === bad ? smooth(u, 0.18, 0.55) : smooth(u, 0.22, 0.8);
       return { q: clamp((q + amt[k] * (e - 0.32 * slip)) / sa), k, u, e, slip, hand: (k % 2) as Side, heave: plateau(u, 0.12, 0.35, 0.7, 0.95) * (0.8 + 0.4 * hk(seed, 90 + k)), step: amt[k] / sa };
     }
     x -= len[k]; q += amt[k];
@@ -244,8 +248,8 @@ export function ropeRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Hois
   const C = mix(A, B, 0.5), swing = (1 - q) * q * 0.5 * Math.sin(t * 2.3) * 0.06; p.thing('hoist', w.shape).lies(V(C.x, C.y, C.z + swing), along(A, B), w.size);
   // before the pull: tie the rope to its end and throw it over
   const facing = local(p, over, _v), fx = facing.x / Math.hypot(facing.x, facing.z), fz = facing.z / Math.hypot(facing.x, facing.z), lean = Math.max(o.heave * (t > t0 && t < t1 ? 1 : 0), 0.7 * two);
-  const at = (f: number, y: number, x = 0) => { const v = root.localToWorld(_t.set(fx * f + fz * x, 0, fz * f - fx * x)); return V(v.x, ground + y, v.z); };
-  const hi = at(0.25, 0.82, 0.0), lo = at(0.15, 0.5, 0.02);
+  const at = (f: number, y: number, x = 0) => { const v = root.localToWorld(_t.set(fx * (f - 0.13 * lean) + fz * x, 0, fz * (f - 0.13 * lean) - fx * x)); return V(v.x, ground + y, v.z); };
+  const hi = at(0.24, 0.79, 0.0), lo = at(0.15, 0.5, 0.02);
   const pulling = t >= t0 - 0.6;
   if (pulling) {
     const live = t > t0 && t < t1, act = o.hand, idle = (1 - act) as Side, e = live ? o.e - 0.32 * o.slip : t >= t1 ? 1 : 0;
@@ -257,8 +261,8 @@ export function ropeRaise(d: Doer, s: Snap, c: Chan, h: Hands, p: Props, w: Hois
     const top = A1.y >= A2.y ? A1 : A2, bot = top === A1 ? A2 : A1, offRope = go > 0.02 && go < 0.98;
     const rope = p.ropes[0].start(B).to(over, 0.03 * (1 - q)); if (offRope) rope.to(A1, 0.02 * (1 - lean)); else rope.to(top, 0.05 * (1 - lean)).to(bot);
     const heap = at(0.16, 0.012, 0.12); rope.to(heap, -0.03).to(V(heap.x + 0.09, ground + 0.012, heap.z + 0.05)).to(V(heap.x + 0.02, ground + 0.014 + 0.02 * q, heap.z + 0.12));
-    h.to(act, { key: 'rope' + o.k, on: 'world', p: A1, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, first);
-    h.to(idle, { key: 'rope' + (o.k + 1), on: 'world', p: free, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: !offRope }, first);
+    h.to(act, { key: t >= t1 ? 'tight' : 'rope' + o.k, on: 'world', p: A1, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: true }, first);
+    h.to(idle, { key: t >= t1 ? 'tight' : 'rope' + (o.k + 1), on: 'world', p: free, along: V(0, 1, 0), out: null, shape: 'round', r: 0.012, claim: !offRope }, first);
     c[i.bodyX] -= 0.34 * lean; c[i.hipZ] -= 0.11 * lean; c[i.drop] += 0.05 * lean + 0.02; c[i.chestX] += 0.12 * lean * (1 - e); c[i.stagger] += 0.12; c[i.wide] += 0.03;
     c[i.chestY] += (act === L ? 1 : -1) * 0.22 * (0.5 - e) * (live ? 1 : 0.4);
     if (o.slip && live) { c[i.stagger] -= 0.1 * o.slip; c[i.bodyX] += 0.22 * o.slip; }
