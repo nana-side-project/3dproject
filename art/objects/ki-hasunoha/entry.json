@@ -1,0 +1,214 @@
+{
+ "id": "ki-hasunoha",
+ "name": "ハスノハギリ (Hernandia nymphaeifolia), grown",
+ "lane": "A",
+ "file": "models/ki-hasunoha.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 2721356,
+ "pictureBytes": 1441360,
+ "pictures": {
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  }
+ },
+ "materials": [
+  "bark",
+  "hau",
+  "petal"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 11420,
+    "draws": 3,
+    "min": [
+     -0.3755,
+     -0.0461,
+     -0.2537
+    ],
+    "max": [
+     0.3899,
+     1.0,
+     0.3799
+    ]
+   },
+   "mid": {
+    "triangles": 3174,
+    "draws": 2,
+    "min": [
+     -0.3804,
+     -0.0461,
+     -0.252
+    ],
+    "max": [
+     0.3879,
+     1.0,
+     0.3799
+    ]
+   },
+   "far": {
+    "triangles": 826,
+    "draws": 2,
+    "min": [
+     -0.4189,
+     -0.0461,
+     -0.2737
+    ],
+    "max": [
+     0.4014,
+     1.0,
+     0.3833
+    ]
+   },
+   "shadow": {
+    "triangles": 322,
+    "draws": 1,
+    "min": [
+     -0.3872,
+     -0.0569,
+     -0.2927
+    ],
+    "max": [
+     0.4136,
+     0.9905,
+     0.4148
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 11132,
+    "draws": 3,
+    "min": [
+     -0.2749,
+     -0.0449,
+     -0.321
+    ],
+    "max": [
+     0.291,
+     1.0,
+     0.3145
+    ]
+   },
+   "mid": {
+    "triangles": 3080,
+    "draws": 2,
+    "min": [
+     -0.2749,
+     -0.0449,
+     -0.3215
+    ],
+    "max": [
+     0.291,
+     1.0,
+     0.3135
+    ]
+   },
+   "far": {
+    "triangles": 826,
+    "draws": 2,
+    "min": [
+     -0.2766,
+     -0.0449,
+     -0.3452
+    ],
+    "max": [
+     0.291,
+     1.0,
+     0.3372
+    ]
+   },
+   "shadow": {
+    "triangles": 322,
+    "draws": 1,
+    "min": [
+     -0.2744,
+     -0.0562,
+     -0.3496
+    ],
+    "max": [
+     0.2966,
+     0.9905,
+     0.3584
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 12,
+  "mid": 35
+ },
+ "anchors": {
+  "a_trunk_base": {
+   "at": [
+    0.0,
+    -0.0461,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "a_trunk_top": {
+   "at": [
+    0.0077,
+    0.521,
+    0.0257
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b_trunk_base": {
+   "at": [
+    0.0,
+    -0.0448,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "b_trunk_top": {
+   "at": [
+    -0.0204,
+    0.5273,
+    0.0387
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": true,
+ "sources": [
+  "bark: art/photos (photograph, CC0)",
+  "leaf pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {}
+}
