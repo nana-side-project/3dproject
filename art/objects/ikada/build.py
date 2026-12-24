@@ -19,7 +19,7 @@ def build(o):
                     for i in range(m+1):
                         t=i/m*2*math.pi*(1 if not N else 1); c=math.cos(t); left=c>0; cy=ya if left else yb; turns=t*2-0 if True else t
                     # around both logs: straight above and below, round the outside, two turns side by side
-                    Ro=.0785+rr*.7; H=[]; nt=2 if N else 1; na=6 if N else 4
+                    Ro=.0810+rr*.8; H=[]; nt=2 if N else 1; na=6 if N else 4
                     for w in range(nt):
                         X=x+(w-.5*(nt-1))*rr*2.3
                         for i in range(na): t=-math.pi/2+math.pi*i/(na-1); H.append([X,ya+Ro*math.cos(t),.08+Ro*math.sin(t)])
