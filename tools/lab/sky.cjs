@@ -47,7 +47,7 @@ const fs = require('fs');
   const shot = (q, ms, n) => p.evaluate(async ({ q, ms, n, W, H }) => {
     const s = window.seaglass; s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.U.uTime.value = 600; s.setWx({});
     s.aim(q.pos, q.yaw, q.pitch); s.advance(n, 1.3);   // (steps long enough for the eased exposure to arrive at once)
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); const src = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); const src = document.getElementById('scene');
     s.advance(1, 0.02); g.drawImage(src, 0, 0, W, H);
     const d = g.getImageData(0, 0, W, H).data, m = [0, 0, 0]; for (let i = 0, k = 0; i < d.length; i += 4, k++) { const l = d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722; m[2] += l; if (k < W * H / 2) m[0] += l; else m[1] += l; }
     return { url: c.toDataURL('image/png'), m: [m[0] * 2 / (W * H), m[1] * 2 / (W * H), m[2] / (W * H)], rgbTop: [...d.slice((W * 4 + W / 2) * 4 | 0, ((W * 4 + W / 2) * 4 | 0) + 3)] };

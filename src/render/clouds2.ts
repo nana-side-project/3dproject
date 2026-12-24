@@ -24,7 +24,7 @@ function dens(x: number, y: number, z: number, cover: number, evo: number) {
   cn3(x * 0.021 + 0.37, z * 0.021 + 0.11, evo * 0.3 + 0.2, _o); const m = _o[0];
   const c = sat(cover + (m - 0.5) * 0.72 * (1 - ss(0.8, 1.05, cover)));
   cn3(x * 0.118, z * 0.118, y * 0.15 + evo, _o); const n = _o[0];
-  const tall = 0.28 + 0.72 * c, p = hf / tall, prof = 1 - p * p, thr = 1 - c * Math.max(prof, 0);
+  const tall = 0.28 + 0.72 * c, p = hf / tall, prof = 1 - p * p, thr = 1 - c * Math.max(prof, 0) - 0.34 * ss(0.94, 1.1, cover) * (1 - hf);   // (a full cover leaves no hole)
   let d = (n - thr) / 0.13; if (d <= 0) return 0;
   cn3(x * 0.61, z * 0.61, y * 0.72 + evo * 3, _o);
   const g = _o[1]; cn3(x * 1.73, z * 1.73, y * 1.9 + evo * 7, _o);
@@ -54,7 +54,7 @@ float dens(vec3 p, bool fine){
   float m = cn3(vec3(p.x * 0.021 + 0.37, p.z * 0.021 + 0.11, uK.y * 0.3 + 0.2)).x;
   float c = clamp(uK.x + (m - 0.5) * 0.72 * (1.0 - smoothstep(0.8, 1.05, uK.x)), 0.0, 1.0);
   float n = cn3(vec3(p.x * 0.118, p.z * 0.118, p.y * 0.15 + uK.y)).x;
-  float q = hf / (0.28 + 0.72 * c), thr = 1.0 - c * max(1.0 - q * q, 0.0), d = (n - thr) / 0.13;
+  float q = hf / (0.28 + 0.72 * c), thr = 1.0 - c * max(1.0 - q * q, 0.0) - 0.34 * smoothstep(0.94, 1.1, uK.x) * (1.0 - hf), d = (n - thr) / 0.13;
   if (d > 0.0 && fine) d -= (cn3(vec3(p.x * 0.61, p.z * 0.61, p.y * 0.72 + uK.y * 3.0)).y * 0.72 + cn3(vec3(p.x * 1.73, p.z * 1.73, p.y * 1.9 + uK.y * 7.0)).y * 0.36) * (1.05 + 0.6 * hf) * (1.0 - smoothstep(1.0, 3.0, d)); else d -= 0.3;
   return clamp(d, 0.0, 1.0) * smoothstep(0.0, 0.045, hf) * step(hf, 1.0);
 }

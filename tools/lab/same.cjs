@@ -8,11 +8,11 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (port) => {
     const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage(); p.setDefaultTimeout(500000); p.on('pageerror', (e) => console.log('ERR', port, e.message));
-    await p.addInitScript(() => { let s = 7; window.__seed = (v) => { s = v; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const D = Date.now(); Date.now = () => 1798167600000; });
+    await p.addInitScript(() => { let s = 7; window.__seed = (v) => { s = v; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; Date.now = () => 1798167600000; });
     await p.goto(`http://localhost:${port}/?tier=high&debug&lab&nopip&date=2026-12-25&time=12:00&wx=${E.WX || 'clear'}&look=${E.LOOK || '1'}#${E.HASH || 'planet'}`, { waitUntil: 'commit' });
     await p.waitForFunction(() => !!(window.seaglass && window.seaglass.cur && window.seaglass.cur.loc), null);
     const r = await p.evaluate(async ({ W, H }) => {
-      const s = window.seaglass; s.endOpening?.(); s.hold(true); const out = {}; const src = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      const s = window.seaglass; s.endOpening?.(); s.hold(true); const out = {}; const src = document.getElementById('scene');
       for (const c of s.cur.group.children) if (c.isSkinnedMesh) c.visible = false;
       const f = s.cur.loc.f; let best = [0, 0]; for (let r = 0; r < 200; r += 10) { if (!f || f(r, 0) < -4) { best = [r, 0]; break; } }
       for (const [n, h, y, pitch] of [['noon air', 3, 25, -0.05], ['noon shore', 3, 2.5, 0.1], ['under', 3, -2.5, 0.1], ['evening air', 8.5, 25, 0.1], ['night air', 13, 25, 0.15]]) {

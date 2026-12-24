@@ -70,7 +70,9 @@ export function sky2Colours(q: Sky2State) {
   const moon = q.moonI * (1 - 0.5 * q.moonVeil) * night;
   // under full cloud there is no blue and no sunset left, only how much light comes through: grey, a little cool, a
   // little lighter low down where the cloud thins; under a storm darker, and greener-grey
-  const lum = mix(0.0042, 0.36, Math.pow(day, 1.6)) * mix(1, 0.34, storm) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
+  // (and it goes with how high the sun stands above it: a grey noon is bright, a grey late afternoon is not)
+  const high = Math.pow(sat(Math.sin((Math.min(el, 60) + 9) * Math.PI / 180) / 0.9336), 0.9);
+  const lum = mix(0.0042, 0.36, high * ss(-12, 3, el)) * mix(1, 0.42, storm * ss(-6, 12, el)) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
   const g: V3 = [lum * (0.90 + 0.16 * warm), lum * (0.985 - 0.02 * warm), lum * (1.14 - 0.12 * warm + 0.35 * night)];
   const M: V3[] = [[.0034, .0088, .0270], [.0042, .0102, .0275], [.0042, .0102, .0275], [.0085, .0165, .0350], [.0085, .0165, .0350]];
   const out = [U.uS2Z.value, U.uS2Ms.value, U.uS2Mf.value, U.uS2Hs.value, U.uS2Hf.value], gk = [0.80, 0.92, 0.88, 1.16, 1.06];
@@ -112,6 +114,8 @@ export function sky2Cpu(d: V3, out: V3, flash = 0): V3 {
   }
   return out;
 }
+/** The weather as this sky shows it: the world's own, arriving over half a minute (render/sky2-frame.ts). */
+export const S2WX = { cloud: 0, rain: 0 };
 const SUN = { value: new THREE.Vector3(0, 1, 0) };
 /** (the sun's direction uniform is render/common.ts's own: handed over, not imported, for common.ts imports this file) */
 export function sky2Sun(v: { value: THREE.Vector3 }) { SUN.value = v.value; }
@@ -154,7 +158,7 @@ vec3 skyFull2(vec3 d, float disks){
   // thin cloud, high up and drawn out by the wind: lit long after the low clouds have gone grey
   vec2 cp = d.xz / (h + 0.11); vec2 cd = vec2(cp.x * uS2W.x + cp.y * uS2W.y, cp.y * uS2W.x - cp.x * uS2W.y);
   // (under full cloud the same two reads, unstretched, are the swags and hollows of its underside)
-  float under = smoothstep(0.5, 0.95, oc); vec2 cq = (oc > 0.5 ? vec2(cd.x * 0.62, cd.y * 0.10) : vec2(cd.x * 0.075, cd.y * 0.17)) - vec2(uTime * (oc > 0.5 ? 0.0011 : 0.00012), 0.0);
+  float under = smoothstep(0.5, 0.95, oc); vec2 cq = (oc > 0.5 ? vec2(cd.x * 0.21 + cd.y * 0.085, cd.y * 0.12 - cd.x * 0.05) + 0.022 * vec2(sin(cd.y * 1.7 + 0.8 * cd.x), sin(cd.x * 1.3)) : vec2(cd.x * 0.075, cd.y * 0.17)) - vec2(uTime * (oc > 0.5 ? 0.0011 : 0.00012), 0.0);
   float c1 = textureLod(tS2Ci, cq, 0.0).r, c2 = textureLod(tS2Ci, cq * 2.7 + vec2(0.31, c1 * 0.06), 0.0).g;
   float ci = smoothstep(0.56, 1.0, c1 * 0.72 + c2 * 0.36) * smoothstep(0.015, 0.16, h) * (1.0 - smoothstep(0.0, 0.5, oc)) * 0.40 * smoothstep(0.42, 0.62, textureLod(tS2Ci, cq.yx * vec2(1.3, 0.8) + 0.5, 0.0).r);
   vec3 cic = uS2Cs * (0.62 + 0.9 * pow(mu, 6.0)) + uS2Ca * 0.55 + uS2Cm * (0.5 + 1.6 * pow(mm, 10.0));
@@ -162,12 +166,12 @@ vec3 skyFull2(vec3 d, float disks){
   if (disks > 0.5) {
     // the sun, a touch larger than life, darker toward its limb
     float sa = acos(clamp(dot(d, uAirSun), -1.0, 1.0)); vec3 sc = uS2Cs;
-    c += sc * smoothstep(0.0076, 0.0062, sa) * (0.7 + 0.3 * sqrt(max(1.0 - sa * sa / 5.625e-5, 0.0))) * 900.0;
+    c += (1.0 - smoothstep(0.55, 0.9, oc)) * sc * smoothstep(0.0076, 0.0062, sa) * (0.7 + 0.3 * sqrt(max(1.0 - sa * sa / 5.625e-5, 0.0))) * 900.0;
     // the moon: lit on the side facing the sun, with its seas; round it, the glow of the air
     vec3 w = uAirMoon, mu1 = normalize(cross(w, abs(w.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), mv1 = cross(mu1, w);
     vec2 mp = vec2(dot(d, mu1), dot(d, mv1)) / 0.0085; float mr = dot(mp, mp), up = smoothstep(-0.02, 0.02, w.y), nightK = 1.0 - smoothstep(-0.12, 0.02, sy);
     c += vec3(0.62, 0.78, 1.0) * uMoonIllum * nightK * up * (0.010 * pow(mm, 60.0) + 0.030 * pow(mm, 900.0) + 0.09 * pow(mm, 9000.0));
-    float disc = (1.0 - smoothstep(0.90, 1.0, mr)) * step(0.0, dot(d, w)) * up;
+    float disc = (1.0 - smoothstep(0.55, 0.9, oc)) * (1.0 - smoothstep(0.90, 1.0, mr)) * step(0.0, dot(d, w)) * up;
     vec3 mn = mu1 * mp.x + mv1 * mp.y - w * sqrt(max(1.0 - mr, 0.0));
     float lit = smoothstep(-0.05, 0.14, dot(mn, uAirSun)), sea = smoothstep(0.38, 0.62, vn2(mp * 1.7 + 5.0) * 0.62 + vn2(mp * 4.3) * 0.38);
     vec3 mc = vec3(1.0, 0.965, 0.89) * mix(0.42, 1.0, sea) * (0.92 + 0.08 * vn2(mp * 11.0)) * (lit * mix(4.2, 1.5, day) + 0.0016);
@@ -180,22 +184,26 @@ vec3 skyFull2(vec3 d, float disks){
   float fw = 0.62 + 0.55 * pow(mu, 4.0) + 2.2 * pow(mu, 60.0) * (1.0 - ca), fm = 0.55 + 0.9 * pow(mm, 5.0) + 3.0 * pow(mm, 90.0) * (1.0 - ca);
   vec3 cc = uS2Cs * kk.x * fw + uS2Cm * kk.y * fm + mix(uS2Cb, uS2Ca, kk.z);
   cc += vec3(0.62, 0.70, 1.0) * uFlash * 0.9 * (0.35 + 0.65 * kk.z) * exp(-pow(acos(clamp(dot(d, uBolt.xyz), -1.0, 1.0)) / 0.55, 2.0));   // (lit from inside, round the strike)
-  cc *= 1.0 + under * mix(0.6, 1.25, uS2Air.z) * (smoothstep(0.22, 0.78, c1 * 0.65 + c2 * 0.35) - 0.5) * smoothstep(0.02, 0.2, h);
+  cc *= 1.0 + under * mix(0.6, 1.25, uS2Air.z) * (smoothstep(0.12, 0.88, c1 * 0.65 + c2 * 0.35) - 0.5) * smoothstep(0.02, 0.2, h);
   // (and the air between, more of it the lower they stand)
   float off = 1.15 / max(h, 0.012), air = 1.0 - exp(-off * 1000.0 / clamp(uS2Air.x * 1.15, 11000.0, 60000.0));
   c = mix(c, mix(cc, s2Air(d), clamp(air, 0.0, 1.0)), clamp(ca, 0.0, 1.0));
   // rain hangs under the cloud: darker veils of it leaning in the wind, far off; near, only the grey air
+  if (uS2Air.y > 0.001) {
   float rk = uS2Air.y * (1.0 - smoothstep(0.02, 0.26, h));
   vec2 az = normalize(d.xz + 1e-5); az += vec2(-az.y, az.x) * h * 0.5;
   float veil = vn2(az * 3.0 + 50.0 + uTime * 0.008) * 0.55 + vn2(az * 11.0 + 70.0 - uTime * 0.016) * 0.3 + vn2(az * 60.0 + 400.0 + uTime * 0.03) * 0.15;
   c *= 1.0 - rk * 0.34 * smoothstep(0.3, 0.85, veil);
+  }
   // a bolt from the cloud to the sea
+  if (uFlash > 0.3 && disks > 0.5) {   // (a uniform's own choice, and no texture read inside)
   vec3 bd = normalize(vec3(uBolt.x, 0.0, uBolt.z)), hd = normalize(vec3(d.x, 0.0, d.z) + 1e-5);
   float bx = dot(hd, vec3(-bd.z, 0.0, bd.x)), by = d.y, bs = uBolt.w, bon = smoothstep(0.3, 0.8, uFlash) * step(0.5, disks) * step(0.0, dot(hd, bd)) * smoothstep(-0.002, 0.004, by) * (1.0 - smoothstep(0.13, 0.17, by));
   float main = bx - s2Jag(by, bs), top = 0.15 - by;
   float b1 = bx - s2Jag(by, bs) - max(0.102 - by, 0.0) * 0.75 - s2Jag(by, bs + 31.0) * smoothstep(0.102, 0.07, by), b2 = bx - s2Jag(by, bs) + max(0.066 - by, 0.0) * 0.95 - s2Jag(by, bs + 57.0) * smoothstep(0.066, 0.04, by);
   float bolt = s2Line(main, 0.0009) * 8.0 + s2Line(main, 0.009) * 0.10 + s2Line(b1, 0.0007) * 2.2 * step(by, 0.102) * smoothstep(0.035, 0.06, by) + s2Line(b2, 0.0007) * 1.6 * step(by, 0.066) * smoothstep(0.015, 0.035, by);
   c += vec3(0.80, 0.84, 1.0) * bolt * bon;
+  }
   return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) * (1.0 + uFlash * 0.15);
 }
 `;

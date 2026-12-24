@@ -21,7 +21,7 @@ window.draw = (o) => {
   if (!post) { post = new Post(TIERS[tier]); I.setTier(tier); } post.setTier(TIERS[tier]); post.setSize(w, h);
   const s = dir(el, az), m = dir(mel, maz), night = 1 - sm(-0.2, -0.02, s.y), sunI = sm(-0.02, 0.35, s.y), mi = sm(-0.02, 0.2, m.y) * mil, lift = Math.max(night, sm(0.22, 0.03, sunI) * 0.85) * 0.95;
   U.uTime.value = t; U.uCamPos.value.copy(cam.position); U.uAirSun.value.copy(s); U.uAirMoon.value.copy(m); U.uMoonIllum.value = mil; U.uMoonI.value = mi; U.uNight.value = night; U.uCloud.value = cloud; U.uRain.value = rain; U.uFlash.value = flash; const b = dir(bolt[1] + 4, bolt[0]); U.uBolt.value.set(b.x, 0.12, b.z, 37);
-  I.frame(r, true, true, cam); land2Sky(); sky.position.copy(cam.position);
+  I.reset(); I.frame(r, true, true, cam); land2Sky(); sky.position.copy(cam.position);
   const e = 1.25 * (1 + 0.3 * lift) * (1 + 0.4 * night * (1 - Math.min(1, mil * Math.max(0, m.y) * 3)));
   post.setAir(true); post.setExposure(e); const t0 = performance.now(); post.render(r, sc, cam);
   const up = skyE(0, 1, 0); return { e, up: up.toArray(), sun: L2U.uL2Sun.value.toArray(), whole: I.clouds.stats.whole, png: r.domElement.toDataURL('image/png') };

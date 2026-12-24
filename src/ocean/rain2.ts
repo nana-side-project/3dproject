@@ -24,7 +24,7 @@ export function makeRain2() {
        vec3 wp = uCamPos + mod(position * B + fall * uTime - uCamPos + B * 0.5, B) - B * 0.5;
        vec3 v = wp - uCamPos; float d = length(v); vec3 along = normalize(fall), side = normalize(cross(along, v / max(d, 1e-3)) + 1e-5);
        float w = 0.0016 * size, wide = max(w, d * uPxA * 0.75);   // (never thinner than a pixel and a half: fainter instead, or it would flicker)
-       vA = step(own, uRain) * (0.30 + 0.70 * w / wide) * smoothstep(0.6, 2.2, d) * (1.0 - smoothstep(7.5, 12.0, d));
+       vA = step(own, uS2Air.y) * (0.30 + 0.70 * w / wide) * smoothstep(0.6, 2.2, d) * (1.0 - smoothstep(7.5, 12.0, d));
        wp += side * aE.x * wide - along * aE.y * (0.16 + 0.018 * length(fall)) * size;
        vE = aE; vD = v; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
        if (vA < 0.004 || wp.y < uSeaH) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

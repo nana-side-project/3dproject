@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { U } from './common';
 import { LOOK2 } from './look';
-import { S2U, sky2Cpu } from './sky2';
+import { S2U, S2WX, sky2Cpu } from './sky2';
 
 const quietIds = <T>(make: () => T): T => {   // (three.js's ids from a stream of their own: the world's Math.random untouched)
   const keep = Math.random; let s = 0x6c696768;
@@ -65,25 +65,25 @@ const GROUND: V3 = [0.56, 0.44, 0.31];   // (what the sand and the growth about 
 /** The sun, the moon and the sky as they are now (from the same uniforms the sky is drawn with), into L2U. */
 export function land2Sky() {
   if (!LOOK2) return;
-  const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3, cloud = U.uCloud.value as number, moonI = U.uMoonI.value as number, night = U.uNight.value as number;
-  const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, U.uRain.value, S2U.uS2On.value].map((v) => (v as number).toFixed(4)).join();
+  const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3, own = S2U.uS2On.value > 0.5, cloud = own ? S2WX.cloud : U.uCloud.value as number, rain = own ? S2WX.rain : U.uRain.value as number, moonI = U.uMoonI.value as number, night = U.uNight.value as number;
+  const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, rain, S2U.uS2On.value].map((v) => (v as number).toFixed(4)).join();
   if (key === last) return; last = key;
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
   // the sun: its colour through the air (white high up, orange low down), no weaker low down (the camera opens up for
   // it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
-  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(1.3, 1, sm(0.05, 0.42, sy)) * sm(-0.06, 0.01, sy) * (1 - (S2U.uS2On.value > 0.5 ? 0.985 : 0.94) * veil);
+  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(1.3, 1, sm(0.05, 0.42, sy)) * sm(-0.06, 0.01, sy) * (1 - (own ? 0.985 : 0.94) * veil);
   const S0 = [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
   // (on the island none comes through full cloud, and less while one of its clouds stands before it: no sharp shadows in a storm)
-  const mk = moonI * (S2U.uS2On.value > 0.5 ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
+  const mk = moonI * (own ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
   L2U.uL2Moon.value.set(0.095, 0.115, 0.148).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
-  const own = S2U.uS2On.value > 0.5, SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1, 0.72, U.uRain.value as number) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.62 + 0.42 * sm(0.03, 0.13, sy)) * (1 - 0.7 * veil) : 1.3) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1, 0.72, rain) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.62 + 0.42 * sm(0.03, 0.13, sy)) * (1 - veil) : 1.3) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   const sat = mx(0.34, own ? 0.34 : 0.12, veil), warm = own ? mx(1.05, 0.98, veil) : 1.05, cool = own ? mx(0.94, 1.02, veil) : 0.94;   // (its overcast keeps its own cool grey)
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);

@@ -41,24 +41,34 @@ function level(v: Float32Array) {
 }
 
 let made: Uint8Array<ArrayBuffer> | null = null;
+let work: Generator<void, Uint8Array<ArrayBuffer>> | null = null;
 /** The flat texture's bytes (RGBA, CN_SIZE square); made once. */
 export function cloudNoise() {
-  if (made) return made;
+  if (!made) { work ??= make(); let r = work.next(); while (!r.done) r = work.next(); made = r.value; work = null; }
+  return made;
+}
+/** The same, begun ahead a few milliseconds at a time, so that no frame has to wait for all of it. */
+export function cloudNoiseSoon() {
+  if (made) return; work ??= make(); const t0 = performance.now();
+  while (performance.now() - t0 < 6) { const r = work.next(); if (r.done) { made = r.value; work = null; return; } }
+  setTimeout(cloudNoiseSoon, 4);
+}
+function* make(): Generator<void, Uint8Array<ArrayBuffer>> {
   const n = CN, S = new Float32Array(n * n * n), D = new Float32Array(n * n * n);
   const p1 = value(3, 11), p2 = value(7, 23), p3 = value(13, 37), w1 = worley(4, 51), w2 = worley(8, 63), w3 = worley(15, 77), d1 = worley(6, 91), d2 = worley(13, 97), d3 = worley(26, 101);
-  for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
+  for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) { if (!(y & 7)) yield; for (let x = 0; x < n; x++, i++) {
     const u = (x + 0.5) / n, v = (y + 0.5) / n, w = (z + 0.5) / n;
     const bil = w1(u, v, w) * 0.6 + w2(u, v, w) * 0.27 + w3(u, v, w) * 0.13, per = p1(u, v, w) * 0.56 + p2(u, v, w) * 0.29 + p3(u, v, w) * 0.15;
     S[i] = per * 0.62 + bil * 0.6; D[i] = d1(u, v, w) * 0.5 + d2(u, v, w) * 0.32 + d3(u, v, w) * 0.18;
-  }
-  level(S); level(D);
+  } }
+  yield; level(S); yield; level(D); yield;
   const out = new Uint8Array(CN_SIZE * CN_SIZE * 4), P = CN_PAD;
   for (let z = 0; z < n; z++) { const z1 = (z + 1) % n, ox = (z % CN_COLS) * P, oy = Math.floor(z / CN_COLS) * P;
     for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
       const xy = ((j - 1 + n) % n) * n + (i - 1 + n) % n, a = z * n * n + xy, b = z1 * n * n + xy, o = ((oy + j) * CN_SIZE + ox + i) * 4;
       out[o] = S[a] * 255 + 0.5; out[o + 1] = S[b] * 255 + 0.5; out[o + 2] = D[a] * 255 + 0.5; out[o + 3] = D[b] * 255 + 0.5;
     } }
-  return (made = out);
+  return out;
 }
 /** One read of the volume, as the shader's cn3 reads it: [billows, grain], 0..1. */
 export function cn3(x: number, y: number, z: number, o: [number, number]) {
