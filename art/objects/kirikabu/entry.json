@@ -1,0 +1,351 @@
+{
+ "id": "kirikabu",
+ "name": "切り株, stumps of felled trees",
+ "lane": "A",
+ "file": "models/kirikabu.glb",
+ "stateNames": [
+  "teriha",
+  "hau",
+  "hasunoha",
+  "gajumaru",
+  "small"
+ ],
+ "bytes": 2480828,
+ "pictureBytes": 2108836,
+ "pictures": {
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  }
+ },
+ "materials": [
+  "bark",
+  "end",
+  "hau",
+  "stem"
+ ],
+ "states": {
+  "teriha": {
+   "near": {
+    "triangles": 1744,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1397,
+     0.22
+    ]
+   },
+   "mid": {
+    "triangles": 384,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1365,
+     0.22
+    ]
+   },
+   "far": {
+    "triangles": 55,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1323,
+     0.22
+    ]
+   },
+   "shadow": {
+    "triangles": 55,
+    "draws": 1,
+    "min": [
+     -0.2101,
+     -0.14,
+     -0.2101
+    ],
+    "max": [
+     0.2101,
+     0.1204,
+     0.2101
+    ]
+   }
+  },
+  "hau": {
+   "near": {
+    "triangles": 1798,
+    "draws": 4,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1397,
+     0.22
+    ]
+   },
+   "mid": {
+    "triangles": 408,
+    "draws": 3,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1366,
+     0.22
+    ]
+   },
+   "far": {
+    "triangles": 55,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1331,
+     0.22
+    ]
+   },
+   "shadow": {
+    "triangles": 55,
+    "draws": 1,
+    "min": [
+     -0.2101,
+     -0.14,
+     -0.2101
+    ],
+    "max": [
+     0.2101,
+     0.1211,
+     0.2101
+    ]
+   }
+  },
+  "hasunoha": {
+   "near": {
+    "triangles": 1744,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1363,
+     0.22
+    ]
+   },
+   "mid": {
+    "triangles": 384,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1362,
+     0.22
+    ]
+   },
+   "far": {
+    "triangles": 55,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1326,
+     0.22
+    ]
+   },
+   "shadow": {
+    "triangles": 55,
+    "draws": 1,
+    "min": [
+     -0.2101,
+     -0.14,
+     -0.2101
+    ],
+    "max": [
+     0.2101,
+     0.1206,
+     0.2101
+    ]
+   }
+  },
+  "gajumaru": {
+   "near": {
+    "triangles": 1744,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1397,
+     0.22
+    ]
+   },
+   "mid": {
+    "triangles": 384,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.1395,
+     0.22
+    ]
+   },
+   "far": {
+    "triangles": 55,
+    "draws": 2,
+    "min": [
+     -0.22,
+     -0.14,
+     -0.22
+    ],
+    "max": [
+     0.22,
+     0.133,
+     0.22
+    ]
+   },
+   "shadow": {
+    "triangles": 55,
+    "draws": 1,
+    "min": [
+     -0.2101,
+     -0.14,
+     -0.2101
+    ],
+    "max": [
+     0.2101,
+     0.121,
+     0.2101
+    ]
+   }
+  },
+  "small": {
+   "near": {
+    "triangles": 1306,
+    "draws": 2,
+    "min": [
+     -0.1096,
+     -0.09,
+     -0.11
+    ],
+    "max": [
+     0.11,
+     0.0897,
+     0.11
+    ]
+   },
+   "mid": {
+    "triangles": 306,
+    "draws": 2,
+    "min": [
+     -0.1096,
+     -0.09,
+     -0.11
+    ],
+    "max": [
+     0.11,
+     0.0895,
+     0.11
+    ]
+   },
+   "far": {
+    "triangles": 55,
+    "draws": 2,
+    "min": [
+     -0.11,
+     -0.09,
+     -0.11
+    ],
+    "max": [
+     0.11,
+     0.0858,
+     0.11
+    ]
+   },
+   "shadow": {
+    "triangles": 55,
+    "draws": 1,
+    "min": [
+     -0.105,
+     -0.09,
+     -0.105
+    ],
+    "max": [
+     0.105,
+     0.0781,
+     0.105
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 16
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "bark: art/photos (photograph, CC0)",
+  "cut face, leaf pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {}
+}
