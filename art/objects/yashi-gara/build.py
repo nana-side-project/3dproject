@@ -11,7 +11,7 @@ def body(bag,st,lod):
     u=np.linspace(-1,1,rows); X=A*np.sign(u)*np.abs(u)**.80; th=np.linspace(-TH,TH,no+1); L=[];K=[];UV=[];N=[]
     wr=lambda x,t: (nz(x*70+s_,t*5,2)*.0011+nz(x*16,t*2.2,s_)*.0024) if near else nz(x*16,t*2.2,s_)*.0020*(lod=='mid')
     # rind: from one long edge over the back to the other
-    out_=np.array([[(x,wide(x)*math.sin(t)/math.sin(TH),rindz(x,t)+wr(x,t)*(1 if abs(t)<TH*.99 else .3)+.0022*math.exp(-(t/.10)**2)*(near)) for t in th] for x in X])
+    out_=np.array([[(x,wide(x)*math.sin(t)/math.sin(TH),rindz(x,t)+wr(x,t)*(1 if abs(t)<TH*.99 else .3)+(.0016*math.sin(t*17+nz(x*20,1,2)*2)+.0022*math.exp(-(t/.10)**2))*(near)*(1-min(1,abs(x)/.118)**4)) for t in th] for x in X])
     # inside: the same arch, lower and narrower; torn fibre, ridged lengthwise. Near the tips it runs out
     ti=np.linspace(TH*.90,-TH*.90,ni+2)[1:-1] if ni>1 else np.array([0.]); k=T+(1-T)*.55*np.abs(X/A)**4
     rough=lambda x,t: .0030*nz(x*9+s_,t*11,7)+.0018*nz(x*30,t*23,1) if near else 0
@@ -31,7 +31,7 @@ def body(bag,st,lod):
     rc,ic=RIND[key],INN[key]
     def crind(p,j): e=min(j,no-j); b=nz(p[0]*17,p[1]*21,s_)+.6*nz(p[0]*50,p[1]*60,3); return rc*(1+.34*b*np.array([1,1,.8]))*(1.25 if e==0 and near else 1.)
     def cin(p,j): b=nz(p[0]*8,p[1]*90,5)+.5*nz(p[0]*30,p[1]*160,2); return ic*(1+.42*b)*(np.interp(p[2],[0,.012,.032],[1.10,.80,.36]) if near else .8)
-    band(list(range(no+1)),crind,(1.7,.9,.1)); a=no+1; band([no,*range(a,m),0],cin,(9,5.5,.4))
+    band(list(range(no+1)),crind,(4.6,2.6,.1)); a=no+1; band([no,*range(a,m),0],cin,(9,5.5,.4))
 def fib(bag,P,w,col,up,rng,tip=.12):
     """one loose fibre through the points P"""
     P=np.asarray(P,float); m=len(P); D=unit(np.gradient(P,axis=0)); S=unit(np.cross(D,np.tile(up,(m,1)))); N=np.cross(S,D); al=rng.uniform(-.8,.8); S=S*math.cos(al)+N*math.sin(al); k=np.interp(np.linspace(0,1,m),[0,.2,1],[.8,1,tip])*w; i=np.arange(m-1); v=np.concatenate([P-S*k[:,None],P+S*k[:,None]]); f=np.stack([i,i+m,i+m+1,i+1],1); n=unit(np.concatenate([N,N])+.3*np.concatenate([-S,S])); wv=np.cross(v[f[0,1]]-v[f[0,0]],v[f[0,3]]-v[f[0,0]]); q=rng.uniform(.7,1.35); r=rng.random(2); s=np.linspace(0,.4,m); bag.add(v,f if np.dot(wv,n[0])>0 else f[:,::-1],np.concatenate([np.column_stack([s*0+r[0],s+r[1]]),np.column_stack([s*0+r[0]+.02,s+r[1]])]),np.outer(np.tile(np.linspace(.8,1.15,m),2)*q,col),n)
