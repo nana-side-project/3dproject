@@ -16,7 +16,7 @@ V_=dict(
 def flowers(fl,sh,keep,rng,n,small=False):
     K=rng.permutation([k for k in keep if sh['dep'][k]>.92 and sh['out'][k][2]>-.3])[:n]
     for i,k in enumerate(K):
-        old=i%6==5; d=unit(sh['out'][k]*[1,1,.7]+[0,0,.25]+rng.normal(0,.2,3)); c=sh['pos'][k]+d*.030+[0,0,.006]; F=np.array(frame(c,d))[:3,:3]; cone(fl,sh['pos'][k],c,c-F[:,2]*.004,.0016,hexv('6f8a3a')); r=.0185 if not small else .024; m=10 if not small else 5; t=np.arange(m)*2*np.pi/m
+        old=i%6==5; d=unit(sh['out'][k]*[1,1,.7]+[0,0,.25]+rng.normal(0,.2,3)); c=sh['pos'][k]+d*.030+[0,0,.006]; F=np.array(frame(c,d))[:3,:3]; cone(fl,sh['pos'][k],c,c-F[:,2]*.004,.0016,hexv('6f8a3a')); r=.0185 if not small else .0205; m=10 if not small else 5; t=np.arange(m)*2*np.pi/m
         eye,inn,rim=(hexv('4a0d14'),hexv('efb41c'),hexv('ffe23a')*1.15) if not old else (hexv('4a0d14'),hexv('c4501c'),hexv('ec8436')); w=np.where(np.arange(m)%2==0,1.,.80) if not small else np.ones(m); R=lambda a,z:c+(F[:,0]*np.cos(t)[:,None]+F[:,1]*np.sin(t)[:,None])*np.reshape(a,(-1,1))+F[:,2]*z
         if small: fl.add(np.vstack([c-F[:,2]*.006,R(np.full(m,r),.004)]),[[0,1+j,1+(j+1)%m] for j in range(m)],np.zeros((m+1,2)),np.vstack([eye*2,np.tile(rim,(m,1))])); continue
         q=np.arange(5)*2; v=np.vstack([c-F[:,2]*.006,(R(np.full(m,r*.36),-.001))[q],R(r*w,.003)]); f=[]
