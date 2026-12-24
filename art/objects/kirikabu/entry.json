@@ -10,7 +10,7 @@
   "gajumaru",
   "small"
  ],
- "bytes": 2516964,
+ "bytes": 2516840,
  "pictureBytes": 2108836,
  "pictures": {
   "japanese_camphor_bark_diff.jpg": {
@@ -105,7 +105,7 @@
   },
   "hau": {
    "near": {
-    "triangles": 1987,
+    "triangles": 1999,
     "draws": 4,
     "min": [
      -0.22,

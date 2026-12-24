@@ -77,13 +77,15 @@ def build(o):
             """hau comes again from the stump: two hands of young leaves on short stalks"""
             lb,st_=Bag(),Bag()
             for a,z in((5.25,.012),(2.05,-.020)):   # in the waist, where there is room inside the frozen round
-                q=np.array([math.cos(a),math.sin(a),0.]); r,_=ringR(np.array([a]),z); t=np.array([-q[1],q[0],0]); c0=q*(r[0]-.006)+[0,0,z]; c=c0+q*.022+[0,0,.030]; cone(st_,c0,(c0+c)/2+q*.004,c,.0042,hexv('8fae4a'))
-                D=[unit(q*.42+t*.9+[0,0,.35]),unit(q*.42-t*.9+[0,0,.30]),unit(q*.25+t*.15+[0,0,1.]),unit(q*.9+t*.2+[0,0,.1])]; Pn=[c0+(c-c0)*k+d*.010 for d,k in zip(D,(.75,.85,1.,.6))]
-                blades(lb,Pn,D,[unit(q*.7+[0,0,.8]),unit(q*.7+[0,0,.8]),unit(q+[0,0,.2]),unit(q*.2+[0,0,1])],[.062,.056,.040,.046],[.058,.052,.034,.044],[.25,.3,.2,.3],[.06]*4,[0,2,2,1],[[.95,1.,.85]]*4,'hau',[q]*4,det)
+                q=np.array([math.cos(a),math.sin(a),0.]); r,_=ringR(np.array([a]),z); t=np.array([-q[1],q[0],0]); c0=q*(r[0]-.006)+[0,0,z-.050]; g=.7 if a>4 else -.6; J=np.array([c0,c0+q*.018+t*.004*g+[0,0,.020],c0+q*.024+t*.012*g+[0,0,.052],c0+q*.026+t*.016*g+[0,0,.086]])
+                for i in range(3): cone(st_,J[i]-(J[i+1]-J[i])*.1,(J[i]+J[i+1])/2,J[i+1]+(J[i+1]-J[i])*.25,.0036-.0007*i,hexv('8fae4a'))
+                D=[unit(q*.35+t*.95+[0,0,.10]),unit(q*.35-t*.95+[0,0,.25]),unit(q*.55+t*.70+[0,0,.55]),unit(q*.30-t*.55+[0,0,.80])]; Pn=[J[1]+D[0]*.012,J[1]*.4+J[2]*.6+D[1]*.012,J[2]+D[2]*.010,J[3]+D[3]*.004]
+                if det>3: [cone(st_,o,(o+p)/2,p+d*.004,.0016,hexv('8fae4a')) for o,p,d in zip((J[1],J[1]*.4+J[2]*.6,J[2],J[3]),Pn,D)]
+                blades(lb,Pn,D,[unit(q*.8+[0,0,.7]),unit(q*.8+[0,0,.7]),unit(q*.5+[0,0,.9]),unit(q+[0,0,.4])],[.058,.050,.044,.030],[.054,.046,.040,.024],[.30,.30,.25,.2],[.06]*4,[0,1,0,2],[[.95,1.,.85]]*4,'hau',[q]*4,det)
             if det>3: st_.out('stalk','stem',smooth=180)
             lb.out('sprout','hau',smooth=180)
         zs=[0,.10,.20,.31,.44,.59,.75,.90]; b,e,_=level('near',52 if big else 40,zs,[1,.965,.90,.70,.45,.2])
-        splinters(e,20 if big else 12,.017,.0052,sd+9); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
+        splinters(e,16 if st=='hau' else 20 if big else 12,.017,.0052,sd+9); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
         if st=='hau': sprout(6)
         b,e,_=level('mid',22 if big else 18,[0,.20,.55],[1,.94,.5]); splinters(e,9 if big else 6,.030,.012,sd+9); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
         if st=='hau': sprout(3)
