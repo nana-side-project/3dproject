@@ -1,0 +1,383 @@
+{
+ "id": "sakana",
+ "lane": "J",
+ "name": "Reef fish, 14 kinds, and the mucus cocoon of the sleeping parrotfish",
+ "builder": "src/ocean/models.ts:825,908; src/ocean/bony.ts:217 (near); src/eco/fish.ts:122 (cocoon)",
+ "note": "Snout at island +z (.5), length and axis as today's shapes (plain copy: tail tips at z -.8 or -.72). One state a kind, named by the id in src/data/locations.ts. Every level carries today's per-vertex numbers: _AFIN = aFin (0 body, 1 tail, 2 dorsal, anal, pelvic, 3 pectoral, 7 eye), _AB = aB of the finer near copy (src/ocean/bony.ts). aSwim, aBend, aAge, aHide and aShade are given per fish by the island, not by the shape. uGill (height of the gill cover, for the breathing) has to follow the new outlines: see `gill`. No shadow level: fish cast none today; `far` is an offer of this lane for the schools. cocoon: fills today's unit ball (r .5); the island stretches it by .42, .62, 1.35 of the fish.",
+ "states": {
+  "ocellaris": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.72
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "chromis": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "mitsuji": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.72
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "sergeant": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "oyabiccha": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "idol": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "auriga": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.72
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "hatatate": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "nokogiri": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "yarai": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "akamatsukasa": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "akahimeji": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.8
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "hibudai": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.72
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "tatejima": {
+   "frozen": {
+    "min": [
+     null,
+     null,
+     -0.72
+    ],
+    "max": [
+     null,
+     null,
+     0.5
+    ],
+    "tol": 0.006
+   },
+   "without": [
+    "shadow"
+   ]
+  },
+  "cocoon": {
+   "frozen": {
+    "min": [
+     -0.5,
+     -0.5,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "tol": 0.01
+   },
+   "without": [
+    "shadow"
+   ]
+  }
+ },
+ "triangles": {
+  "near": 2900,
+  "mid": 356,
+  "far": 140,
+  "shadow": 0
+ },
+ "upto": {
+  "near": 3,
+  "mid": 10
+ },
+ "materials": 2,
+ "textures": {
+  "sakana": 2048
+ },
+ "bytes": 3000000,
+ "shade": "part",
+ "old": {
+  "ocellaris": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('clown',{h:.44,w:.22,tail:'round',dorsal:.12,anal:.1}))",
+   "tint": "f47a14"
+  },
+  "chromis": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('slender',{h:.34,w:.18,tail:'fork',dorsal:.12,anal:.08}))",
+   "tint": "6bd9cc"
+  },
+  "mitsuji": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('disc',{h:.74,w:.12,tail:'trunc',dorsal:.08,anal:.06}))",
+   "tint": "f2f2ed"
+  },
+  "sergeant": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('oval',{h:.56,w:.16,tail:'fork',dorsal:.08,anal:.07}))",
+   "tint": "dbe6e0"
+  },
+  "oyabiccha": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('oval',{h:.56,w:.16,tail:'fork',dorsal:.08,anal:.07}))",
+   "tint": "d6e6e6"
+  },
+  "idol": {
+   "from": "src/ocean/models.ts",
+   "get": "fishGeometry(SHAPES.idol)",
+   "tint": "f7f2e0"
+  },
+  "auriga": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('disc',{h:.74,w:.12,tail:'trunc',dorsal:.08,anal:.06}))",
+   "tint": "f2f0e6"
+  },
+  "hatatate": {
+   "from": "src/ocean/models.ts",
+   "get": "fishGeometry(SHAPES.idol)",
+   "tint": "f2f0e6"
+  },
+  "nokogiri": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('slender',{h:.34,w:.18,tail:'fork',dorsal:.12,anal:.08}))",
+   "tint": "ccd1d1"
+  },
+  "yarai": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('slender',{h:.34,w:.18,tail:'fork',dorsal:.12,anal:.08}))",
+   "tint": "dbded1"
+  },
+  "akamatsukasa": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('oval',{h:.56,w:.16,tail:'fork',dorsal:.08,anal:.07}))",
+   "tint": "db3329"
+  },
+  "akahimeji": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('slender',{h:.34,w:.18,tail:'fork',dorsal:.12,anal:.08}))",
+   "tint": "e6dbcc"
+  },
+  "hibudai": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('parrot',{h:.42,w:.24,tail:'trunc',dorsal:.07,anal:.05}))",
+   "tint": "38859e"
+  },
+  "tatejima": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry(bonyFromShape('angel',{h:.64,w:.12,tail:'trunc',dorsal:.1,anal:.09}))",
+   "tint": "1f38b8"
+  },
+  "cocoon": {
+   "from": "src/ocean/models.ts",
+   "get": "new THREE.SphereGeometry(.5,18,12)",
+   "tint": "cfe0e0"
+  }
+ },
+ "stage": {
+  "scale": 0.8,
+  "rest": "lie",
+  "cam": {
+   "yaw": 68,
+   "tilt": 10
+  }
+ },
+ "sources": [
+  "own: outlines, fin counts and markings from published descriptions (listed in docs/proposals/look-sample/reports/j-fish.md); every shape and picture made by the code in this folder"
+ ]
+}
