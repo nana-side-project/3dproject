@@ -1,0 +1,248 @@
+{
+ "id": "isoginchaku",
+ "name": "イソギンチャク (magnificent sea anemone)",
+ "lane": "J",
+ "file": "models/isoginchaku.glb",
+ "stateNames": [
+  "whole",
+  "whole-green",
+  "whole-red"
+ ],
+ "bytes": 452456,
+ "pictureBytes": 0,
+ "pictures": {},
+ "materials": [
+  "column",
+  "tentacle"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 4600,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "mid": {
+    "triangles": 804,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "shadow": {
+    "triangles": 104,
+    "draws": 1,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   }
+  },
+  "whole-green": {
+   "near": {
+    "triangles": 4600,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "mid": {
+    "triangles": 804,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "shadow": {
+    "triangles": 104,
+    "draws": 1,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   }
+  },
+  "whole-red": {
+   "near": {
+    "triangles": 4600,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "mid": {
+    "triangles": 804,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "shadow": {
+    "triangles": 104,
+    "draws": 1,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {
+  "home": {
+   "at": [
+    0.0,
+    0.28,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "shape and colours: own, after Heteractis magnifica"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.89,
+   1.09,
+   0.78
+  ],
+  "whole/far": [
+   0.72,
+   0.73,
+   0.68
+  ],
+  "whole-green/mid": [
+   0.96,
+   1.01,
+   0.85
+  ],
+  "whole-green/far": [
+   0.72,
+   0.73,
+   0.71
+  ],
+  "whole-red/mid": [
+   0.92,
+   1.08,
+   1.09
+  ],
+  "whole-red/far": [
+   0.72,
+   0.74,
+   0.76
+  ]
+ }
+}
