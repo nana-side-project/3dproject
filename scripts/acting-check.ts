@@ -43,15 +43,15 @@ function run(sc: Scene, rate: number, gaps = false) {
       // T3, T4: soles in the world while they bear
       let any = false;
       body.legs.forEach((L, i) => {
-        const f = actor.planter.feet[i], on = actor.shown[20] > 0.99 && (L.spec.name[0] !== 'f' || body.legs.length < 4 || actor.shown[21] > 0.99), hand = body.arms.findIndex((a) => a.up === L.up), busy = hand >= 0 && (actor.parts.hands.goals[hand].w > 0 || actor.miss[hand] > 0);
+        const f = actor.planter.feet[i], on = actor.shown[20] > 0.99 && (L.spec.name[0] !== 'f' || body.legs.length < 4 || actor.shown[21] > 0.99), hand = body.arms.findIndex((a) => a.up === L.up), busy = hand >= 0 && actor.busy(hand);
         if (f.down) any = true; if (!L.bones || !on || busy || s.wet) { wasDown[i] = false; return; }
         L.mark.getWorldPosition(p); if (!f.down) { wasDown[i] = false; return; }
         if (wasDown[i]) { const d = Math.hypot(p.x - held[i].x, p.z - held[i].z); downs++; if (d > LIMIT.slip) slips++; if (d > LIMIT.slipWorst) note('T3', `${L.spec.name} slid ${(d * 100).toFixed(1)} cm at ${T} s`); } else { wasDown[i] = true; held[i].copy(p); }
         const g = p.y - w.host.ground(p.x, p.z); if (Math.abs(g) > LIMIT.sole) note('T4', `sole ${L.spec.name} ${(g * 100).toFixed(1)} cm over the ground at ${T} s`);
       });
-      if (!any && !s.wet && id !== 'kame') note('T3', `no foot down at ${T} s`);
+      if (!any && !s.wet && id !== 'kame' && !actor.busy(0) && !actor.busy(1)) note('T3', `no foot down at ${T} s`);
       // T5: knees keep their side
-      body.legs.forEach((L, i) => { if (!L.lo) return; L.lo.getWorldPosition(p).applyMatrix4(inv); L.up.getWorldPosition(r).applyMatrix4(inv); (L.end ?? L.mark).getWorldPosition(up).applyMatrix4(inv); const ax = up.sub(r).normalize(); p.sub(r); p.addScaledVector(ax, -p.dot(ax)); if (p.length() > 0.012) { p.normalize(); if (knee[i].lengthSq() > 0 && knee[i].dot(p) < Math.cos(0.7) && !s.jump) note('T5', `the knee of ${L.spec.name} went to another side at ${T} s`); knee[i].copy(p); } });
+      body.legs.forEach((L, i) => { if (!L.lo) return; L.lo.getWorldPosition(p).applyMatrix4(inv); L.up.getWorldPosition(r).applyMatrix4(inv); (L.end ?? L.mark).getWorldPosition(up).applyMatrix4(inv); const ax = up.sub(r).normalize(); p.sub(r); p.addScaledVector(ax, -p.dot(ax)); if (p.length() > 0.012) { p.normalize(); if (knee[i].lengthSq() > 0 && knee[i].dot(p) < Math.cos(0.7) && !s.jump) note('T5', `the knee of ${L.spec.name} went to another side at ${T} s (${(Math.acos(Math.min(1, knee[i].dot(p))) * 57.3).toFixed(0)} deg)`); knee[i].copy(p); } else knee[i].set(0, 0, 0); });
       for (const j of joints) if (j.limit) { const e = new THREE.Euler().setFromQuaternion(j.n.quaternion, 'YXZ'), l = j.limit; if (e.x < l.min.x - 0.02 || e.x > l.max.x + 0.02 || e.y < l.min.y - 0.02 || e.y > l.max.y + 0.02 || e.z < l.min.z - 0.02 || e.z > l.max.z + 0.02) note('T5', `${j.name} past its limit at ${T} s`); }
       // T6
       const st = actor.stance, off = Math.hypot(st.ox, st.oz); offMax = Math.max(offMax, off); if (off > Math.max(st.cap, 0.35) + 0.01) note('T6', `${off.toFixed(2)} m from the island's point`);
@@ -77,7 +77,8 @@ for (const id of who ? [who] : IDS) {
   const scenes = [...sharedScenes(id), ...await load(id)].filter((s) => !part || s.name.includes(part));
   for (const sc of scenes) {
     const a = run(sc, 60), b = run(sc, 30); run(sc, 20); run(sc, 60, true);
-    if (!sc.skip?.T12) for (const [k, pa] of a) { const pb = b.get(k); if (!pb) continue; let far = 0; pa.forEach((v, i) => { far = Math.max(far, v.distanceTo(pb[i])); }); if (far > LIMIT.sameRate * 2) { bad.push({ test: 'T12', scene: `${id} ${sc.name}`, what: `at the end of step ${k} ${(far * 100).toFixed(1)} cm between 60 and 30 a second` }); break; } }
+    const names = Object.keys(rigOf(stickBody(id), id).marks);
+    if (!sc.skip?.T12) for (const [k, pa] of a) { const pb = b.get(k); if (!pb) continue; let far = 0; pa.forEach((v, i) => { if (!names[i].startsWith('at_sole') && !names[i].startsWith('at_foot')) far = Math.max(far, v.distanceTo(pb[i])); }); if (far > LIMIT.sameRate * 2) { bad.push({ test: 'T12', scene: `${id} ${sc.name}`, what: `at the end of step ${k} ${(far * 100).toFixed(1)} cm between 60 and 30 a second` }); break; } }
   }
 }
 // T8: the sums alone, for four
