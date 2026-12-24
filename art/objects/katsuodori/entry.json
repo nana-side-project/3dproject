@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 202344,
- "pictureBytes": 120728,
+ "bytes": 204652,
+ "pictureBytes": 121182,
  "pictures": {
   "katsuodori_d.png": {
    "px": 1024,
-   "bytes": 47046
+   "bytes": 47200
   },
   "katsuodori_n.png": {
    "px": 1024,
-   "bytes": 73682
+   "bytes": 73982
   }
  },
  "materials": [
@@ -24,11 +24,11 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 1932,
+    "triangles": 2008,
     "draws": 1,
     "min": [
      -0.5,
-     -0.039,
+     -0.0388,
      -0.3227
     ],
     "max": [
@@ -38,11 +38,11 @@
     ]
    },
    "mid": {
-    "triangles": 356,
+    "triangles": 370,
     "draws": 1,
     "min": [
      -0.5,
-     -0.0392,
+     -0.0381,
      -0.3227
     ],
     "max": [
