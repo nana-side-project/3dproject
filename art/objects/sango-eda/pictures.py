@@ -4,6 +4,7 @@ nubs : a table coral from above. sango-taku
 brain, pits : a brain coral's valleys, the fine cups of Porites. sango-katamari
 crust : reef rock with what grows on it. umi-iwa, umi-kakera
 mantle : the lip of a clam. shako
+atra, linckia : a black sea cucumber, a blue star. namako-hitode
 soft, twig : open polyps on flesh, a strand of a sea fan. sango-yawaraka"""
 import sys,os,math; import numpy as np
 from PIL import Image
@@ -90,6 +91,15 @@ def mantle(n=256):
     for i in range(3): a=np.fft.irfft2(np.fft.rfft2(np.tanh(a*1.8+.25))*band,s=(n,n)); a/=a.std()
     P=scatter(20,18,.35,73); _,_,d,_,k=near(n,P); r=np.random.default_rng(74); dot=(1-ss(.35,1.0,d/(.006+.011*r.random(len(P)))[k])); gr=noise(n,20,.6,75,110); lo=noise(n,2,1.3,76,9); m=ss(-.35,.75,a)
     c=.36+.36*m+.24*dot*(1-m)+.10*dot*m+.05*gr+.06*lo; q=np.clip(c,.08,1)[...,None]*(1+ (m-.5)[...,None]*np.array([-.10,.10,.02])+dot[...,None]*np.array([.12,.08,-.05])); save('mantle_d.png',q); normal('mantle_n.png',blur(.6*m+.4*dot+.05*gr,1.),n/512*2.)
+def atra(n=256):
+    """the back of a black sea cucumber: wrinkled soft skin, dusted with coral sand but for round bare patches"""
+    r=np.random.default_rng(81); wr=noise(n,9,.8,82,60); gr=noise(n,40,.3,83,125); lo=noise(n,2,1.2,84,14); P=scatter(6,5,.30,85); _,_,d,_,k=near(n,P); bare=1-ss(.75,1.1,d/(.045+.030*r.random(len(P)))[k])
+    sand=ss(.0,.9,lo+.30*wr+.35*gr)*(1-bare); H=.30*blur(wr,1.)+.25*sand*(1+.3*gr)
+    c=(.150+.030*wr+.016*gr)[...,None]*np.array([1.,.92,.88]); q=(.62+.09*gr+.03*wr)[...,None]*np.array([1.,.95,.84]); t=(sand*.80)[...,None]; save('atra_d.png',c*(1-t)+q*t); normal('atra_n.png',H,n/512*3.2)
+def linckia(n=256):
+    """the skin of a blue star: a fine even grain of small plates, a little mottled. Neutral"""
+    P=scatter(28,26,.30,91); _,_,d,d2,k=near(n,P); r=np.random.default_rng(92); q=r.uniform(.90,1.08,len(P))[k]; e=ss(.0,.55,(d2-d)*28); lo=noise(n,2,1.2,93,16); gr=noise(n,24,.6,94,110)
+    c=(.70+.07*e)*q+.05*lo+.025*gr; save('linckia_d.png',np.clip(c,.1,1)[...,None]*np.array([1,1,1.])); normal('linckia_n.png',blur(e,.7)+.05*lo,n/512*1.6)
 def soft(n=512):
     """the skin of a leather coral: smooth flesh set with open polyps, each a little star of eight feathery arms round a dark mouth"""
     P=scatter(18,16,.20,17); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(11); q=r.uniform(.7,1.15,len(P))[k]; op=(r.random(len(P))<.86)[k]; R=.0285*q; u=d/R; ph=r.uniform(0,6.28,len(P))[k]; th=np.arctan2(vy,vx)+ph
@@ -104,6 +114,6 @@ def twig(n=256):
         for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
     gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
     H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
-ALL=dict(mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
+ALL=dict(atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)

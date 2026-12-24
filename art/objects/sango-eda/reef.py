@@ -97,3 +97,7 @@ def three(q,seed,k=.92):
     for t in me.polygons:
         n=np.abs(vn[list(t.vertices)].mean(0)+np.array(t.normal[:])*.5)*[1,1,1.25]; a=int(n.argmax()); i,j=[(1,2),(0,2),(0,1)][a]
         for l,vi in zip(t.loop_indices,t.vertices): uv[l].uv=(co[vi][i]*k+a*.37+seed*.13,co[vi][j]*k+a*.21)
+
+def welded(V_,F):
+    """smooth normals that take points in one place as one, so that no line shows where the picture is sewn together"""
+    q=np.round(V_,5); _,i=np.unique(q,axis=0,return_inverse=True); i=i.ravel(); n=np.cross(V_[F[:,1]]-V_[F[:,0]],V_[F[:,2]]-V_[F[:,0]]); N=np.zeros((i.max()+1,3)); [np.add.at(N,i[F[:,k]],n) for k in range(3)]; return unit(N[i]+1e-12)
