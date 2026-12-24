@@ -84,7 +84,7 @@ export function land2Sky() {
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
-  const SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1, 0.72, rain) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.86 + 0.58 * sm(0.03, 0.13, sy)) * (1 - veil) : 1.8) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const SH = L2U.uL2SH.value, gain = 1.0 * mx(1, own ? 2.2 : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.86 + 0.58 * sm(0.03, 0.13, sy)) * (1 - veil) : 1.8) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   // (and with the sun low the shade is warmed by the light all about, not a flat grey; the island's own overcast keeps its cool grey)
   const sat = mx(0.34, own ? 0.34 : 0.12, veil), gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + 0.16 * gold), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 - 0.2 * gold);
   for (let i = 0; i < N_DIR; i++) {
