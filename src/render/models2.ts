@@ -236,7 +236,8 @@ export class Swap {
   state(name: string, use?: Use) {
     if (use) this.o = { ...this.o, ...use };
     const w = this.want = name + '/' + (use ? ++poolN : 0) + (this.want ? '' : ' '); if (!MODELS2) return this;
-    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; void ready(p.draw.ps).then(() => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); }); });
+    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; const go = () => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); };
+      if (p.draw.live) go(); else void ready(p.draw.ps).then(go); });   // (at once if it can be: a thing made anew is not seen in its old shape for a frame)
     return this;
   }
   /** Off: today's shape is drawn again, until it is on. */
@@ -333,7 +334,7 @@ export class Many {
     }
     this.code.fill(255);
     for (const p of this.parts) if (p.shade) { p.shade.begin(); for (let k = 0; k < p.n; k++) p.shade.put(p.mat, k * 16); p.shade.end(); }
-    if (!this.shown && !this.building) { this.building = true; void ready(this.parts.flatMap((p) => p.draw.ps)).then(() => { this.building = false; if (this.dead) return; this.shown = true; this.quiet(); this.then?.(); }); }
+    if (!this.shown && !this.building) { this.building = true; const go = () => { this.building = false; if (this.dead) return; this.shown = true; this.quiet(); this.then?.(); }; if (this.parts.length && this.parts.every((p) => p.draw.live)) go(); else void ready(this.parts.flatMap((p) => p.draw.ps)).then(go); }
   }
   /** The same things are in another mesh of today's from now on (made anew, with room for more). */
   onto(old: THREE.InstancedMesh) { back(this.was); this.old = old; this.n = -1; if (this.shown) this.quiet(); }
