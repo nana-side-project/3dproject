@@ -1,4 +1,4 @@
-# Rakko, the resident sea otter: every part modelled from numbers. y up, nose at +z, metres before the island's x1.2 (put in when the file is written).
+# Rakko, the resident sea otter: every part modelled from numbers. y up, nose at +z, metres before the island's x1.2 (src/robots/acting/rig.ts).
 # One soft body on one skeleton; the same joints in every level. Shapes, fur, colours: the approved body of docs/proposals/look-acting/cast/rakko.
 # python body.py [rays] [levels: full,near,mid,far,shadow]
 import sys,os,json,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -21,7 +21,7 @@ kn=unit(T.grad(KN[None])[0]); o_=KN.copy()
 for _ in range(20): o_=o_-kn*float(T(o_[None])[0])*.9
 KN=o_+kn*.020; e1=unit(np.cross(kn,A(0,0,1.))); e2=np.cross(kn,e1)
 # ---------------------------------------------------------------- joints: name -> (parent, place in the body's frame). All unturned at rest but the eye sockets.
-K=1.2; GROUND=-.18                              # the island's scale; the sand under it, seen from the body
+K=1; GROUND=-.18                                # (the island draws it 1.2 times this: src/robots/acting/rig.ts); the sand under it, seen from the body
 S_=lambda x: lambda sx: A(sx*x[0],x[1],x[2])
 SH,EL,WR=S_((.074,-.050,.205)),S_((.083,-.108,.179)),S_((.074,-.166,.204)); CU=lambda sx: WR(sx)+A(0,-.006,.022)
 HP,KN_,AN=S_((.096,-.030,-.222)),S_((.121,-.090,-.178)),S_((.116,GROUND+.0130,-.226)); TOEOUT=.21
@@ -342,14 +342,14 @@ def skeleton(g,root,joints,rq,rest,marks,limits,poles):
 # ---------------------------------------------------------------- limits (radians), poles, markers
 def LR(d): return {k+s:([v[0][0],v[0][1] if s=='L' else -v[1][1],v[0][2] if s=='L' else -v[1][2]],[v[1][0],v[1][1] if s=='L' else -v[0][1],v[1][2] if s=='L' else -v[0][2]]) for k,v in d.items() for s in 'LR'}
 LIMITS={'JBody':([-3.2,-3.2,-6.3],[3.2,3.2,6.3]),'JHip':([-.6,-.4,-.4],[.6,.4,.4]),'JWaist':([-.75,-.45,-.45],[.75,.45,.45]),'JChest':([-.75,-.5,-.45],[.75,.5,.45]),'JNeck':([-.6,-.6,-.4],[.7,.6,.4]),'JHead':([-.8,-1.0,-.6],[1.25,1.0,.6]),'JJaw':([0,0,0],[.45,0,0]),'JTail':([-.9,-.8,-.4],[1.9,.8,.4]),'JTail2':([-.8,-.7,-.3],[.8,.7,.3]),
-  **LR({'JArm':([-2.9,-1.2,-1.2],[1.9,1.2,1.5]),'JElbow':([-2.5,-1.2,-1.2],[1.0,1.2,1.2]),'JPaw':([-1.9,-1.4,-1.4],[1.9,1.4,1.4]),'JCurl':([-.35,-.2,-.2],[1.15,.2,.2]),'JThigh':([-2.4,-.9,-.9],[1.9,.9,1.1]),'JKnee':([-1.2,-.8,-.8],[2.4,.8,.8]),'JFoot':([-2.0,-.8,-.8],[2.9,.8,.8]),'JToes':([-.9,-.2,-.2],[.9,.2,.2]),'JLid':([0,0,0],[1.85,0,0]),'JLow':([-.6,0,0],[0,0,0])})}
-POLES={**{'JElbow'+d:(sx*.35,0,-1.) for sx,d in((1,'L'),(-1,'R'))},**{'JKnee'+d:(sx*.42,.1,1.) for sx,d in((1,'L'),(-1,'R'))}}
+  **LR({'JArm':([-2.9,-1.2,-1.2],[1.9,1.2,1.5]),'JElbow':([-2.5,-1.2,-1.2],[1.0,1.2,1.2]),'JPaw':([-1.9,-1.4,-1.4],[1.9,1.4,1.4]),'JCurl':([-.35,-.2,-.2],[1.15,.2,.2]),'JThigh':([-2.4,-.9,-.9],[1.9,.9,1.1]),'JKnee':([-1.2,-.8,-.8],[2.4,.8,.8]),'JFoot':([-2.0,-.8,-.8],[2.9,.8,.8]),'JToes':([-.9,-.2,-.2],[.9,.2,.2])})}
+POLES={k+d:(sx*x,y,z) for sx,d in((1,'L'),(-1,'R')) for k,x,y,z in(('JArm',.35,0,-1.),('JElbow',.35,0,-1.),('JThigh',.42,.1,1.),('JKnee',.42,.1,1.))}   # on the upper joint (the actor reads it there) and on the bend itself
 MARKS={'at_look':('JHead',HO+A(0,.052,.178),None,{}),'at_nose':('JHead',HO+A(0,.008,.2085),None,{}),'at_mouth':('JHead',HO+A(0,-.040,.190),None,{}),'at_chin':('JHead',HO+A(0,-.058,.120),None,{}),
   'at_chest':('JChest',(0,-.128,.165),rot('x',math.pi/2),{}),'at_hug':('JChest',(0,-.176,.165),rot('x',math.pi/2),{}),'at_carry':('JChest',(0,-.176,.165),rot('x',math.pi/2),{}),'at_belly':('JWaist',(0,-.163,.000),rot('x',math.pi/2),{}),
   'at_pouch':('JChest',(.088,-.085,.150),None,{}),'at_stow':('JChest',(.088,-.085,.150),None,{}),'at_light':('JHead',HO+A(0,.110,.060),None,{}),'at_seat':('JHip',(0,-.060,-.385),None,{})}
 for sx,d in((1,'L'),(-1,'R')):
-    l=d.lower(); pr=np.stack([A(0,0,sx),A(-sx,0,0),A(0,-1,0)],1); MARKS['at_paw_'+l]=('JPaw'+d,WR(sx)+A(0,-.0185,.018),pr,{}); MARKS['at_sole_f'+l]=('JPaw'+d,(sx*.074,GROUND,WR(sx)[2]+.016),None,dict(len=.030,wid=.024))
-    MARKS['at_sole_h'+l]=('JFoot'+d,tuple(AN(sx)*A(1,0,1)+A(0,GROUND,0)+rot('y',sx*TOEOUT)@A(0,0,.080)),None,dict(len=.090,wid=.050))
+    l=d.lower(); dn=rot('x',math.pi/2); MARKS['at_paw_'+l]=('JPaw'+d,WR(sx)+A(0,-.0185,.018),dn,{}); MARKS['at_sole_f'+l]=('JPaw'+d,(sx*.074,GROUND,WR(sx)[2]+.016),dn,dict(len=.050,wid=.044))   # y ahead, z out of the palm or sole
+    MARKS['at_sole_h'+l]=('JFoot'+d,tuple(AN(sx)*A(1,0,1)+A(0,GROUND,0)+rot('y',sx*TOEOUT)@A(0,0,.080)),dn,dict(len=.160,wid=.090))
 LEVEL=dict(full=dict(g=1,c=1,w=1,fine=1),near=dict(g=.72,c=.74,w=1.12,t=.75,kite=1,fine=1),mid=dict(g=.46,c=.17,w=2.0,t=.5,kite=1,puff=.003,lift=1.12,fine=0,skip='lid|low'),far=dict(g=.29,c=0,w=1,t=.33,puff=.006,lift=1.2,fine=0,skip='lid|low|jaw|foot.fur'),shadow=dict(g=.20,c=0,w=1,t=.2,puff=.006,lift=1,fine=0,skip='lid|low|jaw|foot.fur|eye|.*nose|scarfEnd'))
 if __name__=='__main__':
     TOT={}; want=(sys.argv[2] if len(sys.argv)>2 else 'full').split(','); out=sys.argv[3] if len(sys.argv)>3 else TMP+'rakko.glb'
