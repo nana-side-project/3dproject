@@ -1,0 +1,11 @@
+{
+ "id": "ajisashi", "lane": "I", "name": "アジサシ (black-naped tern, Sterna sumatrana; roseate tern, Sterna dougallii)",
+ "builder": "src/ocean/seabird.ts:38-43,89-223 (seabirdGeometry('tern')), material and movement :235-",
+ "note": "Unit span, head at +z; the island scales by the span (.62 and .76 m). Moves by today's shader: _APART _AK _AFOLD carry aPart aK aFold with the same meaning at every level, the shadow too; aFly and aFly2 stay the island's own per bird. The file stands with the wings flat out, as today's shape does; the shader gives them their bend. A folded wing lies inside out, as today: the island must go on drawing both faces and turning the normal towards the eye (not by gl_FrontFacing), or the white underside shows. States: `whole` is the black-naped tern, `roseate` the same body, wings and numbers with the roseate's cap, bill, feet and mantle; both share one picture.",
+ "states": { "whole": { "frozen": { "min": [-0.5, -0.0282, -0.2671], "max": [0.5, 0.0318, 0.152], "tol": 0.004 } }, "roseate": { "frozen": { "min": [-0.5, -0.0282, -0.2671], "max": [0.5, 0.0318, 0.152], "tol": 0.004 } } },
+ "old": { "whole": { "from": "src/ocean/seabird.ts", "get": "seabirdGeometry('tern')", "tint": "e4e7ea" } },
+ "triangles": { "near": 2500, "mid": 600, "far": 120, "shadow": 60 }, "upto": { "near": 8, "mid": 30 },
+ "materials": 1, "bytes": 700000, "shade": "part",
+ "stage": { "scale": 0.7, "rest": "lie", "sample": "Coconut", "cam": { "yaw": 24, "tilt": 34, "fill": 0.8 }, "close": { "yaw": 32, "tilt": 30, "fill": 2.2 } },
+ "sources": [ "shape and pictures: own (build.py, art/objects/_animals/bird.py, skin.py); planform and joints: src/ocean/seabird.ts", "markings checked against: en.wikipedia.org/wiki/Black-naped_tern, /Roseate_tern, and research-grade photographs on inaturalist.org (looked at only, nothing taken)" ]
+}

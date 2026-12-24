@@ -1,0 +1,106 @@
+{
+ "id": "katsuodori",
+ "name": "カツオドリ (brown booby, Sula leucogaster)",
+ "lane": "I",
+ "file": "models/katsuodori.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 204588,
+ "pictureBytes": 121176,
+ "pictures": {
+  "katsuodori_d.png": {
+   "px": 1024,
+   "bytes": 47102
+  },
+  "katsuodori_n.png": {
+   "px": 1024,
+   "bytes": 74074
+  }
+ },
+ "materials": [
+  "katsuodori"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 2008,
+    "draws": 1,
+    "min": [
+     -0.5,
+     -0.0388,
+     -0.3227
+    ],
+    "max": [
+     0.5,
+     0.0387,
+     0.204
+    ]
+   },
+   "mid": {
+    "triangles": 370,
+    "draws": 1,
+    "min": [
+     -0.5,
+     -0.0381,
+     -0.3227
+    ],
+    "max": [
+     0.5,
+     0.0377,
+     0.204
+    ]
+   },
+   "far": {
+    "triangles": 87,
+    "draws": 1,
+    "min": [
+     -0.5,
+     -0.0365,
+     -0.3227
+    ],
+    "max": [
+     0.5,
+     0.0384,
+     0.204
+    ]
+   },
+   "shadow": {
+    "triangles": 59,
+    "draws": 1,
+    "min": [
+     -0.5,
+     -0.0344,
+     -0.3227
+    ],
+    "max": [
+     0.5,
+     0.0366,
+     0.204
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 14,
+  "mid": 50
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "shape and pictures: own (build.py, art/objects/_animals/bird.py, skin.py); planform and joints: src/ocean/seabird.ts",
+  "markings checked against: en.wikipedia.org/wiki/Brown_booby and research-grade photographs on inaturalist.org (looked at only, nothing taken)"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.03,
+   1.03,
+   1.03
+  ],
+  "whole/far": [
+   1.07,
+   1.07,
+   1.07
+  ]
+ }
+}
