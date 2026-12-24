@@ -193,9 +193,10 @@ float l2Alpha(){ return 1.0 - 0.96 * clamp(l2Amb, 0.0, 1.0); }   // (read by the
 `;
 
 /* ---------- the materials it is on ---------- */
-/** The plants (instanced, by the thousand, never culled) that the shadow maps gather for themselves, and the coarser shapes
- *  they cast with, if there are any: lo close by, far in the wide square. (Not in userData: three.js writes that out as text whenever a mesh is copied.) */
-export const look2Plants = new WeakMap<THREE.Object3D, { lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry }>();
+/** The plants (instanced, by the thousand) that the shadow maps gather for themselves — all of them, whichever a camera
+ *  sees: ocean/plant-cull.ts standOf —, the material they cast by, and the coarser shapes they cast with, if there are any:
+ *  lo close by, far in the wide square. (Not in userData: three.js writes that out as text whenever a mesh is copied.) */
+export const look2Plants = new WeakMap<THREE.Object3D, { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry }>();
 export type Cast = { frag?: string; shared?: boolean };
 const all = new Set<THREE.ShaderMaterial>(); let level = 0;
 /** Puts the new light's uniforms on a material (whose shader takes AIRLIT2 in), and how it casts its shadow: `cast`

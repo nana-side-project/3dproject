@@ -5,7 +5,8 @@
 // view moves, so an edge does not crawl.
 //  - Who casts: every mesh whose material says so (light2.ts look2Mat), with its own vertex shader — so it sways, bends
 //    and hides as it is drawn. The residents and their things are drawn as they are. The plants (light2.ts look2Plants) stand
-//    by the thousand in meshes that are never culled: for each square only those near it are gathered, and the trees in
+//    by the thousand in meshes packed with what each camera sees (ocean/plant-cull.ts): here they are taken from the list of
+//    all of them, and nothing is packed for the light. For each square only those near it are gathered, the trees in
 //    their coarser shape. Of these, and of everything in the wide square, only what can throw its shadow into the
 //    view is drawn: a caster is followed down the light's way to the ground, and left out when all of that is out of
 //    sight. What is smaller than the wide square's texels is left out of it too.
@@ -13,6 +14,7 @@
 //  - The look only: nothing here is read by the world; three.js's ids come from a stream of their own.
 import * as THREE from 'three';
 import { U } from './common';
+import { standOf } from '../ocean/plant-cull';
 import { L2U, land2Sky, look2Level, look2Plants, quietIds, setLook2Level, type Cast } from './light2';
 
 const LAYER = [6, 7];                 // (casters are also on these layers, one a square; the shadow cameras see only theirs)
@@ -22,7 +24,7 @@ const STEP = [2.5, 9];                // plants are gathered again when a square
 const TURN = 0.1, TURNED = Math.cos(TURN * 0.8);   // ... or the view has turned (rad: gathered for a view wider by this)
 const CAST_FS = 'void main(){}';
 
-interface Row { src: THREE.InstancedMesh; plant: { lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry } }
+interface Row { src: THREE.InstancedMesh; plant: { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry; far?: THREE.BufferGeometry }; all: { n: number; mat: Float32Array; ver: number } }
 interface Proxy { mesh: THREE.InstancedMesh; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; view: number; seen: number }
 
 export class LandShadow {
@@ -34,6 +36,8 @@ export class LandShadow {
   private X = new THREE.Vector3(); private Y = new THREE.Vector3(); private M = new THREE.Matrix4(); private c = new THREE.Vector3(); private f = new THREE.Vector3(); private bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   /** What the last frame's shadows took (LAB): draws, triangles, plants gathered. */
   stats = { draws: 0, tris: 0, plants: 0 };
+  /** The maps are being drawn: this is no view of the island, and nothing is to be packed for it (main.ts). */
+  drawing = false;
   constructor() {
     this.cams = quietIds(() => R.map((r, i) => { const c = new THREE.OrthographicCamera(-r, r, r, -r, 0, DEPTH); c.layers.set(LAYER[i]); c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; return c; }));
     this.scenes = quietIds(() => R.map(() => { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; return s; }));
@@ -103,8 +107,9 @@ export class LandShadow {
     const tan = Math.tan(cam.fov * Math.PI / 360) * Math.sqrt(1 + cam.aspect * cam.aspect), fwd = cam.getWorldDirection(this.f); this.look(cam, fwd);
     const live: THREE.Mesh[] = [], plants: Row[] = [], tiny = n > 1 ? 4 * R[1] / this.size : 0;
     root.traverseVisible((o) => {
-      const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || !(m.material as THREE.Material).userData.l2Cast) return;
-      const plant = look2Plants.get(m); if (plant) { if ((m as THREE.InstancedMesh).count) plants.push({ src: m as THREE.InstancedMesh, plant }); return; }
+      const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return;
+      const plant = look2Plants.get(m), all = plant && standOf(m); if (plant) { if (all?.n) plants.push({ src: m as THREE.InstancedMesh, plant, all }); return; }
+      if (!(m.material as THREE.Material).userData.l2Cast) return;
       if ((m as THREE.InstancedMesh).isInstancedMesh && !(m as THREE.InstancedMesh).count) return;
       m.layers.enable(LAYER[0]); m.layers.enable(LAYER[1]); live.push(m);
       if ((m as THREE.InstancedMesh).isInstancedMesh || !m.frustumCulled) return;
@@ -115,7 +120,7 @@ export class LandShadow {
     const st = this.stats; st.draws = st.tris = st.plants = 0;
     const keepT = r.getRenderTarget(), auto = r.autoClear, mAuto = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     const mats = live.map((m) => m.material as THREE.ShaderMaterial);
-    this.rt.viewport.set(0, 0, this.rt.width, this.rt.height); r.setRenderTarget(this.rt); r.clear(true, true, false); r.autoClear = false;
+    this.drawing = true; this.rt.viewport.set(0, 0, this.rt.width, this.rt.height); r.setRenderTarget(this.rt); r.clear(true, true, false); r.autoClear = false;
     live.forEach((m, i) => { m.material = this.castMat(mats[i], !!(m as THREE.InstancedMesh).isInstancedMesh); });
     try {
       for (let i = 0; i < n; i++) {
@@ -133,7 +138,7 @@ export class LandShadow {
       }
       T.z = 1;
     } finally {
-      live.forEach((m, i) => { m.material = mats[i]; });
+      this.drawing = false; live.forEach((m, i) => { m.material = mats[i]; });
       r.autoClear = auto; scene.matrixWorldAutoUpdate = mAuto; r.setRenderTarget(keepT);
     }
   }
@@ -141,20 +146,20 @@ export class LandShadow {
   // light or the view has turned, or the plants drawn have changed)
   private gather(i: number, rows: Row[], u: number, v: number) {
     const P = this.proxies[i], sc = this.scenes[i], reach = R[i] + STEP[i], X = this.X, Y = this.Y;
-    for (const { src, plant } of rows) {
+    for (const { src, plant, all } of rows) {
       const key = src.uuid; let p = P.get(key);
       const cap = src.instanceMatrix.count, geo = (i ? plant.far : undefined) ?? plant.lo ?? src.geometry;
-      if (p && p.mesh.instanceMatrix.count < src.count) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
+      if (p && p.mesh.instanceMatrix.count < all.n) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
       if (!p) {
-        const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(src.material as THREE.ShaderMaterial, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER[i]); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
+        const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(plant.mat, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER[i]); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
         p = { mesh, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), view: -1, seen: 0 }; P.set(key, p); sc.add(mesh);
       }
       p.seen = this.frame;
-      if (p.ver !== src.instanceMatrix.version || p.n !== src.count || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP[i] ** 2 || p.dir.dot(this.dir) < 0.9998) {
-        p.ver = src.instanceMatrix.version; p.n = src.count; p.at.set(u, v, 0); p.dir.copy(this.dir); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
-        const a = src.instanceMatrix.array as Float32Array, b = p.mesh.instanceMatrix.array as Float32Array; let k = 0;
+      if (p.ver !== all.ver || p.n !== all.n || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP[i] ** 2 || p.dir.dot(this.dir) < 0.9998) {
+        p.ver = all.ver; p.n = all.n; p.at.set(u, v, 0); p.dir.copy(this.dir); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
+        const a = all.mat, b = p.mesh.instanceMatrix.array as Float32Array; let k = 0;
         const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!), wide = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), hi = bb.max.y;
-        for (let j = 0; j < src.count; j++) {
+        for (let j = 0; j < all.n; j++) {
           const o = j * 16, sx = Math.hypot(a[o], a[o + 1], a[o + 2]), sy = Math.hypot(a[o + 4], a[o + 5], a[o + 6]), h = hi * sy * 0.5, rr = reach + Math.hypot(wide * sx * 1.2, h);
           const x = a[o + 12], y = a[o + 13] + h, z = a[o + 14];
           if (Math.abs(x * X.x + y * X.y + z * X.z - u) > rr || Math.abs(x * Y.x + y * Y.y + z * Y.z - v) > rr) continue;

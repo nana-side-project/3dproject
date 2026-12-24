@@ -1397,6 +1397,8 @@ function updateDrone(dt: number, now: number) {
 // Its size (under half a metre) gives everything around it a scale.
 let viewMode: 'fpv' | 'chase' = (() => { try { return localStorage.getItem('seaglass.view') === 'chase' ? 'chase' : 'fpv'; } catch (e) { return 'fpv'; } })();
 const droneModel = makeDrone(); oceanScene.add(droneModel.group);
+// (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
+oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; cur?.T.cull?.view(cam); };   // (the shadow maps gather for themselves: render/land-shadow.ts)
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
 function applyView(dt: number, t: number) {
