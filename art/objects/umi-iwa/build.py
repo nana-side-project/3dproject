@@ -1,4 +1,4 @@
-"""umi-iwa: the rocks of the reef. Each stands on today's own surface (today.json), so a coral that was seated on the old rock sits on the new one: on the upper sides the detail stays within a centimetre, below and at the sides it may bite in deeper. (Blender axes: z up)"""
+"""umi-iwa: the rocks of the reef. Each stands on today's own surface (today.json), so a coral that was seated on the old rock sits on the new one: on the upper sides it stays .6 to 1.4 cm from it on average (near level; worst 2 to 6.5 cm, at sharp edges; build prints it), below and at the sides it may bite in deeper. (Blender axes: z up)"""
 import os,json; from helpers import *
 import mats
 from mathutils.bvhtree import BVHTree
@@ -21,21 +21,23 @@ def rock(st):
     crack=np.abs(nn(1.9,51)+.25*nn(5.,53)); cr=(1-S(.0,.13,crack))*S(-.25,.25,nn(1.3,57)); d-=cr*(.020*up+.075*side)   # deep cracks that part the block
     hole*=k['pits']; d-=np.minimum(hole,.075)*(side+up*.12)
     d=np.clip(d,-.085,.014); P=P+N*d[:,None]
-    T=BVHTree.FromPolygons([Vector(p) for p in v],[tuple(map(int,t)) for t in f])   # and where a coral can sit, never more than 1.8 cm from today's face
+    T=BVHTree.FromPolygons([Vector(p) for p in v],[tuple(map(int,t)) for t in f])   # and where a coral can sit, never more than 1 cm from today's face
     for i,p in enumerate(P):
         q,n,_,e=T.find_nearest(Vector(p))
-        if e>.018 and n[2]>.3: P[i]=np.array(q)+(p-np.array(q))*.018/e
+        if e>.010 and n[2]>.3: P[i]=np.array(q)+(p-np.array(q))*.010/e
     # what grows on it: weed turf where light falls, pink crust on the shoulders, sponge and shade under the edge
     h=S(-.25,.45,P[:,2]); t=nn(1.7,21); u=nn(4.6,27); w=nn(3.1,33)
     c=np.ones((len(P),3))*(1.04+.07*mid_+.05*fine)[:,None]; M=lambda c,q,a:c*(1+(np.array(q)-1)*a[:,None])   # the picture has the crusts and the turf: here only where each thrives
-    c=M(c,[.76,.80,.55],np.clip(up*(.45+.6*t),0,.8)); c=M(c,[1.10,.82,.86],S(.05,.40,w)*S(-.3,.3,N[:,2])*.75); c=M(c,[1.18,1.14,1.06],S(.05,.45,u-.2*w)*.6)
+    # every rock has its own: one lies under turf, the next is grazed bare, a third wears broad plates of pink crust
+    r_=np.random.default_rng(seed*7+3); gt,gp=r_.uniform(.15,1.0),r_.uniform(.0,1.0); W=nn(1.15,61); Q_=nn(1.5,67)
+    c=M(c,[.70,.76,.46],np.clip(up*(.25+gt*.75)*S(-.45,.30,t+W*.7),0,.85)); c=M(c,[1.12,.74,.80],S(.12,.34,w*.6+Q_)*S(-.5,.2,N[:,2])*gp*.85); c=M(c,[.80,.74,.62],S(.05,.5,-W)*.45); c=M(c,[1.18,1.14,1.06],S(.05,.45,u-.2*w)*.6)
     c=M(c,[1.0,.62,.42],S(.30,.52,nn(3.9,45))*(1-S(-.35,.05,N[:,2]))*.7); c=M(c,[.62,.64,.72],(1-S(-.7,.1,N[:,2]))*.6)
     if 'pitted' in st: c=M(c,[1.10,1.08,1.05],np.ones(len(P))*.6)
     c*=((1-3.6*np.minimum(hole,.11)*(side*.8+.45))*(1-.55*cr))[:,None]*(.50+.50*h)[:,None]; return P,F,np.clip(c,.04,1.3)
 def off(a,b,F):
     """how far the points a stand from the surface b,F"""
     T=BVHTree.FromPolygons([Vector(p) for p in b],[tuple(map(int,t)) for t in F]); return np.array([T.find_nearest(Vector(p))[3] for p in a]),np.array([T.find_nearest(Vector(p))[1][2] for p in a])
-mats.extra('reefrock',d='sango-eda/crust_d.png',n='sango-eda/crust_n.png',rough=.92,nstr=1.0,spec=.25,px=512,mul=(1.25,1.25,1.25))
+mats.extra('reefrock',d='sango-eda/crust_d.png',n='sango-eda/crust_n.png',rough=.92,nstr=1.0,spec=.25,px=512,mul=(1.0,.99,.96))
 def three(q,seed,k=.92):
     """the picture laid on from three sides, each face from the side it looks to most"""
     me=q.data; vn=np.array([v.normal[:] for v in me.vertices]); co=np.array([v.co[:] for v in me.vertices]); uv=me.uv_layers[0].data
