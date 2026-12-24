@@ -310,7 +310,7 @@ export function makeCritters(oc: any) {
       const aM = new Float32Array(list.length * 4); list.forEach((m, i) => aM.set([R() * 100, m.out, rr(0.9, 1.4), R() * 10], i * 4));
       g.setAttribute('aM', new THREE.InstancedBufferAttribute(aM, 4));
       const mesh = new THREE.InstancedMesh(g, morayMaterial(sp), list.length); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      group.add(mesh); meshes.push({ mesh, kind: 'moray', list }); morays.push(...list);
+      group.add(mesh); mesh.userData.life2 = sp.pat === 1 ? 'moray' : undefined; meshes.push({ mesh, kind: 'moray', list }); morays.push(...list);
       // the mouth of each hole: a ragged dark opening in the rock around the body
       // (a shadowed opening that fades into the rock round it: dark in the middle, its ragged edge only a darkening)
       const hole = new THREE.CircleGeometry(1.5, 32), hp = hole.attributes.position, hr = new Float32Array(hp.count);
@@ -329,7 +329,7 @@ export function makeCritters(oc: any) {
         const sl = Math.min(1.8, 1 / Math.max(0.35, Math.abs(m.nrm.dot(m.dir))));
         holes.setMatrixAt(k, _m.compose(m.pos.clone().addScaledVector(m.nrm, 0.012), _q, _s.set(m.len * 0.075, m.len * 0.075 * sl, 1)));
       });
-      holes.frustumCulled = false; group.add(holes);
+      holes.frustumCulled = false; if (sp.pat === 1) holes.userData.life2 = 'hole'; group.add(holes);
     } else if (sp.kind === 'snake') {
       const list: Snake[] = [];
       for (let i = 0; i < n; i++) list.push({ sp, i, pos: new THREE.Vector3(), head: R() * 6.28, pitch: 0, len: rr(sp.size[0], sp.size[1]), state: 'forage', t: 0, next: rr(60, 200), placed: false, alt: rr(0.3, 1.0) });
@@ -337,7 +337,7 @@ export function makeCritters(oc: any) {
       const aM = new Float32Array(list.length * 4); list.forEach((_, i) => aM.set([R() * 100, 4.5, 0, 0], i * 4));
       g.setAttribute('aM', new THREE.InstancedBufferAttribute(aM, 4));
       const mesh = new THREE.InstancedMesh(g, snakeMaterial(sp), list.length); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      group.add(mesh); meshes.push({ mesh, kind: 'snake', list }); snakes.push(...list);
+      group.add(mesh); mesh.userData.life2 = ({ aomadara: 'krait', erabu: 'krait2' } as Record<string, string>)[sp.id]; meshes.push({ mesh, kind: 'snake', list }); snakes.push(...list);
     } else {
       const list: Jelly[] = [];
       for (let i = 0; i < n; i++) list.push({ sp, i, pos: new THREE.Vector3(), s: rr(sp.size[0], sp.size[1]), placed: false, bob: R() * 10 });

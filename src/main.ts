@@ -29,6 +29,8 @@ import { OpenSky } from './render/open2';
 import { sea2Enter, sea2Frame, sea2Mats, sea2Split, sea2Stats, sea2Steps, sea2Things, sea2View } from './render/sea2';
 import { land2Sky, look2Others, look2Own, quietIds } from './render/light2';
 import { LandShadow } from './render/land-shadow';
+import { mantaLife } from './render/life2';
+import { MANTA_GEO, mantaMaterial } from './ocean/manta';
 import { models2Start, models2Stats, models2View } from './render/models2';
 import { IslandSky, cloudVeil } from './render/sky2-frame';
 import { SplitView, SPLIT_BAND } from './render/split';
@@ -1407,8 +1409,8 @@ const droneModel = makeDrone(); oceanScene.add(droneModel.group);
 // (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
 // (and the reef and the ground left out where it cannot see them, put back once it has drawn — ocean/reef-cull.ts)
 // (not while the shadow maps are drawn, which gather for themselves: render/land-shadow.ts)
-oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; const R = cur?.reef; R?.view(cam, surface); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
-oceanScene.onAfterRender = () => { if (landShadow?.drawing) return; cur?.reef?.done(); cur?.T.cull?.done(); };
+oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; const R = cur?.reef; R?.view(cam, surface); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
+oceanScene.onAfterRender = () => { if (landShadow?.drawing) return; cur?.life2?.done(); cur?.reef?.done(); cur?.T.cull?.done(); };
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
 function applyView(dt: number, t: number) {
@@ -2728,12 +2730,15 @@ const look2Kept: THREE.Object3D[] = [];   // (kept so their shaders are)
 const look2Asked = new WeakSet<object>();
 function look2Load(oc: any) {
   if (!oc.reef2 || look2Asked.has(oc)) return; look2Asked.add(oc);
-  oc.reef2.load(async (list: THREE.Object3D[]) => {
+  const ready = async (list: THREE.Object3D[]) => {
     const by = new Map<THREE.Material, THREE.Object3D>(); for (const o of list as any[]) if (!by.has(o.material)) by.set(o.material, o);
     const tmp = quietIds(() => { const t = new THREE.Scene(); for (const o of by.values()) { const c = o.clone(false); c.visible = true; t.add(c); } return t; });
     for (const m of by.keys()) for (const u of Object.values((m as any).uniforms ?? {}) as any[]) if (u?.value?.isTexture && u === (m as any).uniforms.tMap || u === (m as any).uniforms.tNor) { renderer.initTexture(u.value); await nextFrame(); }
     if (renderer.extensions.get('KHR_parallel_shader_compile')) await renderer.compileAsync(tmp, camera); else renderer.compile(tmp, camera);
-  });
+  };
+  oc.reef2.load(ready);
+  // (and the manta that passes by some days: its shaders ready before it comes)
+  const later = quietIds(() => [mantaLife(new THREE.Mesh(MANTA_GEO, mantaMaterial()))]); oc.life2?.load(ready, later);
 }
 async function prepareShaders(oc: Ocean) {
   look2Load(oc);

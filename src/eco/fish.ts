@@ -137,6 +137,7 @@ export function makeFishSystem(sp: Species, oc: any) {
     cocoon.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     oc.group.add(cocoon);
   }
+  mesh.userData.life2 = { by: near?.material ?? mesh.material, cocoon };   // (look 2: what moves its shape, render/life2.ts)
   const T = oc.T;
   const kelpLife = makeKelpFishLife(sp, oc, total);
   const lastCam = new THREE.Vector3();

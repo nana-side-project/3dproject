@@ -52,7 +52,7 @@ function island() {
   return { group, hut, HUT, house: house.group, parts: house.parts, pier, bases, posts, planks, raft, raftLogs, held, bench, flyer, loose: () => loose };
 }
 const I = island(); Math.random = () => { if (!off) taken++; return real(); };
-const seen = (b: Built2, e: { x: number; y: number; z: number }[]) => { b.update(); I.group.updateMatrixWorld(true); b.view(e[0], 1); };
+let turn = 0; const seen = (b: Built2, e: { x: number; y: number; z: number }[]) => { b.update(); I.group.updateMatrixWorld(true); b.view(b, { n: ++turn, t: turn * 1000, at: new V(), zoom: 1, cut: true }, e[0]); };
 const B = makeBuilt2(I, bank), eye = [{ x: 60, y: 3, z: -146 }];
 const news = () => { const l: THREE.Mesh[] = []; I.group.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && o.userData.built2) l.push(o as THREE.Mesh); }); return l; };
 const drawn = (o: THREE.Object3D) => { let n = 0; o.traverse((c) => { if ((c as THREE.Mesh).isMesh && !c.userData.built2 && c.layers.mask !== 0) n++; }); return n; };
@@ -77,9 +77,11 @@ for (const [name, root, old] of [['hut', I.hut, I.HUT], ['house', I.house, I.par
   }
   for (let n = 0; n <= old.length; n++) { old.forEach((o, k) => (o.visible = k < n)); seen(B, [root.getWorldPosition(new V())]); const s = B.stats().find((q) => q.at === name)!; const lat = name === 'house' ? Math.max(0, Math.min(4, n - 36)) : 0; assert.equal(s.pieces, n - lat, `${name} at stage ${n}`); }
 }
-const S = B.stats();
-for (const l of ['near', 'mid', 'far']) { seen(B, [{ x: 56 + (l === 'near' ? 0 : l === 'mid' ? 18 : 60), y: 3, z: -152 }]); const s = B.stats().find((q) => q.at === 'house')!; assert.equal(s.level, l); console.log(`the whole house, ${l}: ${s.pieces} pieces in ${s.draws} draws, ${s.tris} triangles, shadow ${s.shadowTris}`); }
-seen(B, eye); { const s = S.find((q) => q.at === 'hut')!; console.log(`the whole hut, near: ${s.pieces} pieces in ${s.draws} draws, ${s.tris} triangles, shadow ${s.shadowTris}`); }
+for (const name of ['house', 'hut', 'pier', 'raft']) for (const [l, d] of [['near', 0], ['mid', 18], ['far', 70]] as [string, number][]) {
+  const o = I.group.getObjectByName('built2-' + name)!, w = o.getWorldPosition(new V()); seen(B, [{ x: w.x + d, y: w.y + 1, z: w.z }]); const s = B.stats().find((q) => q.at === name)!; assert.equal(s.level, l, name);
+  console.log(`the whole ${name}, ${l}: ${s.pieces} pieces in ${s.draws} draws, ${s.tris} triangles, shadow ${s.shadowTris} in one`); assert(s.draws <= 7);
+}
+seen(B, eye);
 // the lattice, the lost courses
 assert(I.parts[32].visible, "the lattice's old shape stays shown: the door's logic reads it"); assert.equal(B.stats().find((q) => q.at === 'house')!.pieces, HOUSE_N - 4);
 for (const k of [30, 31]) I.parts[k].visible = false; seen(B, eye); assert.equal(B.stats().find((q) => q.at === 'house')!.pieces, HOUSE_N - 6); for (const k of [30, 31]) I.parts[k].visible = true; seen(B, eye); assert.equal(B.stats().find((q) => q.at === 'house')!.pieces, HOUSE_N - 4);

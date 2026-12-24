@@ -1,5 +1,5 @@
 // Look 2: the hut, the house, the pier and the raft on the island itself — built2.ts with the island's models (render/models2.ts).
-import { look2Movers } from '../render/light2';
+import { look2Before, look2Movers } from '../render/light2';
 import { bank, models2Ready, models2Views, type Piece } from '../render/models2';
 import { castStuff, stuffMat, type Stuff } from '../render/models2-mat';
 import { quietly } from '../render/model-file';
@@ -25,6 +25,6 @@ export function makeBuilt2OnIsland(host: Built2Host): Built2 {
   const b = quietly(() => makeBuilt2(host, islandBank()));
   // (what is carried or thrown goes about: not in the shadows that are kept, nor in the sky each place sees)
   const loose = host.group.children.find((c) => c.name === 'built2-loose'); if (loose) { look2Movers.add(loose); loose.userData.decor = true; }
-  models2Views.push(b.view);
+  look2Before.push(b.before); models2Views.push((at, _zoom, cam, v) => b.view(cam, v, at));
   return b;
 }

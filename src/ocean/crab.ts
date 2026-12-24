@@ -298,7 +298,7 @@ export function makeBurrowLook(parent: THREE.Group, cap = 24) {
       const n = Math.min(cap, burrows.length);
       for (let i = 0; i < n; i++) {
         const b = burrows[i], den = b.kind === 'coconut', sc = (0.85 + 0.3 * u(b.id, 'burrow')) * (den ? DEN_SCALE : 1);
-        _e.set(0, b.dir, 0); _q.setFromEuler(_e); _m.compose(_p.set(b.x, b.y + 0.003, b.z), _q, _s.set(sc, 1, sc)); mesh.setMatrixAt(i, _m); aDen.setX(i, den ? 1 : 0);
+        _e.set(0, b.dir, 0); _q.setFromEuler(_e); _m.compose(_p.set(b.x, b.y + 0.003, b.z), _q, _s.set(sc, LOOK2 ? sc : 1, sc)); mesh.setMatrixAt(i, _m); aDen.setX(i, den ? 1 : 0);
       }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true; aDen.needsUpdate = true;
     }
