@@ -167,3 +167,28 @@ def settle(o,state,box,z0,foot,at,lods=('near','mid','far','shadow'),again=0):
         B=np.round(B*4096)/4096
         k=(B.max(0)-B.min(0))/(A.max(0)-A.min(0)); print(f'  {state}/{l}: eased by {np.round(k,3)}, '+', '.join(f"{q.name.split('.')[0]} {len(q.data.polygons)}" for q in ms)); i=0
         for q,p in zip(ms,P): q.data.vertices.foreach_set('co',B[i:i+len(p)].astype(np.float32).ravel()); q.data.update(); i+=len(p)
+# ---- second way of leafing: every leaf has one place for all levels, and the levels draw a first part of one evenly spread list, a little larger the fewer they are.
+# So nothing jumps where levels change, and the budget is spent to the last triangle: leafage() once, then dress() for each level.
+OUTB={k:dict(v) for k,v in OUT.items()}   # narrower ends: with a broad one a leaf of three triangles reads as a pentagon
+OUTB['calo'].update({6:[(.10,.30),(.42,.50),(.82,.40)],4:[(.22,.44),(.72,.46)],3:[(.44,.52),(.93,.15)]}); OUTB['fig'].update({4:[(.26,.43),(.68,.43)],3:[(.44,.52),(.92,.12)]}); OUTB['hau'][3]=[(.20,.56),(.88,.12)]; OUTB['hern'][4]=[(.12,.42),(.52,.47)]
+def leafage(sh,leaf,per,seed,mode='turn',back=2.2,el=(.0,.85),flat=.55,size=(1.,.62),inner=1.,skin=.5,few=1.):
+    """leaves at the nodes of every shoot, from its tip back along its twig (back: how far, in leaf lengths). mode 'pair' crosswise pairs or 'turn' one leaf a node; inner: size of those in the shade of the crown, few: how many of them stay; skin: how much sooner the leaves of the skin come in the list"""
+    rng=np.random.default_rng(seed); n=len(sh['pos']); A=unit(sh['axis']); U=np.array([0,0,1.]); h=unit(np.cross(A,U)+1e-6); v=np.cross(h,A); lie=1-(1-flat)*(1-A[:,2]**2); ph=rng.uniform(0,6.28,n); L=[]
+    for j in range(per):
+        nd=j//2 if mode=='pair' else j; k=nd/max(1,((per-1)//2 if mode=='pair' else per-1)); a=ph+(nd%2*math.pi/2+j%2*math.pi if mode=='pair' else j*2.39996)+rng.normal(0,.22,n); side=unit(h*np.cos(a)[:,None]+v*(np.sin(a)*lie)[:,None]); e=el[0]+(el[1]-el[0])*k**1.3+rng.normal(0,.13,n)
+        w=unit(sh['way']*.65+A*.35); inn=sh['dep']<.82; s=leaf*(size[0]+(size[1]-size[0])*max(0,k-.45)/.55)*rng.uniform(.84,1.14,n)*np.where(inn,inner,1); L.append((sh['pos']-w*back*leaf*(1-k),side*np.cos(e)[:,None]+A*np.sin(e)[:,None],A,s,np.full(n,k),sh['out'],sh['dep'],sh['lum'],~inn|(rng.random(n)<few)))
+    q=[np.concatenate(x) for x in zip(*L)]; q=[x[q[8]] for x in q[:8]]; m=len(q[0]); d=np.full(m,9.); w=1-skin+skin*q[6]**2; o=[int(np.argmax(q[0][:,2]))]
+    for _ in range(m-1): d=np.minimum(d,np.linalg.norm(q[0]-q[0][o[-1]],axis=1)); d[o[-1]]=-1; o.append(int(np.argmax(d*w)))
+    r=dict(zip(('P','D','U','S','k','o','dep','lum'),[x[o] for x in q])); r.update(age=rng.random(m),tw=rng.normal(0,.22,(m,3)),wi=rng.uniform(.9,1.1,m),fo=rng.uniform(.04,.10,m),bd=rng.random(m),dr=rng.uniform(.5,1.3,m)); return r
+def dress(bag,Q,tris,shape,wide,cls,big=1.,bend=(.04,.20),droop=.16,stalk=.12,sky=.55,dark=(.74,.42),tint=(1,1,.9),second=.4,old=.015,young=.92,petiole=0.,into=.05,lean=.28,plain=False,flat_=False,fold=1.):
+    """as many leaves of Q as `tris` triangles pay for. cls: [(triangles a leaf, share)], the outermost and lowest first, which are the ones people come close to; flat_: turned to the sky (shadow shapes). Returns how many"""
+    c0=sum(d*h for d,h in cls)+(1 if petiole else 0); n=len(Q['P']); N=min(n,int(tris/c0)-(len(cls)>1)*2); K=slice(0,N); P,D,U,S,k,o,dep,lum,age,tw=[Q[x][K] for x in('P','D','U','S','k','o','dep','lum','age','tw')]; up0=np.array([0,0,1.])
+    r=np.argsort(np.argsort(-(dep-.25*o[:,2])))/max(1,N); det=np.zeros(N,int); t=0
+    for d_,h in cls: det[(r>=t)&(det==0)]=d_; t+=h; det[r>=t]=0
+    det[det==0]=cls[-1][0]
+    d=unit(unit(D)-up0*(droop*Q['dr'][K])[:,None]); up=unit(up0*sky+o*.80+U*.2+tw*1.5); up=up0+up*.35 if flat_ else up; sz=S*big; base=P+d*(stalk*S)[:,None]
+    c=np.where(age<second,1,0); c=np.where((k>=young)&(dep>.8),2,c); c=np.where((age>1-old)&(k<.5)&(dep>.8),3,c); v=(dark[0]+dark[1]*np.clip(o[:,2]*.5+.5,0,1))*(.45+.55*dep)*lum; tn=np.round(np.stack([v*tint[0]*(1+tw[:,0]*.25),v*tint[1],v*tint[2]],1)*64)/64; so=o*[1,1,1.1]+[0,0,.15]; rk=np.arange(N)/n; keep_=OUT[shape]; OUT[shape]=OUTB[shape]
+    for d_ in sorted(set(det)): m=det==d_; blades(bag,base[m],d[m],up[m],sz[m],(sz*wide*Q['wi'][K])[m],(bend[0]+(bend[1]-bend[0])*Q['bd'][K])[m],Q['fo'][K][m]*fold,c[m],tn[m],shape,so[m],int(d_),rk[m],lean,plain)
+    OUT[shape]=keep_
+    if petiole: x=unit(np.cross(d,[.2,.1,1.]))*petiole; e=base+d*(into*sz)[:,None]-up*.0006; z=np.zeros(N); bag.add(np.stack([P-x,P+x,e],1).reshape(-1,3),np.arange(N*3).reshape(-1,3),np.tile([[2.5/4,.3],[2.5/4,.3],[2.5/4,.5]],(N,1)),np.repeat(tn*[1,.9,.8],3,0),np.repeat(unit(o+[0,0,.3]),3,0),np.stack([np.tile([0,0,.02],N),np.repeat(np.arange(N)*.618%1,3),np.zeros(N*3),np.repeat(rk,3)],1))
+    return N
