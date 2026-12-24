@@ -53,4 +53,4 @@ window.snapR = o => {
   b.root.position.set(x, 0, -y); b.root.rotation.y = (o.yaw ?? 25) * Math.PI / 180; const g = o.water !== undefined ? o.water : heightAt(x, -y); b.root.position.y = g + (o.up ?? 0)
   shade(b); return shoot({ items: o.items ?? [{ what: 'prop/Rock', at: [1.5, -.2] }], time: o.time, weather: o.weather, cam: o.cam, w: o.w ?? 800, h: o.h ?? 600 })
 }
-window.poses = {}; window.bodies = bodies; window.labReady = true
+window.shadeR = shade; window.poses = {}; window.bodies = bodies; window.labReady = true
