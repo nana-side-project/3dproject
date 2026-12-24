@@ -7,6 +7,7 @@ import * as M from '../../../../src/ocean/models.ts'
 import { BONY, bonyGeometry, bonyFromShape } from '../../../../src/ocean/bony.ts'
 import { LOCATIONS } from '../../../../src/data/locations.ts'
 import { REMORA } from '../../../../src/eco/riders.ts'
+import * as critters from '../../../../src/eco/critters.ts'
 import * as eagle from '../../../../src/ocean/eagleray.ts'
 import { drivers } from './drivers.js'
 const id = new URLSearchParams(location.search).get('id'), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace; document.body.append(R.domElement)
@@ -28,7 +29,7 @@ const AIR = { value: 0 }, scene = new THREE.Scene(), cam = new THREE.Perspective
 const back = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, uAir: AIR }, vertexShader: COMMON + 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + uCamPos, 1.); }', fragmentShader: COMMON + 'uniform float uAir; varying vec3 d; void main(){ vec3 c = hazeCol(normalize(d)); gl_FragColor = vec4(uAir > .5 ? mix(vec3(.62,.66,.68), vec3(.80,.83,.84), smoothstep(-.4,.4,normalize(d).y)) : c, 1.); }' })); back.frustumCulled = false
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: COMMON + 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: COMMON + 'uniform vec3 uSand; varying vec3 w; void main(){ float r = vn2(w.xz * 3.) * .5 + vn2(w.xz * 11.) * .3; gl_FragColor = vec4(shade(uSand * (.85 + .25 * r), w, normalize(vec3(.12 * (vn2(w.xz * 6.) - .5), 1., .12 * (vn2(w.xz * 6. + 9.) - .5))), 1.), 1.); }' }))
 function water(depth, camY) { const w = sea.water; U.uUp.value.setRGB(...w.up); U.uHor.value.setRGB(...w.hor); U.uDown.value.setRGB(...w.down); U.uFogDen.value = w.fog; U.uAbs.value.set(...w.abs); U.uSand.value.setRGB(...sea.sand); U.uSunDir.value.set(.35, .85, .4).normalize(); U.uAirSun.value.copy(U.uSunDir.value); U.uSunI.value = 1; U.uAmb.value = 1.1; U.uTint.value.setRGB(1, 1, 1); U.uVolOff.value = 1 }
-const kit = { eagle, REMORA, THREE, M, BONY, bonyGeometry, bonyFromShape, all, G, newMat, sea, U }
+const kit = { critters, eagle, REMORA, THREE, M, BONY, bonyGeometry, bonyFromShape, all, G, newMat, sea, U }
 window.draw = o => {
   const w = o.w ?? 640, h = o.h ?? 420; R.setPixelRatio(1); R.setSize(w, h); const depth = o.air ? 0 : o.depth ?? 4, y0 = -depth; scene.clear(); AIR.value = o.air ? 1 : 0; water(depth); if (o.air) { U.uAbs.value.set(0, 0, 0); U.uFogDen.value = .00001; U.uAmb.value = 1.25 } U.uTime.value = o.t ?? 2
   const c = o.look ?? [0, 0, 0], ya = (o.yaw ?? 90) * Math.PI / 180, ti = (o.tilt ?? 6) * Math.PI / 180, d = o.dist ?? 1; cam.fov = o.fov ?? 28; cam.aspect = w / h; cam.position.set(c[0] + Math.sin(ya) * Math.cos(ti) * d, y0 + c[1] + Math.sin(ti) * d, c[2] + Math.cos(ya) * Math.cos(ti) * d); cam.lookAt(c[0], y0 + c[1], c[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); U.uCamPos.value.copy(cam.position); cam.getWorldDirection(U.uCamFwd.value); U.uLodPos.value.copy(cam.position)
