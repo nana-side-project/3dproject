@@ -63,7 +63,9 @@ export class JobHands implements Hands {
   to(side: Side, t: Target, u = 1, arc = 0, gap = 0.03) {
     const g = this.goals[side], w = this.way[side], m = this.mark[side]; let on = t.on; _p.set(t.p.x, t.p.y, t.p.z); const oriented = !!(t.along && t.out);
     if (oriented) { _y.set(t.along!.x, t.along!.y, t.along!.z); _z.set(t.out!.x, t.out!.y, t.out!.z); }
-    if (on.startsWith('thing:')) { const f = this.places?.frame(on.slice(6)); if (!f) return; on = f.on; _p.multiplyScalar(f.s).applyQuaternion(f.q).add(f.p); if (oriented) { _y.applyQuaternion(f.q); _z.applyQuaternion(f.q); } }
+    if (on.startsWith('thing:')) { const f = this.places?.frame(on.slice(6)); if (!f) return; on = f.on; _p.multiplyScalar(f.s).applyQuaternion(f.q).add(f.p); if (oriented) { _y.applyQuaternion(f.q); _z.applyQuaternion(f.q); }
+      // (from below: the palm up and the thumb out to its own side, however the thing lies)
+      if (t.shape === 'flat' && oriented && side < 2) { this.root.getWorldQuaternion(_q); const n = on ? (this.rig as Body).node(on) : null; _y.set(side === 0 ? 1 : -1, 0, 0).applyQuaternion(_q); _z.set(0, 1, 0); if (n) { n.getWorldQuaternion(_q).invert(); _y.applyQuaternion(_q); _z.applyQuaternion(_q); } } }
     if (w.key !== t.key) { w.key = t.key; w.age = 0; if (m) { m.getWorldPosition(w.from); this.root.worldToLocal(w.from); m.getWorldQuaternion(w.turn); this.root.getWorldQuaternion(_q); w.turn.premultiply(_q.invert()); } }
     w.asked = true; w.u = u;
     const e = sm5(0, 1, Math.min(u, w.age > this.fade ? 1 : u < 1 ? 1 : w.age / this.fade));

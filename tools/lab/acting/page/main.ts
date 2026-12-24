@@ -14,7 +14,7 @@ import { bindProps, doll, LIFT } from './dolls';
 import { FILMS, FROM_TESTS, type Film } from './scenes';
 import { NAMES, geo, lib, matOf, mats, stage } from './world';
 
-interface Opt { film: string; at: number; zoom: number; w: number; h: number; shade: boolean; side: number; slope: number; hz: number; stick: boolean; doll: boolean; grey: boolean }
+interface Opt { film: string; at: number; zoom: number; w: number; h: number; shade: boolean; side: number; slope: number; hz: number; stick: boolean; doll: boolean; grey: boolean; why: boolean }
 interface One { id: Id; world: World; actor: Actor; parts: JobParts; body: Body; items: THREE.Mesh[] }
 for (const [id, sc] of Object.entries(OWN_SCENES as Record<string, Scene[]>)) FROM_TESTS(id, sc);
 useStock({ lib, names: NAMES, rope: mats.rope, bits: mats.bit });
@@ -69,7 +69,7 @@ function tick(dt: number) {
 function lastThing(c: One): THREE.Object3D | null { let o: THREE.Object3D | null = null; c.parts.props.each((t) => { if (t.key === 'held' && t.mesh) { o = new THREE.Mesh((t.mesh as THREE.Mesh).geometry, (t.mesh as THREE.Mesh).material); o.position.copy(t.node.position); o.quaternion.copy(t.node.quaternion); o.scale.copy(t.node.scale); o.castShadow = o.receiveShadow = true; } }); return o; }
 function to(t: number) { while (T < t - 1e-6) { const dt = 1 / opt.hz; tick(dt); T += dt; record(); aim.lerp(where(), 1 - Math.exp(-dt / 0.5)); } }
 function record() {
-  log.push(cast.map((c) => { const s = c.world.snap, th: any = {}, g = c.parts.hands.goals; c.parts.props.each((t) => { if (!t.ghost) th[t.key] = t.node.position.toArray(); }); return { t: T, kind: s.kind, off: Math.hypot(c.actor.stance.ox, c.actor.stance.oz), hands: c.body.arms.map((a, k) => ({ p: wp(a.mark), on: g[k].claims, miss: c.actor.miss[k] })), soles: c.body.legs.map((l, k) => ({ p: wp(l.mark), down: c.actor.planter.feet.find((f) => f.limb === l)!.down && c.actor.shown[20] > 0.99 && (l.spec.name[0] !== 'f' || c.actor.shown[21] > 0.99) && !g[k]?.w })), head: wp(c.body.node('at_look')), th, root: [c.actor.stance.x, 0, c.actor.stance.z], sg: c.parts.react.now?.e.kind ?? '' }; }));
+  log.push(cast.map((c) => { const s = c.world.snap, th: any = {}, g = c.parts.hands.goals; c.parts.props.each((t) => { if (!t.ghost) th[t.key] = t.node.position.toArray(); }); return { t: T, kind: s.kind, off: Math.hypot(c.actor.stance.ox, c.actor.stance.oz), hands: c.body.arms.map((a, k) => ({ p: wp(a.mark), on: g[k].claims, miss: c.actor.miss[k] })), soles: c.body.legs.map((l, k) => ({ p: wp(l.mark), down: c.actor.planter.feet.find((f) => f.limb === l)!.down && c.actor.shown[20] > 0.99 && (l.spec.name[0] !== 'f' || c.actor.shown[21] > 0.99) && !g[k]?.w })), head: wp(c.body.node('at_look')), th, root: [c.actor.stance.x, 0, c.actor.stance.z], ask: opt.why ? g.slice(0, 2).map((q, k) => ({ on: q.on, p: [q.p.x, q.p.y, q.p.z], arm: wp(c.body.arms[k].up), w: q.w, turn: q.turn })) : null, sg: c.parts.react.now?.e.kind ?? '' }; }));
 }
 function draw() {
   const yaw = (film.yaw ?? 0.6) + opt.side, hgt = film.high ?? 1.6, d = opt.at, f = Math.sqrt(Math.max(1, d * d - (hgt - aim.y) ** 2)); cam.position.set(aim.x + Math.sin(yaw) * f, hgt, aim.z + Math.cos(yaw) * f); cam.lookAt(aim);
@@ -103,4 +103,6 @@ async function strip(urls: string[], cols: number, notes: string[], title: strin
   im.forEach((m, i) => { const a = (i % cols) * w, b = top + Math.floor(i / cols) * h; x.drawImage(m, a, b, w, h); x.strokeStyle = '#999'; x.strokeRect(a, b, w, h); if (notes[i]) { x.font = '16px sans-serif'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillRect(a + 4, b + 4, x.measureText(notes[i]).width + 10, 22); x.fillStyle = '#222'; x.fillText(notes[i], a + 9, b + 20); } });
   return cv.toDataURL('image/jpeg', 0.9);
 }
-(window as any).film = { list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };
+/** What one hand was asked and where it came, at a time: for the maker. */
+function ask(t: number) { return log.length ? cast.map((c, i) => { const r = log.reduce((a, b) => Math.abs(b[i].t - t) < Math.abs(a[i].t - t) ? b : a)[i]; return { id: c.id, t: r.t, kind: r.kind, hands: r.hands, ask: r.ask, root: r.root }; }) : null; }
+(window as any).film = { ask, list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };
