@@ -1,0 +1,63 @@
+{
+ "id": "nimaigai",
+ "lane": "E",
+ "name": "二枚貝 (clam, food)",
+ "builder": "src/robots/creatures.ts:51-70",
+ "note": "Centred, shut, lying on one side: the valves above and below (y), the hinge at the back (-z).",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.034,
+     -0.02,
+     -0.028
+    ],
+    "max": [
+     0.034,
+     0.02,
+     0.028
+    ],
+    "tol": 0.001
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "art/objects/nimaigai/old.js",
+   "get": "make()",
+   "tint": "cbbca4"
+  }
+ },
+ "triangles": {
+  "near": 1200,
+  "mid": 300,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "needs": [
+  "grip"
+ ],
+ "stage": {
+  "sample": "Coconut",
+  "rest": "lie"
+ },
+ "sources": [
+  "shell picture: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}
