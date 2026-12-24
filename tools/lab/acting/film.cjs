@@ -4,7 +4,7 @@
 //   node tools/lab/acting/film.cjs <film…> [--strip] [--film] [--shade] [--trace] [--at 10] [--side 0] [--stick] [--doll] [--grey] [--out dir]
 const path = require('path'), fs = require('fs'), http = require('http'), { spawn } = require('child_process'), os = require('os');
 const root = path.resolve(__dirname, '../../..'), a = process.argv.slice(2), flag = (n) => a.includes('--' + n), val = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
-const words = []; for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) { if (['at', 'side', 'out', 'zoom', 'crop', 'slope', 'hz', 'fps', 'from', 'upto', 'n', 'frames', 'jobs'].includes(a[i].slice(2))) i++; } else words.push(a[i]); }
+const words = []; for (let i = 0; i < a.length; i++) { if (a[i].startsWith('--')) { if (['at', 'side', 'out', 'zoom', 'crop', 'slope', 'hz', 'fps', 'from', 'upto', 'n', 'frames', 'jobs', 'why'].includes(a[i].slice(2))) i++; } else words.push(a[i]); }
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 /** The characters and the scenes their makers keep for the tests (scripts/fixtures/acting/<resident>.ts), whichever are there. */
@@ -28,7 +28,7 @@ async function open(browser, url, bad) {
 }
 async function one(browser, url, scene, out) {
   const bad = [], page = await open(browser, url, bad);
-  const at = +val('at', 10), [w, h] = val('crop', '0x0').split('x').map(Number), o = { film: scene, at, zoom: +val('zoom', 2), w, h, shade: false, side: +val('side', 0) * Math.PI / 180, slope: Math.tan(+val('slope', 0) * Math.PI / 180), stick: flag('stick'), doll: flag('doll'), grey: flag('grey'), hz: +val('hz', 60) };
+  const at = +val('at', 10), [w, h] = val('crop', '0x0').split('x').map(Number), o = { film: scene, at, zoom: +val('zoom', 2), w, h, shade: false, side: +val('side', 0) * Math.PI / 180, slope: Math.tan(+val('slope', 0) * Math.PI / 180), stick: flag('stick'), doll: flag('doll'), grey: flag('grey'), why: !!val('why'), hz: +val('hz', 60) };
   const load = (x) => page.evaluate((v) => window.film.load(v), { ...o, ...x }), said = {}, name = (k, e) => path.join(out, `${scene.replace(/[^\w-]+/g, '-')}${k ? '-' + k : ''}.${e}`);
   const any = flag('strip') || flag('film') || flag('shade') || flag('trace');
   const times = (i) => { if (val('frames')) return val('frames').split(',').map(Number); const n = +val('n', 12), a0 = +val('from', 0), b0 = +val('upto', i.dur); return i.frames && !val('from') && !val('upto') ? i.frames : Array.from({ length: n }, (_, k) => a0 + (b0 - a0) * (k + 0.5) / n); };
@@ -48,7 +48,7 @@ async function one(browser, url, scene, out) {
       said.film = path.relative(root, f);
     }
     if (flag('trace') || !any) { if (!flag('film') && any) { const i = await load({ zoom: 0.1 }); await page.evaluate((t) => window.film.to(t), i.dur); } fs.writeFileSync(name('trace', 'png'), png(await page.evaluate(() => window.film.trace()))); }
-    if (flag('film') || flag('trace') || !any) { said.numbers = await page.evaluate(() => window.film.report()); fs.writeFileSync(name('numbers', 'json'), JSON.stringify(said.numbers, null, 1)); }
+    if (flag('film') || flag('trace') || !any) { if (val('why')) said.why = await page.evaluate((ts) => ts.map((t) => window.film.ask(t)), val('why').split(',').map(Number)); said.numbers = await page.evaluate(() => window.film.report()); fs.writeFileSync(name('numbers', 'json'), JSON.stringify(said.numbers, null, 1)); }
   } finally { await page.close(); }
   if (bad.length) { said.errors = bad.slice(0, 4); process.exitCode = 1; }
   return { scene, ...said };

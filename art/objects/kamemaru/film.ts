@@ -4,7 +4,7 @@ import { loadModelFile } from '../../../src/render/model-file';
 import { rigOf } from '../../../src/robots/acting/rig';
 import { Actor } from '../../../src/robots/acting/actor';
 import { plainParts } from '../../../src/robots/acting/plain';
-import { kame, heldOf, onHim, FIND_R } from '../../../src/robots/acting/kamemaru';
+import { kame, heldOf, thingAt, FIND_R } from '../../../src/robots/acting/kamemaru';
 import { CH, type Chan, type Snap } from '../../../src/robots/acting/types';
 import { sm, wrap, clamp } from '../../../src/robots/acting/math';
 import { World } from '../../../scripts/fixtures/acting/shared';
@@ -43,7 +43,7 @@ class Play {
     way.set(this.cx, this.cy + (v.up ?? 0.24), this.cz); if (v.ahead) { way.x += Math.sin(s.head) * v.ahead; way.z += Math.cos(s.head) * v.ahead; } eye.set(Math.sin(yaw) * Math.cos(hi), Math.sin(hi), Math.cos(yaw) * Math.cos(hi)).multiplyScalar(d).add(way); cam.position.copy(eye); cam.lookAt(way); sun.position.copy(way).add(new THREE.Vector3(2.4, 5, 1.6)); sun.target.position.copy(way);
     skin.material = v.black ? flat : real; const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1, H_ = heldOf(s), it = this.sc.items?.[0]; ball.visible = shelf.visible = false; man.visible = false;
     if (s.look && !v.black && s.look.y > 0.3) { man.visible = true; man.position.set(s.look.x, 0, s.look.z); }
-    if (it || H_) { const lie = V(), on = V(); if (it) lie.set(it.x, this.w.ground(it.x, it.z) + r, it.z); ball.visible = !!it && !s.holding || !!H_; if (H_) { onHim(body, H_.q, r, on); if (H_.lies > 0) { lie.x += Math.sin(this.a.stance.head) * 0.1 * H_.push; lie.z += Math.cos(this.a.stance.head) * 0.1 * H_.push; } ball.position.copy(on).lerp(lie, H_.lies); if (H_.put > 0) { const b = this.a.work?.at; if (b) ball.position.lerp(on.set(b.x, b.y + r, b.z), H_.put); } } else ball.position.copy(lie); ball.scale.setScalar(r); }
+    if (it || H_) { ball.visible = true; if (!thingAt(body, s, this.a.work, this.w.host, ball.position)) { if (s.holding || !it) ball.visible = false; else ball.position.set(it.x, this.w.ground(it.x, it.z) + r, it.z); } ball.scale.setScalar(r); }
     const sl = this.sc.slots?.shelf?.[0]; if (sl) { shelf.visible = true; shelf.position.set(sl.at.x, 0, sl.at.z); if (!s.holding && !H_) { ball.visible = true; ball.scale.setScalar(r); ball.position.set(sl.at.x, sl.at.y + r, sl.at.z); } }
     if (v.black) ball.visible = shelf.visible = false; sand.visible = !v.black; const W0 = this.sc.sea ?? (s.wet ? 0 : undefined); sea.visible = !v.black && W0 !== undefined; if (sea.visible) { sea.position.set(s.x, W0!, s.z); } S.background = new THREE.Color(v.black ? 0xffffff : W0 !== undefined && cam.position.y < W0 ? 0x7fc4cf : 0xbfdcea);
     R.render(S, cam);
