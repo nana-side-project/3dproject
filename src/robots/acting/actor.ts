@@ -124,6 +124,8 @@ export class Actor {
       // (and higher where a knee would have to fold further than it can: no foot is pushed into the ground)
       if (least < 0) { top.position.y -= least * on / sc; top.updateMatrixWorld(true); } else if (most > 0) { top.position.y -= most * on / sc; top.updateMatrixWorld(true); }
     }
+    // (a soft back bends into a turn and takes the shoulders with it: the paws go where they are, Rakko)
+    if (ch.id === 'rakko') { const k = jump ? 1 : 1 - Math.exp(-s.dt / 0.05), up = clamp(shown[CH.fore]) * on; for (const { L, fore } of this.restLegs) if (fore) { const f = planter.feet.find((q) => q.limb === L)!; root.worldToLocal(L.up.getWorldPosition(A.a)).multiplyScalar(sc); f.sx += (clamp(A.a.x - L.hip.x, -0.16, 0.16) * up - f.sx) * k; f.sz += (clamp(A.a.z - L.hip.z, -0.1, 0.1) * up - f.sz) * k; } }
     this.limbs(s, jump);
   }
   private static e = new THREE.Euler(); private static at = V(); private static keep = V();
@@ -146,7 +148,7 @@ export class Actor {
         if (w < 0.999) { const tip = L.end ?? L.mark; A.a.lerp(tip.getWorldPosition(A.b), 1 - w); A.q.slerp(tip.getWorldQuaternion(A.r), 1 - w); }
         this.toe = clamp(wrap(f.yaw - this.stance.head), -0.7, 0.7) * 0.8 * w; this.solve(L, A.a, L.end ? A.q : null, L.end, true);
         // (an ankle at the end of its range: the sole keeps its place and gives up its tilt)
-        if (planter.heel && w > 0.999) { L.end!.getWorldQuaternion(A.r); if (A.r.angleTo(A.q) > 0.01) for (let k = 0; k < 2; k++) { L.end!.getWorldQuaternion(A.r); A.h.copy(L.markP).multiplyScalar(-body.scale).applyQuaternion(A.r); A.a.copy(L.markP).multiplyScalar(body.scale).applyQuaternion(A.q).add(A.keep.copy(A.at)).add(A.h); this.solve(L, A.a, A.q, L.end, true); } }
+        if (planter.heel && w > 0.999) { L.end!.getWorldQuaternion(A.r); if (A.r.angleTo(A.q) > 0.01) for (let k = 0; k < 5; k++) { L.end!.getWorldQuaternion(A.r); A.h.copy(L.markP).multiplyScalar(-body.scale).applyQuaternion(A.r); A.a.copy(L.markP).multiplyScalar(body.scale).applyQuaternion(A.q).add(A.keep.copy(A.at)).add(A.h); this.solve(L, A.a, A.q, L.end, true); } }
         if (planter.heel) { const j = body.joints[L.spec.name === 'l' ? 'JToeL' : 'JToeR']; if (j && w > 0.5) (j.node as THREE.Object3D).quaternion.set(j.rest.q.x, j.rest.q.y, j.rest.q.z, j.rest.q.w).multiply(A.t.setFromAxisAngle(A.d.set(1, 0, 0), -Math.min(0.9, f.roll) * w)); }   // (the toes stay flat)
       }
       if (arm >= 0) { this.hand(arm, this.armOf[arm], goals[arm], s, jump); armDone[arm] = true; }
@@ -184,7 +186,13 @@ export class Actor {
     if (!leg && L.nearest) { const n = L.nearest / this.body.scale, o = A.y.subVectors(t, L.up.position), d = o.length(); if (d < n) { this.heldOff = true; const k = (n - d) / n; o.x += k * 0.4 * n * (L.hip.x > 0 ? 1 : -1); o.y -= k * 0.5 * n; o.z += k * 1.4 * n; const m = o.length(); if (m < n) o.multiplyScalar(n / Math.max(m, 1e-6)); t.copy(L.up.position).add(o); } }
     if (L.bones) {
       // (a knee points where its toes do, and a little up, in the body's own upright frame, however the hips are bent; an elbow goes with its chest)
-      if (leg && !L.yaw) A.d.set(L.pole.x, L.pole.y + 0.35, L.pole.z).applyAxisAngle(UP, this.toe).applyQuaternion(this.body.root.quaternion).applyQuaternion(par.getWorldQuaternion(A.s).invert()); else if (this.ch.id === 'dot') this.elbow(L, t, A.d); else A.d.copy(L.pole);
+      if (this.ch.id === 'dot' && !leg) this.elbow(L, t, A.d);
+      else if (L.yaw || this.ch.id === 'kame') A.d.copy(L.pole);
+      else {
+        // (the side a knee points to is carried along as the leg swings from hanging straight down: it has none to flip to)
+        A.d.copy(L.pole).normalize(); if (leg) { if (this.ch.id === 'dot') A.d.set(A.d.x, A.d.y + 0.35, A.d.z); A.d.applyAxisAngle(UP, this.toe); par.getWorldQuaternion(A.s); A.t.copy(this.body.root.quaternion).invert().multiply(A.s); } else A.t.identity();
+        A.y.subVectors(t, L.up.position).normalize().applyQuaternion(A.t); A.d.applyQuaternion(A.v.setFromUnitVectors(A.z.set(0, -1, 0), A.y)).applyQuaternion(A.t.invert());
+      }
       short = twoBone(L.up, L.lo!, L.bones, t, A.d);
     }
     else { t.sub(L.up.position).normalize(); const rest = A.d.copy(L.aim!.v).applyQuaternion(L.aim!.q).normalize(); L.up.quaternion.setFromUnitVectors(rest, t).multiply(L.aim!.q); }
