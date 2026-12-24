@@ -23,7 +23,7 @@ export const drivers = {
   // moray and sea kraits: aM = phase, how far out of the hole (moray) or wave rate (snake), gape rhythm, seed
   critter(k, f) {
     const c = k.critters, moray = f.s === 'moray', C = { moray: { pat: 1, c1: [.32, .2, .1], c2: [.92, .9, .84] }, krait: { pat: 0, c1: [.55, .62, .72], c2: [.04, .04, .05], c3: [.92, .82, .3] }, krait2: { pat: 0, c1: [.48, .55, .66], c2: [.06, .06, .08], c3: [.75, .72, .5] } }[f.s]
-    if (f.s === 'hole') { const m = new k.THREE.MeshBasicMaterial(); return k.G['hole/' + (f.lod ?? 'near')].map(p => ({ g: p.g, m: k.newMat(k.eagle.eagleRayMaterial(), withPart(k, p), { gloss: .1 }), inst: { aRay: [0, 0, 0, 0] } })) }
+    if (f.s === 'hole') { const m = new k.THREE.MeshBasicMaterial(); return k.G['hole/' + (f.lod ?? 'near')].map(p => { p = { ...p, g: p.g.clone().scale(1, 1, 1 / (.075 * (f.len ?? 1.1))) } /* the island shrinks x and y by .075 of the moray's length and leaves z, in metres, alone */; return { g: p.g, m: k.newMat(k.eagle.eagleRayMaterial(), withPart(k, p), { gloss: .1 }), inst: { aRay: [0, 0, 0, 0] } } }) }
     const src = moray ? c.morayMaterial(C) : c.snakeMaterial(C), inst = { aM: moray ? [f.ph ?? 0, f.reach ?? .3, f.gape ?? 1.2, 3] : [f.ph ?? 0, 4.5, 0, 0] }
     if (f.old) return [{ g: moray ? c.MORAY_GEO : c.SNAKE_GEO, m: src, inst }]
     return k.G[f.s + '/' + (f.lod ?? 'near')].map(p => { p.g.setAttribute('aS', p.g.attributes._as); p.g.setAttribute('aA', p.g.attributes._aa); return { g: p.g, m: k.newMat(src, p, { gloss: 1.4 }), inst } })

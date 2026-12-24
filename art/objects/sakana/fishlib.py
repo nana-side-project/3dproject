@@ -61,12 +61,16 @@ def body(f,m,uvb,lv,C):
     if near:   # a ring at the corner of the mouth and two at the gill cover
         for c in (Mo['s'],Mo['s']*1.25,f.gill-.012,f.gill+.006): i=1+np.argmin(abs(s[1:-1]-c)); s[i]=c
         s=np.sort(s)
+    else: E_=f.k['eye']; i=1+int(np.argmin(abs(s[1:-1]-E_['s']-1.7*E_['r']))); s[i]=E_['s']+1.7*E_['r']; s=np.sort(s)   # no edge of the coarse body through the eye
     T=np.linspace(-np.pi/2,np.pi/2,K+1); T=T+.10*np.sin(2*T)*-1; km=max(1,round(K*.42)); ts=np.repeat(T[None],len(s),0)
     if near:
         for i,si in enumerate(s):   # columns drawn to the lips
             w=1-S(Mo['s']*1.0,Mo['s']*3.2,si)
             if w>0:
                 gy=f.gape(min(si,Mo['s'])); tm=float(f.tof(si,gy)); d=.30*min(1.,.35+si/Mo['s']); lo=np.concatenate([np.linspace(-np.pi/2,max(tm-d,-1.5),km),[tm],np.linspace(min(tm+d,1.5),np.pi/2,K-km)]); ts[i]=T*(1-w)+lo*w
+    if not near and K>4:   # nor through it from belly to back
+        te=float(f.tof(E_['s'],E_['y'])); hh=(lambda q:(q[0]-q[1])/2)(f.at(E_['s'])); dt=1.7*E_['r']/float(hh)/max(np.cos(te),.35); lo=te-dt; k=1+int(np.argmin(abs(T[1:-1]-lo))); ie=int(np.argmin(abs(s-E_['s']-1.7*E_['r']))); ts[max(ie-1,0):ie+1,k]=lo
+        if k+1<K: ts[max(ie-1,0):ie+1,k+1]=max(min(te+dt,1.45),ts[ie,k+1]) if te+dt<T[k+1]+.5 else ts[ie,k+1]
     y,x=f.sect(s[:,None],ts); s2=np.repeat(s[:,None],K+1,1); u,v=f.aru(s2,ts); gy=f.gape(s2)
     if near:
         w=1-S(Mo['s']*.55,Mo['s']*1.18,s2); lip=Mo.get('lip',.006); g=np.zeros(K+1); g[km]=-1; g[km-1]=g[km+1]=.75; op=Mo.get('open',.004); gv=lambda q:Mo.get('groove',lip*.55)   # (how deep the mouth's line lies)
@@ -91,14 +95,14 @@ def body(f,m,uvb,lv,C):
     b0=X[:w]; ctr=b0[[km]]*[0,1,1]; add=[]; 
     if near:
         # the front: rings that close over the lips as a dome, the mouth's line running round it as a groove
-        cy=np.array([0,f.gape(0),0]); j=[i for i in range(km+1,w) if X[i,0]<0 and abs(X[i,1]-X[km,1])<1e-9][0]; kj=[km,km+1,j]; nb=[km-1,km+2,j-1,j+1]; lp=b0*[1,1,0]-cy; lp[kj]=(b0[kj]+[[np.sign(x)*gv(0) ,0,0] for x in b0[kj,0]])*[1,1,0]-cy; uvk=UV[km,1]; dv=UV[:w,1]-uvk; u0=float(UV[km,0]); a=float(s[0]); dep=a*.96; base=N0; lz=Mo.get('lip',.006)*.30
+        cy=np.array([0,f.gape(0),0]); j=[i for i in range(km+1,w) if X[i,0]<0 and abs(X[i,1]-X[km,1])<1e-9][0]; kj=[km,km+1,j]; nb=[km-1,km+2,j-1,j+1]; lp=b0*[1,1,0]-cy; lp[kj]=(b0[kj]+[[np.sign(x)*gv(0) ,0,0] for x in b0[kj,0]])*[1,1,0]-cy; uvk=UV[km,1]; dv=UV[:w,1]-uvk; u0=float(UV[km,0]); a=float(s[0]); dep=a*.96; base=0; lz=Mo.get('lip',.006)*.30
         for r_ in ((.965,.86,.68,.42) if C.get('lips') else (.72,)):
-            c_=np.sqrt(1-r_*r_); q=cy+lp*r_; q[:,2]=a-dep*c_-0.; q[kj,0]-=np.sign(q[kj,0])*gv(0)*r_; q[kj,2]+=gv(0)*c_; q[nb,2]-=lz*c_*r_; o=len(X); X=np.vstack([X,q]); UV=np.vstack([UV,np.column_stack([np.full(w,u0*r_**1.5),uvk+dv*r_])]); B=np.vstack([B,B[:w]])
-            pr=lambda i:(i if base==N0 else base+i)
+            c_=np.sqrt(1-r_*r_); q=cy+lp*r_; q[:,1]+=np.where(lp[:,1]>0,-op*.35,op)*c_*r_*(np.abs(lp[:,1])>op*1.2); q[:,2]=a-dep*c_; q[kj,0]-=np.sign(q[kj,0])*gv(0)*r_; q[kj,2]+=gv(0)*c_*(1-.75*c_); q[nb,2]-=lz*c_*r_; o=len(X); X=np.vstack([X,q]); UV=np.vstack([UV,np.column_stack([np.full(w,u0*r_**1.5),uvk+dv*r_])]); B=np.vstack([B,B[:w]])
+            pr=lambda i:base+i
             for a_ in range(w):
                 if a_!=km: p,q_=ring[a_],ring[a_+1]; F+=[(pr(q_),o+p,pr(p)),(pr(q_),o+q_,o+p)]
             base=o
-        X=np.vstack([X,cy+[0,0,a-dep+gv(0)*.8]]); UV=np.vstack([UV,[[0,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
+        X=np.vstack([X,cy+[0,0,a-dep+gv(0)*.2]]); UV=np.vstack([UV,[[0,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
         for a_ in range(w):
             if a_!=km: F.append((base+ring[a_+1],c1,base+ring[a_]))
     else:
@@ -181,7 +185,7 @@ def paired(f,m,uvb,name,d,C,fin):
     ex=np.array([np.sin(op),0,np.cos(op)]); up=np.array([-np.sin(tw)*np.cos(op)*(1 if fin==3 else -1),np.cos(tw),np.sin(tw)*.3])   # (x out, y up, s back)
     rootdir=np.radians(d.get('rootang',90)); r0=np.stack([np.cos(rootdir)*t*rt,np.sin(rootdir)*t*rt],1); b=r0+np.stack([np.cos(a)*ln,np.sin(a)*ln],1)
     lay=lambda q:np.array([x0,y0,s0])+q[:,[0]]*ex+q[:,[1]]*up; p0,p1=lay(r0),lay(b); 
-    sag=np.zeros((n,3)); sag[:,0]=d.get('cup',.013)*(1-.35*t*t)
+    sag=np.zeros((n,3)); sag[:,0]=d.get('cup',.019)*(1-.35*t*t)
     rw=(.5-L*s0,x0*L) if fin==3 else (0,0); ray=np.degrees(a)/d.get('step',9.2)
     for sg in (1,-1): blade(m,uvb,name,p0*[sg,1,1],p1*[sg,1,1],r0,b,ray,np.cross(ex,up)*[sg,1,1],fin,(2 if C['rows']==3 else C['rows']) if fin==3 or C['fc']<1 else 2,thick=d.get('thick',.0035),bend=sag*[sg,1,1],rowed=rw if fin==3 else None,shut=1)
 def eye(f,m,uvb,C):

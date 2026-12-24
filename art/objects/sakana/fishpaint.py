@@ -122,12 +122,12 @@ def skin(p,c,*,rows=(34,14),scale=.10,edge=.16,rim=None,rimk=0,head=.0,lips=None
     # the mouth
     gy=f.gape(s); w=1-S(M['s']*.92,M['s']*1.08,s); lw=M.get('lip',.006)*1.5; li=np.exp(-((y-gy)/lw)**2)*(1-S(M['s']*.95,M['s']*1.35,s))
     if lips is not None: c=mix(c,lips,li*.85)
-    ln=M.get('line',.0025)*(1-.5*S(M['s']*.35,M['s']*1.05,s)); c=mix(c,(.05,.03,.03),np.exp(-((y-gy)/ln)**4)*w*.92); h+=.003*li
+    ln=M.get('line',.0025)*(1-.5*S(M['s']*.35,M['s']*1.05,s)); c=mix(c,(.05,.03,.03),np.exp(-(np.abs(y-gy)/(ln*1.05))**2.6)*w*.92); h+=.003*li
     if nost:
         for q in ((.62,.55),(.50,.62)): nx,ny=E['s']*q[0]+.004,E['y']*q[1]+E.get('nosy',.0); tp,bt,_=f.at(nx); g=np.hypot(s-nx,(y-min(ny,float(tp)*.8)))/.0034; c=c*(1-.75*np.exp(-g**4))[...,None]; h-=.002*np.exp(-g**2)
     # round the eye: a fleshy ring; and the eye itself, for the shapes that have no dome
     er=np.hypot(s-E['s'],y-E['y'])/E['r']; h+=.0035*np.exp(-((er-1.12)/.12)**2); c=c*(1-.28*np.exp(-((er-1.05)/.10)**2))[...,None]
-    e,_=eyepaint(dict(ex=(s-E['s'])/E['r'],ey=(y-E['y'])/E['r'],r=er),E); c=np.where((er<1.0)[...,None],e,c)
+    e,_=eyepaint(dict(ex=(s-E['s'])/E['r'],ey=(y-E['y'])/E['r'],r=er),E); c=mix(c,e,S(1.06,.94,er))
     c=c*(1+.05*(fbm(u*40,v*40,3)-.5)*2)[...,None]; return np.clip(c,0,1),h
 def rays(p,c,n=1.,dark=.18,web=None,webk=0.,branch=True,relief=1.,edge=None,edgek=0.,edgew=.08):
     """a fin's own: rays standing out, forked towards the rim, skin between them"""
