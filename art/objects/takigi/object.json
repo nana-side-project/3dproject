@@ -1,0 +1,14 @@
+{
+ "id": "takigi", "lane": "B", "name": "薪 (firewood)",
+ "builder": "src/robots/residents.ts:846-847 (the pile's log), :852 (nine of them heaped round the pot, .7 as long), :794 (five in the store)",
+ "note": "log: along y, centred, foot (thicker) down, as today's cylinder; the island turns it. bundle: long along x, on the ground, three below and two above. No rope and no sign of green or dry: the residents have not found that out.",
+ "states": {
+  "log": { "frozen": { "min": [-0.07, -0.5, -0.07], "max": [0.07, 0.5, 0.07], "tol": 0.004 } },
+  "bundle": { "frozen": { "min": [-0.45, 0.005, -0.11], "max": [0.45, 0.135, 0.09], "tol": 0.012 } }
+ },
+ "old": { "log": { "from": "src/robots/items.ts", "get": "new THREE.CylinderGeometry(0.06, 0.07, 1.0, 7)", "tint": "7b6a52" }, "bundle": { "from": "art/objects/takigi/old.js", "get": "make()", "tint": "7b6a52" } },
+ "triangles": { "near": 800, "mid": 250, "far": 40, "shadow": 40 }, "upto": { "near": 6, "mid": 20 },
+ "materials": 2, "bytes": 300000,
+ "stage": { "sample": "Driftwood", "rest": "lie" },
+ "sources": [ "bark: japanese_camphor_bark, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "cut end picture: own (art/kit/tex.py)", "shape: own" ]
+}
