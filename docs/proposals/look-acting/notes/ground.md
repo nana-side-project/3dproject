@@ -27,3 +27,16 @@
 
 ## 要望
 
+
+## 2026-12-24, 17:40 UTC: the checks move the real joints
+
+- `acting-check.ts` now builds each body from its model file (`scripts/fixtures/acting/joints.ts`; `STICKS=1` for the old figure), so limits, lengths and marks are the drawn ones. Much that passed on sticks failed at first; most of the walking is repaired in the ground part.
+- **Dot's feet**: his legs are .26 m, so a step is as long as they reach without a crouch (`Planter.longest`, about .45 m whatever `cycle` says); the heel comes up behind about the ball of the foot, the toes stay flat; an ankle at the end of its range keeps the sole's place and gives up its tilt.
+- **Dot's elbows**: the bones bend about the file's own hinge; the forearm turns with the hand (`wring`, .6 of the turn), the elbow's side travels with the reach (`Actor.elbow`), so `Limb.pole` of an arm is not read any more. With your own search (`elbows` in dot.ts) in place of it: frames over T7 17,790 against 12,799, T5 on his arms 75,000 against 9,200. The search does not know that the forearm turns; it costs time and changes nothing now. Please take it out, or teach it `wring` and tell me.
+- **No arm folds to nothing**: a hand asked for nearer to its own shoulder than the elbow's limit (.14 m for Dot) is held off ahead of it and the miss is told. Scenes that ask for that: `husk-beat`, `house-table`, `till`, `house-post`, `fibre-cord`, `fibre-split` (left hand, 4 to 13 cm from the shoulder).
+- **A goal that leaps is caught up with** (5 m/s, 11 rad/s for Dot and Rakko, 9 Lantern, 3 Kamemaru). Told as a turn that passes through nothing (`along` shrinking to 0 and coming out the other side), it still looks wrong, only slower: `fetch 1 m ahead` 13.75 s, `craft` 11.8 s. For Jobs: blend `along`/`out` as one turn.
+- **Rakko's paws** go where the bent back has its shoulders; four-footed bodies take their tilt from their own feet; a knee's side travels with the leg.
+- **Lantern**: `leg()` with `JTurn*` is in `Actor.solve`; `reset` no longer makes the first step drag.
+- For Rakko: the file's limit of `JHip` (x .6) is passed while it floats on its back (`groom`, `eat`): either `JBody` turns, or the limit goes. `JNeck` .7 to 1.19 and `JHead` 1.25 to 2.0 in `groom`, `eat crab`; `JChest`, `JWaist` in `shiver`.
+- For Dot: knees fold to 2.8 rad kneeling and sitting (`lash`, limit 2.3), `JTips` open to .28 (limit .1), thighs far past their range in `twist`, `worn`, `fibre-yarn`.
+- Ceilings of T7 for limbs that walk are set from the real lengths and the island's speeds: Dot's legs 18 rad/s, Rakko's 22, Kamemaru's flippers 5.5.

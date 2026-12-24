@@ -11,7 +11,7 @@ import { people } from '../../../../src/robots/acting/state';
 import { loadModelFile, quietly } from '../../../../src/render/model-file';
 import { World, type Scene } from '../../../../scripts/fixtures/acting/shared';
 import { CAST, OWN_SCENES } from 'virtual:cast';
-import { bindProps, doll, LIFT, plainGesture, plainReact } from './dolls';
+import { bindProps, doll, LIFT } from './dolls';
 import { SHEETS } from './sheets';
 import { FILMS, FROM_TESTS, type Film } from './scenes';
 import { NAMES, furniture, geo, lib, matOf, mats, stage } from './world';
@@ -24,8 +24,6 @@ const FILES: Record<Id, string> = { dot: 'dot', lantern: 'lantern', rakko: 'rakk
 let R3: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, st: ReturnType<typeof stage>, cast: One[] = [], film: Film, opt: Opt, T = 0, aim = new THREE.Vector3(), log: any[] = [], change: any = {}, group: THREE.Group, frozen: { one: number; mesh: THREE.Object3D }[] = [], lastItem: number[] = [];
 const black = new THREE.MeshBasicMaterial({ color: 0 }), gone: Partial<Record<Id, string>> = {};
 
-/** Dot's own file has no gestures and no reactions yet: plain ones stand in for them (drop this as soon as it has). */
-const lent = (own: Character): Character => own.id !== 'dot' || own.signs.length ? own : { ...own, gesture: (g, age, s, c, h) => plainGesture('dot', g, age, s, c, h as never), react: (e, _s, c) => plainReact('dot', e, c) };
 /** The body of a resident: its file, or sticks where there is none (or a joint is missing: said in the report). */
 async function bodyOf(id: Id, o: Opt): Promise<THREE.Object3D> {
   if (!o.stick && !o.grey) try {
@@ -43,7 +41,7 @@ async function load(o: Opt) {
     const sc: Scene = o.slope && !sc0.ground ? { ...sc0, slope: Math.atan(o.slope) } : sc0, id = sc.id, root = await bodyOf(id, o), world = new World(sc);
     const items = (sc.items ?? []).map((it) => { const m = new THREE.Mesh(geo(it.kind), matOf(it.kind)), s = it.s ?? 1; m.position.set(it.x, world.ground(it.x, it.z) + (LIFT[it.kind] ?? 0.05) * s, it.z); m.rotation.y = it.ry ?? 0; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; group.add(m); return m; });
     const host: Host = { ...world.host, veil: (n, on) => { if (items[n] && !items[n].userData.gone) items[n].visible = !on; } };
-    const own = (CAST as Record<Id, Character>)[id], ch = o.doll ? doll(id) : lent(own); group.add(furniture(sc));
+    const own = (CAST as Record<Id, Character>)[id], ch = o.doll ? doll(id) : own; group.add(furniture(sc));
     const one = quietly(() => { const body = rigOf(root, id), parts = makeParts(ch, body, host) as JobParts; bindProps(parts.hands, parts.props); return { id, world, body, parts, actor: new Actor(ch, body, host, parts), items }; }); cast.push(one); st.scene.add(root, one.parts.props.group);
   }
   // (a hilly scene: the ground drawn as the scene has it)

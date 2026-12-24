@@ -13,6 +13,7 @@ export class Foot {
   readonly n = new THREE.Vector3(0, 1, 0); readonly n0 = new THREE.Vector3(0, 1, 0); readonly n1 = new THREE.Vector3(0, 1, 0);   // the ground's own tilt under it
   tip = 0;                                             // heel up (+) as it leaves, toe up (-) as it lands
   roll = 0; roll0 = 0;                                 // heel up while it still bears, about the ball of the foot; as it was when it left
+  sx = 0; sz = 0;                                      // how far the back's own bend has carried its shoulder from where it is at rest (m, in the body's frame)
   load = 1; name: string;
   constructor(readonly limb: Limb) { this.name = limb.spec.name; }
 }
@@ -25,11 +26,13 @@ export class Planter {
   private gPitch = 0; private gRoll = 0; private slopeT = 0; private groups: number; private vx = 0; private vz = 0; private vt = 0; private idle = 0; private wide: number;   // (wide: how far out its feet stand)
   /** Two feet with toes (Dot): how far the heel comes up behind (rad), the ball of the foot ahead of the middle of its sole and the
    *  ankle over it (m), what that adds to the reach behind, and the longest step its legs make without a crouch. */
+  private four: Foot[] | null = null;
   readonly heel: number = 0; readonly ball: number = 0; private gain = 0; private longest = 9;
   constructor(readonly body: Body, readonly gait: Gait) {
     this.feet = body.legs.map((l) => new Foot(l)); this.groups = gait.order.length; this.wide = this.feet.reduce((m, f) => m + Math.hypot(f.limb.home.x, f.limb.home.z), 0) / this.feet.length;
     gait.order.forEach((g, i) => g.split('+').forEach((n) => { const f = this.feet.find((q) => q.name === n); if (f) f.group = i; else throw Error(`${body.id} has no foot ${n}`); }));
     this.walk = { phase: 0, k: 0, feet: this.feet };
+    if (this.feet.length === 4 && body.id !== 'kame') this.four = ['fl', 'fr', 'hl', 'hr'].map((n) => this.feet.find((f) => f.name === n)!);
     const L = this.feet[0].limb, toe = body.joints.JToeL; if (this.feet.length === 2 && L.bones && L.end && toe) {
       const up = Math.abs(L.markP.y) * body.scale, back = toe.rest.p.z * body.scale; this.heel = 0.6; this.ball = back - L.markP.z * body.scale; this.gain = up * Math.sin(this.heel) + back * (1 - Math.cos(this.heel));
       const r = exact(L.bones) * body.scale * 0.98, h = L.hip.y - this.ankleOf(L) - 0.1 * L.hip.y; this.longest = 2 * (Math.sqrt(Math.max(0, r * r - h * h)) + 0.45 * this.gain - 0.008) / gait.duty;
@@ -38,7 +41,7 @@ export class Planter {
   private stride(loaded: number) { const G = this.gait, k = Math.min(1, this.longest / G.cycle); return (G.cycle + (G.loaded - G.cycle) * loaded) * k; }
   private home(f: Foot, x: number, z: number, head: number, out: THREE.Vector3) {
     const h = f.limb.home, hip = f.limb.hip, q = 1 + ((this.gait.inset ?? 1) - 1) * this.kk.x, hx = hip.x + (h.x - hip.x) * q, c = Math.cos(head), s = Math.sin(head);
-    return out.set(x + hx * c + h.z * s, 0, z - hx * s + h.z * c);
+    const X = hx + f.sx, Z = h.z + f.sz; return out.set(x + X * c + Z * s, 0, z - X * s + Z * c);
   }
   /** Everything at its place at once. */
   reset(x: number, z: number, head: number, ground: Ground) {
@@ -59,14 +62,14 @@ export class Planter {
     const speed = Math.hypot(vx, vz), eased = Math.hypot(this.vx, this.vz), pace = G.pace ?? 0.5, len = this.stride(loaded), duty = G.duty, up = 1 - duty;
     const going = speed > 0.1 * pace, was = this.k;
     spring(this.kk, going ? clamp(speed / (0.5 * pace)) : 0, 0.12, dt); this.k = clamp(this.kk.x);
-    const T = clamp(0.8 * G.cycle * up / pace, 0.2, 0.9), F = this.feet;
+    const swing = Math.abs(this.vt) * this.wide, T = clamp(0.8 * G.cycle * up / Math.max(pace, 1.2 * swing), 0.13, 0.9), F = this.feet;   // (swing: how fast its feet are carried round in a turn; the quicker, the shorter its steps take)
     // setting off: the clock is put where the group that stands furthest back lifts at once
     if (going && this.idle > 0.12) {
       let g = 0, far = -1e9; for (const f of F) { const h = this.home(f, x, z, head, Planter.T), b = (h.x - f.p.x) * vx + (h.z - f.p.z) * vz; if (f.down && b > far + 1e-4) { far = b; g = f.group; } }
       this.phase = Math.max(duty, duty / 2 + 1 / this.groups - 0.1) - g / this.groups + 1; for (const f of F) { f.armed = true; f.first = f.group === g; }   // (they stand under the hips, not half a step ahead: the first step is a short one)
     }
     this.idle = going ? 0 : this.idle + dt;
-    const swing = Math.abs(this.vt) * this.wide, dp = going ? Math.min(Math.hypot(speed, swing), 1.7 * pace) * dt / len : 0; this.phase = (this.phase + dp) % 1;
+    const dp = going ? Math.min(Math.hypot(speed, swing), 1.7 * pace) * dt / len : 0; this.phase = (this.phase + dp) % 1;
     const dir = eased > 1e-3 ? 1 / eased : 0, dx = this.vx * dir, dz = this.vz * dir;
     const busy = (g: number) => F.some((f) => f.group !== g && !f.down);
     // (of the groups that stand too far from where their hips want them, the furthest goes first, when none is up)
@@ -86,8 +89,8 @@ export class Planter {
         }
       }
       if (!f.down) {
-        // (on the ground covered while it walks on; on time when it has stopped, or for a step of its own)
-        const rate = Math.max(f.timed || !going || speed < 0.35 * pace ? dt / T : 0, f.timed ? dp / up : u >= duty ? (1 - f.v) * dp / Math.max(dp, 1 - u) : dp > 0 ? 1 : 0); const v0 = f.v; f.v = Math.min(1, f.v + rate);
+        // (on the ground covered while it walks on; on time when it has stopped, or for a step of its own; never in less than .4 of a step's time)
+        const rate = Math.min(dt / (0.4 * T), Math.max(f.timed || !going || speed < 0.35 * pace ? dt / T : 0, f.timed ? dp / up : u >= duty ? (1 - f.v) * dp / Math.max(dp, 1 - u) : dp > 0 ? 1 : 0)); const v0 = f.v; f.v = Math.min(1, f.v + rate);
         const left = (1 - f.v) * (f.timed || !going ? T : up * len / Math.max(speed, 0.05)), mid = going ? clamp(speed / pace) * duty * (f.first ? 0.32 : 0.5) * len - this.gain * 0.45 * this.k : 0, h1 = head + clamp(this.vt * (left + (f.timed || !going ? 0.5 * T : 0)), -0.9, 0.9), bend = going && !f.timed ? clamp(this.vt * mid / Math.max(speed, 0.05), -0.6, 0.6) : 0;
         const go = going ? eased * left : 0, h = this.home(f, x + dx * go, z + dz * go, h1 + bend * 0.5, Planter.T); h.x += dx * mid * Math.cos(bend * 0.5) + dz * mid * Math.sin(bend * 0.5); h.z += dz * mid * Math.cos(bend * 0.5) - dx * mid * Math.sin(bend * 0.5);
         if (f.v < 0.85) {
@@ -116,7 +119,9 @@ export class Planter {
     // the ground it stands on: between its feet, eased; its slope looked at again at each footfall
     let y = 0; for (const f of F) y += f.down ? f.p.y : f.from.y + (f.to.y - f.from.y) * sm(0, 1, f.v); spring(this.y, y / F.length, 0.06, dt);
     if ((this.slopeT -= dt) <= 0) { this.slopeT = 0.25; this.slope(x, z, head, ground); }
-    spring(this.pitch, this.gPitch, 0.15, dt); spring(this.roll, this.gRoll, 0.15, dt);
+    // (on four feet: the slope between them, as they stand and as they swing, so that a step up lifts the shoulders with the paws)
+    if (this.four) { const [a, b, c, d] = this.four, h = (f: Foot) => f.down ? f.p.y : f.from.y + (f.to.y - f.from.y) * sm(0, 1, f.v); this.gPitch = clamp(Math.atan2((h(a) + h(b) - h(c) - h(d)) / 2, a.limb.home.z - c.limb.home.z), -0.6, 0.6); this.gRoll = clamp(Math.atan2((h(a) + h(c) - h(b) - h(d)) / 2, a.limb.home.x - b.limb.home.x), -0.6, 0.6); }
+    spring(this.pitch, this.gPitch, this.four ? 0.07 : 0.15, dt); spring(this.roll, this.gRoll, this.four ? 0.07 : 0.15, dt);
     this.walk.phase = this.phase; this.walk.k = this.k; void was;
   }
   /** How far the hips give while it walks (so that the legs reach at both ends of a step) and how far they lean over the bearing foot. */
