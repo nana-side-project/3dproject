@@ -29,4 +29,6 @@ export const scenes: Scene[] = [
   land('notices', { stand: 3.5, event: ev('first', 0.6), look: { x: 0.6, y: 0.5, z: 4 } }), land('gone', { go: [0, 1.4], job: 'collect', dur: 3 }, { stand: 5, event: ev('gone', 0.05) }),
   land('hungry', { stand: 0.5, set: { hunger: 0.8 } }, { go: [0, 2.6] }), land('sleepy', { stand: 7, set: { sleepy: 0.9 } }), land('thinking', { stand: 4, set: { thinking: 1 } }),
   land('greet', { stand: 4, line: line('greet') }), land('refuse', { stand: 4, line: line('refuse') }), land('ask', { stand: 4, line: line('ask-help') }), land('where', { stand: 4, line: line('tell-where', { at: { x: 3, y: 0, z: 2 } } as never) }), land('result', { stand: 4, line: line('tell-result') }), land('accept', { stand: 4, line: line('accept-help') }),
+  ...['hungry', 'sleepy', 'not-seen'].map((why) => land('no ' + why, { stand: 4, line: line('refuse', { frame: { why } } as never) })), land('not', { stand: 4, line: line('tell-result', { frame: { ok: false } } as never) }),
+  land('parts', { stand: 5, line: line('assign', { dur: 4, frame: { parts: [1, 2, 3] } } as never) }), land('count', { stand: 5, line: line('tell-day', { dur: 4, frame: { did: [1, 2, 3] } } as never) }), land('unknown', { stand: 4, line: line('dont-know') }), land('round', { stand: 4, line: line('ask-where') }),
 ];

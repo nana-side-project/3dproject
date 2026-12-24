@@ -452,26 +452,27 @@ export const rakko: Character = {
     if (hands && !wet(s)) { const u = Math.max(c[I.up], s.jump ? 0 : upNow); if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands && rollTo > 1) restPaws(hands, 1);
   },
   gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
-    hands = h; const u = clamp(age / g.dur), m = g.main, k = plateau(u, 0, m, 0.8, 1), dry = !wet(s), full = !!s.holding, up = () => { if (dry) rise(c, k); };
+    hands = h; let u = clamp(age / g.dur); const m = g.main, k = plateau(u, 0, m, 0.8, 1), dry = !wet(s), full = !!s.holding, up = () => { if (dry) rise(c, k); };
     if (g.at) lookTo(g.at, c, k * 0.8);
+    // the names of talk.ts, or the ones it says them by for Rakko; which way a result went, and why a no, stand in the line itself
+    const f = s.line?.frame as { ok?: boolean; held?: boolean; why?: string } | null | undefined; let name = ALIAS[g.name] ?? g.name;
+    if (name === 'ok' && (f?.ok === false || f?.held === false)) name = 'not'; if (g.name === 'handover') name = s.line?.act === 'received' ? 'take' : 'give';
+    const why = name === 'no' ? WHY[f?.why ?? ''] : undefined; if (why) { const b = clamp((u - 0.5) / 0.5); if (b > 0) { up(); reason(why, plateau(b, 0, 0.3, 0.75, 1), b, s, c); return; } u = clamp(u * 2 * 0.8); }
     const out = (i: 0 | 1, q: number) => { q *= dry ? sm(0.35, 0.8, upNow) : 1; if (!full && q > 0) paw(h, i, 'at_hug', i ? -0.075 : 0.075, 0.03, 0.045, q, false, 1, [i ? 0.2 : 0.2, 0.2, 0.96, 0, 0.9, 0.3]); };
-    switch (g.name) {
+    switch (name) {
       case 'greet': up(); c[B.headPitch] -= 0.14 * k; c[I.whisk] += 0.8 * k; break;
       case 'yes': { const x = Math.min(1, u / Math.max(0.2, m * 2)); if (x < 1) { const q = Math.max(0, Math.sin(x * TAU * 2 - 0.4)); c[B.headPitch] += 0.42 * q; c[B.neckPitch] += 0.1 * q; } break; }
       case 'ask': up(); c[B.headRoll] += 0.34 * k; out(1, k); break;
       case 'no': up(); c[B.headYaw] += 0.45 * Math.sin(clamp((u - 0.05) / 0.6) * TAU * 2) * (u < 0.65 ? 1 : 0); if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_chest', i ? -0.03 : 0.03, 0.01, 0.012, k, false, 1); break;
-      case 'hungry': up(); { const to = sea(s, k); c[B.headYaw] += to; } break;   // (to the water)
-      case 'sleepy': c[B.lids] = Math.max(c[B.lids], plateau(u, 0.1, 0.3, 0.6, 0.85)); c[B.neckPitch] += 0.2 * k; break;
-      case 'full-hands': c[I.up] = Math.max(c[I.up], dry && full ? k : 0); c[B.chestPitch] -= 0.14 * k; c[B.headPitch] += 0.2 * k; break;   // (lifts what it holds)
-      case 'busy': c[B.headPitch] += 0.35 * k; break;
+      case 'hungry': case 'sleepy': case 'full-hands': case 'busy': case 'not-seen': up(); reason(name, k, u, s, c); break;
       case 'point': up(); if (!full && g.at) reachToward(h, g.at, k); break;
-      case 'look-round': case 'not-seen': up(); c[B.headYaw] += 0.8 * Math.sin(u * TAU) * k; break;
+      case 'look-round': up(); c[B.headYaw] += 0.8 * Math.sin(u * TAU) * k; break;
       case 'parts': { const n = Math.max(1, Math.min(4, g.beats)), x = clamp((u - 0.05) / 0.8) * n, f = x - Math.floor(x), tap = u > 0.05 && u < 0.85 ? Math.sin(Math.PI * f) : 0, i = (Math.floor(x) % 2) as 0 | 1, on = plateau(u, 0, 0.08, 0.82, 0.95);   // one paw to the ground for each
         if (!full && dry && on > 0) { const a = head + (i ? -0.32 : 0.32), sn = i ? -1 : 1; const d = 0.40; paw(h, i, '', gx + Math.sin(a) * d, 0, gz + Math.cos(a) * d, on * sm(0, 0.12, f) * (1 - sm(0.85, 1, f)), false, 1); const o = h.goals[i]; o.p.y = hostG(o.p.x, o.p.z) + 0.025 + 0.07 * (f < 0.45 ? Math.sin(Math.PI * f / 0.45) : 0); o.along.x = Math.sin(a) * 0.95; o.along.y = -0.2; o.along.z = Math.cos(a) * 0.95; o.out.x = 0; o.out.y = -1; o.out.z = 0; void sn; }
         c[B.headPitch] += (0.10 + 0.10 * tap) * on; break; }
       case 'count': { up(); const n = Math.max(1, Math.min(4, g.beats)), x = clamp((u - 0.1) / 0.75) * n, f = x - Math.floor(x), tap = u > 0.1 && u < 0.85 ? Math.sin(Math.PI * f) : 0; if (!full) { paw(h, 0, 'at_hug', 0.03, 0.0, 0.0, k, false, 1, PALM.chest); paw(h, 1, 'at_hug', -0.005, 0.012, 0.018 + 0.035 * tap, k, false, 1, PALM.chest); } c[B.headPitch] += 0.12 * tap; break; }
       case 'ok': up(); if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_hug', i ? -0.022 : 0.022, 0.02, 0.012, k, false, 1, PALM.chest); c[B.headPitch] += 0.18 * plateau(u, 0.1, 0.25, 0.4, 0.6); break;   // (paws closed on it)
-      case 'not': case 'unknown': up(); out(0, k); out(1, k); c[B.headRoll] += g.name === 'unknown' ? 0.3 * k : 0; if (g.name === 'unknown') c[B.headYaw] += 0.4 * Math.sin(u * TAU) * k; else c[B.headPitch] += 0.25 * plateau(u, 0.1, 0.25, 0.45, 0.6); break;
+      case 'not': case 'unknown': up(); out(0, k); out(1, k); c[B.headRoll] += name === 'unknown' ? 0.3 * k : 0; if (name === 'unknown') c[B.headYaw] += 0.4 * Math.sin(u * TAU) * k; else c[B.headPitch] += 0.25 * plateau(u, 0.1, 0.25, 0.45, 0.6); break;
       case 'give': up(); c[B.headPitch] += 0.2 * k; break;
       case 'take': up(); out(0, k); out(1, k); break;
       case 'relay': c[B.headYaw] += 0.5 * Math.sin(u * Math.PI) * (hk(s.spell, 3) < 0.5 ? 1 : -1); break;
@@ -537,6 +538,16 @@ const work_ = new Float32Array(N); let breathe = 0, upNow = 0, cFore = 1;
 const walkK = (_c: Chan) => 1;
 /** Which way the water lies, if it is near: how far the head turns there. */
 function sea(s: Snap, k: number) { for (let i = 0; i < 12; i++) { const a = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.35, x = s.x + Math.sin(s.head + a) * 14, z = s.z + Math.cos(s.head + a) * 14; if (hostW(x, z) > hostG(x, z) + 0.1) return clamp(a, -1.1, 1.1) * k; } return 0; }
+const ALIAS: Record<string, string> = { nod: 'yes', refuse: 'no', where: 'look-round', result: 'ok', 'dont-know': 'unknown' };
+const WHY: Record<string, string> = { hungry: 'hungry', sleepy: 'sleepy', 'hands-full': 'full-hands', 'not-seen': 'not-seen', 'busy-shells': 'busy' };
+/** Why not: to the water · one long blink · the thing lifted · a look round · back to the work. */
+function reason(name: string, k: number, u: number, s: Snap, c: Chan) {
+  if (name === 'hungry') c[B.headYaw] += sea(s, k);
+  else if (name === 'sleepy') { c[B.lids] = Math.max(c[B.lids], plateau(u, 0.1, 0.3, 0.6, 0.85)); c[B.neckPitch] += 0.2 * k; }
+  else if (name === 'full-hands') { c[B.chestPitch] -= 0.14 * k; c[B.headPitch] += 0.2 * k; }
+  else if (name === 'not-seen') c[B.headYaw] += 0.8 * Math.sin(u * TAU) * k;
+  else c[B.headPitch] += 0.35 * k;
+}
 /** One paw stretched toward a place, as far as it goes. */
 function reachToward(h: Hands, at: V3, k: number) {
   const side = (wrap(Math.atan2(at.x - gx, at.z - gz) - head) >= 0 ? 0 : 1) as 0 | 1, y = clamp(wrap(Math.atan2(at.x - gx, at.z - gz) - head), -1.2, 1.2); paw(h, side, 'at_hug', (side ? -0.055 : 0.055) + 0.06 * Math.sin(y), 0.045, 0.045, k, false, 1, [side ? -Math.sin(y) : Math.sin(y), 0.25, 0.9, 0, -0.95, 0.25]);
