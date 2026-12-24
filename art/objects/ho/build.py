@@ -15,7 +15,7 @@ def sheet(bag,P,uv,c,flip=False,back=0.):
 HEM=.024
 def hem(e):
     """height over the ground by how far in from the edge: rounded edge, a doubled band, then the single mat"""
-    return np.interp(e,[0,.003,HEM-.002,HEM+.002],[-.012,.0158,.0166,.0128])
+    return np.interp(e,[0,.003,HEM-.002,HEM+.002],[-.012,.0126,.0142,.0124])
 def swell(x,y): return .0058*(np.sin(x*4.1-y*2.3)*np.sin(y*3.7)+.6*np.sin(x*9+y*5+1)*np.sin(x*3-y*8))+.0042
 def spread(bag,lod,x0,x1,y0,y1,nx,ny,far=None,l=lambda y:0*y,r=lambda y:0*y,hems=(1,1,1),lift=None,back=0.,top=None):
     """a sheet of mat between x0+l(y), x1+r(y) and y0..y1 (Blender axes); hems: left, right, start; top(x): the far edge, not straight"""
@@ -28,7 +28,7 @@ def spread(bag,lod,x0,x1,y0,y1,nx,ny,far=None,l=lambda y:0*y,r=lambda y:0*y,hems
     if lod in('near','mid'): Z=hem(e)+swell(Xn,Yn)-.001
     else: Z=.017+0*X
     if lift is not None: Z=Z+lift(Xn,Yn)
-    c=(np.interp(e,[0,.003,HEM-.004,HEM+.0005,HEM+.012],[.62,1.04,1.06,.66,1.]) if near else np.interp(e,[0,.004,HEM],[.8,1.05,.95]) if lod=='mid' else 1+0*e)
+    c=(np.interp(e,[0,.003,HEM-.004,HEM+.0005,HEM+.012],[.34,.98,1.06,.66,1.]) if near else np.interp(e,[0,.004,HEM],[.5,1.03,.95]) if lod=='mid' else 1+0*e)
     b=np.array([[nz(p*3.1,q*3.1,4)+.5*nz(p*8,q*8,1) for p,q in zip(u,v)] for u,v in zip(Xn,Yn)]); c=(c*(1+.24*b))[...,None]*(1+b[...,None]*np.array([-.02,0,.05])); uv=np.stack([Xn/T,Yn/T],-1); h=(e<HEM+.0001)&(e<8); uv=uv+np.where(h,.31,0)[...,None] if False else uv
     P=np.stack([Xn,Yn,Z],-1); sheet(bag,P,uv,c); 
     if back: # the edge that shows its thickness
