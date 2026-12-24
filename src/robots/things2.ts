@@ -86,6 +86,8 @@ export class Things2 {
     const fits = (of as THREE.BufferGeometry).isBufferGeometry ? this.fitsOf(of as THREE.BufferGeometry) : [of as Fit]; if (!fits) return null;
     return quietly(() => { const g = new THREE.Group(); for (const f of fits) { const peg = new THREE.Object3D(); g.add(peg); swap(peg, { id: f.id, state: f.state, at: f.m, hide: [] }); } return g; });
   }
+  /** LAB: what is shown on the island and still waits for its model. */
+  pending() { const out = new Set<string>(); for (const w of this.worn) if (this.attached(w.o) && !w.hid) for (const k of w.pegs.keys()) out.add(k.split('/').slice(0, 2).join('/')); return [...out]; }
   /** LAB: where each thing drawn as a model is: its name, and x, y, z, today's size about it. */
   places() {
     const out: Record<string, number[][]> = {}, seen = (o: THREE.Object3D | null): boolean => !o || (o.visible && seen(o.parent));
@@ -95,4 +97,4 @@ export class Things2 {
 }
 /** Has the file of this model come in? */
 const seenIn = new Map<string, { yes: boolean }>();
-export const isIn = (id: string) => { let s = seenIn.get(id); if (!s) { const t = s = { yes: false }; seenIn.set(id, t); bank(id, () => { t.yes = true; }); } return s.yes; };
+export const isIn = (id: string) => { let s = seenIn.get(id); if (!s) { const t: { yes: boolean } = s = { yes: false }; seenIn.set(id, t); bank(id, () => { t.yes = true; }); } return s.yes; };
