@@ -45,6 +45,8 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 - `raw: true` for an InstancedMesh of your own: its `instanceColor` then means what you want. You choose the levels yourself.
 - `m.anchors`, `m.upto` (metres for near and mid) are the kit's.
 
+- The bank's material on an InstancedMesh of your own, without `raw`: `instanceColor` is (seen through, in, out). In and out up to 1 are shares: count them up over half a second and a view at rest is never dotted (this is what `swap` and `many` do). Above 1.5 they are metres, blended over 16% of the distance: simpler, but a thing that stays in that band stays dotted.
+
 ## Options (all three)
 
 | Option | Does |
@@ -57,7 +59,7 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 
 ## What you get without asking
 
-- Near, mid and far by each instance's own distance, blended pixel by pixel over 16% of it: no jump.
+- Near, mid and far by each instance's own distance, with 6% of slack; a change is a cross-fade of about half a second, so nothing jumps and a view at rest shows no screen. After a cut the right level is there at once.
 - Only what the camera sees is drawn; shadows come from lists of everything, whichever way the camera looks. Things that have stood still for 2 s go into the shadows that are kept from frame to frame; carried things do not.
 - Each shared picture once on the graphics card. Shaders are made ready and pictures sent up before the model is first shown.
 - The wind, for files with sway. Soft shade from the file's own, and from what stands about.

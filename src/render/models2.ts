@@ -18,7 +18,7 @@ import { U } from './common';
 import { LOOK2 } from './look';
 import { look2Before, look2Gone, look2Movers, look2Others, look2Plants } from './light2';
 import { loadModelFile, quietly } from './model-file';
-import { BLEND, castStuff, M2ZOOM, stuffMat, type Stuff, type Use } from './models2-mat';
+import { castStuff, M2ZOOM, stuffMat, type Stuff, type Use } from './models2-mat';
 import { frustumOf, inView, LENS, standAs, standFor } from '../ocean/plant-cull';
 export type { Use } from './models2-mat';
 
@@ -153,6 +153,22 @@ class List {
   free() { for (const m of this.meshes) { m.removeFromParent(); m.dispose(); } this.meshes = []; }
 }
 export interface Reach { /** Metres to which near and mid are used (default: the model's own), and past which nothing is drawn (default: never). */ near?: number; mid?: number; end?: number }
+const SLACK = 0.06, FADE_MS = 450;
+/** Which level each of some things is drawn at by one camera, and since when: a change is a short cross-fade, screened pixel
+ *  by pixel, so that nothing jumps and a view at rest is never screened. A thing that was out of its sight, or a camera
+ *  that has leapt, takes the right level at once. */
+class Levels {
+  lv: Int8Array; was: Int8Array; t0: Float64Array; seen: Int32Array; busy = false;
+  constructor(n: number) { this.lv = new Int8Array(n).fill(-2); this.was = new Int8Array(n).fill(-1); this.t0 = new Float64Array(n).fill(-1e9); this.seen = new Int32Array(n).fill(-9); }
+  step(i: number, d: Draw, dist: number, v: Eye) {
+    if (v.cut || this.seen[i] !== v.n - 1) { this.lv[i] = d.level(dist, this.lv[i]); this.t0[i] = -1e9; }
+    else if (v.t - this.t0[i] >= FADE_MS) { const l = d.level(dist, this.lv[i]); if (l !== this.lv[i]) { this.was[i] = this.lv[i]; this.lv[i] = l; this.t0[i] = v.t; } }
+    this.seen[i] = v.n; if (v.t - this.t0[i] < FADE_MS) this.busy = true; return this.lv[i];
+  }
+  how(i: number, v: Eye) { return Math.max(1e-3, Math.min(1, (v.t - this.t0[i]) / FADE_MS)); }
+}
+interface Eye { n: number; t: number; at: THREE.Vector3; zoom: number; cut: boolean }
+const eyes = new WeakMap<THREE.Camera, Eye>();
 /** One state of a model, in one use, at all its levels. */
 class Draw {
   lists: List[] = []; from: number[] = []; to: number[] = []; ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = []; live = false; shade: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }[]; r = 0; c = new THREE.Vector3();
@@ -170,10 +186,24 @@ class Draw {
   }
   begin() { for (const l of this.lists) l.begin(); }
   end() { for (const l of this.lists) l.end(); }
-  /** Which levels a thing d metres off (through the lens) is drawn at, as bits. */
-  code(d: number) { let c = 0; for (let l = 0; l < this.lists.length; l++) if (d >= this.from[l] * 0.999 && (!this.to[l] || d <= this.to[l] * (1 + BLEND) * 1.001)) c |= 1 << l; return c; }
-  put(code: number, M: ArrayLike<number>, o: number, ghost: number) { for (let l = 0; l < this.lists.length; l++) if (code & (1 << l)) this.lists[l].put(M, o, ghost, this.from[l], this.to[l]); }
+  /** The level for a thing d metres off (through the lens); -1: past where it is drawn. */
+  private at(d: number) { const n = this.lists.length - 1; if (this.to[n] && d > this.to[n]) return -1; let l = 0; while (l < n && d >= this.from[l + 1]) l++; return l; }
+  /** The same with some slack: what it is drawn at now stays until it is a good way past the border. */
+  level(d: number, now: number) { const o = (l: number) => (l < 0 ? 99 : l); return now > -2 && o(now) >= o(this.at(d * (1 - SLACK))) && o(now) <= o(this.at(d * (1 + SLACK))) ? now : this.at(d); }
+  /** At its level; and for the moment it takes, going out at the one before (f: how much of that has passed). */
+  put(l: number, was: number, f: number, M: ArrayLike<number>, o: number, ghost: number) {
+    if (f >= 1) { if (l >= 0) this.lists[l].put(M, o, ghost, 1, 0); return; }
+    if (l >= 0) this.lists[l].put(M, o, ghost, f, 0); if (was >= 0) this.lists[was].put(M, o, ghost, 1, f);
+  }
   free() { for (const l of this.lists) l.free(); }
+}
+// (close by, a plant's shadow shows its leaves: there it is thrown by the middle level, its pieces as one)
+const leafG = new Map<string, THREE.BufferGeometry>();
+function leafShade(m: Model, state: string): THREE.BufferGeometry | null {
+  const key = m.id + '/' + state, had = leafG.get(key); if (had) return had; const ps = m.states[state].mid; if (!ps.length) return null;
+  const gs = ps.map(placed), sway = gs.every((g) => g.getAttribute('_sway')), n = gs.reduce((k, g) => k + g.getAttribute('position').count, 0), P = new Float32Array(n * 3), W = new Uint8Array(n * 4), I: number[] = []; let at = 0;
+  for (const g of gs) { const p = g.getAttribute('position'), w = g.getAttribute('_sway'); for (let i = 0; i < p.count; i++) for (let j = 0; j < 4; j++) { if (j < 3) P[(at + i) * 3 + j] = p.getComponent(i, j); if (sway && j < w.itemSize) W[(at + i) * 4 + j] = Math.round(w.getComponent(i, j) * 255); } for (const k of g.index!.array) I.push(at + k); at += p.count; }
+  const g = quietly(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (sway) g.setAttribute('_sway', new THREE.BufferAttribute(W, 4, true)); g.setIndex(I); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }); leafG.set(key, g); return g;
 }
 const placedG = new WeakMap<Piece, THREE.BufferGeometry>();
 const placed = (p: Piece) => { if (!p.at) return p.geo; let g = placedG.get(p); if (!g) placedG.set(p, g = quietly(() => p.geo.clone().applyMatrix4(p.at!))); return g; };
@@ -196,7 +226,7 @@ export interface SwapOpts extends Use, Reach {
 interface Pool { draw: Draw; still: List | null; moving: List | null; users: number }
 const pools = new Map<string, Pool>(); let poolN = 0; const useIds = new WeakMap<object, number>();
 export class Swap {
-  /** @internal */ pool: Pool | null = null; /** @internal */ world = new Float32Array(16); /** @internal */ since = -1e9; private at: THREE.Matrix4 | null = null; private was = new Map<THREE.Object3D, number>(); private want = ''; private off = false; private gone = false;
+  /** @internal */ pool: Pool | null = null; /** @internal */ world = new Float32Array(16); /** @internal */ since = -1e9; private at: THREE.Matrix4 | null = null; private was = new Map<THREE.Object3D, number>(); private want = ''; /** @internal */ lod = new WeakMap<THREE.Camera, Levels>(); private off = false; private gone = false;
   /** Whether the model is what is drawn now. */ shown = false;
   constructor(readonly old: THREE.Object3D, private o: SwapOpts) {
     if (o.at || o.scale) { this.at = new THREE.Matrix4(); if (Array.isArray(o.at)) this.at.setPosition(...o.at); else if (o.at) this.at.copy(o.at); if (o.scale) this.at.scale(_v.setScalar(o.scale)); }
@@ -262,7 +292,7 @@ const crowdDraws = new Map<string, { draw: Draw; users: number }>(), stale = new
 const drawFor = (m: Model, state: string, o: ManyOpts) => { const key = keyOf(m, state, o); let d = crowdDraws.get(key); if (!d) crowdDraws.set(key, d = { draw: new Draw(m, state, o, o, `${m.id} ${state}`), users: 0 }); d.users++; return d.draw; };
 const drawLeft = (d: Draw) => { for (const [k, q] of crowdDraws) if (q.draw === d) { if (--q.users > 0) stale.add(d); else { crowdDraws.delete(k); stale.delete(d); d.free(); } } };
 export class Many {
-  /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private painted = -1; private E = new Float32Array(16);
+  /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private lods = new Map<THREE.Camera, Levels>(); private lod: Levels | null = null; private keys: string[] = []; private painted = -1; private E = new Float32Array(16);
   shown = false; private building = false; private model: Model | null = null; private dead = false;
   constructor(public old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) { if (MODELS2) { crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); }); } }
   private part(name: string) {
@@ -271,7 +301,7 @@ export class Many {
     if (this.o.shadow !== false && draw.shade.length) {
       if (this.o.plant) { // (as today's plants: gathered by land-shadow.ts from the list of all of them, under a mesh no camera draws)
         const s = draw.shade[0], h = p.holder = quietly(() => new THREE.InstancedMesh(s.geo, s.mat, 1)); h.count = 0; h.layers.mask = 0; h.name = `${this.o.id} ${name} shade`; h.frustumCulled = false; h.matrixAutoUpdate = h.matrixWorldAutoUpdate = false; h.raycast = () => {};
-        look2Plants.set(h, { mat: s.mat, lo: s.geo }); standAs(h, p); root!.add(h);
+        look2Plants.set(h, { mat: s.mat, lo: (this.model!.sway && leafShade(this.model!, name)) || s.geo }); standAs(h, p); root!.add(h);
       } else { p.shade = new List(false); for (const s of draw.shade) p.shade.add(s.geo, s.mat, root!, `${this.o.id} ${name} shade`).layers.mask = 0; }
     }
     this.parts.push(p); return this.parts.length - 1;
@@ -289,6 +319,10 @@ export class Many {
       const x = w[i * 16 + 12], z = w[i * 16 + 14], k = this.part(typeof st === 'function' ? st(i, x, z) : st ?? Object.keys(this.model.states)[0]); this.of[i] = k; this.idx[i] = this.parts[k].n++;
     }
     for (const p of this.parts) { if (p.at.length < p.n) { p.at = new Int32Array(Math.ceil(p.n * 1.3)); p.col = new Float32Array(p.at.length); } p.mat = new Float32Array(p.n * 16); p.ver++; }
+    // (each keeps the level it is drawn at, though its place in the list is another)
+    const keys = Array.from({ length: n }, (_, i) => `${w[i * 16 + 12].toFixed(2)},${w[i * 16 + 13].toFixed(1)},${w[i * 16 + 14].toFixed(2)}`);
+    if (this.lods.size) { const at = new Map(this.keys.map((k, i) => [k, i])); for (const [c, a] of this.lods) { const b = new Levels(n); keys.forEach((k, i) => { const j = at.get(k); if (j !== undefined) { b.lv[i] = a.lv[j]; b.was[i] = a.was[j]; b.t0[i] = a.t0[j]; b.seen[i] = a.seen[j]; } }); this.lods.set(c, b); } }
+    this.keys = keys; this.lod = null;
     this.chunks = []; const C = this.o.plant ? 20 : 8;
     for (let i = 0; i < n; i++) {
       const p = this.parts[this.of[i]], o = i * 16, d = p.draw; p.at[this.idx[i]] = i; p.mat.set(w.subarray(o, o + 16), this.idx[i] * 16);
@@ -305,24 +339,26 @@ export class Many {
   onto(old: THREE.InstancedMesh) { back(this.was); this.old = old; this.n = -1; if (this.shown) this.quiet(); }
   private quiet() { const s = standFor(this.old); if (s) { s.whole(); s.idle = true; } hush(this.old, this.was); }
   /** @internal What this camera sees of them; true: not what is laid out. */
-  view(f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean): boolean {
+  view(cam: THREE.Camera, v: Eye, f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean): boolean {
     this.sync(); if (!this.shown) return false;
     let up = this.old.parent; while (up && up.visible) up = up.parent; const none = !this.old.visible || !!up;
-    const e = eye(), M = this.mid, want = this.want, stand = standFor(this.old); let same = true; want.fill(0);
+    const e = eye(), M = this.mid, want = this.want, stand = standFor(this.old); let lod = this.lods.get(cam); if (!lod) { if (this.lods.size > 7) this.lods.clear(); this.lods.set(cam, lod = new Levels(this.n)); }
+    let same = lod === this.lod && !lod.busy; lod.busy = false; this.lod = lod; want.fill(0);
     if (!none) for (const c of this.chunks) {
       if (!inView(f, c.box) || hides?.(c.box)) continue;
       for (const i of c.is) {
         _s.center.set(M[i * 3], M[i * 3 + 1], M[i * 3 + 2]); _s.radius = this.size[i]; if (!f.intersectsSphere(_s)) continue;
-        const p = this.parts[this.of[i]], o = this.idx[i] * 16, x = p.mat[o + 12] - e.x, y = p.mat[o + 13] - e.y, z = p.mat[o + 14] - e.z; want[i] = p.draw.code(Math.sqrt(x * x + y * y + z * z) * zoom);
+        const p = this.parts[this.of[i]], o = this.idx[i] * 16, x = p.mat[o + 12] - e.x, y = p.mat[o + 13] - e.y, z = p.mat[o + 14] - e.z; want[i] = lod.step(i, p.draw, Math.sqrt(x * x + y * y + z * z) * zoom, v) + 2;
       }
     }
     for (let i = 0; i < this.n; i++) if (want[i] !== this.code[i]) { same = false; break; }
+    if (lod.busy) same = false;
     const pv = stand?.painted ?? 0; if (same && pv === this.painted) return false; this.painted = pv; this.code.set(want); return true;
   }
   /** @internal */
-  lay(hot: Set<Draw>) {
-    if (!this.shown) return; const want = this.code, stand = standFor(this.old);
-    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]]; if (hot.has(p.draw)) p.draw.put(want[i], p.mat, this.idx[i] * 16, this.o.plant && stand ? stand.col[i] : 0); }
+  lay(hot: Set<Draw>, v: Eye) {
+    if (!this.shown || !this.lod) return; const lod = this.lod, want = this.code, stand = standFor(this.old);
+    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]]; if (hot.has(p.draw)) p.draw.put(lod.lv[i], lod.was[i], lod.how(i, v), p.mat, this.idx[i] * 16, this.o.plant && stand ? stand.col[i] : 0); }
   }
   /** What instance i casts its shadow with far off, for whoever keeps the far shadows' list (light2.ts look2Far); null: today's. */
   caster(name: string) { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p?.draw.shade[0] ?? null; }
@@ -332,18 +368,26 @@ export class Many {
 export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) => new Many(old, o, then);
 
 /* ---------- each camera, each frame ---------- */
+let lens = 1;
+/** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws. */
+export const models2Views: ((eye: THREE.Vector3, zoom: number, cam: THREE.Camera) => void)[] = [];
+export { ready as models2Ready };
 /** Just before a camera draws the sea (main.ts). hides: what stands in front of a box, all of it. */
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
   if (!root) return;
-  if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
-  frustumOf(cam, _f); const zoom = M2ZOOM.value, e = eye();
-  const hot = new Set(stale); stale.clear(); for (const c of crowds) if (c.view(_f, zoom, hides)) for (const p of c.parts) hot.add(p.draw);
-  if (hot.size) { for (const d of hot) d.begin(); for (const c of crowds) c.lay(hot); for (const d of hot) d.end(); }
+  // (a long lens counts as nearer; a flat one as the view before it)
+  if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
+  frustumOf(cam, _f); const zoom = lens, e = eye(), t = performance.now(); let v = eyes.get(cam); if (!v) eyes.set(cam, v = { n: 0, t: -1e9, at: new THREE.Vector3(1e9, 0, 0), zoom, cut: true });
+  v.cut = t - v.t > 500 || t < v.t || v.at.distanceToSquared(e) > 9 || Math.abs(Math.log(zoom / v.zoom)) > 0.15; v.n++; v.t = t; v.zoom = zoom; v.at.copy(e);
+  for (const f of models2Views) f(e, zoom, cam);
+  const hot = new Set(stale); stale.clear(); for (const c of crowds) if (c.view(cam, v, _f, zoom, hides)) for (const p of c.parts) hot.add(p.draw);
+  if (hot.size) { for (const d of hot) d.begin(); for (const c of crowds) c.lay(hot, v); for (const d of hot) d.end(); }
   for (const p of pools.values()) p.draw.begin();
   for (const r of swaps) {
     const s = r.deref(); if (!s) { swaps.delete(r); continue; } if (!s.pool || !s.place()) continue;
     const d = s.pool.draw, W = s.world; _v.copy(d.c).applyMatrix4(_m.fromArray(W)); _s.center.copy(_v); _s.radius = d.r * Math.max(Math.hypot(W[0], W[1], W[2]), Math.hypot(W[4], W[5], W[6]), Math.hypot(W[8], W[9], W[10])) + (d.model.sway ? 0.4 : 0);
-    if (!_f.intersectsSphere(_s)) continue; d.put(d.code(Math.hypot(W[12] - e.x, W[13] - e.y, W[14] - e.z) * zoom), W, 0, 0);
+    if (!_f.intersectsSphere(_s)) continue; let q = s.lod.get(cam); if (!q) s.lod.set(cam, q = new Levels(1)); q.step(0, d, Math.hypot(W[12] - e.x, W[13] - e.y, W[14] - e.z) * zoom, v);
+    d.put(q.lv[0], q.was[0], q.how(0, v), W, 0, 0);
   }
   for (const p of pools.values()) p.draw.end();
 }
