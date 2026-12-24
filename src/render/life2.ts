@@ -36,8 +36,10 @@ export interface Life {
   part?: string; mirror?: boolean;
   /** Hidden, nothing drawn for it (what the new shape has no place for). */
   none?: boolean;
-  /** Drawn with today's own skin, too (the cocoon's film). */
-  asIs?: boolean;
+  /** Which of today's are this one (default: all). */
+  pick?: (i: number) => boolean;
+  /** Drawn with the material `by` as it stands (the cocoon's film, today's; a burrow's), at these levels. */
+  asIs?: ('near' | 'mid')[];
   /** m each way its motion takes it past its shape, a size 1. */
   slack?: number;
 }
@@ -50,7 +52,7 @@ vec3 tinted(vec3 a){ return a * mix(uBase, uAlt, vTintN) / max(mix(uBase, uAlt, 
 #elif TINT == 2
 // (painted in the sand's and rock's middle colours: turned to those of the rock it sits on; alarmed, a flush of dark red)
 uniform vec3 uCamo; uniform float uAlarm;
-vec3 tinted(vec3 a){ float l = dot(a, vec3(0.3, 0.6, 0.1)); return mix(a * mix(vec3(1.0), uCamo / 0.42, 0.6), vec3(0.62, 0.2, 0.13) * (0.25 + 1.4 * l), uAlarm * 0.85); }
+vec3 tinted(vec3 a){ float l = dot(a, vec3(0.3, 0.6, 0.1)); return mix(a * 1.35 * mix(vec3(1.0), uCamo / vec3(0.58, 0.47, 0.34), 0.6), vec3(0.62, 0.2, 0.13) * (0.25 + 1.4 * l), uAlarm * 0.85); }
 #else
 vec3 tinted(vec3 a){ return a; }
 #endif
@@ -82,6 +84,10 @@ void main(){
   #ifdef AIR
   alb = tinted(alb); float vis = l2Vis(vWp, nm, 0.0, 1.0);
   vec3 col = airLit2(alb, nm, vWp, 0.12, vis, vAoN.w); float am = l2Amb;
+  #if TINT == 0
+  // (a bird over the sea: plumage lets some light round it, and the sunlit water lights it from below)
+  col = col * 1.25 + alb * (sunAirCol() * max(uAirSun.y, 0.0) * 0.45 * (1.0 - 0.6 * uCloud) + skyAir(vec3(0.0, 1.0, 0.0), -1.0) * 0.2) * (0.35 + 0.65 * max(-nm.y, 0.0));
+  #endif
   col = fogIt(l2Sheen(col, nm, vWp, 0.5, uGloss, vis, 1.0), vWp); l2Amb = am;
   gl_FragColor = vec4(col, l2Alpha());
   #else
@@ -162,7 +168,7 @@ export class Life2 {
   private build(l: Life, model: Model): Made | null {
     const st = model.states[l.state]; if (!st && !l.none) return null;
     return quietly(() => {
-      const levels = (l.asIs ? ['mid'] : ['near', 'mid', 'far'] as const).map((k) => (l.none ? [] : st[k as 'near'].filter((p) => (p.part ?? '') === (l.part ?? '')))).filter((p) => p.length), inst = !!(l.old as THREE.InstancedMesh).isInstancedMesh, lv: Made['lv'] = [], tris: number[] = []; let R = 0;
+      const levels = (l.asIs ? l.asIs : ['near', 'mid', 'far'] as const).map((k) => (l.none ? [] : st[k as 'near'].filter((p) => (p.part ?? '') === (l.part ?? '')))).filter((p) => p.length), inst = !!(l.old as THREE.InstancedMesh).isInstancedMesh, lv: Made['lv'] = [], tris: number[] = []; let R = 0;
       const parts = levels.map((ps) => {
         const v = { value: new THREE.Vector2(1, 0) }; lv.push(v); let t = 0;
         const out = ps.map((p) => { const geo = named(p.geo, l.file === 'manta'), b = geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); t += (geo.index?.count ?? geo.attributes.position.count) / 3; return { geo, mat: l.asIs ? l.by : skin(l, p, geo, inst, v) }; });
@@ -180,14 +186,14 @@ export class Life2 {
     this.done(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; if (!this.on || !this.made.size) return;
     const f = this.f; f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, zoom = (cam as THREE.PerspectiveCamera).isPerspectiveCamera ? Math.max(0.2, LENS / cam.projectionMatrix.elements[5]) : 1, P = f.planes, E = eye2(this, cam); E.next(e[12], e[13], e[14], zoom);
     for (const m of this.made.values()) {
-      const { life: l, R, pools, solo } = m, old = l.old as THREE.InstancedMesh; let up: THREE.Object3D | null = old, seen = true; while (up) { if (!up.visible) { seen = false; break; } up = up.parent; }
+      const { life: l, R, pools, solo } = m, old = l.old as THREE.InstancedMesh; let up: THREE.Object3D | null = old, seen = true; while (up) { if (!up.visible && !this.hid.includes(up)) { seen = false; break; } up = up.parent; }
       if (!seen || !old.parent) continue;
-      old.visible = false; this.hid.push(old); if (l.none) continue;
+      if (old.visible) { old.visible = false; this.hid.push(old); } if (l.none) continue;
       const from = [...m.from.slice(0, m.tris.length - 1), 1e9], W = old.matrixWorld.elements, inst = pools.length > 0, M = inst ? old.instanceMatrix.array : W, n = inst ? old.count : 1, A = (l.nums ?? []).map(([k]) => old.geometry.attributes[k]?.array);
       const S = E.levels(l, n); if (inst) for (const p of pools) p.begin();
       each: for (let i = 0; i < n; i++) {
         const o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = Math.sqrt(Math.max(M[o] ** 2 + M[o + 1] ** 2 + M[o + 2] ** 2, M[o + 4] ** 2 + M[o + 5] ** 2 + M[o + 6] ** 2, M[o + 8] ** 2 + M[o + 9] ** 2 + M[o + 10] ** 2)), r = R * s;
-        if (!(s > 1e-5)) continue;
+        if (!(s > 1e-5) || (l.pick && !l.pick(i))) continue;
         for (let k = 0; k < 6; k++) { const q = P[k].normal; if (q.x * x + q.y * y + q.z * z + P[k].constant < -r) continue each; }
         const d = Math.hypot(x - e[12], y - e[13], z - e[14]) * zoom / this.k;
         E.each(S, i, d, from, (k, into, out) => {
@@ -213,7 +219,7 @@ export function lifeOf(oc: any): Life[] {
   const out: Life[] = [], fish: [string, number][] = [['aSwim', 3], ['aBend', 1]], as = (m: any) => m.material as THREE.ShaderMaterial;
   for (const s of oc.fish) { const id = s.sp.id, u = s.mesh?.userData.life2; if (!u || !(SMALL.has(id) || BIG.has(id))) continue;
     out.push({ old: s.mesh, by: u.by, file: BIG.has(id) ? 'oogata-gyo' : 'sakana', state: id, nums: fish, gill: true });
-    if (u.cocoon) out.push({ old: u.cocoon, by: as(u.cocoon), file: 'sakana', state: 'cocoon', asIs: true }); }
+    if (u.cocoon) out.push({ old: u.cocoon, by: as(u.cocoon), file: 'sakana', state: 'cocoon', asIs: ['mid'] }); }
   oc.riders?.group.traverse((m: any) => { if (m.userData.life2) out.push({ old: m, by: as(m), file: 'oogata-gyo', state: m.userData.life2, nums: fish }); });
   oc.critters?.group.traverse((m: any) => { const s = m.userData.life2; if (s) out.push({ old: m, by: as(m), file: 'utsubo', state: s, nums: s === 'hole' ? [] : [['aM', 4]], gloss: s === 'hole' ? 0.1 : 1.4 }); });
   if (oc.eaglerays) out.push({ old: oc.eaglerays.mesh, by: as(oc.eaglerays.mesh), file: 'madara-ei', state: 'whole', nums: [['aRay', 4]], gloss: 0.4, slack: 0.6 });
@@ -226,8 +232,24 @@ export function lifeOf(oc: any): Life[] {
   for (const o of oc.octopi ?? []) out.push({ old: o.mesh, by: as(o.mesh), file: 'tako', state: 'whole', gloss: 0.5, tint: 'octopus', slack: 0.9 });
   for (const f of oc.birds?.flocks ?? []) { const s = BIRDS[f.sp.id]; if (s) out.push({ old: f.mesh, by: as(f.mesh), file: s[0], state: s[1], nums: [['aFly', 4], ['aFly2', 4]], air: true, both: true, flip: true, gloss: 0.3, slack: 0.3 }); }
   oc.group.traverse((m: any) => { if (m.name.startsWith('crab-look/')) out.push({ old: m, by: as(m), file: m.name.endsWith('ghost') ? 'tsunomegani' : 'yashigani', state: 'whole', nums: [['aCr', 4], ['aCr2', 4]], air: true, tint: 'crab', gloss: 1, slack: 0.15 }); });
+  oc.group.traverse((m: any) => { if (m.name === 'burrow-look') for (const den of [0, 1]) out.push({ old: m, by: burrowMat(), file: 'kani-ana', state: den ? 'coconut' : 'ghost', air: true, asIs: ['near', 'mid'], pick: (i) => m.geometry.attributes.aDen.getX(i) === den, slack: 0.02 }); });
   return out;
 }
+/** A crab's hole: its shape as light and shade laid over the sand that is there (multiplied, as today's flat one is), so that it is of
+ *  any sand's colour and has no edge. Let go of before it is smaller than a pixel, as today's. */
+const burrowMat = () => quietly(() => { const m = look2Mat(mat(
+  `attribute vec4 color; varying vec3 vWp; varying vec3 vN; varying float vOpen; varying float vIn; varying float vBig;
+   void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); mat3 m = mat3(instanceMatrix); vWp = w.xyz; vN = normalize(m * normal); vOpen = min(1.0, dot(color.rgb, vec3(1.3333))); vIn = position.y; vBig = length(m[0]); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  AIRLIT + AIRLIT2 + `varying vec3 vWp; varying vec3 vN; varying float vOpen; varying float vIn; varying float vBig;
+   void main(){
+     vec3 n = normalize(vN), up = vec3(0.0, 1.0, 0.0); float vis = l2Vis(vWp, up, 0.0, 1.0);
+     vec3 a = airLit2(vec3(0.5), n, vWp, 0.0, vis, 1.0), b = airLit2(vec3(0.5), up, vWp, 0.0, vis, 1.0);
+     float k = clamp(dot(a, vec3(0.3, 0.6, 0.1)) / max(dot(b, vec3(0.3, 0.6, 0.1)), 1e-4), 0.3, 1.25) * mix(0.06, 1.0, smoothstep(0.1, 1.0, vOpen));
+     k = mix(1.0, k, max(smoothstep(0.0, 0.003, vIn), smoothstep(0.95, 0.6, vOpen)));
+     k = mix(k, 1.0, smoothstep(9.0, 14.0, distance(uCamPos, vWp) / max(1.0, vBig)));
+     gl_FragColor = vec4(vec3(k), 1.0);
+   }`,
+  { opts: { transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true } })); look2Own.add(m); return m; });
 
 /* ---------- the manta's relief ---------- */
 // disc() of src/ocean/manta.ts at rest: what the new shape differs from it by is what rides on the moving one
