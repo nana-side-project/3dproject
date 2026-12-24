@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 2581924,
+ "bytes": 2582368,
  "pictureBytes": 2433732,
  "pictures": {
   "bamboo_d.png": {
@@ -129,9 +129,9 @@
    0.96
   ],
   "whole/far": [
-   0.77,
-   0.7,
-   0.74
+   0.93,
+   0.9,
+   0.93
   ]
  }
 }
