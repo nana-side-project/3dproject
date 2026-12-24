@@ -3,14 +3,19 @@
 // Yaeyama beach, placed where the photograph shows them: casuarina (モクマオウ) and screw pine (アダン)
 // along the forest edge (in Dot's world, which has no casuarina, the beach forest's own テリハボク and ハスノハギリ
 // there instead), beach naupaka (クサトベラ) and tree heliotrope (モンパノキ) on the upper beach.
+import { RayToday } from './ray-today';
+import { many, models2Root, models2Still, type Many, type ManyOpts } from '../render/models2';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
 import { SURF_UNIFORMS } from '../render/surface';
 import { AIRLIT } from '../render/airlit';
-import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
+import { AIRLIT2, look2Far, look2Mat, look2Own, look2Plants, quietIds } from '../render/light2';
 import { look2For } from '../render/look';
 import { SEA_REACH } from '../render/sea-reach';
+import { OPEN2 } from '../render/open2';
+import { GroundBits } from './ground-bits';
+import { GROUND2_HEAD, GROUND2_ALBEDO, CANOPY2_HEAD, CANOPY2, ground2Uniforms } from '../render/ground2';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
 import { WORLD } from './scenery';
 import { landOf, type Land } from './land';
@@ -23,9 +28,9 @@ import { Solids } from '../robots/solids';
 export { AIRLIT };
 
 // the floor shader's view of the land: photo, cover, and how to light what is above the water
-export function landUniforms(L: Land) {
+export function landUniforms(L: Land, l2 = false) {
   return { tPhoto: { value: L.near.photo }, tCover: { value: L.near.cover }, uLandHalf: { value: L.near.half },
-    tPhotoF: { value: L.far.photo }, tCoverF: { value: L.far.cover }, uFarHalf: { value: L.far.half } };
+    tPhotoF: { value: L.far.photo }, tCoverF: { value: L.far.cover }, uFarHalf: { value: L.far.half }, ...(l2 ? ground2Uniforms() : {}) };
 }
 // the photo and cover at a point: the close-in square's sharper copy where it reaches, else the island's
 const LAND_TEX = /* glsl */ `
@@ -41,7 +46,7 @@ void landTex(vec2 xz, out vec3 ph, out vec4 cv){
 // (l2: look 2, render/look.ts — the shade of the trees is then taken off the light, not painted on the ground)
 export const landFloor = (l2: boolean) => /* glsl */ `
 ${LAND_TEX}
-${AIRLIT}${l2 ? AIRLIT2 : ''}
+${AIRLIT}${l2 ? AIRLIT2 + OPEN2 : ''}
 ${SEA_REACH}
 // Dry land at wp, close up. The aerial photograph is half a metre a pixel: from the air it is the land,
 // but at a walker's height it is a blur. So it only sets the broad colour; what the ground is made of comes
@@ -50,7 +55,7 @@ ${SEA_REACH}
 // the trees (leaf litter over dark soil, roots), and grey limestone — each with its own relief.
 float landH;   // (the relief at the last point asked)
 vec4 landW;    // (the cover's weights there: sand, grass, litter, rock — for the relief's slope)
-float landFw;  // (how much ground a pixel covers there, m)${l2 ? '\nfloat landCan, landWet;   // (how far under the trees it lies; how wet the sand is)' : ''}
+float landFw;  // (how much ground a pixel covers there, m)${l2 ? '\nfloat landCan, landWet;   // (how far under the trees it lies; how wet the sand is)' + GROUND2_HEAD : ''}
 // the ground's relief (its height is this × 0.05 m), from the same cover as its colour: sand ripples, grass clumps,
 // the leaves and roots of the forest floor, limestone; detail finer than the pixel left out, as in the colour
 float landRelief(vec2 p){
@@ -71,7 +76,7 @@ vec3 landAlbedo(vec3 wp){
   // twinkles as the view moves (a fragment of shell, a grass blade, a flower, the size of a pixel or less, falls on
   // a pixel in one frame and between pixels in the next). (Taken here, outside any branch.)
   float fw = max(length(fwidth(p)), 1e-5);
-  float aaFrag = 1.0 - smoothstep(0.004, 0.012, fw), aaBlade = 1.0 - smoothstep(0.008, 0.022, fw), aaFlower = 1.0 - smoothstep(0.006, 0.018, fw), aaLeaf = 1.0 - smoothstep(0.02, 0.06, fw);
+${l2 ? '  float pl = dot(ph, vec3(0.333));\n' + GROUND2_ALBEDO : `  float aaFrag = 1.0 - smoothstep(0.004, 0.012, fw), aaBlade = 1.0 - smoothstep(0.008, 0.022, fw), aaFlower = 1.0 - smoothstep(0.006, 0.018, fw), aaLeaf = 1.0 - smoothstep(0.02, 0.06, fw);
   float sandW = smoothstep(0.15, 0.6, cv.g), rockW = smoothstep(0.2, 0.7, cv.b) * (1.0 - sandW * 0.5), canW = smoothstep(0.25, 0.75, cv.r);
   float grassW = max(0.0, 1.0 - sandW - rockW) * (1.0 - canW) * smoothstep(0.45, 1.1, wp.y);   // (by the water it is all beach)
   sandW = max(sandW, 1.0 - smoothstep(0.45, 1.1, wp.y)) * (1.0 - rockW * 0.6);
@@ -102,35 +107,36 @@ vec3 landAlbedo(vec3 wp){
   vec3 rock = mix(vec3(0.62, 0.6, 0.55), rc * 1.3, 0.5) * (0.75 + 0.35 * vn2(p * 2.0));
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   a /= max(sandW + grassW + litterW + rockW, 1e-3);
-  ${l2 ? 'landCan = canW * (1.0 - sandW * 0.8); a = mix(a, vec3(0.38, 0.31, 0.235), litterW * 0.6) * mix(vec3(1.0), vec3(1.15, 1.12, 1.08), litterW) * mix(vec3(1.0), vec3(0.96, 0.915, 0.875), sandW);   // (the old colours were made for the painted shade, and the sand for a duller sun)' : 'a *= mix(1.0, 0.45 + 0.55 * dapple(wp, wp.y + 8.0), canW * (1.0 - sandW * 0.8));   // (in the shade of the trees, flecked with sun)'}
+  a *= mix(1.0, 0.45 + 0.55 * dapple(wp, wp.y + 8.0), canW * (1.0 - sandW * 0.8));   // (in the shade of the trees, flecked with sun)
   float wsum = max(sandW + grassW + litterW + rockW, 1e-3);
   landW = vec4(sandW, grassW, litterW, rockW) / wsum; landFw = fw;
-  landH = sandW * (rip * 0.08 + frag * 0.15) + grassW * (blade * 0.25 + clump * 0.3) + litterW * (mix(0.3, smoothstep(0.45, 0.15, leaf), aaLeaf) * 0.2 + root * 0.35) + rockW * (dot(rc, vec3(0.6)) + vn2(p * 3.0)) * 0.6;
+  landH = sandW * (rip * 0.08 + frag * 0.15) + grassW * (blade * 0.25 + clump * 0.3) + litterW * (mix(0.3, smoothstep(0.45, 0.15, leaf), aaLeaf) * 0.2 + root * 0.35) + rockW * (dot(rc, vec3(0.6)) + vn2(p * 3.0)) * 0.6;`}
   // wet sand by the water: darker, a little glossy (see airLit's caller), then the swash line — the waves running up
   // the sand and back, higher and whiter as they are bigger (in a storm, far up the beach)
   float run = 0.08 + 0.22 * uWave, sph = vn2(wp.xz * 0.15) * 6.2832;
   float swash = run * (0.55 + 0.45 * sin(uTime * 0.55 + sph));
   // (over the still water there, not y = 0: the tide in or out — ADR 0009; a pool's water at mean sea level)
   float wh = wp.y - uSeaH * tideReach(wp.xz);
-  float wet = 1.0 - smoothstep(0.02, 0.5 + run, wh);${l2 ? ' landWet = wet;\n  a = mix(a, dot(a, vec3(0.3, 0.55, 0.15)) * vec3(1.06, 1.0, 0.875), sandW * (1.0 - smoothstep(0.25, 1.0, wh)) * 0.85);   // (by the water the sand takes the hue of the sand under it: the photo there is tinted by the lagoon)' : ''}
+  float wet = 1.0 - smoothstep(0.02, 0.5 + run, wh);${l2 ? ' wet *= 1.0 - uL2Sea; landWet = wet;\n  a = mix(a, dot(a, vec3(0.3, 0.55, 0.15)) * vec3(1.06, 1.0, 0.875), sandW * (1.0 - smoothstep(0.25, 1.0, wh)) * 0.85);   // (by the water the sand takes the hue of the sand under it: the photo there is tinted by the lagoon)' : ''}
   vec3 col = mix(a, a * vec3(${l2 ? '0.83, 0.81, 0.8' : '0.66, 0.7, 0.74'}), wet * 0.85);
   float lace = smoothstep(0.35, 0.75, vn2(wp.xz * 2.2 + vec2(uTime * 0.25, -uTime * 0.18)) + 0.25 * vn2(wp.xz * 7.0));
-  float foam = (1.0 - smoothstep(0.0, 0.05 + 0.03 * uWave, abs(wh - swash))) * lace * sandW * smoothstep(0.45, 0.9, uWave);
+  float foam = (1.0 - smoothstep(0.0, 0.05 + 0.03 * uWave, abs(wh - swash))) * lace * sandW * smoothstep(0.45, 0.9, uWave)${l2 ? ' * (1.0 - uL2Sea)' : ''};
   return mix(col, vec3(0.92, 0.95, 0.96), foam * 0.8);
 }
 // the relief's slope by differences over about a pixel's width of ground (not the screen's derivatives: those are
 // shared by each 2×2 block of pixels, and as the view moves the blocks slide across the ripples and the shading
 // twinkles — worst with the sun low)
 vec3 landNormal(vec3 wp, vec3 n){
-  float e = clamp(landFw, 0.01, 0.25);
+${l2 ? '  return normalize(n - vec3(g2Slope.x, 0.0, g2Slope.y));' : `  float e = clamp(landFw, 0.01, 0.25);
   vec2 p = wp.xz;
   float h0 = landRelief(p), hx = landRelief(p + vec2(e, 0.0)), hz = landRelief(p + vec2(0.0, e));
   vec2 g = vec2(hx - h0, hz - h0) / e * 0.05;
-  return normalize(n - vec3(g.x, 0.0, g.y));
+  return normalize(n - vec3(g.x, 0.0, g.y));`}
 }${l2 ? `
 // the dry land's light, look 2: sun and shadow, the sky (less of it under the trees), the wet sand's sheen
 vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
-  float vis = l2Vis(wp, n, 0.0, mix(1.0, 0.22 + 0.78 * dapple(wp, wp.y + 8.0), landCan)), occ = ao * mix(1.0, 0.72, landCan);
+  float vis = l2Vis(wp, n, 0.0, mix(1.0, 0.22 + 0.78 * dapple(wp, wp.y + 8.0), landCan));
+  vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
   float am = l2Amb; c = l2Sheen(c, n, wp, 0.42, landWet * landWet * 0.8, vis, occ); l2Amb = am;
   return c;
@@ -149,6 +155,15 @@ function crowns(x: number, z: number) {
   }
   return b;
 }
+
+// today's shapes and the made models that stand in for them (public/models, art/OBJECTS.md)
+const MADE: Record<string, Pick<ManyOpts, 'id' | 'state'>> = {
+  naupaka: { id: 'kusatobera', state: 'whole' },
+  drift: { id: 'ryuboku', state: 'whole' },
+  pandanus: { id: 'adan', state: 'full' },
+  heliotrope: { id: 'monpanoki', state: 'whole' },
+  rock: { id: 'iwa', state: (_i, x, z) => 'abcd'[Math.floor(hash(x * 2.7 + 3, z * 1.9) * 4) & 3] },
+};
 
 export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x: number, z: number, top: number): void }) {
   const L = landOf(loc.id)!, l2 = look2For(loc);   // (l2: look 2, render/look.ts)
@@ -175,7 +190,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
        p.xz += vec2(sin(uTime * 0.9 + p.x * 0.3 + p.z * 0.2), cos(uTime * 0.7 + p.z * 0.3)) * 0.06 * w * (0.5 + 0.8 * wk) + uWind.xy * w * wk * wk * 0.12;
        vWp = p; vN = normal; vC = aC; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     `${LAND_TEX}
-     ${AIRLIT}${l2 ? AIRLIT2 : ''}
+     ${AIRLIT}${l2 ? AIRLIT2 + CANOPY2_HEAD : ''}
      varying vec3 vWp; varying vec3 vN; varying float vC; uniform float uNear; uniform vec4 uClear[16]; uniform int uClearN;
      void main(){
        vec3 ph; vec4 cv; landTex(vWp.xz, ph, cv);
@@ -189,7 +204,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
        for (int i = 0; i < 16; i++) { if (i >= uClearN) break; vec4 c = uClear[i]; if (length(vWp.xz - c.xy) < c.w * (0.9 + 0.2 * nz)) discard; }   // (where the residents have felled trees)
        vec3 n = normalize(vN);
        float under = gl_FrontFacing ? 1.0 : 0.3;                       // seen from beneath: the shade inside the crowns
-       // leafy texture: clumps of light and shade at the scale of branches
+${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scale of branches
        float leaf = vn2(vWp.xz * 4.3 + vWp.y * 2.0) * 0.5 + vn2(vWp.xz * 11.0 - vWp.y * 3.0) * 0.5;
        n = normalize(n + vec3(leaf - 0.5, 0.0, vn2(vWp.zx * 4.1) - 0.5) * 0.9);
        // the colour of the trees themselves (ocean/forest.ts: their kinds' greens, in patches a crown or a stand
@@ -201,14 +216,9 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
        float pl = dot(ph, vec3(0.333));
        vec3 alb = mix(tint * clamp(pl / 0.3, 0.7, 1.15), ph * 0.7, 0.15) * 0.82;
        alb *= (0.68 + 0.5 * leaf) * mix(0.38, 1.1, smoothstep(0.2, 0.62, vn2(vWp.xz * 0.55 + 3.0)) * 0.7 + smoothstep(0.3, 0.7, cr) * 0.3) * mix(0.55, 1.0, smoothstep(-0.3, 0.8, n.y));   // (crowns in light and shade; the sides of the forest in shade)
-       ${l2 ? `// (look 2: the crowns' light and shade, painted on the colour above, stands in for the shadows out here)
-       float crown = smoothstep(0.2, 0.62, vn2(vWp.xz * 0.55 + 3.0)) * 0.7 + smoothstep(0.3, 0.7, cr) * 0.3;
-       vec3 al2 = mix(tint * clamp(pl / 0.3, 0.8, 1.15), ph * 0.7, 0.15) * L2_LEAF * (0.7 + 0.55 * leaf);
-       vec2 sh2 = l2Shadow(vWp, n, 0.8);
-       float vis2 = mix(1.0, sh2.x, sh2.y) * mix(0.3, 1.0, crown) * step(0.5, under), occ2 = mix(0.35, 1.0, crown) * mix(0.55, 1.0, smoothstep(-0.3, 0.8, n.y)) * mix(0.5, 1.0, step(0.5, under));
-       gl_FragColor = vec4(fogIt(airLit2(al2, n, vWp, 0.6, vis2, occ2), vWp), mix(1.0, cover, uA2C));` : 'gl_FragColor = vec4(fogIt(airLit(alb * under, n, vWp, 0.5), vWp), mix(1.0, cover, uA2C));'}
-     }`,
-    { uniforms: { ...landUniforms(L), uNear: { value: 0 }, uClear: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uClearN: { value: 0 } }, opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+       gl_FragColor = vec4(fogIt(airLit(alb * under, n, vWp, 0.5), vWp), mix(1.0, cover, uA2C));
+`}     }`,
+    { uniforms: { ...landUniforms(L, l2), uNear: { value: 0 }, uClear: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uClearN: { value: 0 } }, opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
   const canopyMat = l2 ? look2Mat(canopyMat0) : canopyMat0;
   // a grid of step S over +-E1, leaving out what lies inside +-E0 (drawn finer by the other)
   const canopyMesh = (E0: number, E1: number, S: number) => {
@@ -327,7 +337,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
   // lived on the island; 2026-10-31, the nature team's proposal): there the same places along the forest edge, the same
   // heights, are the beach forest's own trees — テリハボク, and ハスノハギリ among them (below, once the forest is built).
   // The same random numbers are drawn either way: the beach and its residents' days stay as they were.
-  const native = loc.world === 'planet';
+  const native = loc.world === 'planet', meshOf: Record<string, THREE.InstancedMesh> = {};
   for (const kind in lists) {
     const list = lists[kind]; if (!list.length) continue;
     const mesh = native && kind === 'casuarina' ? null : new THREE.InstancedMesh(geos[kind], plantMat, list.length);
@@ -353,24 +363,33 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     if (l2 && geos[kind].getAttribute('aRank')) {   // (look 2 alone: the old look keeps every leaf)
       const keepM = Math.random; Math.random = mulberry32(0x7468696e);
       try {
-        mesh.material = thinMat ??= look2Mat(plantMatOf(true)); look2Plants.set(mesh, { mat: plantMat });   // (its shadow is the whole shrub's, whoever looks: render/land-shadow.ts)
+        if (!thinMat) look2Own.add(thinMat = look2Mat(plantMatOf(true)));
+        mesh.material = thinMat; look2Plants.set(mesh, { mat: plantMat });   // (its shadow is the whole shrub's, whoever looks: render/land-shadow.ts)
         for (const l of thinLevels(geos[kind])) { const o = new THREE.InstancedMesh(l.geo, thinMat, list.length); o.frustumCulled = false; o.count = 0; o.userData.shrubs = 'far'; ghostable(o); group.add(o); thin.push({ mesh: o, from: l.from }); }
       } finally { Math.random = keepM; }
     }
-    cull.track(mesh, thin);
+    cull.track(mesh, thin); meshOf[kind] = mesh;
   }
   // (the beach plants' shapes and how they are drawn, for what grows by the residents' home — the young casuarinas
   // Dot clears for the field: robots/residents.ts. Shared: not to be disposed of)
   T.plantLook = { geo: geos, mat: plantMat };
+  // (look 2 on the dots' own island: the made models in place of these shapes, once they are here — render/models2.ts. The
+  // shapes above stay, as numbers. Which of a model's states stands where goes by the place, not by the island's dice)
+  const made: Record<string, Many> = {}; let madeN = 0;
+  if (l2 && native) {
+    models2Root(group);
+    for (const kind in MADE) if (meshOf[kind]) made[kind] = many(meshOf[kind], { ...MADE[kind], plant: true }, () => { madeN++; });
+  }
   ghosts.setFixed(fixedGhosts);
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
-  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull);
+  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull, l2 && native);
   // Dot's world: the beach trees, as the forest draws its own (one of its two shapes of each kind, its light, its sway).
   // Which kind and which shape stand at a place is the place's own (no random draws); each as tall as the casuarina was,
   // as wide as its kind grows. Near the camera the fine shape, the coarser one further off — as the forest is drawn
   // (each refilled only when the camera has moved a good way). The ids three.js draws for them: from a stream of their own.
   type Native = { it: Spot; kind: number; v: number; m: THREE.Matrix4 };
   const natives: Native[] = [];
+  let beachCast = (kind: number, v: number): { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } => { const s = forest.shape(kind, v); return { geo: s.far, mat: s.mat }; };
   let nativeUpdate = (_c: THREE.Vector3, _now = false) => {};
   if (native && lists.casuarina.length) {
     const sc = new THREE.Matrix4();
@@ -385,17 +404,25 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       for (const kind of [0, 2]) for (const v of [0, 1]) for (const lo of [false, true]) {
         const n = natives.filter((t) => t.kind === kind && t.v === v).length; if (!n) continue;
         const sh = forest.shape(kind, v), mesh = new THREE.InstancedMesh(lo ? sh.lo : sh.geo, sh.mat, n);
-        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) look2Plants.set(mesh, { mat: sh.mat, lo: sh.lo, far: sh.far }); ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh }); cull.track(mesh);
+        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; if (l2) look2Plants.set(mesh, { mat: sh.mat, lo: sh.lo }); ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh }); cull.track(mesh);
       }
     } finally { Math.random = keepM; }
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;
+    // (as made models, each with its own levels by distance: all of them in the near mesh from then on)
+    const asMade = new Map<number, Many>();
+    if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v) }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
+    const rays = new Map(meshes.filter((o) => l2 && !o.lo).map((o) => { const k = o.kind * 2 + o.v, sh = forest.shape(o.kind, o.v), R = new RayToday(sh.geo, sh.lo, sh.mat, () => !!asMade.get(k)?.shown); R.on(o.mesh); return [k, R] as const; }));
+    { const plain = beachCast; beachCast = (kind, v) => asMade.get(kind * 2 + v)?.caster('ab'[v]) ?? plain(kind, v); }
+    for (const R of rays.values()) { R.holds(0, () => [], true); R.holds(1, () => [], true); }
     nativeUpdate = (c: THREE.Vector3, now = false) => {
       if (!now && (c.x - at.x) ** 2 + (c.z - at.z) ** 2 < 15 * 15) return;
       at.copy(c);
       const seen: GhostPlant[] = [];   // (each as the forest's own: its trunk's girth wide, as tall as it stands)
       for (const o of meshes) {
-        let n = 0;
-        for (const t of natives) if (t.kind === o.kind && t.v === o.v && ((t.it.x - c.x) ** 2 + (t.it.z - c.z) ** 2 < NEAR * NEAR) !== o.lo) {
+        const R = rays.get(o.kind * 2 + o.v), nigh = (t: (typeof natives)[number]) => (t.it.x - c.x) ** 2 + (t.it.z - c.z) ** 2 < NEAR * NEAR, own = natives.filter((t) => t.kind === o.kind && t.v === o.v), as = own.filter((t) => nigh(t) !== o.lo); let n = 0;
+        R?.holds(o.lo ? 1 : 0, () => as.map((t) => t.m.elements), false); if (!o.lo) R?.split(as.length);
+        // (as made models: those far off, which today are in the other mesh, come last)
+        for (const t of asMade.get(o.kind * 2 + o.v)?.shown ? (o.lo ? [] : as.concat(own.filter((t) => !nigh(t)))) : as) {
           seen.push({ mesh: o.mesh, i: n, key: 'beach' + natives.indexOf(t), x: t.it.x, z: t.it.z, y0: t.it.y - 0.1, y1: t.it.y - 0.1 + t.it.s, r: Math.max(0.6, 0.5 * Math.hypot(t.m.elements[0], t.m.elements[2])), g: 0, t: 0 });
           o.mesh.setMatrixAt(n++, t.m);
         }
@@ -408,6 +435,24 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     // understorey has them — robots/residents.ts)
     const yh = forest.shape(1, 0, true);
     T.plantLook.sapling = { geo: yh.geo, mat: yh.mat, wide: yh.wide };
+  }
+  // (look 2: all of them for the shadows far off, which are kept from frame to frame: render/land-shadow.ts)
+  if (l2) {
+    const kinds = Object.keys(lists).filter((k) => lists[k].length && !(native && k === 'casuarina')).map((k) => ({ kind: k, list: lists[k] as Spot[], geo: geos[k].getAttribute('aRank') ? quietIds(() => castShrub(geos[k])) : geos[k] }));
+    look2Far.set(group, {
+      get ver() { return forest.changes + madeN + models2Still.ver; },
+      each(x, z, r, put) {
+        forest.casters(x, z, r, put); models2Still.each(x, z, r, put);
+        for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) { const c = beachCast(t.kind, t.v); put(c.geo, c.mat, t.m.elements, 0); }
+        for (const k of kinds) {
+          const M = made[k.kind], st = MADE[k.kind]?.state, by = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } | null>();
+          for (const it of k.list) if ((it.x - x) ** 2 + (it.z - z) ** 2 < r * r) {
+            const n = typeof st === 'function' ? st(0, it.x, it.z) : st ?? ''; if (M && !by.has(n)) by.set(n, M.caster(n)); const c = by.get(n);
+            put(c?.geo ?? k.geo, c?.mat ?? plantMat, it.m!.elements, 0);
+          }
+        }
+      },
+    });
   }
   // how tall the growth is at a point (m): for those who walk on the island and go round what is above their
   // waist (robots/residents.ts). The shrubs and rocks one by one; inside the forest, its undergrowth.
@@ -438,6 +483,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     },
     cleared: (x: number, z: number) => forest.cleared(x, z),
     look: (kind: number) => forest.look(kind),
+    model: l2 && native ? (kind: number, v: number) => forest.model(kind, v) : null,
   };
   solids.source((x, z, r, f) => forest.trunks(x, z, r, (t) => f({ kind: 'trunk', x: t.x, z: t.z, r: Math.max(0.55, 0.058 * t.h), y0: t.y - 0.5, y1: t.y + t.h })));   // (a tall tree's foot is wider: nature-look HANDOFF §4)
   T.vegH = (x: number, z: number, pad = 0) => {   // (pad: a margin round each plant, to keep clear of it)
@@ -466,11 +512,17 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       out({ kind: 'tree', base: new THREE.Vector3(...T0.base).applyMatrix4(t.m), top: new THREE.Vector3(...T0.top).applyMatrix4(t.m), r0: T0.r0 * t.it.s, r1: T0.r1 * t.it.s });
     }
   };
+  // (look 2: the small things on the ground, and what its soft shade is worked out from — looks only)
+  let homes: [number, number][] = [[64, -147], [333, 66], [405, -285], [-117, -290]];   // (until the residents are here: render/open2.ts says)
+  const near2 = (x: number, z: number, y: number, r: number) => !homes.some(([a, b], i) => Math.hypot(x - a, z - b) < (i ? 5 : 9) + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
+  const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: near2 }) : null;
+  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][]) => { homes = at; } } : null;
   return {
+    bits, open,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
     update(cam: THREE.Vector3, near: number) {
-      forest.update(cam, near); nativeUpdate(cam); (canopyMat.uniforms.uNear as { value: number }).value = near;
+      forest.update(cam, near); nativeUpdate(cam); bits?.update(cam, performance.now(), near); (canopyMat.uniforms.uNear as { value: number }).value = near;
       // under the trees? then the air there is hazy (render/common.ts fogAir)
       const inF = Math.abs(cam.x) < FAR && Math.abs(cam.z) < FAR && cam.y > 0 && can(cam.x, cam.z) > 0.5 && cam.y < top(cam.x, cam.z).y - 0.5 ? 1 : 0;
       U.uHaze.value += (inF - U.uHaze.value) * 0.05;
@@ -525,6 +577,13 @@ function thinLevels(g: THREE.BufferGeometry) {
     const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);
     o.setIndex(keep); return { geo: o, from: THIN.at[l] };
   });
+}
+/** The shape a shrub throws its shadow with far off (look 2): as it is drawn a long way off, for good — a third of its leaves, grown wide. */
+function castShrub(g: THREE.BufferGeometry) {
+  const k = THIN.keep[2], rank = g.getAttribute('aRank').array, mid = g.getAttribute('aMid').array, P = g.getAttribute('position').array, p = new Float32Array(P.length);
+  for (let i = 0; i < P.length; i++) { const r = rank[Math.floor(i / 3)], open = r < 0 ? 1 : Math.min(1, Math.max(0, (k * (1 + THIN.soft) - r) / THIN.soft)) * k ** -THIN.widen; p[i] = mid[i] + (P[i] - mid[i]) * open; }
+  const o = new THREE.BufferGeometry(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]);
+  o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setIndex([...thinLevels(g)[1].geo.index!.array]); return o;
 }
 class Builder {
   p: number[] = []; n: number[] = []; c: number[] = []; w: number[] = []; i: number[] = [];

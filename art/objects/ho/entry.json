@@ -1,0 +1,345 @@
+{
+ "id": "ho",
+ "name": "The sail mat, woven of アダン strips: being woven, done and rolled, torn, furled round the mast",
+ "lane": "H",
+ "file": "models/ho.glb",
+ "stateNames": [
+  "weaving",
+  "done",
+  "torn",
+  "furled"
+ ],
+ "bytes": 2324216,
+ "pictureBytes": 1962220,
+ "pictures": {
+  "ho/sail_d.png": {
+   "px": 768,
+   "bytes": 126212
+  },
+  "ho/sail_n.png": {
+   "px": 768,
+   "bytes": 165172
+  },
+  "pand_d.png": {
+   "px": 1024,
+   "bytes": 96192
+  },
+  "pand_n.png": {
+   "px": 1024,
+   "bytes": 630640
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "pand",
+  "rope",
+  "sail"
+ ],
+ "states": {
+  "weaving": {
+   "near": {
+    "triangles": 2504,
+    "draws": 2,
+    "min": [
+     -0.7518,
+     -0.0121,
+     -0.8
+    ],
+    "max": [
+     0.7418,
+     0.0244,
+     0.9011
+    ]
+   },
+   "mid": {
+    "triangles": 504,
+    "draws": 2,
+    "min": [
+     -0.7565,
+     -0.0117,
+     -0.8
+    ],
+    "max": [
+     0.7465,
+     0.0238,
+     0.9018
+    ]
+   },
+   "far": {
+    "triangles": 56,
+    "draws": 2,
+    "min": [
+     -0.7593,
+     0.013,
+     -0.8
+    ],
+    "max": [
+     0.7568,
+     0.017,
+     0.9012
+    ]
+   },
+   "shadow": {
+    "triangles": 44,
+    "draws": 1,
+    "min": [
+     -0.759,
+     0.013,
+     -0.8
+    ],
+    "max": [
+     0.6792,
+     0.017,
+     0.9016
+    ]
+   }
+  },
+  "done": {
+   "near": {
+    "triangles": 2594,
+    "draws": 2,
+    "min": [
+     -0.625,
+     -0.0023,
+     -0.077
+    ],
+    "max": [
+     0.625,
+     0.1522,
+     0.0855
+    ]
+   },
+   "mid": {
+    "triangles": 180,
+    "draws": 2,
+    "min": [
+     -0.625,
+     0.0023,
+     -0.0734
+    ],
+    "max": [
+     0.625,
+     0.1477,
+     0.0734
+    ]
+   },
+   "far": {
+    "triangles": 28,
+    "draws": 1,
+    "min": [
+     -0.625,
+     0.0039,
+     -0.0702
+    ],
+    "max": [
+     0.625,
+     0.1434,
+     0.0706
+    ]
+   },
+   "shadow": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -0.625,
+     0.0107,
+     -0.0702
+    ],
+    "max": [
+     0.625,
+     0.1418,
+     0.0723
+    ]
+   }
+  },
+  "torn": {
+   "near": {
+    "triangles": 1872,
+    "draws": 2,
+    "min": [
+     -0.625,
+     -0.012,
+     -0.8
+    ],
+    "max": [
+     0.625,
+     0.029,
+     0.806
+    ]
+   },
+   "mid": {
+    "triangles": 284,
+    "draws": 2,
+    "min": [
+     -0.625,
+     -0.0121,
+     -0.8
+    ],
+    "max": [
+     0.625,
+     0.0298,
+     0.8
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.625,
+     0.017,
+     -0.8
+    ],
+    "max": [
+     0.625,
+     0.017,
+     0.8
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -0.625,
+     0.017,
+     -0.8
+    ],
+    "max": [
+     0.625,
+     0.017,
+     0.8
+    ]
+   }
+  },
+  "furled": {
+   "near": {
+    "triangles": 2992,
+    "draws": 2,
+    "min": [
+     -0.1521,
+     -0.625,
+     -0.0767
+    ],
+    "max": [
+     0.0021,
+     0.625,
+     0.0855
+    ]
+   },
+   "mid": {
+    "triangles": 200,
+    "draws": 2,
+    "min": [
+     -0.1477,
+     -0.625,
+     -0.0734
+    ],
+    "max": [
+     -0.0023,
+     0.625,
+     0.0734
+    ]
+   },
+   "far": {
+    "triangles": 28,
+    "draws": 1,
+    "min": [
+     -0.1434,
+     -0.625,
+     -0.0702
+    ],
+    "max": [
+     -0.0039,
+     0.625,
+     0.0706
+    ]
+   },
+   "shadow": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -0.1418,
+     -0.625,
+     -0.0702
+    ],
+    "max": [
+     -0.0107,
+     0.625,
+     0.0723
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 18
+ },
+ "anchors": {
+  "tie": {
+   "at": [
+    -0.1,
+    0.4375,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "weave picture: own, art/objects/ho/tex.py",
+  "leaf and rope pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "weaving/mid": [
+   0.97,
+   0.99,
+   0.98
+  ],
+  "weaving/far": [
+   0.84,
+   0.88,
+   0.84
+  ],
+  "done/mid": [
+   0.88,
+   0.87,
+   0.87
+  ],
+  "done/far": [
+   0.9,
+   0.89,
+   0.88
+  ],
+  "torn/mid": [
+   1.0,
+   1.01,
+   1.0
+  ],
+  "torn/far": [
+   0.95,
+   0.96,
+   0.95
+  ],
+  "furled/mid": [
+   0.87,
+   0.87,
+   0.87
+  ],
+  "furled/far": [
+   0.86,
+   0.86,
+   0.85
+  ]
+ }
+}

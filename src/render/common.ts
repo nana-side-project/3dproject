@@ -1,5 +1,7 @@
 // Shared uniforms and the GLSL lighting model every underwater material uses.
 import * as THREE from 'three';
+import { LOOK2 } from './look';
+import { S2U, SKY2_COMMON, sky2Sun } from './sky2';   // (look 2's sky on the residents' island: nothing of it is in any shader unless ?look=2)
 import milkyUrl from '../milkyway.jpg';   // the Milky Way on the celestial sphere (RA/Dec): NASA SVS Deep Star Maps 2020, from Gaia DR2
 
 // Materials here are hand-written ShaderMaterials authored in display space; keep three from
@@ -56,10 +58,13 @@ export const U = {
   uLowFx: { value: 0 },          // 1 on the lightest tier: one caustic net, one scale of reef rock, no corallite relief, triplanar from the main faces only
   uLodPos: { value: new THREE.Vector3() },   // measured from here: the drone itself, not the camera (which swings round it and bobs)
   uSandRot: { value: 0 },        // ripple crests run across the tidal current
+  ...(LOOK2 ? { uL2Sea: { value: 0 } } : {}),   // (look 2: 1 while the sea from the air is render/sea2.ts's, which puts the water's colour and the wet sand on itself)
   // the sea cave's light volume (see ocean/cave.ts); off in seas without one
   uCaveTex: { value: EMPTY_CAVE }, uCaveAtlas: { value: new THREE.Vector2(1, 1) }, uCaveOn: { value: 0 }, uCamCave: { value: 1 },
   uCaveXf: { value: new THREE.Vector4(0, 0, 1, 0) }, uCaveMin: { value: new THREE.Vector3() }, uCaveExt: { value: new THREE.Vector3(1, 1, 1) }, uCaveN: { value: new THREE.Vector3(1, 1, 1) },
+  ...(LOOK2 ? S2U : {} as typeof S2U),
 };
+if (LOOK2) sky2Sun(U.uAirSun);
 
 // Light reaching a point inside the cave volume: x = sun, y = open sky. vec2(1) outside it.
 export const CAVE_GLSL = /* glsl */ `
@@ -83,14 +88,14 @@ vec2 caveLight(vec3 wp){
 }
 `;
 
-export const COMMON = /* glsl */ `
+const COMMON1 = /* glsl */ `
 uniform float uTime; uniform vec3 uCamPos; uniform vec3 uCamFwd; uniform float uA2C;
 uniform vec3 uUp; uniform vec3 uHor; uniform vec3 uDown; uniform float uFogDen; uniform float uLamp; uniform vec3 uLampPos; uniform vec3 uLampDir; uniform vec4 uSpot; uniform vec4 uFire; uniform vec4 uCut; uniform float uHaze; uniform vec4 uLights[4]; uniform vec4 uLightR; uniform vec3 uLightC[4]; uniform vec3 uAbs; uniform float uSeaH; uniform float uWetH;
 uniform vec3 uSunDir; uniform float uSunI; uniform float uAmb; uniform float uNight; uniform vec3 uTint;
 uniform vec3 uShaftCol; uniform float uShaftI; uniform float uGolden;
 uniform float uWave; uniform float uRain; uniform float uFlash; uniform float uFlashW; uniform float uCloud; uniform vec3 uWind; uniform float uMurk;
 uniform vec3 uSkyLo; uniform vec3 uSkyHi; uniform vec3 uMoonDir; uniform float uMoonI; uniform float uMoonVeil; uniform float uGlowK; uniform vec2 uCurrent; uniform float uLodR; uniform vec3 uLodPos; uniform float uLowFx;
-uniform float uSeaWorld; uniform float uVolOff; uniform float uSwell; uniform vec4 uBoil; uniform vec4 uFoam[3]; uniform vec3 uAirSun; uniform vec3 uAirMoon; uniform float uMoonIllum; uniform mat3 uStarM; uniform sampler2D uMilky; uniform float uAurora; uniform vec4 uBolt;
+uniform float uSeaWorld; uniform float uVolOff; uniform float uSwell; uniform vec4 uBoil; uniform vec4 uFoam[3]; uniform vec3 uAirSun; uniform vec3 uAirMoon; uniform float uMoonIllum; uniform mat3 uStarM; uniform sampler2D uMilky; uniform float uAurora; uniform vec4 uBolt;${LOOK2 ? ' uniform float uL2Sea;' : ''}
 #define SUN uSunDir
 ${CAVE_GLSL}
 // (no sin of a large number: a phone's GPU works that out so roughly that hashed cells far from the origin
@@ -331,7 +336,7 @@ vec3 fogAir(vec3 col, vec3 wp){
     float ca = max(-dir.y, 0.02), sa = sqrt(1.0 - ca * ca), sw = sa / 1.333, cw = sqrt(1.0 - sw * sw);
     float edge = max(abs(wp.x), abs(wp.z));
     float dw = (uSeaH - wp.y) / cw + smoothstep(SEA_WORLD - 143.0, SEA_WORLD - 26.0, edge) * 160.0;   // past the modelled seabed, the reef drops into the blue (in its last stretch only: an island's survey reaches far)
-    dw += d * 0.08;   // the moving surface scrambles what lies far off below it
+    dw += d * 0.08;   // the moving surface scrambles what lies far off below it${LOOK2 ? '\n    dw *= 1.0 - uL2Sea;' : ''}
     vec3 dirW = normalize(vec3(dir.x * sw / max(sa, 1e-4), -cw, dir.z * sw / max(sa, 1e-4)));
     vec3 T = exp(-uFogDen * (1.0 + 2.2 * uMurk) * vec3(1.4, 1.0, 0.78) * dw);
     col = col * T + mix(hazeCol(dirW) * vec3(0.4, 0.5, 0.62), vec3(0.2, 0.24, 0.17) * (0.3 + 0.7 * uSunI), uMurk * 0.6) * (1.0 - T);   // light scattered back up out of the deep: dark ultramarine
@@ -369,6 +374,8 @@ vec3 shade(vec3 alb, vec3 wp, vec3 n, float causAmt){
   return fogIt(col, wp);
 }
 `;
+
+export const COMMON = LOOK2 ? SKY2_COMMON(COMMON1) : COMMON1;
 
 export const mat = (vs: string, fs: string, extra: { uniforms?: any; defines?: any; opts?: any } = {}) =>
   new THREE.ShaderMaterial(Object.assign({

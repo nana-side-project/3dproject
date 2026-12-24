@@ -1,0 +1,216 @@
+{
+ "id": "kamado",
+ "name": "焚き火の炉 (fire pit: a ring of nine stones, a bed of ash, the sticks)",
+ "lane": "H",
+ "file": "models/kamado.glb",
+ "stateNames": [
+  "ring",
+  "sticks"
+ ],
+ "bytes": 2631364,
+ "pictureBytes": 2421656,
+ "pictures": {
+  "kamado/ash_d.png": {
+   "px": 512,
+   "bytes": 83142
+  },
+  "kamado/ash_n.png": {
+   "px": 512,
+   "bytes": 169812
+  },
+  "rock_d.png": {
+   "px": 768,
+   "bytes": 118644
+  },
+  "rock_n.png": {
+   "px": 768,
+   "bytes": 444630
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "ash",
+  "bark",
+  "end",
+  "rock"
+ ],
+ "states": {
+  "ring": {
+   "near": {
+    "triangles": 3971,
+    "draws": 2,
+    "min": [
+     -0.5307,
+     -0.0485,
+     -0.5402
+    ],
+    "max": [
+     0.5528,
+     0.1679,
+     0.5489
+    ]
+   },
+   "mid": {
+    "triangles": 952,
+    "draws": 2,
+    "min": [
+     -0.5307,
+     -0.0485,
+     -0.5402
+    ],
+    "max": [
+     0.5528,
+     0.1679,
+     0.5489
+    ]
+   },
+   "far": {
+    "triangles": 96,
+    "draws": 2,
+    "min": [
+     -0.4941,
+     -0.0363,
+     -0.5325
+    ],
+    "max": [
+     0.535,
+     0.1543,
+     0.519
+    ]
+   },
+   "shadow": {
+    "triangles": 90,
+    "draws": 1,
+    "min": [
+     -0.4814,
+     -0.0229,
+     -0.5064
+    ],
+    "max": [
+     0.5211,
+     0.1364,
+     0.504
+    ]
+   }
+  },
+  "sticks": {
+   "near": {
+    "triangles": 2220,
+    "draws": 2,
+    "min": [
+     -0.5645,
+     0.0223,
+     -0.5327
+    ],
+    "max": [
+     0.529,
+     0.1752,
+     0.5421
+    ]
+   },
+   "mid": {
+    "triangles": 552,
+    "draws": 2,
+    "min": [
+     -0.5639,
+     0.0304,
+     -0.5322
+    ],
+    "max": [
+     0.5292,
+     0.1726,
+     0.5418
+    ]
+   },
+   "far": {
+    "triangles": 84,
+    "draws": 1,
+    "min": [
+     -0.5666,
+     0.032,
+     -0.5344
+    ],
+    "max": [
+     0.5279,
+     0.1762,
+     0.542
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.5601,
+     0.0262,
+     -0.5373
+    ],
+    "max": [
+     0.5252,
+     0.1838,
+     0.5349
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {
+  "flame": {
+   "at": [
+    0.0,
+    0.1,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "stone, bark, cut-end pictures: the kit's (own, art/kit/tex.py; bark photograph CC0, see art/kit/mats.py)",
+  "ash picture: own (paint.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "ring/mid": [
+   0.95,
+   0.95,
+   0.96
+  ],
+  "ring/far": [
+   0.83,
+   0.85,
+   0.88
+  ],
+  "sticks/mid": [
+   0.96,
+   0.95,
+   0.95
+  ],
+  "sticks/far": [
+   0.86,
+   0.85,
+   0.84
+  ]
+ }
+}

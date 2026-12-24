@@ -9,6 +9,7 @@
 //    ids it draws — so adding this look leaves the world's random draws, and the count of them, as they were.
 // Test knob: ?coirlook=wet|dry|both lays a test worksite by Dot's home (LAB; the host's WorksiteLook replaces it).
 import * as THREE from 'three';
+import { many } from '../render/models2';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
@@ -330,7 +331,7 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
     for (const look of ['cut', 'broken'] as const) sets[`bamboo-mast/${look}`] = [mk(mastGeo(look), TONES[`bamboo-mast/${look}`], -1)];
     // the sail's pandanus: the beach's own shape and light (ocean/shore.ts), one tree cut by stages (the same tree each
     // look: the cut leaves leave their stubs)
-    if (plantMat) for (const look of ['full', 'thinned', 'stripped'] as const) { const m = new THREE.InstancedMesh(pandanusCutGeo(look, 0x61646e), plantMat, 4); m.count = 0; m.frustumCulled = false; group.add(m); sets[`fixture/pandanus-tree/${look}`] = [m]; }
+    if (plantMat) for (const look of ['full', 'thinned', 'stripped'] as const) { const m = new THREE.InstancedMesh(pandanusCutGeo(look, 0x61646e), plantMat, 4); m.count = 0; m.frustumCulled = false; group.add(m); sets[`fixture/pandanus-tree/${look}`] = [m]; many(m, { id: 'adan', state: look }); }
     sets['fixture/raft'] = [];   // (main draws the raft itself: nothing of the fixture's own here)
     { const logs = mergeGeometries(Array.from({ length: 6 }, (_, k) => { const c = new THREE.CylinderGeometry(0.07, 0.08, 1.4, 7); c.deleteAttribute('uv'); c.rotateZ(Math.PI / 2); c.translate(0, 0.08, -0.35 + k * 0.14); return c; }))!;
       const n = logs.getAttribute('position').count; logs.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3)); logs.setAttribute('aIn', new THREE.Float32BufferAttribute(new Array(n).fill(1), 1));
@@ -425,15 +426,15 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
   const counts = () => Object.fromEntries(Object.entries(sets).filter(([, ms]) => ms.length).map(([k, ms]) => [k, ms[0].count]));
   /** Keep to what the world says: read `looks()` and `spots()` (the residents' worksiteLooks / worksiteSpots) about once
    *  a second while drawn — laid out again only when something there has changed. */
-  let readAt = -1e9, last = '';
+  let readAt = -1e9, last = ''; const tick = { now: () => {} };
   function follow(looks: () => WorksiteLook[], spots: () => Record<string, { x: number; z: number; face?: number }>, face = 0.4) {
-    sets['fiber-bundle/wet'][0].onBeforeRender = () => {   // (always drawn: frustumCulled off; a mesh's hook, so it costs nothing when the sea is not)
+    sets['fiber-bundle/wet'][0].onBeforeRender = tick.now = () => {   // (always drawn: frustumCulled off; a mesh's hook, so it costs nothing when the sea is not)
       const now = performance.now(); if (now - readAt < 1000) return; readAt = now;
       const L = looks(), key = JSON.stringify(L); if (key === last) return; last = key;
       const S = spots(); set(L, (id) => (S[id] ? { x: S[id].x, z: S[id].z, face: S[id].face ?? face, wall: S[id].face !== undefined } : null));   // (a site's own facing: at a wall)
     };
   }
-  return { group, set, follow, counts };
+  return { group, set, follow, counts, sets, tick: () => tick.now() };   // (sets, tick: for look 2, which draws other shapes in these places — robots/things2-table.ts)
 }
 
 /** LAB: the test knob's worksite by Dot's home: ?coirlook=wet|dry|bare — main's test data (WORKSITE_LOOK_FIXTURES 'fiber-wet':

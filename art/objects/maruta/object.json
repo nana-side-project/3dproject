@@ -1,0 +1,12 @@
+{
+ "id": "maruta", "lane": "B", "name": "流木の丸太 (loose driftwood log)",
+ "builder": "src/robots/items.ts:38 (driftwoodGeo); carried src/robots/residents.ts:4286, on the bench :350, :4750, beside it :1117-1127",
+ "note": "Lies along x. The log bows towards +z: its middle runs through (0, 0, .035), while the origin, where the island holds and turns it, stays at (0, 0, 0). On the bench the island shrinks it along x, so no end is special.",
+ "states": { "whole": { "frozen": { "min": [-0.4301, -0.045, -0.043], "max": [0.42285, 0.0897, 0.0742], "tol": 0.002 } } },
+ "old": { "whole": { "from": "src/robots/items.ts", "get": "driftwoodGeo()", "tint": "cfc3ad" } },
+ "triangles": { "near": 2000, "mid": 500, "far": 100, "shadow": 80 }, "upto": { "near": 8, "mid": 25 },
+ "materials": 2, "bytes": 400000,
+ "anchors": { "grip": { "at": [0, 0, 0] } }, "needs": ["grip"],
+ "stage": { "sample": "Driftwood", "rest": "lie" },
+ "sources": [ "driftwood and cut end pictures: own (art/kit/tex.py)", "shape: own" ]
+}

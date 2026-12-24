@@ -15,7 +15,7 @@ import { loadModelFile } from 'island-model-file'
 import { SEA } from '../../../kit/stage/water.js'
 const V = (x, y, z) => new THREE.Vector3(x, y, z), kit = window.scene
 const ISHI = {}, food = ['ownstone', 'urchin', 'crab', 'clam', 'half'], stuff = new THREE.MeshStandardMaterial({ color: 0xb8a080 })
-export const stocked = loadModelFile('/public/models/rakko-ishi.glb').then(g => { for (const n of food) g.scene.getObjectByName(n).traverse(o => { if (o.isMesh) ISHI[n] = { geo: o.geometry, mat: o.material } }); useStock({ lib: { shape: n => ISHI[n] ?? island.shape(n), tool: n => island.tool(n) }, names: [...NAMES, ...food], rope: stuff, bits: new THREE.MeshStandardMaterial({ color: 0xffffff }) }); drawHolds(true) })
+export const stocked = loadModelFile('/public/models/rakko-tabemono.glb').then(g => { for (const n of food) g.scene.getObjectByName(n).traverse(o => { if (o.isMesh) ISHI[n] = { geo: o.geometry, mat: o.material } }); useStock({ lib: { shape: n => ISHI[n] ?? island.shape(n), tool: n => island.tool(n) }, names: [...NAMES, ...food], rope: stuff, bits: new THREE.MeshStandardMaterial({ color: 0xffffff }) }); drawHolds(true) })
 let group = null
 let A = null, W = null, B = null, OFF = V(0, 0, 0), now = ''
 const all = [...scenes, ...sharedScenes('rakko')]

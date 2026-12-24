@@ -1,0 +1,17 @@
+{
+ "id": "ho", "lane": "H", "name": "The sail mat, woven of アダン strips: being woven, done and rolled, torn, furled round the mast",
+ "builder": "src/robots/sail-look.ts:92, laid out in src/robots/coir-look.ts (aboard)",
+ "note": "One fixed picture of the weaving, whatever the world's hidden number says. Island axes: spread mats lie on y 0, 1.25 (x) by 1.6 (z). furled is done turned upright exactly as today (length along y, centred), wound loosely round the place the mast has in it: x -.1, z 0, radius .03.",
+ "states": {
+  "weaving": { "frozen": { "min": [-0.765, 0, -0.8], "max": [0.748, 0.014, 0.908], "tol": 0.02 } },
+  "done": { "frozen": { "min": [-0.625, 0, -0.075], "max": [0.625, 0.15, 0.075], "tol": 0.012 } },
+  "torn": { "frozen": { "min": [-0.625, 0, -0.8], "max": [0.625, 0.022, 0.8], "tol": 0.02 } },
+  "furled": { "frozen": { "min": [-0.15, -0.625, -0.075], "max": [0, 0.625, 0.075], "tol": 0.012 } }
+ },
+ "old": { "weaving": { "from": "src/robots/sail-look.ts", "get": "matGeo('weaving')", "tint": "b59c66" }, "done": { "from": "src/robots/sail-look.ts", "get": "matGeo('done')", "tint": "b59c66" }, "torn": { "from": "src/robots/sail-look.ts", "get": "matGeo('torn')", "tint": "b59c66" } },
+ "triangles": { "near": 3000, "mid": 700, "far": 80, "shadow": 60 }, "upto": { "near": 6, "mid": 18 },
+ "materials": 3, "bytes": 1500000,
+ "anchors": { "tie": { "at": [-0.1, 0.4375, 0] } }, "needs": ["tie"],
+ "stage": { "scale": 1.0, "cam": { "fill": 0.8, "tilt": 34 }, "close": { "fill": 2.6, "tilt": 34 } },
+ "sources": [ "weave picture: own, art/objects/ho/tex.py", "leaf and rope pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

@@ -6,6 +6,7 @@
 //  3. bloom from a dual-Kawase mip chain;
 //  4. composite: exposure, ACES filmic tone mapping, slight chromatic fringing, vignette and grain.
 import { LOOK2 } from './look';
+import { S2U } from './sky2';
 import * as THREE from 'three';
 import { U, CAVE_GLSL } from './common';
 import type { TierSettings } from '../quality';
@@ -32,6 +33,7 @@ function rt(w: number, h: number, depth = false, samples = 0) {
   return t;
 }
 
+const AT = LOOK2 ? 'at' : 'vUv';
 export class Post {
   private scene = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -160,11 +162,12 @@ export class Post {
       varying vec2 vUv;
       ${NOISE}
       vec3 viewPos(vec2 uv){ float d = texture2D(tDepth, uv).r; vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
-      void main(){
-        float d = texture2D(tDepth, vUv).r;
+      void main(){${LOOK2 ? `
+        vec2 at = vUv - 0.5 * uTexel;   // (this pass is half as fine: its own middle falls on the seam between four pixels, where rounding could take the same row twice — a line across the picture)` : ''}
+        float d = texture2D(tDepth, ${AT}).r;
         if (d >= 0.9999) { gl_FragColor = vec4(1.0); return; }
-        vec3 P = viewPos(vUv);
-        vec3 N = normalize(cross(viewPos(vUv + vec2(uTexel.x, 0.0)) - P, viewPos(vUv + vec2(0.0, uTexel.y)) - P));
+        vec3 P = viewPos(${AT});
+        vec3 N = normalize(cross(viewPos(${AT} + vec2(uTexel.x, 0.0)) - P, viewPos(${AT} + vec2(0.0, uTexel.y)) - P));
         if (dot(N, -P) < 0.0) N = -N;
         float rUv = uRadius * uF * 0.5 / max(-P.z, 0.1);
         vec2 cq = mod(floor(gl_FragCoord.xy), 4.0);
@@ -174,7 +177,7 @@ export class Post {
           float t = (float(i) + 0.5) / float(SAMPLES);
           float a = ang + float(i) * 2.39996;
           vec2 off = vec2(cos(a) / uAspect, sin(a)) * sqrt(t) * rUv;
-          vec3 v = viewPos(vUv + off) - P;
+          vec3 v = viewPos(${AT} + off) - P;
           float dist = length(v);
           occ += max(0.0, dot(N, v) / (dist + 1e-3) - 0.1) * (1.0 - smoothstep(uRadius * 0.7, uRadius * 1.8, dist));
         }
@@ -224,12 +227,12 @@ export class Post {
       tScene: { value: null }, tVol: { value: null }, tBloom: { value: null }, tAO: { value: null }, uUseAO: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uVolTexel: { value: new THREE.Vector2() },
       tDepth: { value: null }, uNear: { value: 0.08 }, uFar: { value: 460 },
       uBloom: { value: 0.12 }, uUseVol: { value: 1 }, uUseBloom: { value: 1 }, uExposure: { value: 1.4 },
-      uTime: U.uTime, uAspect: { value: 1 }, uNight: U.uNight, uWB: { value: new THREE.Vector3(1, 1, 1) },
+      uTime: U.uTime, uAspect: { value: 1 }, uNight: U.uNight, uWB: { value: new THREE.Vector3(1, 1, 1) }, ...(LOOK2 ? { uS2On: S2U.uS2On } : {}),
     },
     fragmentShader: /* glsl */ `
       uniform sampler2D tScene; uniform sampler2D tVol; uniform sampler2D tBloom; uniform sampler2D tAO; uniform float uUseAO; uniform vec2 uAOTexel; uniform vec2 uVolTexel;
       uniform sampler2D tDepth; uniform float uNear; uniform float uFar;
-      uniform float uAirK; uniform float uBloom; uniform float uUseVol; uniform float uUseBloom; uniform float uExposure; uniform float uTime; uniform float uAspect; uniform float uNight; uniform vec3 uWB;
+      uniform float uAirK; uniform float uBloom; uniform float uUseVol; uniform float uUseBloom; uniform float uExposure; uniform float uTime; uniform float uAspect; uniform float uNight; uniform vec3 uWB;${LOOK2 ? ' uniform float uS2On;' : ''}
       varying vec2 vUv;
       ${NOISE}
       vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
@@ -265,8 +268,8 @@ export class Post {
         col *= uWB * uExposure;
         col = aces(col);
         col = pow(col, vec3(1.0 / 2.2));
-        col *= 1.0 - smoothstep(0.18, 0.75, r2) * 0.42;                 // vignette
-        col += (h12(gl_FragCoord.xy + fract(uTime * 7.13) * 517.0) - 0.5) * 0.012;  // fine grain, hides banding (a new pattern every frame)
+        col *= 1.0 - smoothstep(${LOOK2 ? 'mix(0.18, 0.10, uS2On), mix(0.75, 1.10, uS2On), r2) * mix(0.42, 0.16, uS2On)' : '0.18, 0.75, r2) * 0.42'};                 // vignette
+        col += (h12(gl_FragCoord.xy + fract(uTime * 7.13) * 517.0) - 0.5) * ${LOOK2 ? 'mix(0.012, 0.008, uS2On)' : '0.012'};  // fine grain, hides banding (a new pattern every frame)
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

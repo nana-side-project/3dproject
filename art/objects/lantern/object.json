@@ -1,4 +1,5 @@
 {
+ "bank": false,
  "id": "lantern", "lane": "D", "name": "ランタン (Lantern): box with a ring of light for a face, four long legs whose front feet open",
  "builder": "src/robots/models.ts:324-444 (makeLantern); shape and paint from docs/proposals/look-acting/cast/lantern (approved)",
  "note": "Written with joints and a skin by rig.py, not by the kit's own writer. Joint positions are the actor's (DESIGN.md 5.2); the numbers the island lives by are kept by the body of record. Pictures: node art/objects/lantern/stills.mjs",

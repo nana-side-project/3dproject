@@ -1,0 +1,117 @@
+{
+ "id": "namako-hitode",
+ "name": "ナマコとアオヒトデ (black sea cucumber, blue starfish)",
+ "lane": "J",
+ "file": "models/namako-hitode.glb",
+ "stateNames": [
+  "cucumber",
+  "star"
+ ],
+ "bytes": 142940,
+ "pictureBytes": 98418,
+ "pictures": {
+  "sango-eda/atra_d.png": {
+   "px": 256,
+   "bytes": 23574
+  },
+  "sango-eda/atra_n.png": {
+   "px": 256,
+   "bytes": 33958
+  },
+  "sango-eda/linckia_d.png": {
+   "px": 256,
+   "bytes": 16370
+  },
+  "sango-eda/linckia_n.png": {
+   "px": 256,
+   "bytes": 24516
+  }
+ },
+ "materials": [
+  "atra",
+  "linckia"
+ ],
+ "states": {
+  "cucumber": {
+   "near": {
+    "triangles": 588,
+    "draws": 1,
+    "min": [
+     -0.165,
+     0.005,
+     -0.0583
+    ],
+    "max": [
+     0.165,
+     0.071,
+     0.0354
+    ]
+   },
+   "mid": {
+    "triangles": 112,
+    "draws": 1,
+    "min": [
+     -0.165,
+     0.005,
+     -0.0583
+    ],
+    "max": [
+     0.165,
+     0.071,
+     0.0354
+    ]
+   }
+  },
+  "star": {
+   "near": {
+    "triangles": 549,
+    "draws": 1,
+    "min": [
+     -0.1085,
+     0.0,
+     -0.1276
+    ],
+    "max": [
+     0.1341,
+     0.028,
+     0.1276
+    ]
+   },
+   "mid": {
+    "triangles": 115,
+    "draws": 1,
+    "min": [
+     -0.1085,
+     0.0,
+     -0.1276
+    ],
+    "max": [
+     0.1341,
+     0.028,
+     0.1276
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "atra and linckia pictures: own (sango-eda/pictures.py)",
+  "shapes: own, after Holothuria atra and Linckia laevigata"
+ ],
+ "matched": {
+  "cucumber/mid": [
+   1.03,
+   1.03,
+   1.03
+  ],
+  "star/mid": [
+   1.05,
+   1.04,
+   1.04
+  ]
+ }
+}

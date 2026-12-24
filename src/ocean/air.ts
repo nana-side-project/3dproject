@@ -2,7 +2,7 @@
 // real stars over the site, and rain.
 import * as THREE from 'three';
 import { mat, U } from '../render/common';
-import { SKY_LAST } from '../render/look';
+import { LOOK2, SKY_LAST } from '../render/look';
 import { oceanScene } from './scenery';
 import type { Water } from './water';
 import { SEA_REACH } from '../render/sea-reach';
@@ -143,7 +143,7 @@ export const seaTop = new THREE.Mesh(DISC, mat(
      float nv = max(dot(n, V), 0.02);
      float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
      vec3 r = reflect(dir, n); r.y = abs(r.y);
-     vec3 col = skyAir(r, 0.0) * F;
+     vec3 col = ${LOOK2 ? 'skyFull' : 'skyAir'}(r, 0.0) * F;
      // glitter of the sun and the moon: a microfacet highlight that spreads into a path with distance
      vec3 sc = sunAirCol() * (1.0 - 0.85 * uCloud);
      for (int k = 0; k < 2; k++) {
@@ -178,7 +178,7 @@ export const seaTop = new THREE.Mesh(DISC, mat(
      float lf = seaFoam(p); foam = max(foam, lf); rough += lf * 0.05;
      vec3 foamC = (sunAirCol() * max(uAirSun.y, 0.0) * 0.9 + skyAir(vec3(0.0, 1.0, 0.0), -1.0) * 0.8) * (1.0 + uFlash);
      // far off, the air itself: the sea melts into the sky at the horizon
-     float fh = 1.0 - exp(-d / 18000.0);
+     float fh = 1.0 - exp(-d / ${LOOK2 ? 'mix(18000.0, min(18000.0, uS2Air.x), uS2On)' : '18000.0'});
      vec3 haze = skyAir(normalize(vec3(dir.x, 0.004, dir.z)), -1.0);
      if (uRefrOn > 0.5) {
        // what lies below, displaced by the slope of the surface in proportion to how deep it is
@@ -212,7 +212,8 @@ topScene.add(seaTop);
 export const abyss = new THREE.Mesh(DISC, mat(
   `varying vec3 vWp; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
   `varying vec3 vWp; void main(){ gl_FragColor = vec4(fogIt(vec3(0.0), vWp), 1.0); }`, { opts: { side: THREE.DoubleSide } }));
-abyss.frustumCulled = false; if (SKY_LAST) abyss.renderOrder = 90;   // (after all else solid but the sky)
+abyss.frustumCulled = false;
+if (SKY_LAST) { abyss.renderOrder = 90; (abyss.material as THREE.ShaderMaterial).depthFunc = THREE.LessDepth; }   // (after all else solid but the sky; what lies exactly as deep still stands before it, as when it came first)
 oceanScene.add(abyss);
 
 // The stars: the ~5000 naked-eye stars of the Yale Bright Star Catalogue (via d3-celestial), placed by

@@ -1,0 +1,14 @@
+{
+ "id": "tana", "lane": "G", "name": "小屋のそばの棚 (shelf by the hut, where finds are kept)",
+ "builder": "src/robots/residents.ts:772-777",
+ "note": "On the ground. The board top is y .575, as today; the finds hang at find0 to find3 (their middles, y .66). The two posts stand where they stood (x -.4 and .4) but go .10 into the ground: a shelf on two posts has to be dug in.",
+ "states": { "whole": { "frozen": { "min": [-0.45, null, -0.15], "max": [0.45, 0.575, 0.15], "tol": 0.004 } } },
+ "old": { "whole": { "from": "art/objects/tana/old.js", "get": "shelf()", "tint": "8a6a48" } },
+ "triangles": { "near": 2000, "mid": 500, "far": 60, "shadow": 40 },
+ "upto": { "near": 6, "mid": 20 },
+ "materials": 3, "bytes": 300000,
+ "anchors": { "find0": { "at": [-0.3, 0.66, 0] }, "find1": { "at": [-0.1, 0.66, 0] }, "find2": { "at": [0.1, 0.66, 0] }, "find3": { "at": [0.3, 0.66, 0] } },
+ "needs": ["find0", "find1", "find2", "find3"],
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

@@ -1,0 +1,78 @@
+{
+ "id": "koya-hashira",
+ "lane": "G",
+ "name": "小屋の柱4本（the four posts of the hut）",
+ "note": "Parts 0-3: a, b, a, b. Along y, centred; in the island ground level is at y -.85 of the piece.",
+ "states": {
+  "a": {
+   "frozen": {
+    "min": [
+     -0.06,
+     -0.85,
+     -0.06
+    ],
+    "max": [
+     0.06,
+     0.85,
+     0.06
+    ],
+    "tol": 0.008
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.06,
+     -0.85,
+     -0.06
+    ],
+    "max": [
+     0.06,
+     0.85,
+     0.06
+    ],
+    "tol": 0.008
+   }
+  }
+ },
+ "old": {
+  "a": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[0].geometry"
+  },
+  "b": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[1].geometry"
+  }
+ },
+ "materials": 3,
+ "stage": {
+  "sample": "Bench"
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "builder": "src/robots/residents.ts:327-343",
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "bytes": 400000,
+ "shade": "part"
+}

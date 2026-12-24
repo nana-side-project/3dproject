@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { mat } from '../../render/common';
 import { AIRLIT } from '../../render/airlit';
 import { AIRLIT2, L2U, look2Mat } from '../../render/light2';
+import { OPEN2 } from '../../render/open2';
+import { REEF_LIT2 } from '../../render/reef-lit';
 
 /** What one body shows of its moment, shared by all its materials. */
 export interface Skin {
@@ -73,7 +75,7 @@ void main(){
 }`;
 
 // (the pictures come decoded to light, as the hardware reads sRGB; the island's light takes display colours: l2Enc)
-const FS = AIRLIT + AIRLIT2 + /* glsl */ `
+const FS = /* glsl */ `
 varying vec3 vWp; varying vec3 vN;
 uniform float uSkinWet; uniform float uSkinWetY; uniform float uShine; uniform vec3 uHue; uniform vec4 uRing;
 uniform vec4 uSurf; uniform vec3 uFuzz; uniform vec3 uBase;   // (uSurf: roughness, coat, the coat's roughness, how strong the normal picture)
@@ -104,6 +106,16 @@ uniform sampler2D uRgh;
 #ifdef P_EMI
 uniform sampler2D uEmi;
 #endif
+// the island's light on it as the made models have it (render/models2-mat.ts), so that who holds a thing and the thing are one in
+// brightness and warmth: open2's shade of what stands about, and by moon and stars the colours half gone, not where a lamp shines
+vec3 actorLight(vec3 A, vec3 n, vec3 wp, float vis, float occ){
+  float nl = dot(n, uAirSun), nm = dot(n, uAirMoon), vs = mix(vis, 1.0, uL2Dir.w), vm = mix(1.0, vis, uL2Dir.w);
+  vec3 key = uL2Sun * A * (max(nl, 0.0) + TRANS * 0.55 * max(-nl, 0.0) * vec3(1.15, 1.2, 0.7)) * vs + uL2Moon * A * (max(nm, 0.0) + TRANS * 0.4 * max(-nm, 0.0)) * vm;
+  vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
+  vec3 lm = lamp(vec3(1.0), wp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4); lm = A * pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 1.15;
+  vec3 c = key + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm;
+  l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5); return l2Enc(c);
+}
 void main(){
   vec3 A = uBase; float alpha = 1.0, rough = uSurf.x, coat = uSurf.y, metal = 0.0, occ = 1.0;
   #ifdef A_COL
@@ -146,23 +158,37 @@ void main(){
   gl_FragColor = vec4(fogIt(l2Enc(A * uHue * (0.03 + 1.7 * lit)), vWp), 1.0);
   #else
   vec3 V = normalize(uCamPos - vWp); float nv = clamp(dot(n, V), 0.0, 1.0);
-  float wet = max(uSkinWet, 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y)); A *= mix(1.0, 0.62, wet * smoothstep(0.1, 0.6, rough)); rough = mix(rough, min(rough, 0.32), wet); coat = max(coat, 0.35 * wet);
+  float wet = max(uSkinWet, 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y)); A *= mix(1.0, 0.72, wet * smoothstep(0.1, 0.6, rough)); rough = mix(rough, min(rough, 0.4), wet); coat = max(coat, 0.14 * wet);   // (a wet coat is darker, not black: more would only mirror the sky, blue on brown)
+ 
   A += uFuzz * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);
-  vec3 alb = l2Enc(A), col = vec3(0.0); float vis = l2Vis(vWp, n0, 0.0, 1.0), am = 0.0; l2Amb = 0.0; rough = clamp(rough, 0.08, 1.0);
-  if (vWp.y > 0.0) {
-    col = airLit2(alb * (1.0 - 0.6 * metal), n, vWp, TRANS, vis, occ); am = l2Amb;
-    col = l2Sheen(col, n, vWp, rough, 1.0 + 6.0 * metal, vis, occ);
-    #ifdef COAT
-    col = l2Sheen(col, n0, vWp, uSurf.z, coat, vis, occ);
+  float vis = l2Vis(vWp, n0, 0.0, 1.0), am = 0.0, all = open2Face(open2At(vWp + n0 * 0.25), n0); l2Amb = 0.0; rough = clamp(rough, 0.08, 1.0); occ = min(occ, all);
+  #ifdef WATER
+  float top = uSeaH * tideReach(vWp.xz), dry = smoothstep(top - 0.02, top + 0.02, vWp.y);
+  #else
+  float dry = step(0.0, vWp.y);
+  #endif
+  vec3 col = actorLight(A * (1.0 - 0.6 * metal), n, vWp, vis, occ); am = l2Amb * dry;
+  col = l2Sheen(col, n, vWp, rough, 1.0 + 6.0 * metal, vis, occ);
+  #ifdef COAT
+  col = l2Sheen(col, n0, vWp, uSurf.z, coat, vis, occ);
+  #endif
+  #ifdef WATER
+  // (in the sea: the reef's light and the caustics on it, as the made things have it there)
+  vec3 sea = reefLit(l2Enc(A) * 0.72 * mix(0.6, 1.0, occ), vWp, n, 0.5);
+  #else
+  vec3 sea = shade(l2Enc(A) * mix(0.7, 1.0, occ), vWp, n, 0.5);
+  #endif
+  #if defined(P_EMI) || defined(WARM)
+  { vec3 em = vec3(0.0);
+    #ifdef P_EMI
+    em += texture2D(uEmi, vUv).rgb * uHue * 2.6 * uShine;
     #endif
-  } else col = shade(alb * mix(0.7, 1.0, occ), vWp, n, 0.5);
-  #ifdef P_EMI
-  col = l2Enc(l2Lin(col) + texture2D(uEmi, vUv).rgb * uHue * 2.6 * uShine);
+    #ifdef WARM
+    em += A * uHue * 1.2 * uShine;
+    #endif
+    col = l2Enc(l2Lin(col) + em); sea = l2Enc(l2Lin(sea) + em); }
   #endif
-  #ifdef WARM
-  col = l2Enc(l2Lin(col) + A * uHue * 1.2 * uShine);
-  #endif
-  if (vWp.y > 0.0) col = fogIt(col, vWp);
+  col = mix(sea, fogIt(col, vWp), dry);
   l2Amb = am;
   #ifdef GLASS
   { float f = 0.04 + 0.96 * pow(1.0 - nv, 5.0); gl_FragColor = vec4(col * f, 0.06 + 0.5 * f); }
@@ -179,7 +205,7 @@ const CUT_FS = /* glsl */ `varying vec2 vUv; uniform sampler2D uMap; void main()
 
 /** The island's material for one part of a body: `m0` as the loader read it, on `geo`. It casts no shadow of its own
  *  unless `casts`: the shadow comes from the body's coarse shape (actorCaster). */
-export function actorMaterial(m0: THREE.MeshPhysicalMaterial, geo: THREE.BufferGeometry, skin: Skin, casts = false): THREE.ShaderMaterial {
+export function actorMaterial(m0: THREE.MeshPhysicalMaterial, geo: THREE.BufferGeometry, skin: Skin, casts = false, water = false): THREE.ShaderMaterial {
   const a = geo.attributes, x = m0.userData ?? {}, name = m0.name, glow = name === 'glow', glass = name === 'glass', D: Record<string, string> = { TRANS: (0.12 + (x.trans ?? 0)).toFixed(3) };
   const tex = (key: string, u: string, t: THREE.Texture | null | undefined) => { if (t && a.uv) { D[key] = ''; D.A_UV = ''; t.anisotropy = 8; un[u] = { value: t }; } };
   const face = name === 'face', un: Record<string, { value: any }> = { ...skin, uSurf: { value: new THREE.Vector4(m0.roughness ?? 1, m0.clearcoat ?? 0, m0.clearcoatRoughness || 0.12, m0.normalScale?.x ?? 1) }, uFuzz: { value: new THREE.Vector3(...(m0.sheenColor ? m0.sheenColor.toArray() : [0, 0, 0])) }, uBase: { value: face ? new THREE.Vector3(0.004, 0.007, 0.009) : new THREE.Vector3(...m0.color.toArray()) } };
@@ -188,7 +214,8 @@ export function actorMaterial(m0: THREE.MeshPhysicalMaterial, geo: THREE.BufferG
   if (glow) D.GLOW = ''; if (glass) D.GLASS = ''; if (name === 'warm') D.WARM = '';
   if ((m0.clearcoat ?? 0) > 0 || a._pbr || name === 'solar' || glass) { D.COAT = ''; if (name === 'solar') { un.uSurf.value.y = 1; un.uSurf.value.z = 0.06; } }
   if (m0.alphaTest > 0 && m0.map) D.CUT = '';
-  const m = mat(VS, FS, { uniforms: un, defines: D, opts: { side: m0.side === THREE.DoubleSide || face ? THREE.DoubleSide : THREE.FrontSide } }); m.name = 'actor ' + name;
+  if (water && !glow) D.WATER = '';   // (who goes into the sea)
+  const m = mat(VS, AIRLIT + AIRLIT2 + OPEN2 + ('WATER' in D ? REEF_LIT2 : '') + FS, { uniforms: un, defines: D, opts: { side: m0.side === THREE.DoubleSide || face ? THREE.DoubleSide : THREE.FrontSide } }); m.name = 'actor ' + name;
   // (glass: laid over what is behind it, and what the finish reads in the alpha left alone)
   if (glass) Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   return look2Mat(m, casts && !glow && !glass ? { shared: false, ...('CUT' in D ? { frag: CUT_FS } : {}) } : undefined);

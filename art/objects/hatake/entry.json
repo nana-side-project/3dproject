@@ -1,0 +1,147 @@
+{
+ "id": "hatake",
+ "name": "畑の土 (one plot of tilled soil)",
+ "lane": "H",
+ "file": "models/hatake.glb",
+ "stateNames": [
+  "tilled",
+  "sown"
+ ],
+ "bytes": 358848,
+ "pictureBytes": 258308,
+ "pictures": {
+  "hatake/soil_d.png": {
+   "px": 512,
+   "bytes": 65024
+  },
+  "hatake/soil_n.png": {
+   "px": 512,
+   "bytes": 193284
+  }
+ },
+ "materials": [
+  "fieldsoil"
+ ],
+ "states": {
+  "tilled": {
+   "near": {
+    "triangles": 1864,
+    "draws": 1,
+    "min": [
+     -0.575,
+     -0.1,
+     -0.575
+    ],
+    "max": [
+     0.575,
+     0.055,
+     0.575
+    ]
+   },
+   "mid": {
+    "triangles": 280,
+    "draws": 1,
+    "min": [
+     -0.575,
+     -0.1,
+     -0.575
+    ],
+    "max": [
+     0.575,
+     0.055,
+     0.575
+    ]
+   },
+   "far": {
+    "triangles": 30,
+    "draws": 1,
+    "min": [
+     -0.5711,
+     -0.1,
+     -0.5387
+    ],
+    "max": [
+     0.5735,
+     0.0331,
+     0.5445
+    ]
+   }
+  },
+  "sown": {
+   "near": {
+    "triangles": 1864,
+    "draws": 1,
+    "min": [
+     -0.575,
+     -0.1,
+     -0.575
+    ],
+    "max": [
+     0.575,
+     0.055,
+     0.575
+    ]
+   },
+   "mid": {
+    "triangles": 280,
+    "draws": 1,
+    "min": [
+     -0.575,
+     -0.1,
+     -0.575
+    ],
+    "max": [
+     0.575,
+     0.055,
+     0.575
+    ]
+   },
+   "far": {
+    "triangles": 30,
+    "draws": 1,
+    "min": [
+     -0.5711,
+     -0.1,
+     -0.5387
+    ],
+    "max": [
+     0.5735,
+     0.0288,
+     0.5445
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 7,
+  "mid": 25
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "soil picture: own (paint.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "tilled/mid": [
+   0.86,
+   0.86,
+   0.85
+  ],
+  "tilled/far": [
+   1.11,
+   1.11,
+   1.12
+  ],
+  "sown/mid": [
+   0.85,
+   0.85,
+   0.84
+  ],
+  "sown/far": [
+   1.08,
+   1.09,
+   1.09
+  ]
+ }
+}

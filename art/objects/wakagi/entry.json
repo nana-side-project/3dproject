@@ -1,0 +1,292 @@
+{
+ "id": "wakagi",
+ "name": "若木, young trees of the four kinds",
+ "lane": "A",
+ "file": "models/wakagi.glb",
+ "stateNames": [
+  "teriha",
+  "hau",
+  "hasunoha",
+  "gajumaru"
+ ],
+ "bytes": 2887720,
+ "pictureBytes": 1949394,
+ "pictures": {
+  "calo_d.png": {
+   "px": 1024,
+   "bytes": 113656
+  },
+  "calo_n.png": {
+   "px": 1024,
+   "bytes": 394378
+  },
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  },
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  }
+ },
+ "materials": [
+  "bark",
+  "calo",
+  "hau",
+  "petal"
+ ],
+ "states": {
+  "teriha": {
+   "near": {
+    "triangles": 2990,
+    "draws": 2,
+    "min": [
+     -0.5359,
+     -0.0574,
+     -0.4324
+    ],
+    "max": [
+     0.468,
+     1.0,
+     0.4058
+    ]
+   },
+   "mid": {
+    "triangles": 896,
+    "draws": 2,
+    "min": [
+     -0.5359,
+     -0.0574,
+     -0.4324
+    ],
+    "max": [
+     0.468,
+     1.0,
+     0.4058
+    ]
+   },
+   "far": {
+    "triangles": 296,
+    "draws": 2,
+    "min": [
+     -0.5359,
+     -0.0574,
+     -0.4324
+    ],
+    "max": [
+     0.468,
+     1.0,
+     0.4058
+    ]
+   },
+   "shadow": {
+    "triangles": 116,
+    "draws": 1,
+    "min": [
+     -0.5198,
+     -0.0701,
+     -0.4194
+    ],
+    "max": [
+     0.4541,
+     0.9834,
+     0.3936
+    ]
+   }
+  },
+  "hau": {
+   "near": {
+    "triangles": 2989,
+    "draws": 3,
+    "min": [
+     -0.0247,
+     -0.0698,
+     -0.6533
+    ],
+    "max": [
+     0.79,
+     1.0,
+     0.1711
+    ]
+   },
+   "mid": {
+    "triangles": 896,
+    "draws": 3,
+    "min": [
+     -0.0247,
+     -0.0698,
+     -0.6533
+    ],
+    "max": [
+     0.79,
+     1.0,
+     0.1711
+    ]
+   },
+   "far": {
+    "triangles": 296,
+    "draws": 2,
+    "min": [
+     -0.0251,
+     -0.0698,
+     -0.6533
+    ],
+    "max": [
+     0.79,
+     1.0,
+     0.1711
+    ]
+   },
+   "shadow": {
+    "triangles": 116,
+    "draws": 1,
+    "min": [
+     -0.0242,
+     -0.0869,
+     -0.6338
+    ],
+    "max": [
+     0.7664,
+     0.9851,
+     0.166
+    ]
+   }
+  },
+  "hasunoha": {
+   "near": {
+    "triangles": 2892,
+    "draws": 2,
+    "min": [
+     -0.3396,
+     -0.0518,
+     -0.3108
+    ],
+    "max": [
+     0.4062,
+     1.0,
+     0.2712
+    ]
+   },
+   "mid": {
+    "triangles": 794,
+    "draws": 2,
+    "min": [
+     -0.3396,
+     -0.0518,
+     -0.3108
+    ],
+    "max": [
+     0.4062,
+     1.0,
+     0.2712
+    ]
+   },
+   "far": {
+    "triangles": 296,
+    "draws": 2,
+    "min": [
+     -0.3396,
+     -0.0518,
+     -0.3108
+    ],
+    "max": [
+     0.4062,
+     1.0,
+     0.2712
+    ]
+   },
+   "shadow": {
+    "triangles": 116,
+    "draws": 1,
+    "min": [
+     -0.3296,
+     -0.0603,
+     -0.3015
+    ],
+    "max": [
+     0.394,
+     0.9854,
+     0.2632
+    ]
+   }
+  },
+  "gajumaru": {
+   "near": {
+    "triangles": 2992,
+    "draws": 2,
+    "min": [
+     -0.5962,
+     -0.0623,
+     -0.697
+    ],
+    "max": [
+     0.7703,
+     1.0,
+     0.7939
+    ]
+   },
+   "mid": {
+    "triangles": 895,
+    "draws": 2,
+    "min": [
+     -0.5962,
+     -0.0623,
+     -0.7021
+    ],
+    "max": [
+     0.7703,
+     1.0,
+     0.7939
+    ]
+   },
+   "far": {
+    "triangles": 296,
+    "draws": 2,
+    "min": [
+     -0.5962,
+     -0.0623,
+     -0.7146
+    ],
+    "max": [
+     0.7703,
+     1.0,
+     0.7939
+    ]
+   },
+   "shadow": {
+    "triangles": 116,
+    "draws": 1,
+    "min": [
+     -0.5784,
+     -0.0703,
+     -0.676
+    ],
+    "max": [
+     0.7473,
+     0.9861,
+     0.77
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 12,
+  "mid": 35
+ },
+ "anchors": {},
+ "sway": true,
+ "sources": [
+  "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
+  "leaf pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {}
+}

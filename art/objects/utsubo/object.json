@@ -1,0 +1,127 @@
+{
+ "id": "utsubo",
+ "lane": "J",
+ "name": "ウツボとウミヘビ (whitemouth moray, two sea kraits, the moray's hole)",
+ "builder": "src/eco/critters.ts (MORAY_GEO, SNAKE_GEO, morayMaterial, snakeMaterial, the hole in makeCritters)",
+ "note": "Straight at rest, along -z, snout at 0, 1 long, as src/eco/critters.ts draws them. _as as today's aS (0 snout, 1 tail tip), _aa as today's aA (angle 0 to 2 pi, 7 the ribbon of the back, 8 of the belly). The moray's jaws are two shells parted at y = -0.004 + 0.08 s in front of s 0.085, where today's shader opens them; upper teeth and palate stay above that line, lower teeth and floor below it. hole: _ar as today's aR (0 middle, 1.5 rim); its x and y are scaled by .075 of the moray's length, its z is metres, so the lip stands out about 3 cm whatever the size of the moray, and stills that draw it unscaled show it far too flat; it is opaque and sinks into the rock at its rim, where today's is a see-through dark patch. No far or shadow level: the table asks for none.",
+ "states": {
+  "moray": {
+   "without": [
+    "far",
+    "shadow"
+   ],
+   "frozen": {
+    "min": [
+     -0.03504,
+     -0.058,
+     -1
+    ],
+    "max": [
+     0.03504,
+     0.058,
+     0.004
+    ],
+    "tol": 0.004
+   }
+  },
+  "krait": {
+   "without": [
+    "far",
+    "shadow"
+   ],
+   "frozen": {
+    "min": [
+     -0.017,
+     -0.02511,
+     -1
+    ],
+    "max": [
+     0.017,
+     0.02511,
+     0.004
+    ],
+    "tol": 0.003
+   }
+  },
+  "krait2": {
+   "without": [
+    "far",
+    "shadow"
+   ],
+   "frozen": {
+    "min": [
+     -0.017,
+     -0.02511,
+     -1
+    ],
+    "max": [
+     0.017,
+     0.02511,
+     0.004
+    ],
+    "tol": 0.003
+   }
+  },
+  "hole": {
+   "without": [
+    "far",
+    "shadow"
+   ],
+   "frozen": {
+    "min": [
+     -1.8,
+     -1.5,
+     -0.02
+    ],
+    "max": [
+     1.8,
+     1.5,
+     0.03
+    ],
+    "tol": 0.2
+   }
+  }
+ },
+ "old": {
+  "moray": {
+   "from": "src/eco/critters.ts",
+   "get": "MORAY_GEO",
+   "tint": "6a4a30"
+  },
+  "krait": {
+   "from": "src/eco/critters.ts",
+   "get": "SNAKE_GEO",
+   "tint": "8a98b0"
+  },
+  "krait2": {
+   "from": "src/eco/critters.ts",
+   "get": "SNAKE_GEO",
+   "tint": "7a8aa0"
+  }
+ },
+ "triangles": {
+  "near": 2400,
+  "mid": 600
+ },
+ "upto": {
+  "near": 4,
+  "mid": 40
+ },
+ "materials": 1,
+ "textures": {
+  "utsubo": 2048
+ },
+ "bytes": 2000000,
+ "shade": "part",
+ "stage": {
+  "scale": 1.0,
+  "rest": "lie",
+  "cam": {
+   "yaw": 55,
+   "tilt": 18
+  }
+ },
+ "sources": [
+  "own: shape and pictures made by the code in this folder; markings after published descriptions of each kind (see the report)"
+ ]
+}

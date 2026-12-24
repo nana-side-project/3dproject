@@ -1,0 +1,12 @@
+{
+ "id": "noyaki", "lane": "H", "name": "野焼きの薪 (fuel heaped round a pot, fired in the open)",
+ "builder": "src/robots/residents.ts:847-852 (heapG)",
+ "note": "On the ground of the fire pit, without pot and glow. The table says the nine logs lean in; in the code they lean OUT (their feet meet under the pot at r .04 and pass through it, their heads stand at r .40). Here they lean in, as fuel round a pot must: feet at r .32 inside the pit's ring of stones, heads together over the pot at the height of today's (y .61), and the room of the pot (r .19, h .30 on `pot`) is free (measured against the pots of tsubo at 1.1). So width is narrower than today's (r .45); only the height is frozen. Drawn as it stands well alight, since the island shows it only while it burns.",
+ "states": { "heap": { "frozen": { "min": [null, null, null], "max": [null, 0.61, null], "tol": 0.012 } } },
+ "old": { "heap": { "from": "art/objects/noyaki/old.js", "get": "heap()", "tint": "7b6a52" } },
+ "triangles": { "near": 3000, "mid": 700, "far": 100, "shadow": 80 },
+ "upto": { "near": 6, "mid": 22 },
+ "materials": 3, "bytes": 300000, "anchors": { "pot": { "at": [0, 0, 0] } }, "needs": ["pot"],
+ "stage": { "sample": "Coconut" },
+ "sources": [ "bark photograph: CC0, as listed by the kit; other pictures: the kit's own", "shape: own" ]
+}

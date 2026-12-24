@@ -1,0 +1,16 @@
+{
+ "id": "yashi-gara", "lane": "H", "name": "A quarter of coconut husk: soaked whole, rind up; beaten, open side up with its fibre coming loose; each wet and dry",
+ "builder": "src/robots/coir-look.ts:74 (huskGeo)",
+ "note": "One size, long along x. Nothing about it says how much fibre is left.",
+ "states": {
+  "soaked-wet": { "frozen": { "min": [-0.121, 0.0035, -0.053], "max": [0.121, 0.055, 0.053], "tol": 0.012 } },
+  "soaked-dry": { "frozen": { "min": [-0.121, 0.0035, -0.053], "max": [0.121, 0.055, 0.053], "tol": 0.012 } },
+  "beaten-wet": { "frozen": { "min": [-0.121, 0, -0.053], "max": [0.121, 0.049, 0.053], "tol": 0.016 } },
+  "beaten-dry": { "frozen": { "min": [-0.121, 0, -0.053], "max": [0.121, 0.049, 0.053], "tol": 0.016 } }
+ },
+ "old": { "soaked-wet": { "from": "src/robots/coir-look.ts", "get": "huskGeo(false)", "tint": "3b2a1c" }, "soaked-dry": { "from": "src/robots/coir-look.ts", "get": "huskGeo(false)", "tint": "7a6248" }, "beaten-wet": { "from": "src/robots/coir-look.ts", "get": "huskGeo(true)", "tint": "5a3820" }, "beaten-dry": { "from": "src/robots/coir-look.ts", "get": "huskGeo(true)", "tint": "b0844f" } },
+ "triangles": { "near": 2000, "mid": 500, "far": 60, "shadow": 40 }, "upto": { "near": 3.5, "mid": 12 },
+ "materials": 1, "bytes": 500000,
+ "stage": { "scale": 1.0, "cam": { "fill": 0.6, "tilt": 30 }, "close": { "fill": 1.3, "tilt": 30 } },
+ "sources": [ "husk picture: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

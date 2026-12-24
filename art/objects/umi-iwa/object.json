@@ -1,0 +1,330 @@
+{
+ "id": "umi-iwa",
+ "states": {
+  "boulder-a": {
+   "frozen": {
+    "min": [
+     -0.88197,
+     -0.44371,
+     -0.94557
+    ],
+    "max": [
+     0.99952,
+     1.14303,
+     1.12759
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 320,
+    "far": 80
+   }
+  },
+  "boulder-b": {
+   "frozen": {
+    "min": [
+     -1.11676,
+     -0.43018,
+     -0.92155
+    ],
+    "max": [
+     1.12862,
+     1.05428,
+     1.0199
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 320,
+    "far": 80
+   }
+  },
+  "angular-a": {
+   "frozen": {
+    "min": [
+     -0.96698,
+     -0.41717,
+     -0.94117
+    ],
+    "max": [
+     0.90043,
+     0.75803,
+     0.83458
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 180,
+    "far": 80
+   }
+  },
+  "angular-b": {
+   "frozen": {
+    "min": [
+     -0.80053,
+     -0.37234,
+     -0.91298
+    ],
+    "max": [
+     0.75203,
+     0.96067,
+     0.83589
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 180,
+    "far": 80
+   }
+  },
+  "slab-a": {
+   "frozen": {
+    "min": [
+     -1.35589,
+     -0.26247,
+     -1.10956
+    ],
+    "max": [
+     1.4213,
+     0.38941,
+     1.0993
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 180,
+    "far": 80
+   }
+  },
+  "slab-b": {
+   "frozen": {
+    "min": [
+     -1.42499,
+     -0.26422,
+     -1.06834
+    ],
+    "max": [
+     1.42507,
+     0.42196,
+     0.8554
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 180,
+    "far": 80
+   }
+  },
+  "pinnacle-a": {
+   "frozen": {
+    "min": [
+     -1.07752,
+     -0.74263,
+     -1.09822
+    ],
+    "max": [
+     0.9947,
+     1.94376,
+     0.9802
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 320,
+    "far": 80
+   }
+  },
+  "pinnacle-b": {
+   "frozen": {
+    "min": [
+     -1.04904,
+     -0.67458,
+     -0.927
+    ],
+    "max": [
+     1.10792,
+     1.7057,
+     1.07433
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 320,
+    "far": 80
+   }
+  },
+  "pitted-a": {
+   "frozen": {
+    "min": [
+     -0.95884,
+     -0.45401,
+     -1.1015
+    ],
+    "max": [
+     0.97071,
+     0.98873,
+     0.96483
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 320,
+    "far": 80
+   }
+  },
+  "pitted-b": {
+   "frozen": {
+    "min": [
+     -1.02146,
+     -0.42781,
+     -0.97248
+    ],
+    "max": [
+     1.07019,
+     0.91013,
+     0.98227
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 1500,
+    "mid": 320,
+    "far": 80
+   }
+  },
+  "rubble-a": {
+   "frozen": {
+    "min": [
+     -0.95556,
+     -0.37783,
+     -0.99391
+    ],
+    "max": [
+     1.00196,
+     0.8997,
+     0.81318
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 600,
+    "mid": 80,
+    "far": 40
+   }
+  },
+  "rubble-b": {
+   "frozen": {
+    "min": [
+     -1.03074,
+     -0.39036,
+     -0.91743
+    ],
+    "max": [
+     0.83697,
+     1.0456,
+     0.87419
+    ],
+    "tol": 0.02
+   },
+   "triangles": {
+    "near": 600,
+    "mid": 80,
+    "far": 40
+   }
+  }
+ },
+ "old": {
+  "boulder-a": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('boulder', 399)",
+   "tint": "8f8a78"
+  },
+  "boulder-b": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('boulder', 412)",
+   "tint": "8f8a78"
+  },
+  "angular-a": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('angular', 430)",
+   "tint": "8f8a78"
+  },
+  "angular-b": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('angular', 443)",
+   "tint": "8f8a78"
+  },
+  "slab-a": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('slab', 461)",
+   "tint": "8f8a78"
+  },
+  "slab-b": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('slab', 474)",
+   "tint": "8f8a78"
+  },
+  "pinnacle-a": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('pinnacle', 492)",
+   "tint": "8f8a78"
+  },
+  "pinnacle-b": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('pinnacle', 505)",
+   "tint": "8f8a78"
+  },
+  "pitted-a": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('pitted', 523)",
+   "tint": "8f8a78"
+  },
+  "pitted-b": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('pitted', 536)",
+   "tint": "8f8a78"
+  },
+  "rubble-a": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('rubble', 554)",
+   "tint": "8f8a78"
+  },
+  "rubble-b": {
+   "from": "src/ocean/build.ts",
+   "get": "rockPrototype('rubble', 567)",
+   "tint": "8f8a78"
+  }
+ },
+ "lane": "J",
+ "name": "海の岩 (undersea rocks: boulder, angular, slab, pinnacle, pitted, rubble)",
+ "builder": "src/ocean/build.ts:1057 rockPrototype",
+ "note": "Two shapes of each kind, as today's code makes them for the sea of kayama (seed 57; other seas throw other numbers). Built on today's own surface (today.json): on the upper sides, where corals sit, the near level stands .6 to 1.4 cm (unit size) from it on average, at sharp edges up to 6.5 cm, the lighter levels further (the build prints it), below and at the sides up to 6 cm inwards. The code has no shape called ledge: its ledges are the slab and angular shapes leaned against a wall, so these serve.",
+ "triangles": {
+  "near": 1500,
+  "mid": 320,
+  "far": 80,
+  "shadow": 100
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 1,
+ "bytes": 1000000,
+ "stage": {
+  "scale": 1,
+  "sample": "Rock"
+ },
+ "sources": [
+  "shapes: today's own rocks (src/ocean/build.ts) with new detail, own"
+ ]
+}

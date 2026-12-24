@@ -166,7 +166,7 @@ export class Bits {
 }
 
 /** The shapes a resident can hold, by name: from the island (its items and pieces) or from the tools' own file. */
-export interface Library { shape(name: string): { geo: THREE.BufferGeometry; mat: THREE.Material; grips?: Grip[] } | null; tool(name: string): THREE.Object3D | null }
+export interface Library { shape(name: string): { geo: THREE.BufferGeometry; mat: THREE.Material; grips?: Grip[] } | null; tool(name: string): THREE.Object3D | null; /** the mesh of a shape as it is drawn on the island (made.ts) */ made?(name: string): THREE.Object3D }
 /** What the whole island gives once, at load, before any actor is made (inside quietly). Without it things are only places with
  *  grips: enough for the tests. */
 export interface Stock { lib: Library; names: readonly string[]; rope: THREE.Material; bits: THREE.Material }
@@ -189,7 +189,7 @@ export class JobProps implements Props, Places {
     this.ropes = [new Rope(s?.rope ?? plain!), new Rope(s?.rope ?? plain!)]; for (const r of this.ropes) this.group.add(r.mesh);
     this.bits = new Bits(s?.bits ?? plain!); this.group.add(this.bits.mesh); this.root = body.root;
     // (for each shape two copies: a log in the arms and a stand-in of another)
-    if (s) for (const n of s.names) for (const c of ['', '#2']) { const g = s.lib.shape(n), o = g ? new THREE.Mesh(g.geo, g.mat) : s.lib.tool(n); if (!o) continue; o.traverse((m) => { m.castShadow = true; }); o.visible = false; this.meshes.set(n + c, o); this.group.add(o); this.grip.set(n, g ? g.grips ?? gripsOf(g.geo) : TOOL_GRIPS[n.split(':')[0]] ?? []); }
+    if (s) for (const n of s.names) for (const c of ['', '#2']) { const g = s.lib.shape(n), o = g ? s.lib.made?.(n) ?? new THREE.Mesh(g.geo, g.mat) : s.lib.tool(n); if (!o) continue; o.traverse((m) => { m.castShadow = true; }); o.visible = false; this.meshes.set(n + c, o); this.group.add(o); this.grip.set(n, g ? g.grips ?? gripsOf(g.geo) : TOOL_GRIPS[n.split(':')[0]] ?? []); }
     else { for (const n of Object.keys(BOX)) this.grip.set(n, bare(n)); for (const n of Object.keys(TOOL_GRIPS)) this.grip.set(n, TOOL_GRIPS[n]); }
     this.group.traverse((m) => { m.raycast = () => {}; });
     // ('root' as a frame a hand can be sent in)
@@ -222,6 +222,9 @@ export class JobProps implements Props, Places {
   /** A thing at its place at once, without its way from where it was shown before. */
   settle(key: string) { for (const t of this.pool) if (t.key === key) t.age = 9; }
   snap() { for (const t of this.pool) t.age = 9; }
+  /** The lighter shapes of what has them, farther off (bodies.ts LEVELS). */
+  level(far: boolean) { if (far === this.far) return; this.far = far; for (const o of this.meshes.values()) if (o.userData.mid) for (const c of o.children) if (/__(near|mid)$/.test(c.name)) c.visible = /mid$/.test(c.name) === far; }
+  private far = false;
   each(f: (t: Thing) => void) { for (const t of this.pool) if (t.shown) f(t); }
 }
 /* ---------- from one to another (3.5) ---------- */

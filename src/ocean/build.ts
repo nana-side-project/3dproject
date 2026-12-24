@@ -10,6 +10,7 @@ import { SURFACE, SURF_UNIFORMS } from '../render/surface';
 import { REEF_LIT, REEF_LIT2 } from '../render/reef-lit';
 import { look2For } from '../render/look';
 import { look2Mat } from '../render/light2';
+import { Reef2, reef2Tag } from '../render/reef2';
 import { fbm, smooth, clamp, seedRandom, R, rr, pick, TERR, hyp } from '../core/math';
 import { WORLD, LIMIT, HN, oceanScene } from './scenery';
 import { CORAL_GEO, CORAL_MAT, CORAL_GEO_HI, CORAL_MAT_HI, PALETTE, makeTurtle, MANTA_GEO, mantaMaterial, _q, _e, _m4, _p3, _s3 } from './models';
@@ -17,6 +18,7 @@ import { makeFishSystem } from '../eco/fish';
 import { makeShoalSystem } from '../eco/shoal';
 import { makeRiders } from '../eco/riders';
 import { makeCritters } from '../eco/critters';
+import { Life2, lifeOf } from '../render/life2';
 import { makeRareEvents } from '../eco/events';
 import { Ecosystem } from '../eco/ecosystem';
 import { makeOctopi } from '../eco/octopus';
@@ -43,6 +45,7 @@ import { due, drain } from '../core/slice';
 export { setSliceEnd } from '../core/slice';
 import { makeResidents } from '../robots/residents';
 import { makeCoirLook, coirLookTest } from '../robots/coir-look';
+import { makeThings2, dressCoir } from '../robots/things2-table';
 import { makeCrabLook, makeBurrowLook, crabLookTest, crabTestPoses } from './crab';
 import { makeCrabHost } from '../eco/crab-host';
 import { Bodies, bodyOf, type Body } from './substrate';
@@ -169,7 +172,8 @@ export function addInstanced(kind, variant, items, group, cells, light = false) 
       group.add(far);
     });
     const [ci, cj] = k.split(',').map(Number);
-    cells.push({ x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL, mesh, hi, far });
+    const cell = { x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL, mesh, hi, far }; cells.push(cell);
+    if (light) reef2Tag.coral(cell, kind, variant);   // (what the new look draws there: render/reef2.ts)
   }
 }
 // living coral is less saturated than the textbook: pull palettes a quarter of the way to grey
@@ -269,7 +273,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   const group = new THREE.Group();
   const light = !!loc.residents && look2For(loc);   // (look 2, on the dots' own island: its reef in lighter shapes a long way off. The other seas, theirs, keep every shape they had)
   const oc: any = { loc, T, group, cave, cells: [], anemones: [], fish: [], turtles: [], mantas: [], colonies: [], grassTex: null, eco: null };
-  const reef = oc.reef = makeReefCull({ cells: () => loc.habitat === 'kelp' ? [] : oc.cells, lodPos: U.uLodPos.value, lodR: U.uLodR, seaH: U.uSeaH, swarms: () => swarms }), grounds: GroundGrid[] = [], swarms: THREE.InstancedMesh[] = [];   // (each camera says so just before it draws, and just after: main.ts. A kelp forest's cells, swaying by metres, are left to its own rule)
+  const reef = oc.reef = makeReefCull({ cells: () => loc.habitat === 'kelp' ? [] : oc.cells, lodPos: U.uLodPos.value, lodR: U.uLodR, seaH: U.uSeaH, swarms: () => swarms, look2: () => oc.reef2 ?? null }), grounds: GroundGrid[] = [], swarms: THREE.InstancedMesh[] = [];   // (each camera says so just before it draws, and just after: main.ts. A kelp forest's cells, swaying by metres, are left to its own rule)
   yield 'seabed';
   oc.water = yield* classifyWaterSteps(loc.f, loc.land ? loc.land.far : 0, 2, loc.land ? tideTop(loc) : undefined);   // (the tide's top: its own sea's, where it has a shore)   // what kind of water is where: the sea, a lagoon, a pool cut off from it (src/ocean/water.ts)
   yield 'seabed';
@@ -346,7 +350,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
        #else
        gl_FragColor = vec4(col, 1.0);
        #endif` : 'gl_FragColor = vec4(col, 1.0);'}
-     }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land) : {}) }, defines: defs }));
+     }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land, l2) : {}) }, defines: defs }));
   const shoreMat = floorMat(land ? { LAND: 1 } : {});
   let floorMats: THREE.Material | THREE.Material[] = shoreMat;
   if (land) {
@@ -387,6 +391,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     const outer = new THREE.Mesh(g, [shoreMat]); outer.frustumCulled = false;
     group.add(outer);
     reef.tiles(g, laid.tiles); grounds.push({ half: E1, n: N - 1, pos: p.array }); reef.ground(grounds);
+    if (l2) oc.sea2Floors = [floorGeo, g];   // (look 2: the ground as drawn, for the sea's edge on it: render/sea2.ts)
   }
 
   // grass heightmap (only seas with seagrass)
@@ -547,11 +552,13 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     const lanternStudy = typeof location !== 'undefined' && new URLSearchParams(location.search).has('lantern-study');
     T.water = oc.water.at;   // (where the residents may go into the water: the sea, not a pool cut off from it)
     T.tideK = oc.water.tideK;   // (how much of the tide reaches each place on the island: the residents' own sea, robots/residents.ts)
+    if (l2) oc.things = T.things2 = makeThings2(group);   // (look 2: the things' new models, drawn where today's are)
     oc.residents = makeResidents(loc, T, loc.species.filter((s: any) => !s.big).map((s: any) => s.ja), (loc.birds || []).map((b: any) => b.ja), { lanternStudy });
     group.add(oc.residents.group);
     // what the husk-and-cord work leaves at its worksites, as it looks (robots/coir-look.ts: no world draws). The host
     // lays it out from its WorksiteLook; ?coirlook=wet|dry|bare|both|all|cord lays a test worksite by Dot's home (LAB)
     oc.coirLook = makeCoirLook(group, (x: number, z: number) => loc.f(x, z), T.plantLook?.mat);
+    if (oc.things) dressCoir(oc.things, oc.coirLook, (x, z) => (T.drawn ? Math.max(loc.f(x, z), T.drawn(x, z)) : loc.f(x, z)));
     const test = typeof location !== 'undefined' ? coirLookTest(location.search) : null;
     const dh = oc.residents.list.find((r: any) => r.id === 'dot')?.sp.home;
     // (each test site its own spot, in a line along the beach from the first)
@@ -632,7 +639,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
           m.frustumCulled = false;
           group.add(m);
           const [ci, cj] = key.split(',').map(Number);
-          cells.push({ x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL, mesh: m, small: true });
+          cells.push({ x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL, mesh: m, small: true }); if (light) reef2Tag.litter(cells[cells.length - 1], di);
         }
       });
     };
@@ -861,7 +868,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
           m.frustumCulled = false;
           group.add(m);
           const [ci, cj] = key.split(',').map(Number);
-          cellsOut.push({ x: (ci + 0.5) * ROCK_CELL, z: (cj + 0.5) * ROCK_CELL, mesh: m, big: true });
+          cellsOut.push({ x: (ci + 0.5) * ROCK_CELL, z: (cj + 0.5) * ROCK_CELL, mesh: m, big: true }); if (light && loc.seed === 57) reef2Tag.rock(cellsOut[cellsOut.length - 1], k, KINDS.map((q) => q[0]));   // (the files' rocks are the ones this seed makes)
         }
       });
     };
@@ -871,6 +878,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   yield* settle(items);
   yield 'rocks';
   for (const kind in items) items[kind].forEach((list, v) => { if (list.length) addInstanced(kind, v, list, group, oc.cells, light); });
+  if (light) oc.reef2 = new Reef2(group, (k) => (PALETTE as any)[k]);
   if (light) for (const m of clumps(oc.cells)) group.add(m);   // (seen from the air, a long way off: one draw for a stretch of it)
 
   // By an island the sea is far bigger than the stretch round the drone that is filled in at the start: as
@@ -999,6 +1007,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   oc.jacks = makeJacks(oc, 1);   // the jacks' spot on the reef's edge, where they mill or wind up into a tornado
   oc.riders = makeRiders(oc); if (oc.riders) group.add(oc.riders.group);
   oc.critters = makeCritters(oc); if (oc.critters) group.add(oc.critters.group);
+  if (light) { oc.life2 = new Life2(group); for (const l of lifeOf(oc)) oc.life2.add(l); }
   oc.breach = makeBreach(oc);   // whales and mantas leaping out of the sea
   oc.rare = makeRareEvents(oc);   // rare scenes, now and then   // morays, sea snakes, jellyfish   // remoras, pilot fish and trevally with the big ones
   oc.lobosVisitors = makeLobosVisitors(oc);

@@ -1,0 +1,119 @@
+{
+ "id": "kani-esa",
+ "name": "カニ (red rock crab, food)",
+ "lane": "E",
+ "file": "models/kani-esa.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 173544,
+ "pictureBytes": 121360,
+ "pictures": {
+  "kani-esa/crab_d.png": {
+   "px": 384,
+   "bytes": 48424
+  },
+  "kani-esa/crab_n.png": {
+   "px": 384,
+   "bytes": 72936
+  }
+ },
+ "materials": [
+  "crab"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1956,
+    "draws": 1,
+    "min": [
+     -0.0718,
+     -0.016,
+     -0.032
+    ],
+    "max": [
+     0.0718,
+     0.016,
+     0.052
+    ]
+   },
+   "mid": {
+    "triangles": 388,
+    "draws": 1,
+    "min": [
+     -0.0718,
+     -0.016,
+     -0.032
+    ],
+    "max": [
+     0.0718,
+     0.016,
+     0.052
+    ]
+   },
+   "far": {
+    "triangles": 50,
+    "draws": 1,
+    "min": [
+     -0.0718,
+     -0.016,
+     -0.032
+    ],
+    "max": [
+     0.0718,
+     0.016,
+     0.052
+    ]
+   },
+   "shadow": {
+    "triangles": 38,
+    "draws": 1,
+    "min": [
+     -0.068,
+     -0.01,
+     -0.0251
+    ],
+    "max": [
+     0.068,
+     0.0123,
+     0.048
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "shell pictures: own (pictures.py here)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.12,
+   1.36,
+   1.48
+  ],
+  "whole/far": [
+   0.98,
+   0.94,
+   0.93
+  ]
+ }
+}

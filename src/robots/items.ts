@@ -120,7 +120,7 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
 
   return {
     get list() { return list; },
-    geo: GEO,
+    geo: GEO, meshes: mesh,
     // the nearest one not already spoken for, nor one it could not get to a little while ago
     nearest(kind: ItemKind, x: number, z: number, maxD: number, who: string, now = Date.now()): Item | null {
       let best: Item | null = null, bd = maxD;

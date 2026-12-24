@@ -1,4 +1,5 @@
 {
+ "bank": false,
  "id": "dot", "lane": "C", "name": "ドット (Dot)",
  "builder": "src/robots/models.ts:108-210",
  "note": "One skinned body, one bone a point except at the waist, neck, antenna collar and ball of the foot. Joints, limits, poles and markers are nodes of the file (docs/proposals/look-acting/DESIGN.md 5.1). +x is his left. build.py writes the file by itself (rig.py), because the kit knows no joints.",

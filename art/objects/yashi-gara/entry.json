@@ -1,0 +1,313 @@
+{
+ "id": "yashi-gara",
+ "name": "A quarter of coconut husk: soaked whole, rind up; beaten, open side up with its fibre coming loose; each wet and dry",
+ "lane": "H",
+ "file": "models/yashi-gara.glb",
+ "stateNames": [
+  "soaked-wet",
+  "soaked-dry",
+  "beaten-wet",
+  "beaten-dry"
+ ],
+ "bytes": 515868,
+ "pictureBytes": 196214,
+ "pictures": {
+  "husk_d.png": {
+   "px": 512,
+   "bytes": 38310
+  },
+  "husk_n.png": {
+   "px": 512,
+   "bytes": 157904
+  }
+ },
+ "materials": [
+  "husk"
+ ],
+ "states": {
+  "soaked-wet": {
+   "near": {
+    "triangles": 1136,
+    "draws": 1,
+    "min": [
+     -0.124,
+     0.0013,
+     -0.0572
+    ],
+    "max": [
+     0.1227,
+     0.0549,
+     0.0567
+    ]
+   },
+   "mid": {
+    "triangles": 268,
+    "draws": 1,
+    "min": [
+     -0.124,
+     0.0017,
+     -0.056
+    ],
+    "max": [
+     0.12,
+     0.0525,
+     0.0564
+    ]
+   },
+   "far": {
+    "triangles": 42,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0018,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0463,
+     0.0545
+    ]
+   },
+   "shadow": {
+    "triangles": 36,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0018,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0502,
+     0.0545
+    ]
+   }
+  },
+  "soaked-dry": {
+   "near": {
+    "triangles": 1136,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0013,
+     -0.0616
+    ],
+    "max": [
+     0.12,
+     0.0549,
+     0.0616
+    ]
+   },
+   "mid": {
+    "triangles": 268,
+    "draws": 1,
+    "min": [
+     -0.1209,
+     0.0017,
+     -0.056
+    ],
+    "max": [
+     0.12,
+     0.0525,
+     0.056
+    ]
+   },
+   "far": {
+    "triangles": 42,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0018,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0463,
+     0.0545
+    ]
+   },
+   "shadow": {
+    "triangles": 36,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0018,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0502,
+     0.0545
+    ]
+   }
+  },
+  "beaten-wet": {
+   "near": {
+    "triangles": 1960,
+    "draws": 1,
+    "min": [
+     -0.12,
+     -0.0019,
+     -0.065
+    ],
+    "max": [
+     0.1222,
+     0.0568,
+     0.0655
+    ]
+   },
+   "mid": {
+    "triangles": 380,
+    "draws": 1,
+    "min": [
+     -0.124,
+     0.0005,
+     -0.0644
+    ],
+    "max": [
+     0.122,
+     0.0561,
+     0.0599
+    ]
+   },
+   "far": {
+    "triangles": 42,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0072,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0516,
+     0.0545
+    ]
+   },
+   "shadow": {
+    "triangles": 36,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0033,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0516,
+     0.0545
+    ]
+   }
+  },
+  "beaten-dry": {
+   "near": {
+    "triangles": 1968,
+    "draws": 1,
+    "min": [
+     -0.124,
+     -0.0019,
+     -0.0655
+    ],
+    "max": [
+     0.1242,
+     0.0621,
+     0.0654
+    ]
+   },
+   "mid": {
+    "triangles": 378,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0005,
+     -0.0581
+    ],
+    "max": [
+     0.1241,
+     0.057,
+     0.0641
+    ]
+   },
+   "far": {
+    "triangles": 42,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0072,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0516,
+     0.0545
+    ]
+   },
+   "shadow": {
+    "triangles": 36,
+    "draws": 1,
+    "min": [
+     -0.12,
+     0.0033,
+     -0.0545
+    ],
+    "max": [
+     0.12,
+     0.0516,
+     0.0545
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 3.5,
+  "mid": 12
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "husk picture: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "soaked-wet/mid": [
+   1.03,
+   1.03,
+   1.03
+  ],
+  "soaked-wet/far": [
+   1.0,
+   0.99,
+   0.99
+  ],
+  "soaked-dry/mid": [
+   1.03,
+   1.03,
+   1.03
+  ],
+  "soaked-dry/far": [
+   1.0,
+   1.0,
+   0.99
+  ],
+  "beaten-wet/mid": [
+   0.99,
+   1.01,
+   1.0
+  ],
+  "beaten-wet/far": [
+   0.92,
+   0.96,
+   0.95
+  ],
+  "beaten-dry/mid": [
+   1.01,
+   1.04,
+   1.04
+  ],
+  "beaten-dry/far": [
+   0.9,
+   0.94,
+   0.95
+  ]
+ }
+}

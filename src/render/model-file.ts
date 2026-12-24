@@ -23,13 +23,15 @@ export function quietly<T>(f: () => T): T {
 const TURNS = 20000;   // (how many turns of the microtask queue a build may take: a large file takes some hundreds)
 
 export async function loadModelFile(url: string): Promise<GLTF> {
-  const res = await fetch(url); if (!res.ok) throw Error(`${url}: ${res.status}`);
+  const res = await fetch(url, { signal: AbortSignal.timeout(120e3) }); if (!res.ok) throw Error(`${url}: ${res.status}`);
   const buf = await res.arrayBuffer();
   const json = contents(buf), why = cannot(json); if (why) throw Error(`${url}: ${why} — it cannot be built in one go (src/render/model-file.ts)`);
   const pictures = await picturesOf(buf, json);
   const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
   await MeshoptDecoder.ready;
-  await new Promise((ok) => setTimeout(ok));   // (a turn of its own: nothing of the world's is waiting in this one)
+  // (a turn of its own: nothing of the world's is waiting in this one. By a message and not a timer: under app-check.ts's
+  // clock timers and frames share a turn, and a step of the island's building in it would draw from the stream lent here)
+  await new Promise<void>((ok) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
   const keep = Math.random; let got: GLTF | undefined, bad: unknown;
   Math.random = own;
   try {

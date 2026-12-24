@@ -6,7 +6,7 @@
 //  - from under the water, what is above the sea's underside (a flat sheet, solid to look at), the island's plants with it;
 //  - the close-up corals where none of them is close, and the light ones where all are (their shaders draw nothing there).
 // So far the picture is the same, to the pixel: only what no pixel would show is left out, and every doubt keeps it in.
-// And from the air a long way off the corals are drawn in lighter shapes (reef-far.ts): a few pixels by a shade or two.
+// And from the air a long way off the corals are drawn in lighter shapes (reef-far.ts): some pixels by a shade, none to notice.
 //  - Every camera by itself: both halves of the waterline view, the picture-in-picture, a photograph. Nothing is kept from
 //    one render to the next that goes by the view, so a cut or a turn is right on its first frame. After the render all is
 //    put back (done): the rest of the program finds the meshes as the frame's own rule (main.ts) set them.
@@ -14,7 +14,8 @@
 //  - A cell not drawn yet is let through a few a render, out of the picture, so its buffers reach the GPU ahead of the turn.
 //  - No random draws, no objects made for three.js. Trees and leaves are not counted as hiding anything (they have gaps).
 import * as THREE from 'three';
-import { frustumOf, inView } from './plant-cull';
+import { frustumOf, inView, LENS } from './plant-cull';
+import type { Reef2 } from '../render/reef2';
 
 const PAD = 0.6;    // (how far the surge moves any part of a coral, an anemone or a garden eel, m, and some)
 const SUB = 10;      // (a cell's things are boxed by squares this big, m: a cell half behind a dune shows only if one does)
@@ -52,8 +53,12 @@ export class LowGround {
   }
   /** No higher than the drawn ground anywhere in the rectangle; -Infinity where any of it is off the ground. */
   low(x0: number, z0: number, x1: number, z1: number) {
-    const H = this.half, w = Math.max(x1 - x0, z1 - z0); let k = 0; while (k < this.levels.length - 1 && this.levels[k].g < w * 0.6) k++;
-    const { n, g, a } = this.levels[k], i0 = Math.floor((x0 + H) / g), i1 = Math.floor((x1 + H) / g), j0 = Math.floor((z0 + H) / g), j1 = Math.floor((z1 + H) / g);
+    return this.lowOf(this.level(Math.max(x1 - x0, z1 - z0)), x0, z0, x1, z1);
+  }
+  /** Which squares to ask of, for a rectangle this wide. */
+  level(w: number) { let k = 0; while (k < this.levels.length - 1 && this.levels[k].g < w * 0.6) k++; return k; }
+  lowOf(k: number, x0: number, z0: number, x1: number, z1: number) {
+    const H = this.half, l = this.levels[k], n = l.n, g = l.g, a = l.a, i0 = Math.floor((x0 + H) / g), i1 = Math.floor((x1 + H) / g), j0 = Math.floor((z0 + H) / g), j1 = Math.floor((z1 + H) / g);
     if (x0 < -H || z0 < -H || x1 > H || z1 > H || i1 >= n || j1 >= n) return -Infinity;
     let v = Infinity; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const h = a[j * n + i]; if (h < v) v = h; }
     return v;
@@ -75,13 +80,20 @@ const SECT = 256, DA = 2 * Math.PI / SECT, RING: number[] = [1.5];
 while (RING[RING.length - 1] < 1000) { const r = RING[RING.length - 1]; RING.push(r + Math.max(3, r * DA)); }
 const COS = Array.from({ length: SECT + 1 }, (_, k) => Math.cos(k * DA)), SIN = Array.from({ length: SECT + 1 }, (_, k) => Math.sin(k * DA));
 const OUT = 1 / Math.cos(DA / 2);   // (a ring's outer edge bulges past the line between its corners)
+/** The rectangle about each piece of each ring, from the eye: x0, z0, x1, z1 (the same for every eye: worked out once). */
+const PIECE = new Float64Array(SECT * RING.length * 4);
+for (let k = 0, o = 0; k < SECT; k++) for (let i = 0; i < RING.length; i++, o += 4) {
+  const r = RING[i], q = (RING[i + 1] ?? r) * OUT, x = [COS[k] * r, COS[k + 1] * r, COS[k] * q, COS[k + 1] * q], z = [SIN[k] * r, SIN[k + 1] * r, SIN[k] * q, SIN[k + 1] * q];
+  PIECE.set([Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)], o);
+}
 
 /** How high the ground stands about an eye: for each direction and each distance, a slope such that every line of sight
  *  that way under it has met the ground by then. Worked out only for the directions asked about, once for an eye. */
 export class Horizon {
   readonly eye = new THREE.Vector3(NaN, 0, 0); private ok = false;
   private h = new Float32Array(SECT * RING.length); private done = new Int16Array(SECT);
-  constructor(private g: LowGround) {}
+  private lv = new Uint8Array(SECT * RING.length);   // (which of the ground's squares each piece asks of)
+  constructor(private g: LowGround) { for (let i = 0; i < this.lv.length; i++) this.lv[i] = g.level(Math.max(PIECE[i * 4 + 2] - PIECE[i * 4], PIECE[i * 4 + 3] - PIECE[i * 4 + 1])); }
   /** Look from here. False: from here nothing can be said (the eye in the ground, or almost). */
   from(eye: THREE.Vector3) {
     if (this.eye.equals(eye)) return this.ok;
@@ -90,16 +102,17 @@ export class Horizon {
     this.ok = [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].every(([x, z]) => eye.y > this.g.at(eye.x + x, eye.z + z) + 0.25);
     return this.ok;
   }
-  private slope(k: number, rings: number) {
-    const H = this.h, o = k * RING.length;
-    for (let i = this.done[k]; i < rings; i++) {
-      const r0 = RING[i], r1 = RING[i + 1], q = r1 * OUT, { x, y, z } = this.eye;
-      const ax = COS[k] * r0, bx = COS[k + 1] * r0, cx = COS[k] * q, dx = COS[k + 1] * q, az = SIN[k] * r0, bz = SIN[k + 1] * r0, cz = SIN[k] * q, dz = SIN[k + 1] * q;
-      const m = this.g.low(x + Math.min(ax, bx, cx, dx), z + Math.min(az, bz, cz, dz), x + Math.max(ax, bx, cx, dx), z + Math.max(az, bz, cz, dz)) - y;
-      const s = m / (m > 0 ? r0 : r1); H[o + i] = i ? Math.max(H[o + i - 1], s) : s;
+  /** Whether that way the ground has by then come over the slope `top`; looked at only as far out as it takes to tell. */
+  private over(k: number, rings: number, top: number) {
+    const H = this.h, o = k * RING.length, had = Math.min(this.done[k], rings); if (had && H[o + had - 1] > top) return true;
+    if (had === rings) return false;   // (it only rises with the distance)
+    const { x, y, z } = this.eye, g = this.g;
+    for (let i = had; i < rings; i++) {
+      const q = o + i, e = q * 4, m = g.lowOf(this.lv[q], x + PIECE[e], z + PIECE[e + 1], x + PIECE[e + 2], z + PIECE[e + 3]) - y;
+      const s = m / (m > 0 ? RING[i] : RING[i + 1]); H[q] = i && H[q - 1] > s ? H[q - 1] : s; this.done[k] = i + 1;
+      if (H[q] > top) return true;
     }
-    if (rings > this.done[k]) this.done[k] = rings;
-    return rings ? H[o + rings - 1] : -Infinity;
+    return false;
   }
   /** Whether the ground hides all of the box. Never yes when any of it shows. */
   hides(b: THREE.Box3) {
@@ -109,8 +122,8 @@ export class Horizon {
     const far = Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)), up = b.max.y - y, top = up / (up > 0 ? near : far) + 1e-4;
     let rings = 0; while (rings < RING.length - 1 && RING[rings + 1] <= near) rings++;
     const mid = Math.atan2(z0 + z1, x0 + x1); let lo = 0, hi = 0;
-    for (const [cx, cz] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) { let d = Math.atan2(cz, cx) - mid; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); lo = Math.min(lo, d); hi = Math.max(hi, d); }
-    for (let k = Math.floor((mid + lo) / DA - 1e-3), e = Math.floor((mid + hi) / DA + 1e-3); k <= e; k++) if (!(this.slope(((k % SECT) + SECT) % SECT, rings) > top)) return false;
+    for (let c = 0; c < 4; c++) { let d = Math.atan2(c & 1 ? z1 : z0, c & 2 ? x1 : x0) - mid; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    for (let k = Math.floor((mid + lo) / DA - 1e-3), e = Math.floor((mid + hi) / DA + 1e-3); k <= e; k++) if (!this.over(((k % SECT) + SECT) % SECT, rings, top)) return false;
     return true;
   }
 }
@@ -138,7 +151,7 @@ const GAP = 6000;   // (corners: a stretch out of sight this short is drawn alon
 
 const SURF = 440;   // (the sea's underside is a sheet 450 m each way about the camera: scenery.ts)
 
-interface Seen { box: THREE.Box3; subs: THREE.Box3[]; at: THREE.Box3 }
+interface Seen { box: THREE.Box3; subs: THREE.Box3[]; by: Map<string, THREE.Box3>; at: THREE.Box3 }
 const _m = new THREE.Matrix4(), _b = new THREE.Box3(), _v = new THREE.Vector3();
 /** What a cell holds, boxed: the whole, by small squares, and where its things stand. */
 export function boxesOf(mesh: THREE.InstancedMesh, geos: THREE.BufferGeometry[]): Seen {
@@ -150,16 +163,17 @@ export function boxesOf(mesh: THREE.InstancedMesh, geos: THREE.BufferGeometry[])
     s.union(_b.copy(shape).applyMatrix4(_m).expandByScalar(PAD));
   }
   for (const s of by.values()) box.union(s);
-  return { box, subs: [...by.values()], at };
+  return { box, subs: [...by.values()], by, at };
 }
 
 /** What it needs of the world: the cells, where the close-up corals are and how far they reach, the sea's height, the fish. */
-export interface ReefView { cells: () => any[]; lodPos: THREE.Vector3; lodR: { value: number }; seaH: { value: number }; swarms?: () => THREE.InstancedMesh[] }
+export interface ReefView { cells: () => any[]; lodPos: THREE.Vector3; lodR: { value: number }; seaH: { value: number }; swarms?: () => THREE.InstancedMesh[]; look2?: () => Reef2 | null }
 // From the air, the reef a long way off: past FAR m its light shapes (reef-far.ts), past MOUND m mounds, a stretch at a
 // draw. Only what is under the water, and only where the sea is seen at a slant, and so mostly mirrors the sky: the eye no
 // higher over it than LOW of the way for the one, SLANT for the other. (At low water what stands dry keeps its own shape.)
-export const FAR = 110, MOUND = 200, SLANT = 0.05, LOW = 0.07;
-const LENS = 1 / Math.tan(THREE.MathUtils.degToRad(60) / 2);   // (the lens these are for: a longer one brings things nearer)
+// Metres as a 60 degree lens sees them, the plants' own measure: a longer one shows things bigger, so it all moves further
+// off; at the drone's own 70 the two are 132 m and 239 m.
+export const FAR = 160, MOUND = 290, SLANT = 0.05, LOW = 0.07;
 const _s = new THREE.Vector3(), _p = new THREE.Vector3();
 
 /** A sea's reef and ground, for each camera that draws them. */
@@ -171,8 +185,8 @@ export function makeReefCull(o: ReefView) {
   const light = (m: THREE.Object3D) => { if (!m.visible) { m.visible = true; lit.push(m); warm.add(m); } };
   const api = {
     /** LAB / a way back: off, everything is drawn as it was before (behind: what the ground or the surface hides; far: the
-     *  lighter shapes a long way off; at: how far). */
-    on: true, behind: true, far: true, at: [FAR, MOUND, SLANT, LOW] as number[],
+     *  lighter shapes a long way off; at: how far; fish: the fish too). */
+    on: true, behind: true, far: true, fish: true, at: [FAR, MOUND, SLANT, LOW] as number[],
     /** The ground as drawn: hides what is behind it. */
     ground(grids: GroundGrid[]) { horizon = new Horizon(new LowGround(grids)); },
     /** A ground mesh laid out by groundTiles, its geometry's groups the whole of it. */
@@ -192,25 +206,30 @@ export function makeReefCull(o: ReefView) {
         const m = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, up = -m[9] + Math.abs(m[1]) / p[0] + Math.abs(m[5]) / p[5], over = surface.position.y - eye.y;
         if (over > 0.02 && over > 1.1 * up * (cam as THREE.PerspectiveCamera).near) roof = surface.position.y + 0.02;
       } }
-      const air = one && api.far && !surface?.visible && eye.y > o.seaH.value - 1, zoom = one ? cam.projectionMatrix.elements[5] / LENS : 1, up = eye.y - o.seaH.value, dry = o.seaH.value - 0.1;
+      const air = one && api.far && !surface?.visible && eye.y > o.seaH.value - 1, zoom = one ? LENS / cam.projectionMatrix.elements[5] : 1, up = eye.y - o.seaH.value, dry = o.seaH.value - 0.1;
       shown.length = 0;
+      const R2 = o.look2?.(), r2 = R2?.on ? R2 : null; r2?.begin(cam, zoom, !!(one && !surface?.visible && eye.y > o.seaH.value));   // (the new look's shapes: render/reef2.ts)
       for (const c of o.cells()) {
         if (!c.mesh.visible) continue;
         n.cells++; if (c.clump) c.clump.want = (c.clump.at === api.turn ? c.clump.want : 0) + 1, c.clump.at = api.turn;
         let s = seen.get(c); if (!s) seen.set(c, s = boxesOf(c.mesh, [c.mesh, c.hi, c.far].filter(Boolean).map((m) => m.geometry)));
         if (inView(f, s.box) && s.subs.some((b) => inView(f, b) && !api.hides(b))) { shown.push(c); warm.add(c.mesh); if (c.clump) c.clump.seen = api.turn; continue; }
         n.hidden++; if (c.hi) hide(c.hi);
+        if (r2?.has(c)) { hide(c.mesh); continue; }   // (today's shape of it is never drawn: nothing to have ready)
         if (!warm.has(c.mesh) && n.warm < WARM) { warm.add(c.mesh); n.warm++; } else { hide(c.mesh); if (c.far && air && !warm.has(c.far) && n.warm < WARM) { light(c.far); n.warm++; } }
       }
       // (a stretch's mounds, the same: only where none of the stretch shows, or they would stand among its corals)
       if (air) for (const c of o.cells()) { const q = c.clump; if (n.warm >= WARM) break; if (q && q.at === api.turn && q.seen !== api.turn) for (const m of [q.coral, q.rock]) if (m && !warm.has(m)) { light(m); n.warm++; } }
+      let cell: any = null; const view2 = { planes: f.planes, eye, zoom, air: !!(one && !surface?.visible && eye.y > o.seaH.value), sea: o.seaH.value - 0.05, subShows: (k: string) => { const b = seen.get(cell)!.by.get(k); return !b || (inView(f, b) && !api.hides(b)); } };
       for (const c of shown) {
+        cell = c;
         const s = seen.get(c)!, d = air ? s.box.distanceToPoint(eye) * zoom : 0, q = c.clump;
         if (q && air && d > api.at[1] - 80) {   // (a stretch all of it far enough off, and all of it to be drawn: its mounds)
           if (q.far !== api.turn && q.far !== -api.turn) { let near = Infinity; for (const e of q.cells) { const b = seen.get(e)?.box; near = Math.min(near, b && b.max.y - PAD < dry ? b.distanceToPoint(eye) : 0); } q.far = q.want === q.cells.length && near * zoom > api.at[1] && up < near * api.at[2] ? api.turn : -api.turn; if (q.far > 0) n.clumps++; }
           if (q.far > 0) { hide(c.mesh); if (c.hi) hide(c.hi); light(c.big ? q.rock : q.coral); continue; }
         }
         n.drawn++;
+        if (r2?.has(c)) { hide(c.mesh); if (c.hi) hide(c.hi); r2.put(c, view2); continue; }
         if (c.far && d > api.at[0] && up * zoom < d * api.at[3] && s.box.max.y - PAD < dry) { hide(c.mesh); light(c.far); n.far++; }
         if (c.hi) {   // (each colony is drawn in one shape or the other, by how far it stands from the drone)
           const r = o.lodR.value, a = s.at, { x, y, z } = o.lodPos;
@@ -218,7 +237,7 @@ export function makeReefCull(o: ReefView) {
           else if (Math.hypot(Math.max(x - a.min.x, a.max.x - x), Math.max(y - a.min.y, a.max.y - y), Math.max(z - a.min.z, a.max.z - z)) < r - 0.01) { hide(c.mesh); if (c.far) hide(c.far); }
         }
       }
-      api.turn++;
+      r2?.end(); api.turn++;
       for (const g of grounds) {
         const out: any[] = []; let last: any = null;
         for (const t of g.tiles) {
@@ -229,11 +248,11 @@ export function makeReefCull(o: ReefView) {
         }
         g.geo.groups = out;
       }
-      for (const m of o.swarms?.() ?? []) if (m.visible && m.count && !someShow(m)) { hide(m); n.swarms++; }
+      if (api.fish) for (const m of o.swarms?.() ?? []) if (m.visible && m.count && !someShow(m)) { hide(m); n.swarms++; }
     },
     turn: 1,
     /** The camera has drawn: everything as it was. */
-    done() { for (const m of hid) m.visible = true; for (const m of lit) m.visible = false; hid.length = lit.length = 0; for (const g of grounds) g.geo.groups = g.whole; },
+    done() { o.look2?.()?.done(); for (const m of hid) m.visible = true; for (const m of lit) m.visible = false; hid.length = lit.length = 0; for (const g of grounds) g.geo.groups = g.whole; },
     /** LAB: at the last view, the cells there were, drawn, left out, drawn in far shapes, the stretches drawn as mounds,
      *  the ground's squares drawn, the kinds of fish left out. */
     get stats() { return { ...n }; },

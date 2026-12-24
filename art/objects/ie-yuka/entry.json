@@ -1,0 +1,133 @@
+{
+ "id": "ie-yuka",
+ "name": "家の竹の寝床（raised bamboo floor）",
+ "lane": "G",
+ "file": "models/ie-yuka.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 2830056,
+ "pictureBytes": 2641372,
+ "pictures": {
+  "wood_d.png": {
+   "px": 1024,
+   "bytes": 38870
+  },
+  "wood_n.png": {
+   "px": 1024,
+   "bytes": 228126
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  },
+  "bamboo_d.png": {
+   "px": 1024,
+   "bytes": 153436
+  },
+  "bamboo_n.png": {
+   "px": 1024,
+   "bytes": 609460
+  }
+ },
+ "materials": [
+  "bamboo",
+  "end",
+  "rope",
+  "wood"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 3824,
+    "draws": 4,
+    "min": [
+     -1.2,
+     -0.08,
+     -1.64
+    ],
+    "max": [
+     1.2,
+     0.3546,
+     -0.285
+    ]
+   },
+   "mid": {
+    "triangles": 760,
+    "draws": 3,
+    "min": [
+     -1.2,
+     -0.08,
+     -1.64
+    ],
+    "max": [
+     1.2,
+     0.3546,
+     -0.285
+    ]
+   },
+   "far": {
+    "triangles": 66,
+    "draws": 2,
+    "min": [
+     -1.2,
+     -0.08,
+     -1.64
+    ],
+    "max": [
+     1.2,
+     0.3546,
+     -0.285
+    ]
+   },
+   "shadow": {
+    "triangles": 60,
+    "draws": 1,
+    "min": [
+     -1.17,
+     -0.08,
+     -1.633
+    ],
+    "max": [
+     1.17,
+     0.322,
+     -0.3
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "bamboo, wood and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.31,
+   1.32,
+   1.31
+  ],
+  "whole/far": [
+   0.67,
+   0.68,
+   0.65
+  ]
+ }
+}

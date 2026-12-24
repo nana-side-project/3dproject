@@ -1,0 +1,96 @@
+# 作ったモデルを島に置く / Putting the made models on the island
+
+The one way in is `src/render/models2.ts`. It draws the files in `public/models/` in the island's own look-2 light, haze, shadows and soft shade. It does nothing with look 1, headless, or with `?models=0`.
+
+**Rule above all: today's shape stays.** Never remove or reshape it, never move an origin, a size, a trunk, a solid. You only say which model is *drawn* in its place. Until the file is here, or if it never comes, today's shape is drawn as ever.
+
+## Three ways
+
+```ts
+import { swap, many, bank } from '../render/models2';
+```
+
+**1. One thing or a group**: `swap(old, {...})`. It follows `old` wherever it is put, turned, scaled, carried or hidden (`visible`).
+
+```ts
+const s = swap(benchGroup, { id: 'sagyodai' });                    // all meshes under it are no longer drawn
+swap(mesh, { id: 'ita', state: 'board', hide: 'self' });           // only its own mesh; what hangs from it stays drawn
+swap(log, { id: 'maruta', at: [0, 0.05, 0], scale: 1.1 });         // moved or sized in the old thing's own axes (or `at`: a Matrix4)
+s.state('worn');   s.on(false);   s.again();   s.drop();
+```
+
+- `state(name)`: another state of the same model. The old one is drawn until the new one is ready.
+- `on(false)`: today's shape again. `again()`: call it when the island has put more meshes under `old`. `drop()`: for good.
+- Do not mind numbers: all swaps of one id and state share their draws, however many there are. Call `swap` once for each thing, when it is made. When `old` is thrown away, so is the swap.
+- Do not call it on an `InstancedMesh`: that is `many`.
+
+**2. An InstancedMesh of today's**: `many(old, {...})`. Every instance becomes a model. Go on filling `old` as before (`setMatrixAt`, `count`, `instanceMatrix.needsUpdate = true`); the change is noticed.
+
+```ts
+many(rocks, { id: 'iwa', state: (i, x, z) => 'abcd'[Math.floor(hash(x * 2.7, z) * 4) & 3], plant: true });
+```
+
+- `state` may be a function of the *place*. Never use `Math.random` or `R()`.
+- `fit`: a Matrix4 put after each old matrix, if the shapes' axes differ.
+- `plant: true`: only for things in the plants' lists (`T.cull.track`): they can be seen through, and `land-shadow.ts` gathers their shadows. Working example: `MADE` in `src/ocean/shore.ts`.
+
+**3. The pieces themselves**: `bank(id, (m) => ...)`, for shoals, corals and residents whose own code moves the parts.
+
+```ts
+bank('sakana', (m) => { for (const p of m.states.chromis.near) { p.geo; p.stuff; p.part; } });
+const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _afin; uniform float uSwim;', motion: 'p.x += sin(uTime * 9.0 + p.z * 5.0) * 0.02 * _afin;', uniforms: { uSwim } });   // models2-mat.ts
+```
+
+- Make three.js things only inside `quietly(() => ...)` (`src/render/model-file.ts`): anything else takes ids from the residents' dice.
+- `raw: true` for an InstancedMesh of your own: its `instanceColor` then means what you want. You choose the levels yourself.
+- `m.anchors`, `m.upto` (metres for near and mid) are the kit's.
+
+- The bank's material on an InstancedMesh of your own, without `raw`: `instanceColor` is (seen through, in, out). In and out up to 1 are shares: count them up over half a second and a view at rest is never dotted (this is what `swap` and `many` do). Above 1.5 they are metres, blended over 16% of the distance: simpler, but a thing that stays in that band stays dotted.
+
+## Options (all three)
+
+| Option | Does |
+|---|---|
+| `near`, `mid`, `end` | metres to which near and mid are used, and past which nothing is drawn. Default: the kit's own, and never. They are for the 60-degree lens; a long lens counts as nearer |
+| `water: true` | under the sea, or at times under it: the reef's light, caustics and wetness (`reef-lit.ts`) |
+| `tint` | a `THREE.Color` (linear) its colour is multiplied by. Each tint is a material and a draw of its own: a few, not hundreds |
+| `motion`, `head`, `uniforms` | GLSL run before the thing is placed: change `p` (position) and `nrm`. The file's attributes are lower case (`_afin`, `_atip`) |
+| `shadow: false` | it throws none |
+
+## What you get without asking
+
+- Near, mid and far by each instance's own distance, with 6% of slack; a change is a cross-fade of about half a second, so nothing jumps and a view at rest shows no screen. After a cut the right level is there at once.
+- Only what the camera sees is drawn; shadows come from lists of everything, whichever way the camera looks. Things that have stood still for 2 s go into the shadows that are kept from frame to frame; carried things do not.
+- Each shared picture once on the graphics card. Shaders are made ready and pictures sent up before the model is first shown.
+- The wind, for files with sway. Soft shade from the file's own, and from what stands about.
+
+## Do not
+
+- No mirrored placing (a negative scale): faces turn inside out. The kit has separate states for that (`side_r`).
+- Do not change `old.layers`, and do not read `old.layers` to know if a thing is there.
+- Do not add textures to these shaders without counting (sixteen a shader on Windows): `models2-look.cjs` prints it.
+- A file only the residents' new bodies read (src/robots/acting) says `"bank": false` in its `object.json`: it is left out of `manifest.json`.
+- After adding or remaking a file: `node art/kit/manifest.mjs --manifest`. The bank reads `public/models/manifest.json`. Conflicts in that file: make it again, never merge by hand.
+
+## Look and check
+
+```sh
+npx vite build && npx vite preview --port 4174 --host 127.0.0.1 &
+NODE_PATH=$(npm root -g) ONLY=home,yard OUT=/tmp/look node tools/lab/models2-look.cjs
+#   AT='bench:61,-143,4,1.6,0.8'   looking at x,z from 4 m back, 1.6 m up, yaw .8     TIME=18:20 WX=rain
+#   EXTRA='&models=0' today's shapes in the same light       EXTRA='&models=iwa,adan' only those files
+```
+
+The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
+
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel; its shadow stays.
+
+In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
+
+Checks before you push: `npx tsc --noEmit`, `npm run check:fast`, `npm run check:look` (and with `LOOK=2`), `npm run check:look:app`. The app's page with look 2 against the same page without:
+
+```sh
+LATE=25,9 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
+```
+
+`draw=60` is needed on both sides: without it the look-off page lowers its resolution when frames are slow, and the new targets take 80 draws of chance. `LATE` holds the first page back by the frames look 2 needs more to load (compare the two frame counts printed).

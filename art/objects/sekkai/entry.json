@@ -1,0 +1,214 @@
+{
+ "id": "sekkai",
+ "name": "石灰岩・灰・ココナッツミルク (a lump of limestone, a heap of wood ash, half a shell of coconut milk)",
+ "lane": "H",
+ "file": "models/sekkai.glb",
+ "stateNames": [
+  "stone",
+  "ash",
+  "milk"
+ ],
+ "bytes": 1373420,
+ "pictureBytes": 1255446,
+ "pictures": {
+  "rock_d.png": {
+   "px": 768,
+   "bytes": 118644
+  },
+  "rock_n.png": {
+   "px": 768,
+   "bytes": 444630
+  },
+  "kamado/ash_d.png": {
+   "px": 512,
+   "bytes": 83142
+  },
+  "kamado/ash_n.png": {
+   "px": 512,
+   "bytes": 169812
+  },
+  "dot_d.png": {
+   "px": 1024,
+   "bytes": 22686
+  },
+  "dot_r.png": {
+   "px": 1024,
+   "bytes": 220318
+  },
+  "husk_d.png": {
+   "px": 512,
+   "bytes": 38310
+  },
+  "husk_n.png": {
+   "px": 512,
+   "bytes": 157904
+  }
+ },
+ "materials": [
+  "ash",
+  "dot",
+  "husk",
+  "rock"
+ ],
+ "states": {
+  "stone": {
+   "near": {
+    "triangles": 1500,
+    "draws": 1,
+    "min": [
+     -0.168,
+     -0.0275,
+     -0.168
+    ],
+    "max": [
+     0.168,
+     0.288,
+     0.168
+    ]
+   },
+   "mid": {
+    "triangles": 380,
+    "draws": 1,
+    "min": [
+     -0.168,
+     -0.028,
+     -0.168
+    ],
+    "max": [
+     0.168,
+     0.288,
+     0.168
+    ]
+   },
+   "shadow": {
+    "triangles": 38,
+    "draws": 1,
+    "min": [
+     -0.1625,
+     -0.0113,
+     -0.1632
+    ],
+    "max": [
+     0.1629,
+     0.2856,
+     0.1663
+    ]
+   }
+  },
+  "ash": {
+   "near": {
+    "triangles": 1154,
+    "draws": 1,
+    "min": [
+     -0.12,
+     -0.012,
+     -0.12
+    ],
+    "max": [
+     0.12,
+     0.056,
+     0.12
+    ]
+   },
+   "mid": {
+    "triangles": 228,
+    "draws": 1,
+    "min": [
+     -0.12,
+     -0.012,
+     -0.12
+    ],
+    "max": [
+     0.12,
+     0.056,
+     0.12
+    ]
+   },
+   "shadow": {
+    "triangles": 21,
+    "draws": 1,
+    "min": [
+     -0.1077,
+     -0.0157,
+     -0.1166
+    ],
+    "max": [
+     0.1193,
+     0.0554,
+     0.114
+    ]
+   }
+  },
+  "milk": {
+   "near": {
+    "triangles": 1288,
+    "draws": 2,
+    "min": [
+     -0.1,
+     0.0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "mid": {
+    "triangles": 264,
+    "draws": 2,
+    "min": [
+     -0.1,
+     0.0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     0.1,
+     0.1
+    ]
+   },
+   "shadow": {
+    "triangles": 28,
+    "draws": 1,
+    "min": [
+     -0.0902,
+     0.0015,
+     -0.0976
+    ],
+    "max": [
+     0.1001,
+     0.096,
+     0.0976
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 3,
+  "mid": 14
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own; the ash is the own picture of kamado (paint.py there)",
+  "shape: own"
+ ],
+ "matched": {
+  "stone/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "ash/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "milk/mid": [
+   1.29,
+   1.32,
+   1.34
+  ]
+ }
+}

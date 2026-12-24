@@ -1,0 +1,154 @@
+{
+ "id": "shitakusa",
+ "name": "Undergrowth of the forest floor: sword fern, tree seedlings, young クワズイモ with ferns",
+ "lane": "A",
+ "file": "models/shitakusa.glb",
+ "stateNames": [
+  "a",
+  "b",
+  "c"
+ ],
+ "bytes": 1108548,
+ "pictureBytes": 1011442,
+ "pictures": {
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  },
+  "calo_d.png": {
+   "px": 1024,
+   "bytes": 113656
+  },
+  "calo_n.png": {
+   "px": 1024,
+   "bytes": 394378
+  }
+ },
+ "materials": [
+  "calo",
+  "hau"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 287,
+    "draws": 1,
+    "min": [
+     -0.6449,
+     -0.0,
+     -0.5999
+    ],
+    "max": [
+     0.7376,
+     0.616,
+     0.7229
+    ]
+   },
+   "mid": {
+    "triangles": 63,
+    "draws": 1,
+    "min": [
+     -0.6465,
+     0.0,
+     -0.592
+    ],
+    "max": [
+     0.7404,
+     0.616,
+     0.7251
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 284,
+    "draws": 1,
+    "min": [
+     -0.6644,
+     0.0,
+     -0.4406
+    ],
+    "max": [
+     0.574,
+     0.616,
+     0.5098
+    ]
+   },
+   "mid": {
+    "triangles": 70,
+    "draws": 1,
+    "min": [
+     -0.5596,
+     0.0,
+     -0.4586
+    ],
+    "max": [
+     0.5187,
+     0.616,
+     0.4731
+    ]
+   }
+  },
+  "c": {
+   "near": {
+    "triangles": 276,
+    "draws": 1,
+    "min": [
+     -0.4974,
+     0.0,
+     -0.5377
+    ],
+    "max": [
+     0.6478,
+     0.616,
+     0.529
+    ]
+   },
+   "mid": {
+    "triangles": 65,
+    "draws": 1,
+    "min": [
+     -0.5627,
+     0.0,
+     -0.5266
+    ],
+    "max": [
+     0.6241,
+     0.616,
+     0.5949
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 12,
+  "mid": 35
+ },
+ "anchors": {},
+ "sway": true,
+ "sources": [
+  "leaf pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "a/mid": [
+   0.88,
+   0.89,
+   0.87
+  ],
+  "b/mid": [
+   0.82,
+   0.82,
+   0.81
+  ],
+  "c/mid": [
+   0.85,
+   0.85,
+   0.84
+  ]
+ }
+}

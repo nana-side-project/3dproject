@@ -10,8 +10,12 @@
 import * as THREE from 'three';
 import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
-import { AIRLIT2, look2Mat } from '../render/light2';
+import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
 import { LOOK2 } from '../render/look';
+import { OPEN2 } from '../render/open2';
+import { soilLook } from '../ocean/ground-bits';
+import * as D2 from './things2-table';
+import type { Things2 } from './things2';
 import { findPath as findPathRaw } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
 import { Solids, type Body, type Solid } from './solids';
@@ -57,7 +61,10 @@ import { createLanternStudy } from './lantern-study';
 import { requestLanternDecision } from './lantern-brain';
 import type { StudyWorld, StudyPlace, StudyIntent } from './lantern-study-types';
 import { makeItems, type Item, type ItemKind, coconutGeo, driftwoodGeo } from './items';
+import { swap } from '../render/models2';
 import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA, houseLevel, houseCover, insideHouse, underHouseRoof, stepsBefore, HW, HD, EAVE as EAVE_H, type HouseStep } from './house';
+import { MODELS2 } from '../render/models2';
+import { makeBuilt2OnIsland } from './built2-island';
 import { makeActing, type OnIsland } from './acting';
 import type { Host, V3 } from './acting/types';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
@@ -86,7 +93,7 @@ function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
        mm = mm * instanceMatrix;   // (what lies about, the shell pile, the chips: each where it is, not all at the origin)
        #endif
        vec4 w = mm * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(mm) * normal); vUv = uv; vLp = position; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    AIRLIT + (LOOK2 ? AIRLIT2 : '') + `uniform vec3 uCol; uniform float uSpec; uniform float uGrid; uniform float uPat; uniform float uScl; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
+    AIRLIT + (LOOK2 ? AIRLIT2 + OPEN2 : '') + `uniform vec3 uCol; uniform float uSpec; uniform float uGrid; uniform float uPat; uniform float uScl; varying vec3 vWp; varying vec3 vN; varying vec2 vUv; varying vec3 vLp;
      vec2 h22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }   // (no sin of a large number: rough on phones)
      vec3 cells(vec2 p) {   // nearest cell distance, the gap to the next (the seams), and the cell's own random
        vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, id = 0.0;
@@ -143,10 +150,10 @@ function rmat(hex: number, spec = 0.5, grid = false, pat = 0, scl = 1) {
        else if (uPat > 2.5 && uPat < 3.5) { vec3 c = cells(vec2(vLp.x * 1.3 + vLp.z * 0.7, vLp.y * 1.3 - vLp.z * 0.5) * uScl); alb = uCol * (0.9 + 0.2 * c.z); }   // (a soft, fine unevenness in the pile)
        vec3 col;
        ${LOOK2 ? `// (look 2, render/light2.ts: sun, sky and the sand's light, shadowed, and the sheen its smoothness gives)
-       float vis = l2Vis(vWp, n, 0.0, 1.0), rough = clamp(0.92 - 0.62 * uSpec, 0.22, 0.9); l2Amb = 0.0;
+       float vis = l2Vis(vWp, n, 0.0, 1.0), rough = clamp(0.92 - 0.62 * uSpec, 0.22, 0.9), op = open2Face(open2At(vWp + n * 0.25), n); l2Amb = 0.0;
        if (vWp.y > 0.0) {
-         col = airLit2(alb, n, vWp, 0.12, vis, 1.0); float am = l2Amb;
-         col = fogIt(l2Sheen(col, n, vWp, rough, min(1.0, 0.35 + uSpec), vis, 1.0), vWp); l2Amb = am;
+         col = airLit2(alb, n, vWp, 0.12, vis, op); float am = l2Amb;
+         col = fogIt(l2Sheen(col, n, vWp, rough, min(1.0, 0.35 + uSpec), vis, op), vWp); l2Amb = am;
        } else col = shade(alb, vWp, n, 0.5);
        gl_FragColor = vec4(col, l2Alpha());` : `if (vWp.y > 0.0) {
          col = airLit(alb, n, vWp, 0.35);   // (light wraps a little round the curves)
@@ -337,7 +344,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   let studyFast = false;
   const L = { h: (x: number, z: number) => loc.f(x, z) };
   const kit = robotKit(mats()), ckit = creatureKit(cmats());
-  const group = new THREE.Group();
+  const group = new THREE.Group(), T2 = (T.things2 ?? null) as Things2 | null;   // (T2: look 2 alone — the models drawn where the things made here are: robots/things2.ts)
   let acting: OnIsland | null = null;   // (look 2: the new bodies and their acting, robots/acting — it is told what happens, and changes nothing)
   const cover = (x: number, z: number) => T.landCover?.(x, z) ?? { can: 0, sand: 1 };
 
@@ -414,13 +421,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const look = T.plantLook;
     // (Dot's world has no casuarina: there they are young オオハマボウ, as tall — ocean/shore.ts T.plantLook.sapling)
     const sap = look?.sapling, sw = sap ? 2.7 * sap.wide * 0.75 : 2.4;
-    if (look) { const m = new THREE.InstancedMesh(sap ? sap.geo : look.geo.casuarina, sap ? sap.mat : look.mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw))); m.frustumCulled = false; m.userData.shared = true; pivot.add(m); sameDraws(10); }
+    if (look) { const m = new THREE.InstancedMesh(sap ? sap.geo : look.geo.casuarina, sap ? sap.mat : look.mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw))); m.frustumCulled = false; m.userData.shared = true; pivot.add(m); sameDraws(10); if (sap) swap(m, { id: 'wakagi', state: 'hau', at: new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw)) }); }
     else {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 2.4, 7), wood2); trunk.position.y = 1.2; pivot.add(trunk);
       const crown = new THREE.Group(); crown.position.y = 2.3; pivot.add(crown);
       for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.42 - k * 0.05, 8, 6), leafM); b.position.set(Math.sin(k * 2.1 + i) * 0.25, k * 0.28 - 0.3, Math.cos(k * 2.1 + i) * 0.25); b.scale.y = 0.8; crown.add(b); }
     }
-    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.18, 7), wood2); stump.position.y = 0.09; stump.visible = false; g.add(stump);
+    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.18, 7), wood2); stump.position.y = 0.09; stump.visible = false; g.add(stump); swap(stump, { id: 'kirikabu', state: 'small' });
     const ok = L.h(w.x, w.z) > 0.35;
     if (!ok) g.visible = false;
     return { g, pivot, stump, x: w.x, z: w.z, ok, down: !ok, fallT: -1, dir: Math.random() * 6.28 };
@@ -439,6 +446,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     return { g, soil, crops, x: w.x, z: w.z, ok: y > 0.35, s: 0, at: 0 };   // s: 0 wild, 1 tilled, 2 sown
   });
+  if (LOOK2) for (const pl of PLOTS) soilLook(pl.soil);   // (dug earth, heaped: the look only)
+  if (T2) for (const pl of PLOTS) D2.dressPlot(T2, pl);
   const GROW = islandWait(36 * 3600e3);   // a day and a half from seed to harvest, on the island's clock (ADR 0006)
   const growth = (pl: typeof PLOTS[0]) => (pl.s === 2 ? Math.min(1, (clockMs - pl.at) / GROW) : 0);
   function drawField() {
@@ -480,7 +489,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const yardBamboo = new THREE.Group(), yardClay = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 6), smat(0x8a6a4c, 0.0));
   { const w = atHouse(HW + 1.2, -0.6); yardBamboo.position.set(w.x, L.h(w.x, w.z), w.z); yardBamboo.rotation.y = houseG.rotation.y + Math.PI / 2; group.add(yardBamboo);
     for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 6), smat(0xa8b060, 0.18)); m.rotation.z = Math.PI / 2; m.position.set(0, 0.04 + Math.floor(k / 3) * 0.07, -0.08 + (k % 3) * 0.08); yardBamboo.add(m); }
-    const c = atHouse(HW + 1.2, 0.9); yardClay.position.set(c.x, L.h(c.x, c.z) + 0.05, c.z); yardClay.scale.y = 0.4; group.add(yardClay); }
+    const c = atHouse(HW + 1.2, 0.9); yardClay.position.set(c.x, L.h(c.x, c.z) + 0.05, c.z); yardClay.scale.y = 0.4; group.add(yardClay); if (T2) D2.dressYard(T2, yardBamboo, yardClay); }
   const grassGeo = new THREE.CylinderGeometry(0.12, 0.09, 0.9, 8), grassM = smat(0xb59a5a, 0.0);
   // the island's weather (Dot's world: replayed, set from outside); a typhoon stops what is done outdoors
   let wxNow: IslandWeather | null = null, stormSince = 0;
@@ -578,7 +587,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   { const w = atHut(3.2, -2.6); catchG.position.set(w.x, L.h(w.x, w.z), w.z);
     const bam = smat(0xa8b060, 0.18), leaf = smat(0x5f7d3a, 0.06, true);
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8), bam); m.position.set(-0.16 + k * 0.16, 0.35, 0); catchG.add(m); }
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.35, 10, 1, true), leaf); f.rotation.x = Math.PI; f.position.set(0, 0.95, 0); catchG.add(f); }
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.35, 10, 1, true), leaf); f.rotation.x = Math.PI; f.position.set(0, 0.95, 0); catchG.add(f); if (T2) D2.dressCatcher(T2, catchG); }
   const showCatcher = () => { catchG.visible = !!village.catcher; };
   // A flash of insight (ADR 0006, owner's decision ①): from what any engineer knows — the air's pressure falls before a
   // storm — Lantern guesses that its gauge, a sealed bulb whose marks rise as the air outside thins, will rise past
@@ -817,7 +826,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   };
   function drawStore() {
     storeG.clear();
-    [...new Set(shelfLots().map((l) => l.materialId))].forEach((id, k) => { const m = STORE_LOOK[id]?.(); if (m) { m.position.x += (k % 2) * 0.6; m.position.z += Math.floor(k / 2) * 0.5; storeG.add(m); } });
+    [...new Set(shelfLots().map((l) => l.materialId))].forEach((id, k) => { const m = STORE_LOOK[id]?.(); if (m) { m.position.x += (k % 2) * 0.6; m.position.z += Math.floor(k / 2) * 0.5; storeG.add(m); if (T2) D2.dressStore(T2, id, m, (x, z) => T.drawn ? Math.max(L.h(x, z), T.drawn(x, z)) : L.h(x, z)); } });
   }
   // Dot's raft on the beach below the hut: pieces lashed side by side as they come (ADR 0006: the first crossing)
   const raftG = new THREE.Group(); group.add(raftG);
@@ -845,6 +854,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     raftG.visible = !!at && village.raft.parts > 0 && !voyaging; if (at) raftG.position.set(at[0], L.h(at[0], at[1]), at[1]);
     raftLogs.forEach((m, k) => (m.visible = k < village.raft.parts));
   }
+  // (look 2: the hut, the house, the pier and the raft in their new models — read from the shapes above, which stay as they are)
+  const built2 = MODELS2 ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const })), ...(acting?.loose ?? []).map((mesh) => ({ mesh, what: 'flight' as const }))] }) : null;
   /* ---------- what is made, as it is made (the woodpile under its roof, a pot fired in the open, oil boiling) ---------- */
   // Shown from the world's own ledger: the woodpile's roof once it stands, as many logs as there is firewood; while a pot
   // is fired the fire is heaped round it and the pot glows with the fire's heat (the run's own fire temperature); while
@@ -879,6 +890,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const sm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false });
     steam = [0, 1, 2].map((k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), sm); m.position.set(0, 0.5 + k * 0.18, 0); boilG!.add(m); return m; });
     idlePot = potMesh(0xb0603a, 1.0); const ip = atHut(2.4, -3.0); idlePot.position.set(ip.x, L.h(ip.x, ip.z), ip.z); idlePot.visible = false; craftG.add(idlePot);
+    if (T2) D2.dressCraft(T2, { stack: stackG, logs: stackLogs, heap: heapG, firePot, glow: potGlow, boil: boilG, steam, idle: idlePot });
   }
   const _hc = new THREE.Color();
   let craftShow: null | { fireC?: number; boil?: boolean } = null;   // (shots and checks only: show a pot fire or a boil without a run)
@@ -916,16 +928,17 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const HELD_JA: Record<string, string> = { wood: '流木', shell: '貝殻', stone: '石', coconut: 'ヤシの実', piece: '部材', plank: '板', drift: '浜で見つけたもの', grass: '刈った草' };
   // (made when first needed: three.js draws an id for each thing it makes, and the residents' own draws come after)
   let stumpGeo: THREE.BufferGeometry | null = null, felledG: THREE.Group | null = null;
-  function drawStump(x: number, z: number) {
+  function drawStump(x: number, z: number, kind = 0) {
     if (!felledG) { felledG = new THREE.Group(); group.add(felledG); stumpGeo = new THREE.CylinderGeometry(0.17, 0.22, 0.28, 8); }
     const m = new THREE.Mesh(stumpGeo!, wood2); m.position.set(x, L.h(x, z) + 0.1, z); felledG.add(m);
+    swap(m, { id: 'kirikabu', state: ['teriha', 'hau', 'hasunoha', 'gajumaru'][kind] ?? 'teriha' });
   }
   const falling: { pivot: THREE.Group; t: number; dir: number }[] = [];
   function fallFrom(t: { x: number; z: number; y: number; h: number; kind?: number }, dir: number) {
     const g = new THREE.Group(); g.position.set(t.x, t.y, t.z); group.add(g);
     // (the tree as the forest drew it, coming down — owner 2026-10-10, nature team; else a trunk and rounded masses as before)
     const fl = T.forest?.look?.(t.kind ?? 0);
-    if (fl) { const m = new THREE.InstancedMesh(fl.geo, fl.mat, 1); const w = t.h * fl.wide * 0.88; m.setMatrixAt(0, new THREE.Matrix4().makeScale(w, t.h, w)); m.frustumCulled = false; m.userData.shared = true; g.add(m); sameDraws(11); }
+    if (fl) { const m = new THREE.InstancedMesh(fl.geo, fl.mat, 1); const w = t.h * fl.wide * 0.88; m.setMatrixAt(0, new THREE.Matrix4().makeScale(w, t.h, w)); m.frustumCulled = false; m.userData.shared = true; g.add(m); sameDraws(11); if (T.forest.model) { swap(m, { ...T.forest.model(t.kind ?? 0, 0), at: new THREE.Matrix4().makeScale(w, t.h, w) }); } }
     else {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, t.h * 0.6, 7), wood2); trunk.position.y = t.h * 0.3; g.add(trunk);
       for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(t.h * (0.17 - k * 0.015), 8, 6), leafM); b.position.set(Math.sin(k * 2.1) * t.h * 0.12, t.h * (0.62 + k * 0.07), Math.cos(k * 2.1) * t.h * 0.12); g.add(b); }
@@ -1104,7 +1117,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   let stoneGeo: THREE.BufferGeometry | null = null, coralM: THREE.Material | null = null, wallG: THREE.Group | null = null, nestG: THREE.Group | null = null, ledgeG: THREE.Group | null = null;
   function stoneMesh(i: number, sx: number, sy = sx) {
     stoneGeo ??= new THREE.DodecahedronGeometry(0.24); coralM ??= smat(0xd6cfbd, 0.05);
-    const m = new THREE.Mesh(stoneGeo, coralM); m.scale.set(sx * (0.9 + hash(i) * 0.35), sy * (0.75 + hash(i + 7) * 0.3), sx * (0.9 + hash(i + 3) * 0.3)); m.rotation.set(hash(i + 1) * 3, hash(i + 2) * 3, 0); return m;
+    const m = new THREE.Mesh(stoneGeo, coralM); m.scale.set(sx * (0.9 + hash(i) * 0.35), sy * (0.75 + hash(i + 7) * 0.3), sx * (0.9 + hash(i + 3) * 0.3)); m.rotation.set(hash(i + 1) * 3, hash(i + 2) * 3, 0); if (T2) D2.dressStone(T2, m, hash(i)); return m;
   }
   const clearG = (g: THREE.Group) => { while (g.children.length) g.remove(g.children[0]); };
   function drawWall() {
@@ -1133,7 +1146,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!spareG) { spareG = new THREE.Group(); group.add(spareG); }
     clearG(spareG);
     boardGeo ??= new THREE.BoxGeometry(0.9, 0.06, 0.14); boardM ??= smat(0xb08a5e, 0.05);
-    for (let i = 0; i < Math.min(village.spare, 12); i++) { const m = new THREE.Mesh(boardGeo, boardM), [x, y, z, ry] = spareBoard(i); m.position.set(x, y, z); m.rotation.y = ry; spareG.add(m); }
+    for (let i = 0; i < Math.min(village.spare, 12); i++) { const m = new THREE.Mesh(boardGeo, boardM), [x, y, z, ry] = spareBoard(i); m.position.set(x, y, z); m.rotation.y = ry; spareG.add(m); if (T2) D2.dressBoard(T2, m); }
   }
   // the driftwood set down beside the bench (to free the hands for the axe: science on #221, 11/3): logs as they lie on
   // the beach, side by side on the ground at the bench's far end — as many as there are, a few at most drawn
@@ -1145,7 +1158,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     driftGeo ??= driftwoodGeo();
     for (let i = 0; i < Math.min(village.benchWood, 6); i++) {
       const w = atHut(-3.2 - (i % 3) * 0.32, 1.0 + Math.floor(i / 3) * 0.5), m = new THREE.Mesh(driftGeo, itemMat.wood);
-      m.position.set(w.x, L.h(w.x, w.z) + 0.03 + Math.floor(i / 3) * 0.02, w.z); m.rotation.y = hut.rotation.y + 1.45 + (i % 2) * 0.12; benchWoodG.add(m);
+      m.position.set(w.x, L.h(w.x, w.z) + 0.03 + Math.floor(i / 3) * 0.02, w.z); m.rotation.y = hut.rotation.y + 1.45 + (i % 2) * 0.12; benchWoodG.add(m); if (T2) D2.dressLog(T2, m);
     }
   }
   const ledgeStone = (at: [number, number] | number[], i: number): [number, number] => { const home = byId.kame.sp.home, a = Math.atan2(at[1] - home[1], at[0] - home[0]) + (i / (LEDGE_N - 1) - 0.5) * 2.2; return [at[0] + Math.cos(a) * 2.4, at[1] + Math.sin(a) * 2.4]; };
@@ -1306,7 +1319,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const list: Resident[] = SPECS.map((sp) => {
     const model = ((sp.living ? ckit : kit) as any)[sp.make]() as Robot;
     model.root.scale.setScalar(sp.scale);
-    group.add(model.root);
+    group.add(model.root); look2Movers.add(model.root);
     const r: Resident = {
       id: sp.id, v: VOICES[sp.id], sp: { ...sp, home: [...sp.home] as [number, number] }, model,   // (its own copy: where it lives may change)
       pos: new THREE.Vector3(sp.home[0], L.h(sp.home[0], sp.home[1]), sp.home[1]), head: Math.random() * 6.28, mo: { stride: 0, px: NaN, pz: 0, ph: 0, gait: 0, key: 0, t: 0, act: '', task: null, look: null, why: '', hold: 0, glance: 8 + Math.random() * 17, probe: -1, since: 0, fails: 0, bad: [], recheck: 0 }, battery: sp.living ? 1 : 0.8, hunger: 0.4, sleepy: 0.2, meal: {}, under: 0, body: sp.living ? bodyState(sp.id) : undefined,
@@ -2309,7 +2322,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       pitG = new THREE.Group();
       const r = village.clayPit.diameterCm / 200, w = atHut(0.2, 0.1); pitG.position.set(w.x, L.h(w.x, w.z), w.z); group.add(pitG);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 6, 20), smat(0x8a6a4c, 0.0)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.03; pitG.add(rim);
-      const water = new THREE.Mesh(new THREE.CircleGeometry(r - 0.03, 20), smat(0x6a5a48, 0.42)); water.rotation.x = -Math.PI / 2; water.position.y = 0.01; pitG.add(water);
+      const water = new THREE.Mesh(new THREE.CircleGeometry(r - 0.03, 20), smat(0x6a5a48, 0.42)); water.rotation.x = -Math.PI / 2; water.position.y = 0.01; pitG.add(water); if (T2) D2.dressPit(T2, pitG, village.clayPit.diameterCm);
     }
     pitG.visible = true;
   }
@@ -2457,7 +2470,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!has) { if (lampG) lampG.visible = false; return; }
     if (!lampG) {
       lampG = new THREE.Group(); group.add(lampG);
-      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.04, 14), smat(0xa8653c, 0.05)); dish.position.y = 0.02; lampG.add(dish);
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.04, 14), smat(0xa8653c, 0.05)); dish.position.y = 0.02; lampG.add(dish); if (T2) D2.dressLamp(T2, lampG, dish);
       flame = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.95, depthWrite: false })); flame.scale.set(1, 1.8, 1); flame.position.set(0.05, 0.08, 0); flame.visible = false; lampG.add(flame);
       const tex = haloTex(); halo = [[0.32, 0.9], [1.9, 0.32]].map(([sz, op]) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(sz, sz, 1); h.position.set(0.05, 0.09, 0); h.userData.op = op; h.visible = false; lampG!.add(h); return h; });
       const w = atHut(0.9, -0.9); lampG.position.set(w.x, L.h(w.x, w.z) + 0.75, w.z);   // (on the hut's shelf board, under its roof)
@@ -2867,6 +2880,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       thinking: (r) => { const t = agentOf(r)?.thinking; return t && !t.done ? Math.max(0, (Date.now() - t.since) / 1000) : -1; },
       light: LIGHT as any, beamGeo: BEAM_GEO as any, shade: shades[list.indexOf(byId.kame)] ?? null,
       old: (id) => id === 'dot' ? [byId.dot.model.root] : [byId[id].model.root], bench: () => [benchLog, benchPiece, chipsM],
+      made: T2 ? { things: T2, pieces: built2 ? { hut: HUT.map((m) => m.geometry), post: (houseLook.parts[0] as THREE.Mesh).geometry, rafter: (houseLook.parts[20] as THREE.Mesh).geometry, plank: planks[0].geometry } : null } : null,
       shapes: { geo: items.geo, mat: itemMat, wood, wood2, grass: grassGeo, grassM, plank: planks[0].geometry, finds: DRIFT, plain: (hex, k = 0.2) => rmat(hex, k) },
     };
   }
@@ -3178,7 +3192,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         for (let k = 0; k < n; k++) items.addAt('wood', t.x + fx * (1.2 + k * 1.1), t.z + fz * (1.2 + k * 1.1));   // (the logs lie where it fell)
         { const mg = Math.round((6 + Math.random() * 6) * 1e6); addLot(lab, { materialId: 'firewood', amount: { value: mg, unit: 'mg' }, quality: { water_ppm: GREEN_WOOD_WATER }, location: 'shelf' }); drawStore(); }
         const fuel = !!tk.data.fuel;   // (felled to burn, its stump to be planted for: D-charcoal-pit §6.2; else, land opened)
-        village.felled.push({ x: t.x, z: t.z, h: +t.h.toFixed(1), kind: t.kind, at: clockMs, ...(fuel ? { fuel: 1 as const } : {}) }); drawStump(t.x, t.z); r.stats.felled++;
+        village.felled.push({ x: t.x, z: t.z, h: +t.h.toFixed(1), kind: t.kind, at: clockMs, ...(fuel ? { fuel: 1 as const } : {}) }); drawStump(t.x, t.z, t.kind); r.stats.felled++;
         const ww = windward(t.x, t.z);
         if (fuel) note(r, 'chop', {}, `薪にするため、林の${KIND_JA[t.kind] ?? '木'}を切り倒した（高さ約${Math.round(t.h)}m。丸太${n}本、枝は薪にして棚の脇へ）`);
         else note(r, 'chop', {}, `林の${KIND_JA[t.kind] ?? '木'}を切り倒した（高さ約${Math.round(t.h)}m。丸太${n}本、枝は薪にして棚の脇へ。まわりが開けた）${ww ? `。家の風上の木だった（風上で切った木 ${windbreakFelled()}本）` : ''}`);
@@ -3257,6 +3271,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     r.task = null;
   }
+  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
     const n = Math.min(80, byId.rakko.stats.shells);
@@ -4008,7 +4023,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     for (let i = 0; i < Math.min(byId.dot.stats.built, HUT.length); i++) HUT[i].visible = true;
     (s.trees || []).forEach((d: number, i: number) => { const t = TREES[i]; if (t && d && t.ok) { t.down = true; t.pivot.visible = false; t.stump.visible = true; } });
     (s.plots || []).forEach((d: number[], i: number) => { const pl = PLOTS[i]; if (pl) { pl.s = d[0]; pl.at = d[1]; } });
-    if (s.village) { Object.assign(village, s.village); village.labRuns ??= []; village.catcher ??= null; village.hypo ??= null; village.hypo2 ??= null; village.hypoHistory ??= []; village.mornings ??= 0; village.labDone ??= []; village.taught ??= {}; village.feedback ??= []; village.stormPrep ??= 0; village.heardOkAt ??= 0; village.swellGuess ??= { alarm: 0, hits: 0, falses: 0 }; village.prepBy ??= ''; village.prepSaved ??= []; village.heed ??= {}; village.onsetHunger ??= {}; village.stormLog ??= []; village.raft.hauled ??= false; village.raft.quick ??= false; village.prepTold ??= true; village.prepKnown ??= prepActive() ? list.map((r) => r.id) : []; village.swellSeen ??= null; village.house ??= { n: 0, rope: 0, bamboo: 0, clay: 0, lost: 0, weighed: false }; drawHouse(); village.felled ??= []; village.clayPit ??= null; drawPit(); village.wall ??= { n: 0, pile: 0 }; village.nest ??= { n: 0, at: null }; village.kameBed ??= null; village.ledge ??= { n: 0 }; village.spare ??= 0; village.benchWood ??= 0; village.lampLog ??= []; village.walks ??= {}; village.settle ??= null; for (const [id, h] of Object.entries(village.settle?.homes ?? {})) if (byId[id]) byId[id].sp.home = [h[0], h[1]]; drawWall(); drawNest(); drawLedge(); drawSpare(); drawBenchWood(); drawLamp(); for (const f of village.felled) { T.forest?.fell(f.x, f.z); drawStump(f.x, f.z); } }
+    if (s.village) { Object.assign(village, s.village); village.labRuns ??= []; village.catcher ??= null; village.hypo ??= null; village.hypo2 ??= null; village.hypoHistory ??= []; village.mornings ??= 0; village.labDone ??= []; village.taught ??= {}; village.feedback ??= []; village.stormPrep ??= 0; village.heardOkAt ??= 0; village.swellGuess ??= { alarm: 0, hits: 0, falses: 0 }; village.prepBy ??= ''; village.prepSaved ??= []; village.heed ??= {}; village.onsetHunger ??= {}; village.stormLog ??= []; village.raft.hauled ??= false; village.raft.quick ??= false; village.prepTold ??= true; village.prepKnown ??= prepActive() ? list.map((r) => r.id) : []; village.swellSeen ??= null; village.house ??= { n: 0, rope: 0, bamboo: 0, clay: 0, lost: 0, weighed: false }; drawHouse(); village.felled ??= []; village.clayPit ??= null; drawPit(); village.wall ??= { n: 0, pile: 0 }; village.nest ??= { n: 0, at: null }; village.kameBed ??= null; village.ledge ??= { n: 0 }; village.spare ??= 0; village.benchWood ??= 0; village.lampLog ??= []; village.walks ??= {}; village.settle ??= null; for (const [id, h] of Object.entries(village.settle?.homes ?? {})) if (byId[id]) byId[id].sp.home = [h[0], h[1]]; drawWall(); drawNest(); drawLedge(); drawSpare(); drawBenchWood(); drawLamp(); for (const f of village.felled) { T.forest?.fell(f.x, f.z); drawStump(f.x, f.z, f.kind); } }
     showCatcher();
     if (s.lab) Object.assign(lab, s.lab);
     else for (const l of (s.village?.store ?? []) as LotView[]) lab.lots[l.lotId] = l;   // (saved before the ledger: the shelf as it was)
@@ -4386,6 +4401,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (r.saying) r.sayT += dt;
         r.subject.prio = r.talk ? 7 : r.act === 'sleep' ? 1.2 : 2.6;
       }
+      built2?.update();
       if (acting) { profBegin('演技'); acting.update(dt, ms, eyes ?? [cam]); profEnd('演技'); }   // (everything is decided: what is drawn of them)
       if ((saveT -= dt) < 0) { saveT = 20; profBegin('保存'); save(); profEnd('保存'); }
     },
@@ -4931,6 +4947,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return el;
   }
 
+  Object.assign(res, { built2, builtOld: { hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
   (res as any).huskDev = huskDev;
   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
   (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)

@@ -4,6 +4,7 @@
 // ?act=dot,rakko : only these get their new body (a look at one part's work, or to leave out one that fails).
 import * as THREE from 'three';
 import { quietly } from '../../render/model-file';
+import { look2Movers } from '../../render/light2';
 import type { ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
@@ -14,6 +15,7 @@ import type { Land } from './land';
 import { glow, lantern } from './lantern';
 import { chart } from './lantern-jobs';
 import { THINGS, shape } from './lantern-things';
+import { loose, madeMesh, type Entry } from './made';
 import { makeParts, type JobParts } from './parts';
 import { plainTools, useStock, type Library } from './props';
 import { rakko, rakkoHolds } from './rakko';
@@ -37,7 +39,7 @@ const TAKES = /^(gather|collect|fetch|find|seastone|wallfetch|woodtake|cut)$/;
 const SIZE: Partial<Record<EvKind, 0 | 1 | 2>> = { done: 0, got: 0, laid: 0, accepted: 0, note: 0, ashore: 0, intowater: 0, roof: 0, wornclear: 0, woke: 0, confirmed: 2, refuted: 2, first: 2, milestone: 2, alarm: 2, swell: 2, stormcall: 2, felled: 1, fitted: 1, raised: 1 };
 
 export interface OnIsland extends Acting {
-  readonly actors: ReadonlyMap<Id, Actor>; readonly bodies: ReadonlyMap<Id, NewBody>; readonly snaps: ReadonlyMap<Id, Snapper>; readonly settled: boolean;   // (settled: every body asked for is in, or has been given up)
+  readonly actors: ReadonlyMap<Id, Actor>; readonly bodies: ReadonlyMap<Id, NewBody>; readonly snaps: ReadonlyMap<Id, Snapper>; /** meshes with the shape of a piece of the hut, the house or the pier (built2.ts draws its model there) */ readonly loose: readonly THREE.Mesh[]; readonly settled: boolean;   // (settled: every body asked for is in, or has been given up)
   /** How many triangles and meshes the new bodies and their things draw now. */
   count(): { draws: number; tris: number; shadow: number };
 }
@@ -45,7 +47,7 @@ interface One { id: Id; r: Resident; ch: Character; snap: Snapper; host: Host; b
 
 export function makeActing(w: Land): OnIsland {
   const ready: Record<Id, boolean> = { dot: false, lantern: false, rakko: false, kame: false }, ones = new Map<Id, One>(), snaps = new Map<Id, Snapper>(), actors = new Map<Id, Actor>(), bodies = new Map<Id, NewBody>();
-  const group = quietly(() => { const g = new THREE.Group(); g.name = 'acting'; w.group.add(g); return g; }); let now = 0; const told = new WeakSet<Task>(), before = new WeakMap<Task, string>();
+  const group = quietly(() => { const g = new THREE.Group(); g.name = 'acting'; g.userData.decor = true; look2Movers.add(g); w.group.add(g); return g; }); let now = 0; const told = new WeakSet<Task>(), before = new WeakMap<Task, string>();
   // one description of the island for all four (host.item by a small number: land.ts)
   const items = new Map<number, number>(); let itemsAt = -1; const rec = { x: 0, z: 0, ry: 0, s: 1, kind: '', by: '' };
   const itemOf = (n: number) => { if (itemsAt !== now) { itemsAt = now; items.clear(); w.items().forEach((it, i) => items.set(w.itemNumber(it.id), i)); } const i = items.get(n); return i === undefined ? null : w.items()[i]; };
@@ -92,16 +94,16 @@ export function makeActing(w: Land): OnIsland {
   // (asked for at the first update, never while the island is being built: the loader lends chance a stream of its own while it
   // unpacks, and whatever of the building went on in between would draw from that one. scripts/acting-life-check.ts)
   const load = async () => {
-    const own = async (id: Id, file: string) => wanted(id) ? loadThings(file).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
+    const own = async (id: Id, file: string, mid = false) => wanted(id) ? loadThings(file, mid).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
     // (one after another: two files unpacked at once would each hand the other's chance back: render/model-file.ts)
-    const dogu = await own('dot', 'dot-dogu'), slate = await own('lantern', 'lantern-slate'), ishi = await own('rakko', 'rakko-ishi');
+    const dogu = await own('dot', 'dot-dogu', true), slate = await own('lantern', 'lantern-slate'), ishi = await own('rakko', 'rakko-tabemono');
     for (const id of IDS) { stock(w, id, id === 'dot' ? dogu : id === 'lantern' ? slate : id === 'rakko' ? ishi : null); await come(id, ishi); }
   };
   let settled = false, begun: Promise<void> | null = null;
   function draw(o: One, dt: number, d: number) {
     const s = o.snap.s, B = o.body, lv = (d < (B.level === 0 ? NEAR * 1.15 : NEAR) ? 0 : d < (B.level <= 1 ? MID * 1.1 : MID) ? 1 : 2) as Level, every = d < MID ? 1 : d < FAR ? 2 : 4;
     o.owed += dt; if (!s.jump && (o.turn = (o.turn + 1) % every) !== 0) return false;
-    s.dt = Math.min(o.owed, 0.25); o.owed = 0; if (lv !== B.level) B.show(lv);
+    s.dt = Math.min(o.owed, 0.25); o.owed = 0; if (lv !== B.level) { B.show(lv); o.parts.props.level(lv > 0); }
     if (o.id === 'dot') useStage(o.parts.props);
     o.actor.update(s);
     if (o.id === 'lantern') for (const g of SLATES) for (const q of g.children) { const n = Number(q.name.slice(1)); if (q.name[0] === 's' && q.name !== 'slate') q.visible = n < chart.stars; else if (q.name[0] === 'l') q.visible = n < chart.lines; }
@@ -135,7 +137,7 @@ export function makeActing(w: Land): OnIsland {
   /** The island's calls pass through here: whatever goes wrong with a drawing is said, and does not reach them. */
   const safe = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { try { f(...a); } catch (e) { console.warn('acting:', e); } };
   return {
-    ready, actors, bodies, snaps, get settled() { return settled; },
+    ready, actors, bodies, snaps, loose, get settled() { return settled; },
     update(dt, _ms, eyes) {
       begun ??= load().catch((e) => console.warn('acting:', e)).finally(() => { settled = true; });
       now += dt; for (const [id, sn] of snaps) if (!broken.has(id)) try { sn.take(dt, now); } catch (e) { const o = ones.get(id); if (o) gone(o, e); broken.add(id); }   // (this layer only draws: nothing of it may stop the island)
@@ -185,15 +187,15 @@ export function makeActing(w: Land): OnIsland {
 /* ---------- things in their hands, from the island's own shapes ---------- */
 const side = (y: number, s: number, z = 0): Grip => ({ p: { x: 0, y, z }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: s }, r: 0.045, as: 'bar' });
 const GRIPS: Readonly<Record<string, Grip[]>> = { piece: [side(0.32, -1, -0.045), side(-0.32, -1, -0.045)], post: [side(-0.28, -1, -0.055), side(0.02, -1, -0.055)] };
-const TOOLS = ['hammer', 'mallet', 'axe', 'hoe', 'sickle', 'plane', 'blade'] as const;
+const TOOLS = ['hammer', 'mallet', 'axe', 'hoe', 'sickle', 'plane', 'blade'] as const, MINE = [...TOOLS, 'fork', 'coil'] as const;
 const SLATES: THREE.Object3D[] = [];
 /** What one of the four may have in its hands: the island's shapes, and those of its own. */
 function stock(w: Land, id: Id, mine: Map<string, THREE.Object3D> | null) {
   quietly(() => {
     const S = w.shapes, wood = S.wood, P = (hex: number, k = 0.2) => S.plain(hex, k), iron = P(0x59616a, 0.9), pad = P(0xc26a35), clay = P(0x8f6b4e, 0.1), bamboo = P(0x9aa35a, 0.4), bone = P(0xd8cba8), rope = P(0xb79a62, 0.05), leaf = P(0x5b8a48), slate = P(0x4a4f55, 0.4), bits = P(0xffffff, 0.05);
-    const cyl = (a: number, b: number, h: number, n = 10) => new THREE.CylinderGeometry(a, b, h, n), G = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material; grips?: Grip[] }>();
+    const cyl = (a: number, b: number, h: number, n = 10) => new THREE.CylinderGeometry(a, b, h, n), G = new Map<string, Entry>();
     for (const k of ['wood', 'stone', 'coconut', 'shell'] as ItemKind[]) G.set(k, { geo: S.geo[k], mat: S.mat[k] });
-    G.set('seastone', G.get('stone')!); G.set('drift', { geo: S.finds[1].geo, mat: S.finds[1].mat });
+    G.set('seastone', { ...G.get('stone')! }); G.set('drift', { geo: S.finds[1].geo, mat: S.finds[1].mat });
     G.set('piece', { geo: cyl(0.045, 0.045, 1.9, 8), mat: wood, grips: GRIPS.piece }); G.set('piece-short', { geo: cyl(0.045, 0.045, 0.8, 8).rotateZ(Math.PI / 2), mat: wood }); G.set('post', { geo: cyl(0.05, 0.06, 1.7, 8), mat: wood, grips: GRIPS.post }); G.set('long', { geo: cyl(0.035, 0.0385, 2.62, 8), mat: wood });
     G.set('plank', { geo: new THREE.BoxGeometry(0.6, 0.05, 0.36), mat: wood }); G.set('grass', { geo: S.grass, mat: S.grassM });
     G.set('bamboo', { geo: cyl(0.032, 0.032, 0.62, 10).rotateZ(Math.PI / 2), mat: bamboo }); G.set('pole', { geo: cyl(0.02, 0.022, 0.9, 8).rotateZ(Math.PI / 2), mat: bamboo }); G.set('jar', { geo: new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.075, 0.05], [0.07, 0.1], [0.045, 0.125], [0.05, 0.14]].map(([x, y]) => new THREE.Vector2(x, y)), 14), mat: P(0xa9683f, 0.1) }); G.set('pot', { geo: new THREE.LatheGeometry([[0.001, 0], [0.08, 0.005], [0.115, 0.07], [0.105, 0.14], [0.115, 0.155]].map(([x, y]) => new THREE.Vector2(x, y)), 16), mat: P(0x6e4a33, 0.1) });
@@ -205,11 +207,11 @@ function stock(w: Land, id: Id, mine: Map<string, THREE.Object3D> | null) {
     }
     if (id === 'lantern') for (const n of Object.keys(THINGS)) if (n !== 'blade') G.set(n, shape(n, (q) => P(q.color, q.rough && q.rough < 0.6 ? 0.4 : 0.1))!);
     const plain = plainTools(S.wood2, iron, pad), own = new Map<string, THREE.Object3D>(), more: string[] = [];
-    if (mine && id === 'dot') for (const n of TOOLS) { const g = mine.get(n); if (g) own.set(n, g); }
+    if (mine && id === 'dot') for (const n of MINE) { const g = mine.get(n); if (g) { own.set(n, g); if (n === 'coil') more.push(n); } }
     if (mine && id === 'lantern' && mine.get('slate')) { const g = new THREE.Group(); g.add(...mine.values()); own.set('lantern-slate', g); G.delete('lantern-slate'); more.push('lantern-slate'); }
     if (mine && id === 'rakko' && mine.get('half')) { own.set('half', mine.get('half')!); more.push('half'); }
     const tool = (n: string) => { const o = (own.get(n) ?? plain[n])?.clone() ?? null; if (o && n === 'lantern-slate') SLATES.push(o); return o; };
-    const lib: Library = { shape: (n) => TOOLS.includes(n as 'axe') ? null : G.get(n) ?? null, tool };
+    const lib: Library = { shape: (n) => TOOLS.includes(n as 'axe') ? null : G.get(n) ?? null, tool, made: (n) => madeMesh(n, G.get(n)!, id, w.made) };
     void bone; useStock({ lib, names: [...G.keys(), ...more, ...(id === 'dot' ? ['fork', ...TOOLS] : ['blade'])], rope, bits });
   });
 }
@@ -218,7 +220,7 @@ function stock(w: Land, id: Id, mine: Map<string, THREE.Object3D> | null) {
 class Extra {
   readonly group = new THREE.Group(); private things = new Map<string, THREE.Object3D>(); private veil = -1; private host: Host | null = null; private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private a = new THREE.Vector3();  private lies: V3 = { x: 0, y: 0, z: 0 }; private halves = false;
   constructor(readonly id: Id, private readonly w: Land, ishi: Map<string, THREE.Object3D> | null) {
-    const S = w.shapes, put = (k: string, geo: THREE.BufferGeometry, mat: THREE.Material, size = 1) => { const o = new THREE.Group(), m = new THREE.Mesh(geo, mat); m.scale.setScalar(size); o.add(m); this.things.set(k, o); }, P = S.plain;
+    const S = w.shapes, put = (k: string, geo: THREE.BufferGeometry, mat: THREE.Material, size = 1) => { const o = new THREE.Group(), m = madeMesh(k === 'piece' ? 'piece-short' : k, { geo, mat }, id, k === 'own' || k === 'urchin' ? null : w.made); m.scale.multiplyScalar(size); o.add(m); this.things.set(k, o); }, P = S.plain;
     if (id === 'rakko') {
       // (its paws are small: wide things are held at the size its arms go round)
       put('wood', S.geo.wood, S.mat.wood, 0.8); put('shell', S.geo.shell, S.mat.shell, 0.9); put('stone', S.geo.stone, S.mat.stone, 0.5); put('seastone', S.geo.stone, P(0xd6cfbd, 0.05), 0.5); put('coconut', S.geo.coconut, S.mat.coconut, 0.42); put('own', S.geo.stone, P(0x7d776e, 0.15), 0.32);
