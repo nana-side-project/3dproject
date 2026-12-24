@@ -64,7 +64,7 @@ float open2Bodies(vec3 p, vec3 n){
 #endif
 `;
 
-export interface OpenWorld { drawn: (x: number, z: number) => number; can: (x: number, z: number) => number; half: number; felled: () => number }
+export interface OpenWorld { drawn: (x: number, z: number) => number; can: (x: number, z: number) => number; half: number; near: () => number; felled: () => number }
 interface Who { id: string; pos: { x: number; y: number; z: number }; sp: { home: [number, number] }; model?: unknown }
 
 export class OpenSky {
@@ -184,11 +184,11 @@ export class OpenSky {
       for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const h = world.drawn(W.x + (i + 0.5) / HN * SIDE, W.y + (j + 0.5) / HN * SIDE); lo = Math.min(lo, h); a[j * HN + i] = THREE.DataUtils.toHalfFloat(h); }
       T.needsUpdate = true; O2.uOpY.value = Math.max(lo, 0.3) + 0.3; this.mid.set(hx, world.drawn(hx, hz) + 1, hz);
     }
-    const near = Math.hypot(cam.x - hx, cam.z - hz) < 50 && cam.y < 60;   // (the forest is only there round the camera: seen from further off, its shade would be left out)
-    if (this.dirN < 0 && near && ms - this.lookAt > LOOK_MS && (!this.shown || ms - this.doneAt > WAIT_MS)) {
+    const near = Math.hypot(cam.x - hx, cam.z - hz) < Math.min(50, world.near() - 36);   // (the forest is only there round the camera: only while all of the square's is, or its shade would come and go with the camera)
+    if (this.dirN < 0 && near && ms - this.lookAt > (this.perFrame > 1 ? 0 : LOOK_MS) && (!this.shown || ms - this.doneAt > (this.perFrame > 1 ? 0 : WAIT_MS))) {
       this.lookAt = ms; const s = this.gather(root, who, false);
       // (once it has settled: the same twice running)
-      if (s !== this.sig && (s === this.want || this.perFrame > 1)) { this.sig = s; quietIds(() => this.gather(root, who, true)); this.dirN = 0; }
+      if (s !== this.sig && s === this.want) { this.sig = s; quietIds(() => this.gather(root, who, true)); this.dirN = 0; }
       this.want = s;
     }
     if (this.dirN < 0 && this.fade >= 1) return;

@@ -116,18 +116,18 @@ function vine(seed: number) {
     for (const s of [-1, 1]) { const e = edge.map(([x, z]) => S.v(rot(s * x * L, x * L * 0.30, z * L), [0, 1, 0], col, 1, 0.3, z * 2 - 1, s)); const T = (a: number, b: number, c: number) => (s > 0 ? S.tri(a, c, b) : S.tri(a, b, c)); T(mid[0], e[0], e[1]); T(mid[0], e[1], mid[1]); T(mid[1], e[1], e[2]); T(mid[1], e[2], e[3]); T(mid[1], e[3], mid[2]); T(mid[2], e[3], e[4]); }
     S.smooth(from); for (let k = from; k < S.p.length / 3; k++) if (S.n[k * 3 + 1] < 0) for (let j = 0; j < 3; j++) S.n[k * 3 + j] *= -1;
   };
-  for (let q = 0; q < 3; q++) {
-    let x = -1.25 + r() * 0.3, z = (q - 1) * 0.42 + (r() - 0.5) * 0.2, a = (r() - 0.5) * 0.5; const P: V[] = [], n = 13;
+  for (let q = 0; q < 5; q++) {
+    let x = -1.25 + r() * 0.5, z = (q - 2) * 0.27 + (r() - 0.5) * 0.2, a = (r() - 0.5) * 0.5; const P: V[] = [], n = 13;
     for (let i = 0; i < n; i++) { P.push([x, 0.012 + 0.018 * Math.abs(Math.sin(i * 1.7 + q)), z]); a += (r() - 0.5) * 0.5 - z * 0.12; x += Math.cos(a) * 0.19; z += Math.sin(a) * 0.19; }
     tube(S, P, P.map((_, i) => 0.0065 * (1 - 0.6 * i / n)), [0.50, 0.29, 0.17], 4);
-    for (let i = 1; i < n; i++) for (const s of r() < 0.72 ? [-1, 1] : [r() < 0.5 ? -1 : 1]) {
+    for (let i = 1; i < n; i++) for (const s of r() < 0.9 ? [-1, 1] : [r() < 0.5 ? -1 : 1]) {
       const p = P[i], h = 0.035 + r() * 0.07, an = Math.atan2(P[i][2] - P[i - 1][2], P[i][0] - P[i - 1][0]) + s * (0.7 + r() * 0.7), d = 0.03 + r() * 0.05, t: V = [p[0] + Math.cos(an) * d, h, p[2] + Math.sin(an) * d];
-      const L = (0.052 + r() * 0.034) * (i > n - 3 ? 0.62 : 1), young = i > n - 3 || r() < 0.18, col: V = young ? [0.46, 0.60, 0.24] : r() < 0.07 ? [0.62, 0.56, 0.24] : [0.24 + r() * 0.06, 0.44 + r() * 0.07, 0.17];
+      const L = (0.078 + r() * 0.042) * (i > n - 3 ? 0.62 : 1), young = i > n - 3 || r() < 0.18, col: V = young ? [0.46, 0.60, 0.24] : r() < 0.07 ? [0.62, 0.56, 0.24] : [0.24 + r() * 0.06, 0.44 + r() * 0.07, 0.17];
       { const w = 0.0028, k0 = S.v([p[0] - w, p[1], p[2]], [0, 1, 0], [0.42, 0.42, 0.2], 1, 0), k1 = S.v([p[0] + w, p[1], p[2]], [0, 1, 0], [0.42, 0.42, 0.2], 1, 0), k2 = S.v(t, [0, 1, 0], [0.42, 0.46, 0.2], 1, 0.3); S.tri(k0, k2, k1); }
       leaf(t, an - Math.PI / 2, L, col);
     }
     if (r() < 0.85) for (let f = 0; f < 2; f++) {
-      const p = P[3 + Math.floor(r() * 8)], c: V = [p[0] + (r() - 0.5) * 0.12, 0.085 + r() * 0.035, p[2] + (r() - 0.5) * 0.12], tx = (r() - 0.5) * 0.7, tz = (r() - 0.5) * 0.7, K = 10, R = 0.026 + r() * 0.007;
+      const p = P[3 + Math.floor(r() * 8)], c: V = [p[0] + (r() - 0.5) * 0.12, 0.085 + r() * 0.035, p[2] + (r() - 0.5) * 0.12], tx = (r() - 0.5) * 0.7, tz = (r() - 0.5) * 0.7, K = 10, R = 0.034 + r() * 0.008;
       const o = S.v([c[0], c[1] - 0.030, c[2]], [0, 1, 0], [0.62, 0.20, 0.42], 1, 0.4), ring: number[][] = [[], []];
       for (const [l, q2, y] of [[0, 0.4, 0], [1, 1, 0.012]] as const) for (let k = 0; k < K; k++) { const an = k / K * 6.283, rr = R * q2 * (k % 2 && l ? 0.93 : 1), dx = Math.cos(an) * rr, dz = Math.sin(an) * rr; ring[l].push(S.v([c[0] + dx, c[1] + y - dx * tx - dz * tz, c[2] + dz], [Math.cos(an) * -0.4 + tx, 1, Math.sin(an) * -0.4 + tz], l ? (k % 2 ? [0.90, 0.58, 0.78] : [0.93, 0.66, 0.84]) : [0.78, 0.34, 0.60], 1, 0.4)); }
       for (let k = 0; k < K; k++) { const m = (k + 1) % K; S.tri(o, ring[0][m], ring[0][k], ring[0][k], ring[0][m], ring[1][m], ring[0][k], ring[1][m], ring[1][k]); }
@@ -169,14 +169,14 @@ const pick = (a: V[], r: Rnd) => a[Math.floor(r() * a.length)], vary = (c: V, r:
 const drift = (x: number, z: number) => { const a = Math.sin(x * 0.61 + 1.3 * Math.sin(z * 0.37)) * Math.sin(z * 0.53 + 1.1 * Math.sin(x * 0.29)); return 0.5 + 0.5 * a; };   // (0..1: bits lie in drifts)
 const onSand = (G: Ground) => G.sand * (1 - G.can) * (1 - G.rock) * sm(0.95, 1.2, G.h);
 const KINDS: Kind[] = [
-  { geo: pebble, cell: 4, R: 13, max: 2600, tries: 90, put: (x, z, r, G, o) => { const s = 0.0045 + 0.0085 * -Math.log(1 - r() * 0.97); if (r() < onSand(G) * (0.10 + 0.75 * drift(x, z) ** 3)) o(x, z, s, vary(r() < 0.8 ? pick(PALE, r) : pick(GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); } },
-  { geo: shell, cell: 4, R: 13, max: 700, tries: 14, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.08 + 0.9 * drift(x + 40, z) ** 3)) o(x, z, 0.010 + r() * 0.016, vary(pick(PALE, r), r, 0.12), 0.5, 0.12); } },
-  { geo: coral, cell: 4, R: 15, max: 700, tries: 12, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.06 + 0.9 * drift(x, z + 70) ** 3)) o(x, z, 0.014 + r() * 0.03, vary(pick(PALE, r), r, 0.14), 0.2, 0.3); } },
+  { geo: pebble, cell: 4, R: 13, max: 2600, tries: 90, put: (x, z, r, G, o) => { const s = 0.006 + 0.011 * -Math.log(1 - r() * 0.97); if (r() < onSand(G) * (0.10 + 0.75 * drift(x, z) ** 3)) o(x, z, s, vary(r() < 0.8 ? pick(PALE, r) : pick(GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); } },
+  { geo: shell, cell: 4, R: 13, max: 700, tries: 14, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.08 + 0.9 * drift(x + 40, z) ** 3)) o(x, z, 0.015 + r() * 0.022, vary(pick(PALE, r), r, 0.12), 0.5, 0.12); } },
+  { geo: coral, cell: 4, R: 15, max: 700, tries: 12, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.06 + 0.9 * drift(x, z + 70) ** 3)) o(x, z, 0.018 + r() * 0.036, vary(pick(PALE, r), r, 0.14), 0.2, 0.3); } },
   { geo: dryLeaf, cell: 4, R: 17, max: 2600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); } },
   { geo: twig, cell: 4, R: 17, max: 500, tries: 7, put: (x, z, r, G, o) => { if (G.h > 0.95 && r() < sm(0.2, 0.7, G.can) * 0.55 + sm(0.1, 0.5, G.edge) * 0.05) o(x, z, 0.10 + r() * 0.24, vary([0.40, 0.31, 0.23], r, 0.5), 0.15, 0.05); } },
-  { geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 460, cast: true, tries: 8, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.1 + 0.9 * sm(0.45, 0.8, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } } },
+  { geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 460, cast: true, tries: 8, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } } },
   { geo: () => tuft(9, 2, 72, 1.5, 0.022), cell: 4, R: 16, max: 3000, tries: 90, put: (x, z, r, G, o) => { const w = Math.max(0, 1 - G.sand * 1.6 - G.rock * 1.5) * (1 - sm(0.2, 0.6, G.can)) * sm(0.9, 1.2, G.h); if (w > 0.05 && r() < w * (0.35 + 0.65 * drift(x * 2, z * 2))) o(x, z, 0.07 + r() * 0.10, vary([0.95, 1, 0.9], r, 0.3), 0.15, 0.02); } },
-  { geo: () => vine(5), cell: 8, R: 48, max: 150, cast: true, tries: 2, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.62, 0.9, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.5)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); } },
+  { geo: () => vine(5), cell: 8, R: 48, max: 150, cast: true, tries: 2, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.52, 0.8, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.5)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); } },
 ];
 
 export interface BitsWorld { f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
@@ -255,15 +255,16 @@ export function soilLook(mesh: THREE.Mesh) {
       const N = 28, W = 1.34, g = new THREE.PlaneGeometry(W, W, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), z = p.getZ(i), wob = 0.03 * Math.sin(x * 9.1 + z * 3) + 0.02 * Math.sin(z * 17 + x * 5), e = Math.min(W / 2 - Math.abs(x) + wob, W / 2 - Math.abs(z) + wob);
-        p.setY(i, -0.05 + 0.075 * sm(0, 0.13, e) + 0.024 * Math.cos(z / 1.2 * 4 * 6.2832 + 0.5 * Math.sin(x * 3)) * sm(0.04, 0.16, e) + 0.007 * Math.sin(x * 31 + z * 7) * Math.sin(z * 37 - x * 11));
+        p.setY(i, -0.045 + 0.085 * sm(0, 0.13, e) + 0.024 * Math.cos(z / 1.2 * 4 * 6.2832 + 0.5 * Math.sin(x * 3)) * sm(0.04, 0.16, e) + 0.007 * Math.sin(x * 31 + z * 7) * Math.sin(z * 37 - x * 11));
       }
       g.computeVertexNormals(); soilG = g;
       soilM = look2Mat(mat(`varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = position.xz; vR = normalize(modelMatrix[0].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
         `${AIRLIT}${AIRLIT2}${OPEN2} uniform sampler2D tG2Soil; varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR;
          void main(){ vec4 t = texture2D(tG2Soil, vL / 1.2); vec2 s = (t.ba - 0.502) * 1.3; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
-           vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)), alb = t.r * mix(vec3(0.60, 0.45, 0.33), vec3(0.80, 0.58, 0.40), t.g);
+           vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)), alb = t.r * mix(vec3(0.62, 0.50, 0.39), vec3(0.80, 0.62, 0.46), t.g);
+           float e = min(0.67 - abs(vL.x), 0.67 - abs(vL.y)) + (t.r - 0.48) * 0.12; alb = mix(vec3(0.80, 0.71, 0.58), alb, smoothstep(0.0, 0.11, e));
            float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); vec3 c = airLit2(alb, n, vWp, 0.0, vis, op.w * open2Bodies(vWp, n)); gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
     }
-    mesh.geometry = soilG; mesh.material = soilM!;
+    mesh.geometry = soilG; mesh.material = soilM!; mesh.userData.soil = true;
   });
 }

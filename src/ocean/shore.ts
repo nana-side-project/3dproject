@@ -436,7 +436,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   // (look 2: the small things on the ground, and what its soft shade is worked out from — looks only)
   const near2 = (x: number, z: number, y: number, r: number) => ![[64, -147, 9], [333, 66, 5], [405, -285, 5], [-117, -290, 5]].some(([a, b, d]) => Math.hypot(x - a, z - b) < d + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
   const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: near2 }) : null;
-  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, felled: () => forest.clearings.length } : null;
+  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length } : null;
   return {
     bits, open,
     canopy, plants: count, lists, forest, trunks,

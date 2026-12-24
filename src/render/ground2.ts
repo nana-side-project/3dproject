@@ -71,7 +71,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
   G2TWICE(tG2Sand, p / 1.2, gx / 1.2, gy / 1.2, n2, tS)
   G2TWICE(tG2Trod, p / 5.0, gx / 5.0, gy / 5.0, n1, tT)
   G2TWICE(tG2Litter, p / 1.6, gx / 1.6, gy / 1.6, n2, tL)
-  G2TWICE(tG2Turf, p / 1.5, gx / 1.5, gy / 1.5, n2, tG)
+  tG = textureGrad(tG2Turf, p / 1.5, gx / 1.5, gy / 1.5);   // (once: the island has only patches of it)
   mat2 g2r = mat2(0.8, 0.6, -0.6, 0.8);
   vec2 q5 = g2r * p / 5.3, q5x = g2r * gx / 5.3, q5y = g2r * gy / 5.3, qB = g2r * p / 31.0, qBx = g2r * gx / 31.0, qBy = g2r * gy / 31.0;
   vec4 tR = textureGrad(tG2Roots, q5, q5x, q5y), tB = textureGrad(tG2Trod, qB, qBx, qBy);   // (tB: the walked sand's shapes once more, six times as large: low heaps and hollows)
@@ -94,11 +94,11 @@ export const GROUND2_ALBEDO = /* glsl */ `
   sandW /= wsum; grassW /= wsum; litterW /= wsum; rockW /= wsum;
   // sand: warm coral white; walked on in places; by the water smoothed over by it
   float dryH = smoothstep(0.55, 1.2, wp.y), trod = dryH * mix(0.45, 1.0, smoothstep(0.3, 0.6, n1));
-  vec3 sand = mix(vec3(0.835, 0.745, 0.62), vec3(0.785, 0.735, 0.655), tS.g) * mix(1.0, tS.r / 0.736, 1.15);
-  sand *= (1.0 + (tT.r - 0.5) * 0.62 * trod) * (1.0 + (tB.r - 0.5) * 0.36) * mix(vec3(1.0), ph / max(pl, 0.05), 0.1);
+  vec3 sand = mix(vec3(0.88, 0.775, 0.63), vec3(0.835, 0.755, 0.645), tS.g) * mix(1.0, tS.r / 0.736, 0.85);
+  sand *= (1.0 + (tT.r - 0.5) * 0.44 * trod) * (1.0 + (tB.r - 0.5) * 0.2) * mix(vec3(1.0), ph / max(pl, 0.05), 0.1);
   sand = mix(sand, vec3(0.93, 0.87, 0.79), tT.g * 0.55 * dryH);
   // the forest floor: leaves, thinner where it is swept bare, roots across it
-  vec3 litter = tL.r * mix(vec3(0.86, 0.70, 0.55), vec3(1.08, 0.78, 0.47), tL.g) * (0.86 + 0.28 * n1);
+  vec3 litter = tL.r * mix(vec3(0.86, 0.70, 0.55), vec3(1.02, 0.77, 0.50), tL.g) * (0.86 + 0.28 * n1);
   float bareL = tR.r * (1.0 - smoothstep(0.34, 0.6, tL.r)) * 0.8;
   litter = mix(litter, vec3(0.3, 0.235, 0.175) * (0.8 + 0.5 * tS.r), bareL);
   litter = mix(litter, vec3(0.40, 0.325, 0.25) * (0.55 + 0.7 * tL.r), tR.g * 0.85);
@@ -111,7 +111,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
-  g2Slope = sandW * (sS * 0.62 * mix(0.35, 1.0, dryH) + sT * 1.5 * trod + sB * 0.8) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
+  g2Slope = sandW * (sS * 0.38 * mix(0.35, 1.0, dryH) + sT * 1.15 * trod + sB * 0.6) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
 `;
 
 /* ---------- the forest's surface from afar ---------- */
@@ -130,11 +130,11 @@ export const CANOPY2 = /* glsl */ `
        G2TWICE(tG2Crowns, q / 9.0, qx / 9.0, qy / 9.0, cr, tC)
        G2TWICE(tG2Crowns, rB * q / 47.0, rB * qx / 47.0, rB * qy / 47.0, st, tK)
        vec2 sC = (tC.ba - 0.502) * 2.0, sK = ((tK.ba - 0.502) * 2.0) * rB;
-       n = normalize(normalize(vN) + vec3(0.0, 0.25, 0.0) - vec3(sC.x, 0.0, sC.y) * 0.75 - vec3(sK.x, 0.0, sK.y) * 0.9);
+       n = normalize(normalize(vN) + vec3(0.0, 0.25, 0.0) - vec3(sC.x, 0.0, sC.y) * 0.75 - vec3(sK.x, 0.0, sK.y) * 1.3);
        // (the kinds' greens, a crown or a stand across, as the trees close by have them; lighter and darker as the photograph)
-       vec3 tint = mix(vec3(0.19, 0.31, 0.12), vec3(0.33, 0.42, 0.16), smoothstep(0.35, 0.75, st * 0.6 + tK.g * 0.4));
+       vec3 tint = mix(vec3(0.17, 0.29, 0.12), vec3(0.27, 0.37, 0.15), smoothstep(0.35, 0.75, st * 0.6 + tK.g * 0.4));
        tint = mix(tint, vec3(0.26, 0.42, 0.16), smoothstep(0.55, 0.85, cr) * 0.7);
-       tint = mix(tint, vec3(0.40, 0.47, 0.20), smoothstep(0.6, 0.95, tC.g) * 0.45);
+       tint = mix(tint, vec3(0.36, 0.43, 0.19), smoothstep(0.6, 0.95, tC.g) * 0.4);
        float gap = smoothstep(0.24, 0.6, tK.r), leafy = smoothstep(0.16, 0.62, tC.r);
        vec3 al2 = mix(tint * clamp(pl / 0.3, 0.8, 1.15), ph * 0.7, 0.12) * L2_LEAF * (0.62 + 0.72 * tC.r);
        vec2 sh2 = l2Shadow(vWp, n, 0.8); float up2 = step(0.5, under), side = mix(0.55, 1.0, smoothstep(-0.3, 0.8, vN.y));
