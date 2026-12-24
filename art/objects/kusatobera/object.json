@@ -1,0 +1,11 @@
+{
+ "id": "kusatobera", "lane": "A", "name": "クサトベラ (beach naupaka), the shrub along the beach",
+ "builder": "src/ocean/shore.ts:613-625 (shrubGeo), placed at :251",
+ "note": "Unit size: the island scales it by 1.4 to 2.4, and by .85 to 1.15 across. Foot at the origin, 5 cm sunk.",
+ "states": { "whole": { "frozen": { "min": [-0.747, null, -0.684], "max": [0.771, 0.669, 0.755], "tol": 0.02 } } },
+ "old": { "whole": { "from": "src/ocean/shore.ts", "get": "fineGeos().naupaka" } },
+ "triangles": { "near": 8000, "mid": 1500, "far": 250, "shadow": 200 }, "upto": { "near": 8, "mid": 45 },
+ "materials": 3, "bytes": 900000, "sway": "plant",
+ "stage": { "scale": 1.7, "sample": "Scaevola" },
+ "sources": [ "leaf pictures: own (art/kit/tex.py)", "shape: own, from the owner-approved sample's shrub" ]
+}
