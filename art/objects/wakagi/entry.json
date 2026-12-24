@@ -9,7 +9,7 @@
   "hasunoha",
   "gajumaru"
  ],
- "bytes": 2534964,
+ "bytes": 2537548,
  "pictureBytes": 1949394,
  "pictures": {
   "calo_d.png": {
@@ -46,7 +46,7 @@
  "states": {
   "teriha": {
    "near": {
-    "triangles": 1878,
+    "triangles": 1801,
     "draws": 2,
     "min": [
      -0.5359,
@@ -104,7 +104,7 @@
   },
   "hau": {
    "near": {
-    "triangles": 1896,
+    "triangles": 1819,
     "draws": 3,
     "min": [
      -0.0242,
@@ -118,7 +118,7 @@
     ]
    },
    "mid": {
-    "triangles": 430,
+    "triangles": 442,
     "draws": 2,
     "min": [
      -0.0242,
@@ -162,7 +162,7 @@
   },
   "hasunoha": {
    "near": {
-    "triangles": 1891,
+    "triangles": 1809,
     "draws": 2,
     "min": [
      -0.3396,
@@ -220,7 +220,7 @@
   },
   "gajumaru": {
    "near": {
-    "triangles": 1967,
+    "triangles": 1863,
     "draws": 2,
     "min": [
      -0.5962,
@@ -234,7 +234,7 @@
     ]
    },
    "mid": {
-    "triangles": 484,
+    "triangles": 472,
     "draws": 2,
     "min": [
      -0.5962,
