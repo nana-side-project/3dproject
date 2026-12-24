@@ -166,7 +166,7 @@ function drawn() {
 /* ---------- postures ---------- */
 /** On its back, water at a third of the body: head up along its chest, feet out of the water. h: 0 head laid back .. 1 looking down its chest. */
 function onBack(c: Chan, s: Snap, h = 0.7) {
-  rollTo = Math.PI; c[B.bodyY] = -0.216; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
+  rollTo = Math.PI; c[B.bodyY] = -0.28; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
   const t = s.now, sway = 0.5 + s.rough; c[B.bodyRoll] += 0.05 * noise(t * 0.35, 3) * sway; c[B.bodyPitch] += -0.04 + 0.035 * noise(t * 0.4, 5) * sway;
   c[B.neckPitch] += 0.05 + 0.33 * h; c[B.headPitch] += 0.05 + 0.50 * h; c[B.chestPitch] += 0.12 * h; c[I.waistPitch] += 0.03; c[I.tailPitch] = -0.12 + 0.06 * noise(t * 0.5, 7); c[I.tailYaw] = 0.18 * noise(t * 0.45, 8);
   for (const [th, sp, kn, ft, to, q] of LEGS) { c[th] = 0.98 + 0.07 * noise(t * 0.6, q); c[sp] = 0.18; c[kn] = 0.18; c[ft] = 0.05 + 0.10 * noise(t * 0.7, q + 4); c[to] = 0.1; }
@@ -319,11 +319,12 @@ function eat(s: Snap, c: Chan, h: Hands) {
     if (food === 'clam') { y = -0.02; c[B.headRoll] += 0.12 * Math.sin(r * 2.4) * nose; }
   }
   held.size = size; held.open = open;
-  if (done < 1) { setHeld(food, 'at_hug', 0, y + 0.118 * nose, z - 0.012 * nose, -Math.PI / 2 + tip - 0.5 * nose, 0, 0); if (yaw) { _q.set(held.q.x, held.q.y, held.q.z, held.q.w).multiply(_r.setFromEuler(_e.set(0, yaw, 0))); held.q.x = _q.x; held.q.y = _q.y; held.q.z = _q.z; held.q.w = _q.w; } clasp(h);
+  if (done < 1) { setHeld(food, 'at_hug', 0, y + 0.105 * nose, z + 0.07 * nose, -Math.PI / 2 + tip - 0.5 * nose, 0, 0); if (yaw) { _q.set(held.q.x, held.q.y, held.q.z, held.q.w).multiply(_r.setFromEuler(_e.set(0, yaw, 0))); held.q.x = _q.x; held.q.y = _q.y; held.q.z = _q.z; held.q.w = _q.w; } clasp(h);
     // one paw scoops, every third bite (the other keeps the thing)
     if (food !== 'crab' && Math.floor(t / 2.6) % 3 === 2 && nose > 0.2 && p > 0.1 && !(food === 'clam' && p < 0.63)) { /* both stay: the bite itself reads */ } }
   else { held.kind = ''; const x = clamp((p - 0.965) / 0.035); rollTo = Math.PI + TAU * sm5(0, 1, x); restPaws(h); }   // (a full roll: the crumbs are off its chest)
-  c[B.neckPitch] += 0.16 * nose; c[B.headPitch] += 0.36 * nose; c[I.jaw] = bite * 0.8; c[I.breath] += 0;
+  c[B.neckPitch] += 0.02 * nose; c[B.headPitch] += 0.10 * nose; c[I.jaw] = bite * 0.8;   // (the food comes to it, not the chin down over the food: that hid both)
+  c[I.breath] += 0;
 }
 
 // what it rubs in turn: joint, middle, half stroke along it, toes, palm; how the body bends to it
@@ -481,7 +482,10 @@ export const rakko: Character = {
     if (!Number.isNaN(pondered)) { const over = c[B.neckPitch] + c[B.headPitch] - pondered - 0.06; if (over > 0) c[B.headPitch] -= over; pondered = NaN; }
     // a blink, every 3 to 6 s, sometimes twice
     const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.16, 0.2, 0.42) + (hk(10, n) < 0.2 ? plateau(x, 0.5, 0.66, 0.7, 0.92) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
-    if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 3) { gave.t += dt; if (dry && !s.jump) rise(c, (1 - sm(0.22, 0.36, Math.hypot(s.x - gave.x, s.z - gave.z))) * (1 - sm(0.9, 1.4, Math.abs(wrap(head - gave.head)))) * (1 - sm(2.3, 3, gave.t))); }
+    if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 3) { gave.t += dt; 
+      // (the paws stay out where they had it until it is taken, then come home)
+      if (dry && hands && gave.t < 0.6 && !s.holding) for (const i of [0, 1] as const) if (hands.free(i)) paw(hands, i, 'at_hug', i ? -0.07 : 0.07, 0.04, 0.02, 1 - sm(0.3, 0.6, gave.t), false, 1);
+      if (dry && !s.jump) rise(c, (1 - sm(0.22, 0.36, Math.hypot(s.x - gave.x, s.z - gave.z))) * (1 - sm(0.9, 1.4, Math.abs(wrap(head - gave.head)))) * (1 - sm(2.3, 3, gave.t))); }
     c[I.whisk] += 0.12 * Math.sin(s.now * 2.3) * (0.5 + 0.5 * noise(s.now * 0.3, 4)); void tint;
     // (a paw let go turns flat first, then goes down)
     if (!s.jump && !wet(s) && Math.max(c[I.up], upNow) > 0.3) for (const Z of was) if (Z.off && Z.eff > 0.3) c[B.fore] = 0;

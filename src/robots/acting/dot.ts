@@ -431,13 +431,14 @@ function shoulderHands(c: Chan, h: Hands, o: Pose, u: number) {
   const a = near(lerp(0.24, 0.262, u), lerp(0.3, 0.19, u)), b = near(-0.02, 0.32), r = 0.05, e = sm(0, 0.12, u);
   palm(h, 1, a.x, a.y - r, a.z, -0.6, 0.5, 0.3, 0, 1, 0.15, e, true); elbow(c, 1, 0.75, -0.9, 0.3, u); fingers(c, 1, 'hook'); const w = 1 - sm(0.55, 0.8, u); if (w > 0) { palm(h, -1, b.x, b.y - r * 0.8, b.z - 0.02, 0.6, 0.3, 0.7, 0, 0.9, 0.4, e, w >= 0.999); h.goals[1].w *= w; elbow(c, -1, 0.8, -0.6, -0.4); fingers(c, -1, 'hook'); }
 }
+const OVER = 0.14;   // (how much higher a log is carried over the bench)
 /** Plane: sole on the wood all the way, the whole body goes along; the right hand keeps the log. */
 const craft: Act = (s, c, h, props, w, m) => {
   const R = RIDE.wood, axis = _A0.set(1, 0, 0).applyQuaternion(_q.set(w.q.x, w.q.y, w.q.z, w.q.w).premultiply(_q2.setFromAxisAngle(UP, -mem.g.head))); if (axis.x < 0) axis.negate(); const yaw = Math.atan2(-axis.z, axis.x), bed = m.y, p = s.p, l = left(s);
   const made = FORM[rideOf('piece').shape] ?? FORM.beam, grown = sm(0.04, 0.9, p) * (s.ends === 'world' ? 0 : 1), half = lerp(0.038, made?.flat ? 0.03 : 0.045, grown), lay = setPose(P1, m.x, bed + half, m.z, 0, yaw, 0), q = { p: lay.p.clone(), q: lay.q.clone() };
   // the log goes down on the bench, hands on it
   const down = sm5(0.3, 1.5, s.t), away = s.ends === 'world' ? 0 : clamp(1 - l / 2.1), CH1 = chapter(s, [1.1, 0.35, 1, 0.45, 0.4], 3.1, 4.5), look1 = CH1.i === 3 && !s.quick ? span(CH1.u, 0.05, 0.3, 0.75, 0.95) : 0, turn = CH1.i === 1 ? CH1.u : CH1.i > 1 ? 1 : 0, sweep = CH1.i === 4 || (s.quick && CH1.i === 3) ? span(CH1.t, 0.1, 0.6, CH1.len - 0.8, CH1.len - 0.2) : 0;
-  onChest(P2, R.at); if (s.t < 1.5) { mixPose(P3, P2, q, down, 0.04); show(props, 'held', 'wood', P3); clasp(c, h, R, P3, 1, false); chest(c, 8 * down); lookAt(c, m.x, bed, m.z, sm(0, 0.4, s.t)); if (down >= 0.98) return; return; }
+  onChest(P2, R.at); P2.p.y += OVER; if (s.t < 1.5) { mixPose(P3, P2, q, down, 0.04); show(props, 'held', 'wood', P3); clasp(c, h, R, P3, 1, false); chest(c, 8 * down); lookAt(c, m.x, bed, m.z, sm(0, 0.4, s.t)); if (down >= 0.98) return; return; }
   const roll = turn * Math.PI * (CH1.i > 1 ? 1 : 1), log: Pose = { p: q.p, q: q.q.clone().multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), roll)) }; if (look1 > 0) { log.p = q.p.clone(); log.p.y += 0.07 * look1; log.p.z += 0.05 * look1; log.q.multiply(_q.setFromAxisAngle(_b.set(0, 1, 0), -0.5 * look1)); }
   const planing = CH1.i === 0 || CH1.i === 2, per = s.quick ? 0.75 : 0.9, phase = CH1.t / per, f = phase % 1, fwd = f < 0.58 ? sm(0, 0.58, f) : 1 - sm5(0.6, 1, f), press = f < 0.58 ? 1 : 0, on = planing ? sm(0, 0.5, CH1.t) * sm(0, 0.5, CH1.len - CH1.t) : 0;
   const kit = kitOf(s, 1.5, s.ends === 'world' ? -1 : 4.1);
@@ -941,7 +942,8 @@ export const dot: Character = {
     const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h); arrive(h);
   },
   load(s, c, h) {
-    if (busyHands) return;  const R = rideOf(s.holding); burden(c, R); clasp(c, h, R, R.at); if (stage) show(stage, 'held', R.shape, R.at, 1, true); arrive(h);
+    if (busyHands) return;  const R = rideOf(s.holding), over = OVER * (s.kind === 'craft' && !s.arrived && s.speed > 0.02 ? 1 - sm(0.35, 1.0, s.togo) : 0), at = over > 0 ? setPose(P4, 0, 0, 0) : R.at; if (over > 0) { at.p.copy(R.at.p); at.q.copy(R.at.q); at.p.y += over; }   // (up over the edge of the bench as he comes to it)
+    burden(c, R); clasp(c, h, R, at); if (stage) show(stage, 'held', R.shape, at, 1, true); arrive(h);
   },
   face(s, c, tint: Tint) { state(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,

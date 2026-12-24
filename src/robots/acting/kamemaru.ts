@@ -118,7 +118,8 @@ export function thingAt(rig: Rig, s: Snap, w: Work | null, host: Host, out: THRE
   const h = heldOf(s); if (!h) return false; const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1; onHim(rig, h.q, r, out);
   const fx = Math.sin(M.head), fz = Math.cos(M.head), nose = nodeOf(rig.marks.at_nose).getWorldPosition(_n);
   if (s.t < 0.5) M.pushed = 0;
-  if (h.lies > 0) { M.pushed = Math.max(M.pushed, clamp((nose.x - s.tx) * fx + (nose.z - s.tz) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - s.y - r) ** 2)), 0, 0.14)); const x = s.tx + fx * M.pushed, z = s.tz + fz * M.pushed; out.lerp(_lie.set(x, host.ground(x, z) + r, z), h.lies); }
+  if (h.lies > 0) { const hd = nodeOf(rig.joints.JHead).getWorldPosition(_p), ahead = (hd.x - s.tx) * fx + (hd.z - s.tz) * fz + Math.sqrt(Math.max(0, (HEAD_R + r) ** 2 - (hd.y - s.y - r) ** 2));   // (the snout, or the round of the head: it never goes into the thing)
+    M.pushed = Math.max(M.pushed, clamp(Math.max(ahead, (nose.x - s.tx) * fx + (nose.z - s.tz) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - s.y - r) ** 2))), 0, 0.3)); const x = s.tx + fx * M.pushed, z = s.tz + fz * M.pushed; out.lerp(_lie.set(x, host.ground(x, z) + r, z), h.lies); }
   out.y = Math.max(out.y, host.ground(out.x, out.z) + r);
   // (on the board it stops at the near edge; the snout pushes it to its place)
   if (h.put > 0 && w) { const y = w.at.y + r, at = clamp((nose.x - w.at.x) * fx + (nose.z - w.at.z) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - y) ** 2)), -0.08, 0); M.pushed = Math.max(h.put < 1 ? -0.08 : M.pushed, at); const k = lerp(h.put < 1 ? -0.08 : M.pushed, 0, h.push); out.lerp(_lie.set(w.at.x + fx * k, y, w.at.z + fz * k), h.put);
