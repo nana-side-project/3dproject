@@ -6,12 +6,12 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 260644,
- "pictureBytes": 198894,
+ "bytes": 260500,
+ "pictureBytes": 198710,
  "pictures": {
   "tsunomegani_d.png": {
    "px": 1024,
-   "bytes": 61138
+   "bytes": 60954
   },
   "tsunomegani_n.png": {
    "px": 1024,
