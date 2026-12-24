@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3348592,
+ "bytes": 3512568,
  "pictureBytes": 1441360,
  "pictures": {
   "hau_d.png": {
@@ -35,7 +35,7 @@
  "states": {
   "a": {
    "near": {
-    "triangles": 15870,
+    "triangles": 15985,
     "draws": 3,
     "min": [
      -0.7061,
@@ -49,7 +49,7 @@
     ]
    },
    "mid": {
-    "triangles": 3834,
+    "triangles": 3991,
     "draws": 3,
     "min": [
      -0.7061,
@@ -63,7 +63,7 @@
     ]
    },
    "far": {
-    "triangles": 980,
+    "triangles": 996,
     "draws": 2,
     "min": [
      -0.7061,
@@ -77,7 +77,7 @@
     ]
    },
    "shadow": {
-    "triangles": 398,
+    "triangles": 396,
     "draws": 1,
     "min": [
      -0.6848,
@@ -93,7 +93,7 @@
   },
   "b": {
    "near": {
-    "triangles": 15735,
+    "triangles": 15981,
     "draws": 3,
     "min": [
      -0.759,
@@ -107,7 +107,7 @@
     ]
    },
    "mid": {
-    "triangles": 3824,
+    "triangles": 3993,
     "draws": 3,
     "min": [
      -0.759,
@@ -121,7 +121,7 @@
     ]
    },
    "far": {
-    "triangles": 980,
+    "triangles": 996,
     "draws": 2,
     "min": [
      -0.759,
@@ -129,13 +129,13 @@
      -0.5901
     ],
     "max": [
-     0.7854,
+     0.7839,
      1.0,
      0.1311
     ]
    },
    "shadow": {
-    "triangles": 398,
+    "triangles": 396,
     "draws": 1,
     "min": [
      -0.7363,

@@ -18,8 +18,8 @@ def cups(fr,sh,keep,rng,n):
     """fruit: a waxy cup, closed but for a dark hole at its lower end, two or three on a stalk"""
     K=rng.permutation([k for k in keep if sh['dep'][k]>.90 and sh['out'][k][2]>-.4])[:n]
     for k in K:
-        c=sh['pos'][k]+sh['axis'][k]*.020+sh['out'][k]*.014
-        for i in range(3): q=c+rng.normal(0,.010,3); col=hexv(rng.choice(['e8674a','ef8a5c','f3dfb0'])); r=.0082*rng.uniform(.85,1.1); v=ICO[0]; fr.add(v*r*[1,1,1.05]+q,ICO[1],np.zeros((12,2)),np.where((v[:,2]<-.75)[:,None],col*.12,col*(.85+.15*v[:,2:])))
+        c=sh['pos'][k]+sh['axis'][k]*.006+sh['out'][k]*.006
+        for i in range(3): q=c+rng.normal(0,.008,3); col=hexv(rng.choice(['e8674a','ef8a5c','f3dfb0'])); r=.0064*rng.uniform(.85,1.1); v=ICO[0]; fr.add(v*r*[1,1,1.05]+q,ICO[1],np.zeros((12,2)),np.where((v[:,2]<-.75)[:,None],col*.12,col*(.85+.15*v[:,2:])))
 PALE=np.array([1.20,1.55,2.04])
 def build(o):
     for st,S in V_.items():
@@ -27,12 +27,15 @@ def build(o):
         A=np.array([ft-ax*.01,ft+(mid-ft)*.12,ft+(mid-ft)*.5,mid,tp-(tp-mid)*.4,tp]); C,_=limb(tp,az,L,u,u-4,r,r*.4,.10,sd+9); T=[(np.vstack([A,C[1:]]),[r0*1.05,r0,r0*.9+r1*.1,(r0+r1)/2,r1*1.05,r1,*np.linspace(r*1.02,r*.45,len(C)-1)])]
         for i,(az,L,u0,u1,r,down) in enumerate(S['limbs']):
             P0=tp-ax*down if down>=0 else catmull(np.vstack([tp,C[1:]]),60)[np.argmin(np.abs(catmull(np.vstack([tp,C[1:]]),60)[:,2]-tp[2]+down))]; T.append(limb(P0,az,L,u0,u1,r,r*.5,.09,sd+i))
-        b=S['box']; e=.050; sh=crown(S['tufts'],180,sd,deep=.35,low=-.25,cover=.85,lone=.03); sh['pos']=stretch(sh['pos'],[b[0]+e,b[1]-e,b[2]+e,b[3]-e,.965],.55,tp)
+        b=S['box']; e=.050; sh=crown(S['tufts'],200,sd,deep=.42,low=-.10,cover=.85,lone=.07); sh['pos']=stretch(sh['pos'],[b[0]+e,b[1]-e,b[2]+e,b[3]-e,.965],.55,tp)
         t=Tree(T,tip=.0026,power=.42,pull=.6,top=tp).join([np.array(c)-[0,0,r[2]*.6] for c,r in S['tufts']],sh); shoot_axis(sh,.75,.14,sd); N=len(sh['pos']); rt=roots(ft,r0,5,sd,2.1,.05,.035,.55)
-        def level(l,n,trunk,limb_,bough,leaf,per,det,wood={},**k):
-            o.shape(st,l); keep=pick(sh,n); w,b=Bag(),Bag(); t.wood(w,keep,trunk,limb_,bough,roots=rt,**{**dict(dark=.62,col=PALE),**wood}); w.out('wood','bark',smooth=180); foliage(b,sh,keep,leaf,per,'hern',sd,detail=det,**{**dict(el=(-.12,.80),droop=.20,bend=(.04,.20),fold=(.04,.10),stalk=.30,jit=.18,young=.93,dark=(.86,.34),tint=(.97,1.06,.85),second=.15,soft=1.2,lean=.35),**k}); b.out('leaves','hau',smooth=180); return keep
-        keep=level('near',N,(40,18),(11,9),5,.074,8,(8,8,6),dict(twig=1,disp=lambda g:barkskin(.010,1.4,.38),ring=.08),wide=.80,size=(1,.62),old=.007,back=.42,heart=(.9,1.15),filler=4,petiole=.0017,into=.24); fr=Bag(); cups(fr,sh,keep,np.random.default_rng(sd),10); fr.out('fruit','petal',smooth=180)
-        level('mid',N*8//10,(15,8),(5,5),3,.085,6,(3,3,2),dict(twig=False,ring=.14,col=PALE*.9),wide=.84,size=(1,.72),old=.01,back=.42,fresh=.06,heart=(1,1.1),filler=3); fr=Bag(); cups(fr,sh,pick(sh,N),np.random.default_rng(sd),10); fr.out('fruit','petal',smooth=180)
-        level('far',N*88//100,(0,4),(3,3),3,.086,5,(1,1,1),dict(twig=False,ring=.2,mini=9,weld=0,col=PALE*.9),wide=.90,size=(1,.9),old=0,young=2,back=.3,heart=(1,1.2),filler=1,dark=(.95,.38),plain=True,fresh=.18,droop=.04,el=(.0,.85),bend=(.02,.12))
-        o.shape(st,'shadow'); keep=pick(sh,110); w,b=Bag(),Bag(); t.wood(w,keep,(0,3),(2,3),3,twig=False,mini=9,weld=0); foliage(b,sh,keep,.15,1,'hern',sd,wide=1.,detail=(2,2,2),el=(.1,.1),old=0,back=.4,heart=(1,1.2),filler=2); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')
+        Q=leafage(sh,.052,12,sd,'turn',back=1.8,el=(-.05,.80),flat=.75,few=.7,tip=.5)
+        def level(l,n,trunk,limb_,bough,cls,big,fruit,wood={},**k):
+            o.shape(st,l); keep=pick(sh,n); w,b,fr=Bag(),Bag(),Bag(); t.wood(w,keep,trunk,limb_,bough,roots=rt,**{**dict(dark=.62,col=PALE),**wood}); w.out('wood','bark',smooth=180)
+            if fruit: cups(fr,sh,pick(sh,N),np.random.default_rng(sd),fruit); fr.out('fruit','petal',smooth=180)
+            m=dress(b,Q,o.spec['triangles'][l]-w.tris()-fr.tris()-4,'hern',.87,cls,big,**{**dict(bend=(.04,.20),droop=.17,stalk=.42,tint=(.97,1.06,.85),dark=(.56,.66),second=.15,old=.006,into=.22),**k}); b.out('leaves','hau',smooth=180); print(f'  {l}: {m} of {len(Q["P"])} leaves, wood {w.tris()}')
+        level('near',N,(30,16),(9,7),4,((8,.34),(6,.36),(4,.30)),1.,10,dict(twig=1,disp=lambda g:barkskin(.010,1.4,.38),ring=.13),petiole=.0015)
+        level('mid',N*55//100,(13,8),(5,5),3,((2,.75),(1,.25)),1.22,7,dict(twig=False,ring=.20,col=PALE*.9))
+        level('far',N*50//100,(0,4),(3,3),3,((1,1.),),1.50,0,dict(twig=False,ring=.2,mini=9,weld=0,col=PALE*.9),plain=True,old=0)
+        o.shape(st,'shadow'); keep=pick(sh,110); w,b=Bag(),Bag(); t.wood(w,keep,(0,3),(2,3),3,twig=False,mini=9,weld=0); dress(b,Q,396-w.tris(),'hern',.95,((1,1.),),1.6,flat_=True); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')
         settle(o,st,S['box'],tp[2],ft[2],tp)

@@ -17,10 +17,10 @@ def blossom(fl,fr,sh,keep,rng,n,m,small=False):
     """flower clusters at shoots on the skin of the crown, and round green fruit hanging a little lower"""
     good=[k for k in keep if sh['dep'][k]>.93 and sh['out'][k][2]>-.35]; K=rng.permutation(good)
     for k in K[:n]:
-        o=sh['pos'][k]+sh['axis'][k]*.016; F0=np.array(frame(o,sh['axis'][k]))[:3,:3]
+        o=sh['pos'][k]+sh['axis'][k]*.007; (small or cone(fl,sh['pos'][k]-sh['axis'][k]*.006,sh['pos'][k],o+sh['axis'][k]*.008,.0016,hexv('7f9a48'))); F0=np.array(frame(o,sh['axis'][k]))[:3,:3]
         for i in range(3 if not small else 1):
             a=i*2.1+rng.uniform(0,1); c=o+(F0[:,0]*math.cos(a)+F0[:,1]*math.sin(a))*(.013 if not small else 0)+F0[:,2]*rng.uniform(.004,.016); F=np.array(frame(c,unit(sh['axis'][k]+(c-o)*22)))[:3,:3]; r=.0085 if not small else .014
-            for p in range(4): q=p*math.pi/2; e=F[:,0]*math.cos(q)+F[:,1]*math.sin(q); s=np.cross(F[:,2],e); fl.add([c+F[:,2]*.0016,c+e*r*.6-s*r*.48+F[:,2]*.002,c+e*r+F[:,2]*.001,c+e*r*.6+s*r*.48+F[:,2]*.002],[[0,1,2],[0,2,3]],np.zeros((4,2)),[[.95,.62,.08],[.95,.95,.90],[1,1,.97],[.95,.95,.90]])
+            for p in range(4): q=p*math.pi/2; e=F[:,0]*math.cos(q)+F[:,1]*math.sin(q); s=np.cross(F[:,2],e); fl.add([c+F[:,2]*.0016,c+e*r*.62-s*r*.36+F[:,2]*.0035,c+e*r+F[:,2]*.0045,c+e*r*.62+s*r*.36+F[:,2]*.0035],[[0,1,2],[0,2,3]],np.zeros((4,2)),[[.95,.62,.08],[.95,.95,.90],[1,1,.97],[.95,.95,.90]])
     for k in K[n:n+m]:
         c=sh['pos'][k]-[0,0,.018]+sh['out'][k]*.012
         for i in range(2): q=c+rng.normal(0,.007,3); fr.add(ICO[0]*.0058+q,ICO[1],np.zeros((12,2)),np.tile(hexv('8fb04e'),(12,1))*rng.uniform(.8,1.05)*(.8+.2*ICO[0][:,2:]))
@@ -30,13 +30,18 @@ def build(o):
         az,L,u,r=S['lead']; A=np.array([ft-[0,0,.012],ft+(mid-ft)*.35,mid,tp-(tp-mid)*.25,tp]); C,_=limb(tp,az,L,u,u-6,r,r*.5,.16,sd+9)
         T=[(np.vstack([A,C[1:]]),[r0*1.08,r0,(r0+r1)/2,r1*1.02,r1,*np.linspace(r*1.05,r*.45,len(C)-1)])]
         for i,(az,L,u0,u1,r) in enumerate(S['limbs']): T.append(limb(tp-ax*(.012+.010*(i%3)),az,L,u0,u1,r,r*.52,.13,sd+i))
-        sh=crown(S['tufts'],380,sd,deep=.40); sh['pos']=stretch(sh['pos'],[S['box'][0]+.030,S['box'][1]-.030,S['box'][2]+.030,S['box'][3]-.030,.972],.42,tp)
+        sh=crown(S['tufts'],320,sd,deep=.42,lone=.03); sh['pos']=stretch(sh['pos'],[S['box'][0]+.030,S['box'][1]-.030,S['box'][2]+.030,S['box'][3]-.030,.972],.42,tp)
         t=Tree(T,tip=.0021,power=.46,pull=.7,top=tp).join([np.array(c)-[0,0,r[2]*.35] for c,r in S['tufts']],sh); shoot_axis(sh,.45,.16,sd); N=len(sh['pos']); rt=roots(ft,r0,5,sd,2.3,.05,.045,.60)
         skin=lambda g: barkskin(.050 if g==0 else .024,2.3 if g==0 else 1.8)
-        def level(l,n,trunk,limb_,bough,leaf,per,det,wood={},**k):
-            o.shape(st,l); keep=pick(sh,n); w,b=Bag(),Bag(); t.wood(w,keep,trunk,limb_,bough,roots=rt,**wood); w.out('wood','bark',smooth=180); foliage(b,sh,keep,leaf,per,'calo',sd,detail=det,pairs=True,**k); b.out('leaves','calo',smooth=180); return keep
-        keep=level('near',N,(34,26),(8,7),5,.057,6,(6,6,4),dict(twig=1,disp=skin,ring=.095),wide=.50,old=.015,back=.8,size=(1,.66),heart=(.62,1.4),filler=3); rng=np.random.default_rng(sd); fl,fr=Bag(),Bag(); blossom(fl,fr,sh,keep,rng,24,12); fl.out('flowers','petal',smooth=0); fr.out('fruit','stem',smooth=180)
-        keep=level('mid',213,(14,14),(5,5),4,.074,5,(3,2,2),dict(disp=lambda g: skin(g) if g==0 else None,twig=False,ring=.12,col=(.84,)*3),wide=.54,size=(1,.6),old=.008,fresh=.10,heart=(.6,1.4)); fl=Bag(); blossom(fl,Bag(),sh,keep,rng,14,0,True); fl.out('flowers','petal',smooth=0)
-        level('far',N*79//100,(4,5),(3,3),3,.070,3,(1,1,1),dict(twig=False,ring=.2,mini=9,weld=0,col=(.84,)*3),wide=.66,size=(1,.9),old=0,young=2,el=(.0,.45),heart=(1,1.4),filler=1,back=.4,dark=(.80,.32),plain=True,fresh=.18,second=.3)
-        o.shape(st,'shadow'); keep=pick(sh,175); w,b=Bag(),Bag(); t.wood(w,keep,(3,4),(2,3),3,twig=False,mini=9,weld=0); foliage(b,sh,keep,.125,1,'calo',sd,wide=.78,detail=(2,2,2),el=(.3,.3),old=0,back=.4,heart=(1,1.8),filler=2); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')
+        Q=leafage(sh,.050,12,sd,'pair',back=1.75,el=(-.05,.90),flat=.7,few=.8,tip=.6)
+        def level(l,n,trunk,limb_,bough,cls,big,wood={},**k):
+            o.shape(st,l); keep=pick(sh,n); w,b,fl,fr=Bag(),Bag(),Bag(),Bag(); t.wood(w,keep,trunk,limb_,bough,roots=rt,**wood); w.out('wood','bark',smooth=180)
+            if l=='near': blossom(fl,fr,sh,keep,np.random.default_rng(sd),22,12); fr.out('fruit','stem',smooth=180)
+            if l=='mid': blossom(fl,Bag(),sh,keep,np.random.default_rng(sd),14,0,True)
+            fl.out('flowers','petal',smooth=0)
+            m=dress(b,Q,o.spec['triangles'][l]-w.tris()-fl.tris()-fr.tris()-4,'calo',.50,cls,big,**{**dict(stalk=.10,tint=(1.10,1.04,.80),dark=(.82,.46),old=.005),**k}); b.out('leaves','calo',smooth=180); print(f'  {l}: {m} of {len(Q["P"])} leaves, wood {w.tris()}')
+        level('near',N,(26,20),(8,7),4,((6,.24),(4,.40),(3,.36)),1.,dict(twig=1,disp=skin,ring=.14))
+        level('mid',N*48//100,(12,12),(5,5),3,((2,.70),(1,.30)),1.38,dict(disp=lambda g: skin(g) if g==0 else None,twig=False,ring=.22,col=(.84,)*3))
+        level('far',N*60//100,(4,5),(3,3),3,((1,1.),),1.85,dict(twig=False,ring=.2,mini=9,weld=0,fat=1.3,col=(.84,)*3),plain=True,old=0)
+        o.shape(st,'shadow'); keep=pick(sh,175); w,b=Bag(),Bag(); t.wood(w,keep,(3,4),(2,3),3,twig=False,mini=9,weld=0); dress(b,Q,396-w.tris(),'calo',.95,((1,1.),),2.2,flat_=True); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')
         settle(o,st,S['box'],tp[2],ft[2],tp)

@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3248852,
+ "bytes": 3536876,
  "pictureBytes": 1445986,
  "pictures": {
   "calo_d.png": {
@@ -36,7 +36,7 @@
  "states": {
   "a": {
    "near": {
-    "triangles": 15957,
+    "triangles": 15986,
     "draws": 4,
     "min": [
      -0.5061,
@@ -64,7 +64,7 @@
     ]
    },
    "far": {
-    "triangles": 990,
+    "triangles": 996,
     "draws": 2,
     "min": [
      -0.5061,
@@ -94,7 +94,7 @@
   },
   "b": {
    "near": {
-    "triangles": 15534,
+    "triangles": 15990,
     "draws": 4,
     "min": [
      -0.417,
@@ -108,7 +108,7 @@
     ]
    },
    "mid": {
-    "triangles": 3834,
+    "triangles": 3992,
     "draws": 3,
     "min": [
      -0.417,
@@ -122,7 +122,7 @@
     ]
    },
    "far": {
-    "triangles": 990,
+    "triangles": 996,
     "draws": 2,
     "min": [
      -0.417,

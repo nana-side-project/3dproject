@@ -9,7 +9,7 @@
   "hasunoha",
   "gajumaru"
  ],
- "bytes": 2537328,
+ "bytes": 2887720,
  "pictureBytes": 1949394,
  "pictures": {
   "calo_d.png": {
@@ -46,7 +46,7 @@
  "states": {
   "teriha": {
    "near": {
-    "triangles": 1801,
+    "triangles": 2990,
     "draws": 2,
     "min": [
      -0.5359,
@@ -60,7 +60,7 @@
     ]
    },
    "mid": {
-    "triangles": 492,
+    "triangles": 896,
     "draws": 2,
     "min": [
      -0.5359,
@@ -74,7 +74,7 @@
     ]
    },
    "far": {
-    "triangles": 144,
+    "triangles": 296,
     "draws": 2,
     "min": [
      -0.5359,
@@ -88,7 +88,7 @@
     ]
    },
    "shadow": {
-    "triangles": 92,
+    "triangles": 116,
     "draws": 1,
     "min": [
      -0.5198,
@@ -97,17 +97,17 @@
     ],
     "max": [
      0.4541,
-     0.9839,
+     0.9834,
      0.3936
     ]
    }
   },
   "hau": {
    "near": {
-    "triangles": 1819,
+    "triangles": 2989,
     "draws": 3,
     "min": [
-     -0.0242,
+     -0.0247,
      -0.0698,
      -0.6533
     ],
@@ -118,10 +118,10 @@
     ]
    },
    "mid": {
-    "triangles": 442,
-    "draws": 2,
+    "triangles": 896,
+    "draws": 3,
     "min": [
-     -0.0242,
+     -0.0247,
      -0.0698,
      -0.6533
     ],
@@ -132,10 +132,10 @@
     ]
    },
    "far": {
-    "triangles": 144,
+    "triangles": 296,
     "draws": 2,
     "min": [
-     -0.0242,
+     -0.0251,
      -0.0698,
      -0.6533
     ],
@@ -146,11 +146,11 @@
     ]
    },
    "shadow": {
-    "triangles": 92,
+    "triangles": 116,
     "draws": 1,
     "min": [
-     -0.0234,
-     -0.0767,
+     -0.0242,
+     -0.0869,
      -0.6338
     ],
     "max": [
@@ -162,7 +162,7 @@
   },
   "hasunoha": {
    "near": {
-    "triangles": 1809,
+    "triangles": 2892,
     "draws": 2,
     "min": [
      -0.3396,
@@ -176,7 +176,7 @@
     ]
    },
    "mid": {
-    "triangles": 448,
+    "triangles": 794,
     "draws": 2,
     "min": [
      -0.3396,
@@ -190,7 +190,7 @@
     ]
    },
    "far": {
-    "triangles": 142,
+    "triangles": 296,
     "draws": 2,
     "min": [
      -0.3396,
@@ -204,7 +204,7 @@
     ]
    },
    "shadow": {
-    "triangles": 92,
+    "triangles": 116,
     "draws": 1,
     "min": [
      -0.3296,
@@ -220,12 +220,12 @@
   },
   "gajumaru": {
    "near": {
-    "triangles": 1863,
+    "triangles": 2992,
     "draws": 2,
     "min": [
      -0.5962,
      -0.0623,
-     -0.7058
+     -0.697
     ],
     "max": [
      0.7703,
@@ -234,12 +234,12 @@
     ]
    },
    "mid": {
-    "triangles": 472,
+    "triangles": 895,
     "draws": 2,
     "min": [
      -0.5962,
      -0.0623,
-     -0.7058
+     -0.7021
     ],
     "max": [
      0.7703,
@@ -248,12 +248,12 @@
     ]
    },
    "far": {
-    "triangles": 142,
+    "triangles": 296,
     "draws": 2,
     "min": [
      -0.5962,
      -0.0623,
-     -0.7058
+     -0.7146
     ],
     "max": [
      0.7703,
@@ -262,12 +262,12 @@
     ]
    },
    "shadow": {
-    "triangles": 92,
+    "triangles": 116,
     "draws": 1,
     "min": [
      -0.5784,
-     -0.071,
-     -0.6846
+     -0.0703,
+     -0.676
     ],
     "max": [
      0.7473,
