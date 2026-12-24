@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { look2Gone, quietIds } from '../render/light2';
 import { levelOf, Levels, type Eye } from '../render/models2';
-import { mergeParts, type Part } from './built2-merge';
+import { joinGeos, mergeParts } from './built2-merge';
 import { HUT_MODELS, HOUSE_MODELS, PIER_MODELS, RAFT_MODELS, LATTICE, CLAY, gripsOfModel, type PieceModel } from './built2-table';
 import type { Grip } from './built2-types';
 
@@ -90,11 +90,11 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
   const caster = (geo: THREE.BufferGeometry) => { const m = new THREE.Mesh(geo, bank.shadow()); m.raycast = noRay; m.userData.built2 = true; m.layers.mask = 0; return m; };
 
   /* ---------- what stands ---------- */
-  interface Stand { b: Built; meshes: THREE.Object3D[][]; key: string; group: THREE.Group; levels: Partial<Record<Level, THREE.Group>>; level: Level; reach: { near: number; mid: number }; pieces: number; ready: boolean; lv: WeakMap<object, Levels> }
+  interface Stand { b: Built; meshes: THREE.Object3D[][]; key: string; group: THREE.Group; levels: Partial<Record<Level, THREE.Group>>; level: Level; reach: { near: number; mid: number }; pieces: number; ready: boolean; set: Map<string, [string, THREE.BufferGeometry][]>; lv: WeakMap<object, Levels> }
   const stands: Stand[] = quietIds(() => built.map((b) => { const group = new THREE.Group(); group.userData.built2 = true; group.name = 'built2-' + b.name; b.root.add(group);
     // (about its own middle: the pier's root is the island's, and how far off it is goes by the middle)
     const box = new THREE.Box3(); for (const o of b.old) box.expandByPoint(o.position); if (!box.isEmpty()) { box.getCenter(group.position); group.position.y = 0; }
-    return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false, lv: new WeakMap() }; }));
+    return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false, set: new Map(), lv: new WeakMap() }; }));
   const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
   const place = (b: Built, k: number, out: THREE.Matrix4) => {   // (at rest: the little bump as it lands is not part of the merged shape)
     const p = b.models[k], o = b.old[k]; if (p.whole) return out.identity();
@@ -105,12 +105,18 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
   };
   const shownOf = (s: Stand) => (k: number) => s.b.old[k].visible && !!modelOf(s.b.models[k]);
   const drawnOf = (s: Stand) => { const shown = shownOf(s), l: number[] = []; for (let k = 0; k < s.b.old.length; k++) if (shown(k) && !s.b.hide?.(k, shown)) l.push(k); return l; };
+  /** One piece as it stands in the thing's space, by material: worked out once, its place never changes. */
+  const set = (s: Stand, k: number, level: Level): [string, THREE.BufferGeometry][] => {
+    const key = `${k} ${level}`, had = s.set.get(key); if (had) return had;
+    const p = s.b.models[k], L = modelOf(p)!.get(p.state, level) ?? (level === 'far' ? modelOf(p)!.get(p.state, 'mid') : null) ?? [];
+    const m = place(s.b, k, new THREE.Matrix4()).premultiply(_t.makeTranslation(-s.group.position.x, 0, -s.group.position.z)), names = [...new Set(L.map((f) => f.name))];
+    const l = names.map((n): [string, THREE.BufferGeometry] => [n, mergeParts(L.filter((f) => f.name === n).map((f) => ({ geo: f.geo, k: 1, m })), level === 'shadow').geo]); s.set.set(key, l); return l;
+  };
   const make = (s: Stand, level: Level) => {
-    const by = new Map<string, Part[]>();
-    for (const k of drawnOf(s)) { const p = s.b.models[k], L = modelOf(p)!.get(p.state, level) ?? (level === 'far' ? modelOf(p)!.get(p.state, 'mid') : null); if (!L) continue;
-      for (const f of L) { const n = level === 'shadow' ? 'shadow' : f.name; let l = by.get(n); if (!l) by.set(n, l = []); l.push({ geo: f.geo, k: 1, m: place(s.b, k, new THREE.Matrix4()).premultiply(_t.makeTranslation(-s.group.position.x, 0, -s.group.position.z)) }); } }
+    const by = new Map<string, THREE.BufferGeometry[]>(), bare = level === 'shadow';
+    for (const k of drawnOf(s)) for (const [n, geo] of set(s, k, level)) { const l = by.get(n); if (l) l.push(geo); else by.set(n, [geo]); }
     const g = new THREE.Group(); g.userData.built2 = true;
-    for (const [n, parts] of by) { const { geo } = mergeParts(parts, level === 'shadow'); g.add(level === 'shadow' ? caster(geo) : lod(geo, n)); }
+    for (const [n, l] of by) { const geo = joinGeos(l) ?? mergeParts(l.map((q) => ({ geo: q, k: 1, m: ID })), bare).geo; g.add(bare ? caster(geo) : lod(geo, n)); }
     s.group.add(g); return g;
   };
   const drop = (g?: THREE.Group) => { if (!g) return; g.removeFromParent(); for (const c of g.children) { (c as THREE.Mesh).geometry.dispose(); (c as THREE.InstancedMesh).isInstancedMesh && (c as THREE.InstancedMesh).dispose(); } };

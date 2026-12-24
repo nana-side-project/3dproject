@@ -34,6 +34,8 @@ const STAGES = {
       for (let i = 0; i < 1800 && R.built2 && !R.built2.settled; i++) await new Promise((r) => setTimeout(r, 100));
       const O = R.builtOld, on = window.__on = new Map(); const hold = (o) => { on.set(o, o.visible); Object.defineProperty(o, 'visible', { get: () => on.get(o), set() {}, configurable: true }); };
       for (const l of [O.hut, O.house, O.bases, O.posts, O.planks, O.raft, O.held, [O.flyer, O.bench]]) l.forEach(hold);
+      // (the pale mark of the piece that comes next is where a piece shown by hand is)
+      for (const g of [O.hut[0].parent, O.house[0].parent, O.planks[0].parent]) g.traverse((m) => { if (m.isMesh && m.material.transparent && !m.userData.built2 && !on.has(m)) { hold(m); on.set(m, false); } });
       window.__geo = (o, g) => { const n = g ?? o.geometry; Object.defineProperty(o, 'geometry', { get: () => n, set() {}, configurable: true }); };
     });
     console.log('ready', sky, ((Date.now() - t0) / 1000).toFixed(0) + 's');
