@@ -1,0 +1,267 @@
+{
+ "id": "hyochaku",
+ "name": "漂着物 (what the sea brings: pumice, a piece of bone, a sea bean)",
+ "lane": "B",
+ "file": "models/hyochaku.glb",
+ "stateNames": [
+  "pumice",
+  "bone",
+  "seabean"
+ ],
+ "bytes": 521428,
+ "pictureBytes": 373144,
+ "pictures": {
+  "hyochaku/pumice_d.png": {
+   "px": 352,
+   "bytes": 35738
+  },
+  "hyochaku/pumice_n.png": {
+   "px": 352,
+   "bytes": 94402
+  },
+  "dot_d.png": {
+   "px": 1024,
+   "bytes": 22686
+  },
+  "dot_r.png": {
+   "px": 1024,
+   "bytes": 220318
+  }
+ },
+ "materials": [
+  "dot",
+  "pumice"
+ ],
+ "states": {
+  "pumice": {
+   "near": {
+    "triangles": 1490,
+    "draws": 1,
+    "min": [
+     -0.0934,
+     -0.0934,
+     -0.0934
+    ],
+    "max": [
+     0.0934,
+     0.0934,
+     0.0934
+    ]
+   },
+   "mid": {
+    "triangles": 390,
+    "draws": 1,
+    "min": [
+     -0.0934,
+     -0.0934,
+     -0.0934
+    ],
+    "max": [
+     0.0934,
+     0.0934,
+     0.0934
+    ]
+   },
+   "far": {
+    "triangles": 78,
+    "draws": 1,
+    "min": [
+     -0.0934,
+     -0.0934,
+     -0.0934
+    ],
+    "max": [
+     0.0934,
+     0.0934,
+     0.0934
+    ]
+   },
+   "shadow": {
+    "triangles": 58,
+    "draws": 1,
+    "min": [
+     -0.0847,
+     -0.0867,
+     -0.0845
+    ],
+    "max": [
+     0.088,
+     0.0854,
+     0.0861
+    ]
+   }
+  },
+  "bone": {
+   "near": {
+    "triangles": 1490,
+    "draws": 1,
+    "min": [
+     -0.05,
+     -0.15,
+     -0.05
+    ],
+    "max": [
+     0.05,
+     0.15,
+     0.05
+    ]
+   },
+   "mid": {
+    "triangles": 390,
+    "draws": 1,
+    "min": [
+     -0.05,
+     -0.15,
+     -0.05
+    ],
+    "max": [
+     0.05,
+     0.15,
+     0.05
+    ]
+   },
+   "far": {
+    "triangles": 78,
+    "draws": 1,
+    "min": [
+     -0.05,
+     -0.15,
+     -0.05
+    ],
+    "max": [
+     0.05,
+     0.15,
+     0.05
+    ]
+   },
+   "shadow": {
+    "triangles": 56,
+    "draws": 1,
+    "min": [
+     -0.0485,
+     -0.1469,
+     -0.046
+    ],
+    "max": [
+     0.0527,
+     0.1433,
+     0.0451
+    ]
+   }
+  },
+  "seabean": {
+   "near": {
+    "triangles": 1490,
+    "draws": 1,
+    "min": [
+     -0.08,
+     -0.036,
+     -0.0647
+    ],
+    "max": [
+     0.08,
+     0.036,
+     0.0647
+    ]
+   },
+   "mid": {
+    "triangles": 390,
+    "draws": 1,
+    "min": [
+     -0.08,
+     -0.036,
+     -0.0647
+    ],
+    "max": [
+     0.08,
+     0.036,
+     0.0647
+    ]
+   },
+   "far": {
+    "triangles": 78,
+    "draws": 1,
+    "min": [
+     -0.08,
+     -0.036,
+     -0.0647
+    ],
+    "max": [
+     0.08,
+     0.036,
+     0.0647
+    ]
+   },
+   "shadow": {
+    "triangles": 58,
+    "draws": 1,
+    "min": [
+     -0.0791,
+     -0.034,
+     -0.0634
+    ],
+    "max": [
+     0.0768,
+     0.034,
+     0.063
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 16
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "pumice pictures: own (pictures.py here)",
+  "shell and polish pictures: own (art/kit/tex.py)",
+  "shapes: own"
+ ],
+ "matched": {
+  "pumice/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "pumice/far": [
+   1.02,
+   1.02,
+   1.02
+  ],
+  "bone/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "bone/far": [
+   1.01,
+   1.0,
+   1.0
+  ],
+  "seabean/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "seabean/far": [
+   1.01,
+   0.97,
+   0.96
+  ]
+ }
+}

@@ -1,0 +1,119 @@
+{
+ "id": "nimaigai",
+ "name": "二枚貝 (clam, food)",
+ "lane": "E",
+ "file": "models/nimaigai.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 927644,
+ "pictureBytes": 889486,
+ "pictures": {
+  "shell_d.png": {
+   "px": 1024,
+   "bytes": 191804
+  },
+  "shell_n.png": {
+   "px": 1024,
+   "bytes": 697682
+  }
+ },
+ "materials": [
+  "shell"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1148,
+    "draws": 1,
+    "min": [
+     -0.034,
+     -0.02,
+     -0.028
+    ],
+    "max": [
+     0.034,
+     0.02,
+     0.028
+    ]
+   },
+   "mid": {
+    "triangles": 276,
+    "draws": 1,
+    "min": [
+     -0.034,
+     -0.02,
+     -0.028
+    ],
+    "max": [
+     0.034,
+     0.02,
+     0.028
+    ]
+   },
+   "far": {
+    "triangles": 32,
+    "draws": 1,
+    "min": [
+     -0.034,
+     -0.02,
+     -0.028
+    ],
+    "max": [
+     0.034,
+     0.02,
+     0.028
+    ]
+   },
+   "shadow": {
+    "triangles": 26,
+    "draws": 1,
+    "min": [
+     -0.0309,
+     -0.0174,
+     -0.025
+    ],
+    "max": [
+     0.0308,
+     0.0174,
+     0.0251
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "shell picture: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.89,
+   0.87,
+   0.87
+  ],
+  "whole/far": [
+   1.0,
+   1.01,
+   1.02
+  ]
+ }
+}
