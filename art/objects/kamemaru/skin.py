@@ -66,7 +66,9 @@ tl=shell(np.array([0.]),np.array([.80]))[0]+[0,rig.LIFT,0]; mark('at_nape','JBod
 BL_={}
 for s,q in((1,'l'),(-1,'r')):
     t_=q.upper(); g=np.char.startswith(nm_,'Front'+t_); w=W[g][:,rig.IX['JWrist'+t_]]+W[g][:,rig.IX['JTip'+t_]]; b=P[g][w>.6]; c=b.mean(0); b0=b[np.hypot(b[:,0]-c[0],b[:,2]-c[2])<.03]; mark('at_flip_'+q,'JWrist'+t_,(c[0],b0[:,1].min(),c[2])); mark('at_sole_f'+q,'JWrist'+t_,(c[0],b0[:,1].min(),c[2]),len=round(float(np.ptp(b[:,0])),3),wid=round(float(np.ptp(b[:,2])*.6),3))
-    g=np.char.startswith(nm_,'Back'+t_); w=W[g][:,rig.IX['JTipBack'+t_]]; b=P[g][w>.5]; c=b.mean(0); b0=b[np.hypot(b[:,0]-c[0],b[:,2]-c[2])<.025]; mark('at_sole_b'+q,'JTipBack'+t_,(c[0],b0[:,1].min(),c[2]),len=round(float(np.ptp(b[:,2])),3),wid=round(float(np.ptp(b[:,0])*.7),3)); BL_[q]=(b0[:,1].min(),)
+    g=np.char.startswith(nm_,'Back'+t_); w=W[g][:,rig.IX['JTipBack'+t_]]; b=P[g][w>.5]; c=b.mean(0); b0=b[np.hypot(b[:,0]-c[0],b[:,2]-c[2])<.025]; mark('at_sole_h'+q,'JBack'+t_,(c[0],b0[:,1].min(),c[2]),len=round(float(np.ptp(b[:,2])),3),wid=round(float(np.ptp(b[:,0])*.7),3)); BL_[q]=(b0[:,1].min(),)
+    # (the wrist goes ahead of the arm and a little up when it bends: under a body on the sand there is no room below)
+    J['nodes'][ID['JFront'+t_]]['extras']['pole']=fl_(unit(np.array([0,.22,1.])))
 # ---------- the mesh and its skin
 wi=np.argsort(-W,1,kind='stable')[:,:4]; ww=np.take_along_axis(W,wi,1); q=np.floor(ww*255).astype(int); q[:,0]+=255-q.sum(1); wi=np.where(q>0,wi,0)
 n4=np.zeros((len(P),4),'<i2'); n4[:,:3]=np.round(Nr*32767); assert len(P)<65536
