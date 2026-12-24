@@ -65,7 +65,12 @@ What held: files refused (`maruta`, `ishigaki`, `ho`, `tana`): today's shapes st
 
 ## Checked
 
-CHECKS
+On the last code: `tsc`, `npm run build`, `check:fast` (110 of 110), `shader-check` with look off and `--look 2` (at most 16 textures), `check:look` with look off and `LOOK=2`, `check:look:app` with look off: all pass.
+
+`check:look:app` does not read `LOOK`: look 2 needs `QUERY`, `THEN` and the argument `TWICE`. Asked so:
+
+- look 2 without any model against look 2 with all: **the same**, 2,071,182 random draws each, residents and save alike. The models do not reach the residents.
+- **look off against look 2: fails**, parted by the third second on the island (2,068,396 against 2,068,404 draws; the residents stand at the same places at that mark). It fails with every model off too, so it comes from another part of look 2. Not traced here; it wants an owner.
 
 Seen by eye on the island, near: every model in the table above except hyochaku in the hand, tsubo `green` and `dry`, sekkai `stone`, tsuchi `lump`, ashi `reed` close by, the hung fibre, nawa `fuzzy`, `smooth`, `frayed`, `broken`, and the shavings in flight. From about 9 m: the yard, the beach, the pile.
 
