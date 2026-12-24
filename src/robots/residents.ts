@@ -32,6 +32,11 @@ import { wickQuality } from '../science/step/oil-lamp';
 import { compactScienceLedger, recentScienceRuns } from '../world/science-records';
 import { abortRun, addLot, advance, assemble, assembleParts, commit, emptyLedger, canTakeMass, nextRequest, refreshAssembled, refreshAssembledParts, startRun, takeMass, toClock, toReal, type Committed } from '../world/process-runner';
 import { CATALOG, canResumeProcessVersion, MATERIAL_JA, CLAY_PIT_PLAN, COOK_POT_ASSEMBLY, POT_ASSEMBLY, RETORT_ASSEMBLY, LAMP_DISH_ASSEMBLY, WICKS, TOOLS, SEASONED_PPM, RETORT_UPPER_ML, RETORT_LOWER_ML, SEAL_JAR_ML, RETORT_CHARGE_MG, WEATHER_POT_WATER_MG, type CatalogEntry } from '../world/process-catalog';
+import { KNEAD_PROCESS } from '../science/step/knead';
+import { COCONUT_BOIL_PROCESS } from '../science/step/coconut';
+import { CHARCOAL_PROCESS } from '../science/step/charcoal';
+import { POT_SHAPE_PROCESS } from '../science/step/pottery';
+import { PIT_FIRE_PROCESS } from '../science/step/pit-fire';
 import { clayPitMaterials, clayPitParams, CLAY_PIT } from '../science/step/clay-pit';
 import { BAMBOO_SOUTH, RAW_CLAY_SOUTH } from '../world/planet-map';
 import { makeHuskHost, emptyHuskHostState, POOL_REACH_M, type HuskHostState, type HuskDevEntry, type HuskPool } from './husk-host';
@@ -583,10 +588,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // is missed. A wrong alarm on a hot day it notes, once (warmth swells the bulb too), and each wrong alarm raises the mark.
   const HYPO_READS = 16, HYPO_DAY = islandWait(24 * 3.6e6);
   const tally = (h: Hypo) => `当たり ${h.hits}・外れ ${h.falses}・見逃し ${h.misses}`;
-  function hypoNote(text: string, event = false) {
+  function hypoNote(text: string, event = false, shows: 'note' | 'alarm' | 'hit' | 'miss' = event ? 'alarm' : 'note') {
     const r = byId.lantern; if (!r) return;
     r.diary.push({ at: clockMs, text, key: 'study' }); if (r.diary.length > 800) r.diary.shift();
     if (event) tell('science', `${r.v.name}：${text}`, r);
+    acting?.mark(r, shows);
   }
   /** The readings of one setup of a gauge (its own zero): never compared with another's. */
   const sameSetup = (g: GaugeEntry, processId: string, runId?: string) => g.processId === processId && g.runId === runId && g.mark !== undefined;
@@ -669,15 +675,15 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         h.falses++; h.mark = Math.max(h.mark, a.mark + 2);
         const usual = h.airs.length ? h.airs.reduce((n, x) => n + x, 0) / h.airs.length : undefined;
         const hot = a.air !== undefined && usual !== undefined && a.air >= usual + 2;
-        hypoNote(`気圧計は${up(a.mark)}上がったが、台風は来なかった（${tally(h)}）。次からは${day ? '前の日より' : ''}${h.mark}以上を待つ${hot && !h.heat ? '。あの時は暑かった。温まっても目盛りが上がるのかもしれない' : ''}`);
+        hypoNote(`気圧計は${up(a.mark)}上がったが、台風は来なかった（${tally(h)}）。次からは${day ? '前の日より' : ''}${h.mark}以上を待つ${hot && !h.heat ? '。あの時は暑かった。温まっても目盛りが上がるのかもしれない' : ''}`, false, 'miss');
         if (hot) h.heat = true;
         hypoJudge(h);
       }
     }
     for (const s of h.storms) if (!s.settled && s.end !== undefined && clockMs - s.end > HYPO_DAY) {
       s.settled = true;
-      if (s.caught) { h.hits++; const lead = h.leads[h.leads.length - 1] ?? 0; hypoNote(lead > 0 ? `気圧計は台風の約${lead}時間前に${day ? '前の日より' : ''}上がっていた（${tally(h)}）` : `気圧計は台風が来てから上がった。前もってはわからなかった（${tally(h)}）`); }
-      else { h.misses++; hypoNote(`台風が来たのに、気圧計は${up(h.mark)}上がらなかった（${tally(h)}）`); }
+      if (s.caught) { h.hits++; const lead = h.leads[h.leads.length - 1] ?? 0; hypoNote(lead > 0 ? `気圧計は台風の約${lead}時間前に${day ? '前の日より' : ''}上がっていた（${tally(h)}）` : `気圧計は台風が来てから上がった。前もってはわからなかった（${tally(h)}）`, false, lead > 0 ? 'hit' : 'note'); }
+      else { h.misses++; hypoNote(`台風が来たのに、気圧計は${up(h.mark)}上がらなかった（${tally(h)}）`, false, 'miss'); }
       hypoJudge(h);
     }
   }
@@ -1250,7 +1256,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function endVoyage(r: Resident, tk: Task, outcome: 'reached' | 'turned', sailWords?: string[]) {
     voyaging = false; r.model.root.visible = true; drawRaft();
     if (sailWords?.length) r.diary.push({ at: clockMs, text: `帆の筏：${sailWords.map((w) => w.replace(/。$/, '')).join('。')}`, key: 'got' });   // (what it saw and felt aboard: the science side's words)
-    if (!tk.data?.sail) { const c = cord.voyageHome(clockMs); if (c) { r.diary.push({ at: clockMs, text: c, key: 'got' }); if (/切れた/.test(c)) tell('cord', `${r.v.name}の筏の縄が切れた`, r); } }   // (the lashing took the day's sea)
+    if (!tk.data?.sail) { const c = cord.voyageHome(clockMs); if (c) { r.diary.push({ at: clockMs, text: c, key: 'got' }); if (/切れた/.test(c)) { tell('cord', `${r.v.name}の筏の縄が切れた`, r); acting?.mark(r, 'snapped'); } } }   // (the lashing took the day's sea)
     const i = ISLES.find((x) => x.id === tk.data.isle)!, w = village.map.seen[i.id]?.word ?? i.id;
     if (outcome === 'reached') {
       // what the raft brings home goes on the shelf by the hut, as the world's own lots: Lantern's science draws on them
@@ -2679,7 +2685,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (tending && lab.runs[x.runId]?.status !== 'running' && lab.runs[x.runId]?.status !== 'starting') by.task!.t = by.task!.dur;   // (its hand work done: it is free)
       if (fo) for (const c of out) for (const o of c.observations ?? []) {
         if (o.channel !== 'touch' || !o.text) continue;
-        if (o.text !== x.felt) { x.felt = o.text; by?.diary.push({ at: toReal(e.clock, o.at), text: `${e.ja}：さわってみた。${o.text}`, key: 'study' }); }
+        if (o.text !== x.felt) { x.felt = o.text; if (by) acting?.mark(by, 'note'); by?.diary.push({ at: toReal(e.clock, o.at), text: `${e.ja}：さわってみた。${o.text}`, key: 'study' }); }
         if (!x.outAt && (o.text.includes(fo.ready) || fo.tooFar.some((t) => o.text!.includes(t)))) x.outAt = Math.max(o.at + 60_000, lab.runs[x.runId]?.lastTo ?? 0);   // (out a moment after: the next request carries it)
       }
       if (e.gauge) for (const c of out) for (const o of c.observations ?? []) {
@@ -2853,7 +2859,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       stage: (a, b) => bonds[pair(a, b)]?.stage ?? -1,
       items: () => items.list, veil: (id, on) => items.veil(id, on), isItem: (d) => items.list.includes(d as Item), itemNumber: (id) => { let n = num.get(id); if (n === undefined) { n = nextNum++ % 400; for (const [k, v] of num) if (v === n) num.delete(k); num.set(id, n); } return n; },
       drawn: (r) => r.model.root.visible, still: () => still, pace: wearSlow, share: (r, k) => r.task?.kind === 'pit' ? Math.min(1, ((village as any).pitDug ?? 0) / Math.max(1, r.task.dur)) : k,
-      facts: (_r, tk, f) => { if (tk.kind === 'stack') f.n = Math.min(3, cairnNow()?.[2] ?? 0); if (tk.kind === 'plant' || tk.kind === 'till' || tk.kind === 'harvest' || tk.kind === 'harvest-early') delete f.n; },
+      facts: (_r, tk, f) => { if (tk.kind === 'stack') f.n = Math.min(3, cairnNow()?.[2] ?? 0); if (tk.kind === 'plant' || tk.kind === 'till' || tk.kind === 'harvest' || tk.kind === 'harvest-early') delete f.n;
+        if (tk.kind === 'stackwood') f.n = freeWood().length;
+        // (what the hands do at a bench process: only where the process says what that is)
+        if (tk.kind === 'lab' && typeof tk.data?.processId === 'string') { const p = tk.data.processId; f.op = p === KNEAD_PROCESS.processId ? 'knead' : p === POT_SHAPE_PROCESS.processId || p === 'p11x_test_tile_shape' ? 'coil' : p === COCONUT_BOIL_PROCESS.processId || p === CHARCOAL_PROCESS.processId || p === PIT_FIRE_PROCESS.processId ? 'watch' : ''; } },
       findKind: () => drift.kind, night: () => 1 - dayK(localHour(clockMs)), bedtime: (r) => sleepTime(r, localHour(clockMs)), sheltered: shelterK, roofed: (r) => roofCover(r).roof,
       thinking: (r) => { const t = agentOf(r)?.thinking; return t && !t.done ? Math.max(0, (Date.now() - t.since) / 1000) : -1; },
       light: LIGHT as any, beamGeo: BEAM_GEO as any, shade: shades[list.indexOf(byId.kame)] ?? null,
@@ -3115,7 +3124,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // that has gone bad inside, which Lantern finds when it lifts it and leaves it: ADR 0006, owner's decision 2026-10-06)
         if (r.holding !== 'coconut') break;
         r.holding = '';
-        if (Math.random() < COCONUT_BAD) { note(r, 'coconut-bad', {}, 'ヤシの実は中が腐っていた（棚に置かなかった）'); break; }
+        if (Math.random() < COCONUT_BAD) { note(r, 'coconut-bad', {}, 'ヤシの実は中が腐っていた（棚に置かなかった）'); acting?.mark(r, 'badnut'); break; }
         const mg = Math.round((1.15 + Math.random() * 0.7) * 1e6), n = storeCoconut(mg);
         note(r, 'coconut', {}, `ヤシの実を棚に置いた（${(mg / 1e6).toFixed(2)}kg。棚に${n}個）`);
         drawStore(); break;
@@ -3226,6 +3235,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const w = tk.kind === 'cord-dry' ? cord.putToDry(r.id, clockMs) : tk.kind === 'cord-takein' ? cord.takeIn(r.id, clockMs) : tk.kind === 'cord-clear' ? cord.clearAway(r.id, clockMs) : tk.kind === 'cord-hang' ? cord.hang(r.id, clockMs) : tk.kind === 'cord-unhang' ? cord.unhang(r.id, clockMs) : cord.lash(r.id, clockMs);
         if (w) tk.data = { ...tk.data, detail: w }; else tk.failed = 'blocked';
         // (what the island sees happen: a pot hung by a cord — or the cord giving under it — a raft lashed)
+        if (w && tk.kind === 'cord-hang' && /切れた/.test(w)) acting?.mark(r, 'snapped');
         if (w && tk.kind === 'cord-hang') tell('cord', /切れた/.test(w) ? `${r.v.name}が吊るそうとした鍋の縄が切れた` : `${r.v.name}が縄で鍋を軒下に吊るした`, r);
         if (w && tk.kind === 'cord-lash') tell('cord', `${r.v.name}が縄で筏を縛った`, r);
         break;
@@ -4197,6 +4207,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
             if (d.task) { report(d, d.task, 'interrupted', '台風'); items.release(d.id); }
             d.task = task('haul', [rf.x, rf.z], 'work', rr(40, 70), { data: { quick: true } });
           } }
+        if (acting) for (const r of list) if (!sleepTime(r, localHour(clockMs))) acting.mark(r, 'stormcall');
         // (one who is up tells those near it, plainly: to shelter)
         { const awake = (x: Resident) => !sleepTime(x, localHour(clockMs)) && !x.talk, caller = [byId.lantern, byId.dot].find((x) => x && awake(x));
           if (caller) for (const o of list.filter((x) => x !== caller && awake(x) && Math.hypot(x.pos.x - caller.pos.x, x.pos.z - caller.pos.z) < 60).slice(0, 3)) {
