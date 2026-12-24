@@ -10,6 +10,7 @@
 //    screen of pixels is left out (the lightest tier).
 //  - The look only: no plant is moved or taken away, nothing is saved, no random draws.
 import * as THREE from 'three';
+import { paintStand } from './plant-cull';
 
 /** In a plant's vertex shader: its amount, from its instance colour (0 when it has none). */
 export const GHOST_VS = /* glsl */ `
@@ -74,7 +75,7 @@ export function makeGhosts() {
   const moving = new Map<string, GhostPlant[]>();   // (those refilled as the camera goes: the forest's; Dot's world's beach trees)
   const live = new Set<GhostPlant>();   // (those not at rest at 0)
   let since = EVERY, held: (() => THREE.Vector3[]) | null | undefined;   // (held: LAB, the points as set by hand)
-  const write = (p: GhostPlant) => { const c = p.mesh.instanceColor; if (c && p.i < c.count) { (c.array as Float32Array)[p.i * 3] = p.g; c.needsUpdate = true; } };
+  const write = (p: GhostPlant) => { if (paintStand(p.mesh, p.i, p.g)) return; const c = p.mesh.instanceColor; if (c && p.i < c.count) { (c.array as Float32Array)[p.i * 3] = p.g; c.needsUpdate = true; } };
   return {
     /** The beach's plants (once, as built). */
     setFixed(list: GhostPlant[]) { fixed = list; },

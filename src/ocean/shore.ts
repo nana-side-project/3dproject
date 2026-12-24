@@ -14,6 +14,7 @@ import { WORLD } from './scenery';
 import { landOf, type Land } from './land';
 import { buildForest } from './forest';
 import { GHOST_VS, GHOST_FS, ghostable, makeGhosts, type GhostPlant } from './ghost';
+import { makePlantCull, PAD } from './plant-cull';
 import { Solids } from '../robots/solids';
 
 // (the open air's light: render/airlit.ts, kept exported from here for the shore's users)
@@ -215,11 +216,31 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aC', new THREE.BufferAttribute(aC, 1));
     g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, canopyMat); m.frustumCulled = false; group.add(m);
-    return m;
+    const m = new THREE.Mesh(g, canopyMat);
+    // (drawn in squares, four by four, those out of the picture left out: the same surface, its triangles shared out and
+    // its corners shared by all. The first is the mesh itself; the others' ids from a stream of their own)
+    const by = new Map<number, number[]>(), TILE = E1 / 2, T1 = 4;
+    for (let k = 0; k < idx.length; k += 3) {
+      const a = Math.min(idx[k], idx[k + 1], idx[k + 2]), t = Math.floor((a % N) * S / TILE) + Math.floor(Math.floor(a / N) * S / TILE) * T1;   // (by its square's first corner, as laid above)
+      let l = by.get(t); if (!l) by.set(t, l = []); l.push(idx[k], idx[k + 1], idx[k + 2]);
+    }
+    const keepM = Math.random, box = new THREE.Box3(), v = new THREE.Vector3(); Math.random = mulberry32(0x74696c65);
+    const out: THREE.Mesh[] = [];
+    try {
+      for (const l of by.values()) {
+        const own = !out.length, tg = own ? g : new THREE.BufferGeometry();
+        if (!own) for (const k in g.attributes) tg.setAttribute(k, g.attributes[k]);
+        tg.setIndex(l); box.makeEmpty(); for (const k of l) box.expandByPoint(v.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, k));
+        tg.boundingBox = box.clone().expandByScalar(PAD); tg.boundingSphere = tg.boundingBox.getBoundingSphere(new THREE.Sphere());   // (the wind and all)
+        const tm = own ? m : new THREE.Mesh(tg, canopyMat); group.add(tm); out.push(tm);
+      }
+    } finally { Math.random = keepM; }
+    return out;
   };
   const E = WORLD;
-  const canopy = [canopyMesh(0, E, 1.5), canopyMesh(E, FAR, 3)];
+  const cull = T.cull = makePlantCull(U.uCamPos.value, SHRUB_ZOOM);   // (each camera says so just before it draws: main.ts)
+  const canopy = [...canopyMesh(0, E, 1.5), ...canopyMesh(E, FAR, 3)];
+  cull.tiles(canopy);
   // the drone and birds keep above the treetops: near the modelled sea from a 1 m grid, further out
   // from the shape itself
   T.over = (x: number, z: number) => (can(x, z) < 0.3 ? -1e9 : top(x, z).y + 0.5);
@@ -257,16 +278,16 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
   // (the rounder shapes these replace took 52 of the world's Math.random draws for their ids, at this point of the
   // build: drawn all the same, so the island's later draws — and its residents' days — stay as they were)
   for (let k = 0; k < 52; k++) Math.random();
-  const plantMat = mat(
-    GHOST_VS + `attribute vec3 aTint; attribute float aSway; varying vec3 vWp; varying vec3 vN; varying vec3 vCol;
+  const plantMatOf = (thin: boolean) => mat(
+    GHOST_VS + (thin ? THIN_VS : '') + `attribute vec3 aTint; attribute float aSway; varying vec3 vWp; varying vec3 vN; varying vec3 vCol;
      void main(){
-       vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+       vec4 w = modelMatrix * instanceMatrix * vec4(${thin ? 'thinned(position)' : 'position'}, 1.0);
        float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
        float wk = clamp(uWind.z / 10.0, 0.0, 1.8);
        w.xz += vec2(sin(uTime * 1.3 + ph), cos(uTime * 1.1 + ph * 1.7)) * aSway * (0.06 + 0.1 * wk) + uWind.xy * aSway * wk * wk * 0.08 * (0.7 + 0.3 * sin(uTime * 1.7 + ph));
        vWp = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
        vCol = aTint * (0.85 + 0.3 * fract(sin(ph * 12.9) * 43758.5)); ghostVs();
-       gl_Position = projectionMatrix * viewMatrix * w; }`,
+       gl_Position = projectionMatrix * viewMatrix * w;${thin ? ' if (shut) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' : ''} }`,
     `${AIRLIT}${GHOST_FS}
      varying vec3 vWp; varying vec3 vN; varying vec3 vCol;
      void main(){
@@ -274,9 +295,10 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
        vec3 n = normalize(vN); if (!gl_FrontFacing) n = normalize(-n * 0.4 + vec3(0.0, 0.9, 0.0));   // (a leaf seen from beneath: the light comes through it)
        n = normalize(n + vec3(0.0, 0.35, 0.0));
        gl_FragColor = vec4(fogIt(ghostCol(airLit(vCol, n, vWp, 0.7)), vWp), ghostA(1.0));
-     }`, { opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+     }`, { uniforms: thin ? { uShrubZoom: SHRUB_ZOOM } : {}, opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+  const plantMat = plantMatOf(false);
   const e = new THREE.Euler(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3();
-  let count = 0;
+  let count = 0, thinMat: THREE.ShaderMaterial | null = null;
   // (the plants that may be seen through, between the camera and a resident being watched — the beach's growing ones,
   // each as the upright cylinder its drawn shape fills; not the driftwood or the rocks: ocean/ghost.ts)
   const ghosts = makeGhosts(), fixedGhosts: GhostPlant[] = [];
@@ -304,13 +326,24 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
     if (!mesh) continue;
     mesh.frustumCulled = false;
     group.add(mesh); count += list.length;
+    // (the shrubs thin out with distance, and are drawn with fewer leaves once those are gone: thinLevels below. What
+    // that adds takes its ids from a stream of its own: the island's draws stay as they were)
+    const thin: { mesh: THREE.InstancedMesh; from: number }[] = [];
+    if (geos[kind].getAttribute('aRank')) {
+      const keepM = Math.random; Math.random = mulberry32(0x7468696e);
+      try {
+        mesh.material = thinMat ??= plantMatOf(true);
+        for (const l of thinLevels(geos[kind])) { const o = new THREE.InstancedMesh(l.geo, thinMat, list.length); o.frustumCulled = false; o.count = 0; o.userData.shrubs = 'far'; ghostable(o); group.add(o); thin.push({ mesh: o, from: l.from }); }
+      } finally { Math.random = keepM; }
+    }
+    cull.track(mesh, thin);
   }
   // (the beach plants' shapes and how they are drawn, for what grows by the residents' home — the young casuarinas
   // Dot clears for the field: robots/residents.ts. Shared: not to be disposed of)
   T.plantLook = { geo: geos, mat: plantMat };
   ghosts.setFixed(fixedGhosts);
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
-  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts);
+  const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, cull);
   // Dot's world: the beach trees, as the forest draws its own (one of its two shapes of each kind, its light, its sway).
   // Which kind and which shape stand at a place is the place's own (no random draws); each as tall as the casuarina was,
   // as wide as its kind grows. Near the camera the fine shape, the coarser one further off — as the forest is drawn
@@ -331,7 +364,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
       for (const kind of [0, 2]) for (const v of [0, 1]) for (const lo of [false, true]) {
         const n = natives.filter((t) => t.kind === kind && t.v === v).length; if (!n) continue;
         const sh = forest.shape(kind, v), mesh = new THREE.InstancedMesh(lo ? sh.lo : sh.geo, sh.mat, n);
-        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh });
+        mesh.frustumCulled = false; mesh.count = 0; mesh.userData.beachTrees = lo ? "far" : "near"; ghostable(mesh); group.add(mesh); meshes.push({ kind, v, lo, mesh }); cull.track(mesh);
       }
     } finally { Math.random = keepM; }
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;
@@ -345,7 +378,7 @@ export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x
           seen.push({ mesh: o.mesh, i: n, key: 'beach' + natives.indexOf(t), x: t.it.x, z: t.it.z, y0: t.it.y - 0.1, y1: t.it.y - 0.1 + t.it.s, r: Math.max(0.6, 0.5 * Math.hypot(t.m.elements[0], t.m.elements[2])), g: 0, t: 0 });
           o.mesh.setMatrixAt(n++, t.m);
         }
-        o.mesh.count = n; o.mesh.instanceMatrix.needsUpdate = true;
+        o.mesh.count = n; o.mesh.instanceMatrix.needsUpdate = true; cull.refill(o.mesh);
       }
       ghosts.setMoving(seen, 'beach');
     };
@@ -438,10 +471,51 @@ function fineGeos(): Record<string, THREE.BufferGeometry> {
   try { return { casuarina: casuarinaGeo(), pandanus: pandanusGeo(), naupaka: shrubGeo(false), heliotrope: shrubGeo(true), drift: driftGeo(), rock: rockGeo() }; }
   finally { setStream(keepS); Math.random = keepM; }
 }
+// The shrubs with distance: their leaves are many and soon smaller than a pixel. Each leaf (and twig) has a rank, 0..1,
+// spread evenly over the whole plant; as the plant is further off, those of the highest ranks close up one after another
+// along their midribs, to nothing, and the rest widen to cover what they covered. It goes by each plant's own distance,
+// smoothly: no leaf comes or goes at once. Where a stretch of ranks has closed on all the plants of a chunk, that chunk
+// is drawn with a shape that leaves them out — the same picture exactly, so the change of shape cannot be seen.
+const THIN = { keep: [1, 0.55, 0.3], at: [45, 80, 160], soft: 0.12, widen: 1 };   // (how many are left at these distances (m, through a 60-degree lens); the stretch closing at once; how much the rest make up)
+const SHRUB_ZOOM = { value: 0 };   // (the lens the shrubs are seen through: ocean/plant-cull.ts. 0: all leaves, however far)
+const F1 = (v: number) => v.toFixed(4);
+const THIN_VS = /* glsl */ `attribute vec3 aMid; attribute float aRank; uniform float uShrubZoom;
+bool shut = false;   // (this leaf has closed: gone, not a line that could still catch a pixel)
+vec3 thinned(vec3 p){
+  float d = distance(uCamPos, instanceMatrix[3].xyz) * uShrubZoom;
+  if (d <= ${F1(THIN.at[0])} || aRank < 0.0) return p;
+  float k = d < ${F1(THIN.at[1])} ? mix(${F1(THIN.keep[0])}, ${F1(THIN.keep[1])}, (d - ${F1(THIN.at[0])}) / ${F1(THIN.at[1] - THIN.at[0])})
+    : mix(${F1(THIN.keep[1])}, ${F1(THIN.keep[2])}, min((d - ${F1(THIN.at[1])}) / ${F1(THIN.at[2] - THIN.at[1])}, 1.0));
+  float open = clamp((k * ${F1(1 + THIN.soft)} - aRank) / ${F1(THIN.soft)}, 0.0, 1.0);
+  shut = open <= 0.0;
+  return aMid + (p - aMid) * open * pow(k, ${F1(-THIN.widen)});
+}
+`;
+/** The shapes a shrub is drawn with from each distance on: its own corners, the closed leaves' triangles left out. */
+function thinLevels(g: THREE.BufferGeometry) {
+  const ix = g.index!.array, rank = g.getAttribute('aRank').array, P = g.getAttribute('position').array;
+  const same = (a: number, b: number) => P[a * 3] === P[b * 3] && P[a * 3 + 1] === P[b * 3 + 1] && P[a * 3 + 2] === P[b * 3 + 2];
+  return [1, 2].map((l) => {
+    const keep: number[] = [], lim = THIN.keep[l] * (1 + THIN.soft);
+    for (let k = 0; k < ix.length; k += 3) {
+      const a = ix[k], b = ix[k + 1], c = ix[k + 2];
+      if (rank[a] < lim && !same(a, b) && !same(b, c) && !same(a, c)) keep.push(a, b, c);   // (nor those with no size: a folded leaf's halves)
+    }
+    const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]);
+    o.setIndex(keep); return { geo: o, from: THIN.at[l] };
+  });
+}
 class Builder {
   p: number[] = []; n: number[] = []; c: number[] = []; w: number[] = []; i: number[] = [];
-  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, nrm: THREE.Vector3, col: number[], sway: number[]) {
+  mid: number[] = []; rank: number[] = [];   // (for the shrubs, which thin out with distance: each corner's place on its leaf's midrib, its leaf's rank; -1: always there)
+  private leaves = 0; private now = -1;
+  /** The quads from here on are one leaf's (or one twig's): the next rank, spread evenly however many there are. */
+  leaf() { this.now = (this.leaves++ * 0.6180339887) % 1; }
+  /** ...or belong to no leaf. */
+  solid() { this.now = -1; }
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, nrm: THREE.Vector3, col: number[], sway: number[], rib: THREE.Vector3[] = [a, b, c, d]) {
     const o = this.p.length / 3;
+    for (const v of rib) { this.mid.push(v.x, v.y, v.z); this.rank.push(this.now); }
     for (const [v, s] of [[a, sway[0]], [b, sway[1]], [c, sway[2]], [d, sway[3]]] as [THREE.Vector3, number][]) {
       this.p.push(v.x, v.y, v.z); this.n.push(nrm.x, nrm.y, nrm.z); this.c.push(col[0], col[1], col[2]); this.w.push(s);
     }
@@ -456,15 +530,16 @@ class Builder {
       const a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
       const d0 = v1.clone().multiplyScalar(Math.cos(a0)).addScaledVector(v2, Math.sin(a0)), d1 = v1.clone().multiplyScalar(Math.cos(a1)).addScaledVector(v2, Math.sin(a1));
       const nm = d0.clone().add(d1).normalize();
-      this.quad(a.clone().addScaledVector(d0, r0), a.clone().addScaledVector(d1, r0), b.clone().addScaledVector(d1, r1), b.clone().addScaledVector(d0, r1), nm, col, [sw0, sw0, sw1, sw1]);
+      this.quad(a.clone().addScaledVector(d0, r0), a.clone().addScaledVector(d1, r0), b.clone().addScaledVector(d1, r1), b.clone().addScaledVector(d0, r1), nm, col, [sw0, sw0, sw1, sw1], [a, a, b, b]);
     }
   }
-  geo() {
+  geo(thins = false) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('aTint', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aSway', new THREE.Float32BufferAttribute(this.w, 1));
+    if (thins) { g.setAttribute('aMid', new THREE.Float32BufferAttribute(this.mid, 3)); g.setAttribute('aRank', new THREE.Float32BufferAttribute(this.rank, 1)); }
     g.setIndex(this.i);
     return g;
   }
@@ -563,7 +638,8 @@ function rosette(B: Builder, c: THREE.Vector3, out: THREE.Vector3, n: number, L:
     // spoon-shaped: narrow at the stalk, widest two-thirds out, round at the tip
     const p0 = c, p1 = c.clone().addScaledVector(d, l * 0.62), p2 = c.clone().addScaledVector(d, l);
     const hw = l * 0.24, cl = jit(inner ? young : col, 0.2);
-    if (!fold) { B.quad(p0, p1.clone().addScaledVector(w, -hw), p2, p1.clone().addScaledVector(w, hw), nm, cl, [sway, sway + 0.05, sway + 0.1, sway + 0.05]); continue; }
+    B.leaf();
+    if (!fold) { B.quad(p0, p1.clone().addScaledVector(w, -hw), p2, p1.clone().addScaledVector(w, hw), nm, cl, [sway, sway + 0.05, sway + 0.1, sway + 0.05], [p0, p1, p2, p1]); continue; }
     // a thick felted leaf: folded up along the midrib, arched, its tip curling down — four facets, each
     // shaded a little differently, so it reads as a leaf with a body rather than a flat card
     const m1 = c.clone().addScaledVector(d, l * 0.5).addScaledVector(up, l * 0.08), m2 = c.clone().addScaledVector(d, l).addScaledVector(up, -l * 0.18);
@@ -571,8 +647,8 @@ function rosette(B: Builder, c: THREE.Vector3, out: THREE.Vector3, n: number, L:
     for (const sgn of [-1, 1]) {
       const e1 = eAt(0.5, sgn, hw * 1.1), e2 = eAt(0.82, sgn, hw * 0.75);
       const fn = (a: THREE.Vector3, b: THREE.Vector3, q: THREE.Vector3) => { const f = new THREE.Vector3().crossVectors(b.clone().sub(a), q.clone().sub(a)).normalize(); if (f.y < 0) f.negate(); return f.lerp(dome, 0.45).normalize(); };
-      B.quad(c, e1, m1, m1, fn(c, e1, m1), cl, [sway, sway + 0.05, sway + 0.05, sway + 0.05]);
-      B.quad(m1, e1, e2, m2, fn(m1, e1, m2), cl.map((v) => v * 0.93), [sway + 0.05, sway + 0.05, sway + 0.1, sway + 0.1]);
+      B.quad(c, e1, m1, m1, fn(c, e1, m1), cl, [sway, sway + 0.05, sway + 0.05, sway + 0.05], [c, m1, m1, m1]);
+      B.quad(m1, e1, e2, m2, fn(m1, e1, m2), cl.map((v) => v * 0.93), [sway + 0.05, sway + 0.05, sway + 0.1, sway + 0.1], [m1, m1, m1.clone().lerp(m2, 0.64), m2]);
     }
   }
 }
@@ -620,7 +696,7 @@ function shrubGeo(silver: boolean) {
       const nm = V(Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u));
       const tip = V(nm.x * 0.6, 0.08 + nm.y * 0.45, nm.z * 0.6).multiplyScalar(rr(0.8, 1.05));
       const mid = tip.clone().multiplyScalar(0.5).add(V(0, -0.04, 0));
-      if (k % 3 === 0) { B.tube(V(nm.x * 0.05, 0, nm.z * 0.05), mid, 0.018, 0.012, bark, 0, 0.1, 3); B.tube(mid, tip, 0.012, 0.008, bark, 0.1, 0.25, 3); }
+      if (k % 3 === 0) { B.leaf(); B.tube(V(nm.x * 0.05, 0, nm.z * 0.05), mid, 0.018, 0.012, bark, 0, 0.1, 3); B.tube(mid, tip, 0.012, 0.008, bark, 0.1, 0.25, 3); }
       rosette(B, tip, V(nm.x, nm.y * 0.6, nm.z).normalize(), 8, rr(0.15, 0.2), [0.2, 0.44, 0.16], [0.42, 0.6, 0.25], 0.25);
     }
   } else {
@@ -630,17 +706,17 @@ function shrubGeo(silver: boolean) {
     heart(B, cc.clone().add(V(0, -0.1, 0)), 0.3, 0.28, 16, 0.13, [0.27, 0.33, 0.25], [0.38, 0.42, 0.33], 0.25, 0x68656c69, true, true);
     for (let k = 0; k < 5; k++) {
       const an = k * 1.26 + R() * 0.5, e = top.clone().add(V(Math.cos(an) * rr(0.18, 0.28), rr(0.1, 0.2), Math.sin(an) * rr(0.18, 0.28)));
-      B.tube(top, e, 0.03, 0.015, bark, 0.05, 0.25, 4);
+      B.solid(); B.tube(top, e, 0.03, 0.015, bark, 0.05, 0.25, 4);
       for (let j = 0; j < 9; j++) {
         // twig ends over a rounded crown
         const u = an + rr(-0.75, 0.75), v = Math.acos(1 - R() * 1.55), t = cc.clone().add(V(Math.sin(v) * Math.cos(u) * 0.48, Math.cos(v) * 0.4, Math.sin(v) * Math.sin(u) * 0.48));   // (a rounded heap, down its sides too)
-        B.tube(e, t, 0.012, 0.006, bark, 0.25, 0.35, 3);
+        B.leaf(); B.tube(e, t, 0.012, 0.006, bark, 0.25, 0.35, 3);
         const o = t.clone().sub(cc).normalize();
         rosette(B, t, o, 11, rr(0.13, 0.17), [0.46, 0.54, 0.44], [0.56, 0.64, 0.5], 0.35, true);
       }
     }
   }
-  return B.geo();
+  return B.geo(true);
 }
 // driftwood thrown up along the high-tide line: bleached, split, a stub of root or branch; and beach rocks
 function driftGeo() {

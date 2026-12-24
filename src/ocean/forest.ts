@@ -10,6 +10,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../render/common';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
+import type { PlantCull } from './plant-cull';
 
 const CELL = 40;
 const icoI = (detail = 1) => { const g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return mergeVertices(g); };
@@ -176,7 +177,7 @@ function shrubGeo() {
 
 const rr2 = (x: number, z: number, a: number, b: number) => a + (b - a) * hash(x * 1.37 + 11, z * 0.71 - 5);
 
-export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts) {
+export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z: number) => number, can: (x: number, z: number) => number, top: (x: number, z: number) => { y: number; c: number }, E: number, ghosts?: Ghosts, cull?: PlantCull) {
   const treeMat = mat(
     GHOST_VS + `attribute vec3 aTint; attribute float aSway; attribute float aLeaf; attribute float aSh; attribute vec3 aMn; varying vec3 vWp; varying vec3 vN; varying vec3 vMn; varying vec3 vCol; varying float vLeaf; varying vec3 vL; varying float vSh;
      void main(){
@@ -290,13 +291,14 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       let m = meshes[g];
       if (!list.length && !m) return;
       if (!m || m.instanceMatrix.count < list.length) {
-        if (m) { group.remove(m); m.dispose(); }
+        if (m) { cull?.drop(m); group.remove(m); m.dispose(); }
         m = new THREE.InstancedMesh(g < G ? geos[g] : geosLo[g - G], treeMat, Math.max(16, Math.ceil(list.length * 1.4)));
         m.frustumCulled = false; group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
+        cull?.track(m);
       }
       const arr = m.instanceMatrix.array as Float32Array;
       list.forEach((t, i) => arr.set(t.m, i * 16));
-      m.count = list.length; m.instanceMatrix.needsUpdate = true; n += list.length;
+      m.count = list.length; m.instanceMatrix.needsUpdate = true; n += list.length; cull?.refill(m);
       // (each drawn tree, for seeing it through: its trunk and crown as an upright cylinder, the crown about as wide as it
       // is drawn — its matrix's sideways scale)
       if (ghosts) list.forEach((t, i) => ghostList.push({ mesh: m!, i, key: tkey(t) + '/' + t.g, x: t.x, z: t.z, y0: t.y, y1: t.y + t.h, r: Math.max(0.6, 0.5 * Math.hypot(t.m[0], t.m[1], t.m[2])), g: 0, t: 0 }));
