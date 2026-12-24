@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 383336,
- "pictureBytes": 295430,
+ "bytes": 383064,
+ "pictureBytes": 295146,
  "pictures": {
   "yashigani_d.png": {
    "px": 1024,
-   "bytes": 107980
+   "bytes": 107918
   },
   "yashigani_n.png": {
    "px": 1024,
-   "bytes": 187450
+   "bytes": 187228
   }
  },
  "materials": [
