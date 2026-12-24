@@ -39,7 +39,7 @@ const CAST_FS = 'void main(){}';
 const turnOf = (y: number) => Math.min(0.003, Math.max(2e-4, 0.25 * y * y / 8));
 
 interface Row { src: THREE.InstancedMesh; plant: { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry }; all: { n: number; mat: Float32Array; ver: number } }
-interface Proxy { mesh: THREE.InstancedMesh; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; view: number; seen: number }
+interface Proxy { mesh: THREE.InstancedMesh; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; eye: THREE.Vector3; view: number; seen: number }
 interface Thing { mesh: THREE.Mesh; hash: number; since: number; wait: number; seen: number; x: number; z: number; r: number }
 interface Bin { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; a: Float32Array; n: number; tris: number; wide: number; hi: number; mesh: THREE.InstancedMesh | null }
 /** A far square: where, by which light, in which part of the map, and what stood there. */
@@ -51,7 +51,7 @@ export class LandShadow {
   private cams: THREE.OrthographicCamera[]; private scenes: THREE.Scene[];
   private mats = new Map<string, THREE.ShaderMaterial>(); private ids = new WeakMap<THREE.Material, number>(); private idN = 0;
   private proxies = new Map<number, Proxy>();   // (by the mesh's number: ids made apart, each by quietIds, can be the same)
-  private dir = new THREE.Vector3(0, 0, 0); private want = new THREE.Vector3(); private frame = 0;
+  private dir = new THREE.Vector3(0, 0, 0); private want = new THREE.Vector3(); private frame = 0; private noted = -2;
   private X = new THREE.Vector3(); private Y = new THREE.Vector3(); private M = new THREE.Matrix4(); private c = new THREE.Vector3(); private f = new THREE.Vector3(); private at = new THREE.Vector3(); private bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   private front: Far | null = null; private job: Job | null = null; private root: THREE.Object3D | null = null;
   private bins = new Map<THREE.BufferGeometry, Bin>(); private things: Thing[] = []; private known = new WeakMap<THREE.Object3D, Thing>();
@@ -131,8 +131,9 @@ export class LandShadow {
     const sun = U.uAirSun.value as THREE.Vector3, moon = U.uAirMoon.value as THREE.Vector3, byMoon = sun.y < -0.05;
     const from = byMoon ? moon : sun, E = byMoon ? L2U.uL2Moon.value : L2U.uL2Sun.value;
     if (E.x + E.y + E.z < 0.004 || (byMoon && moon.y < 0.03)) return;   // (nothing to cast by: a moonless night, full cloud)
-    this.frame++; const now = U.uTime.value as number, fresh = root !== this.root;
-    if (fresh) { this.root = root; this.front = this.job = null; this.known = new WeakMap(); }
+    this.frame++; const now = U.uTime.value as number, anew = root !== this.root, fresh = anew || (n > 1 && this.noted !== this.frame - 1);   // (fresh: nobody looked at what stands here the frame before — a tier without the far square — so all of it is taken to have stood)
+    if (n > 1) this.noted = this.frame;
+    if (anew) { this.root = root; this.front = this.job = null; this.known = new WeakMap(); }
     // (the light's direction, never flatter than 5 degrees)
     const d = this.want.copy(from); d.y = Math.max(d.y, 0.09); d.normalize();
     if (n < 2 && d.distanceTo(this.dir) > turnOf(d.y)) this.dir.copy(d);
@@ -192,7 +193,8 @@ export class LandShadow {
     for (let k = 0; k < 16; k++) if (k % 4 < 3) h = Math.imul(h ^ Math.round(e[k] * FINE), 16777619);
     if (inst) h = Math.imul(h ^ (m as THREE.InstancedMesh).count, 16777619) ^ (m as THREE.InstancedMesh).instanceMatrix.version;
     let t = this.known.get(m); if (!t) this.known.set(m, t = { mesh: m, hash: h, since: fresh ? -1e9 : now, wait: STILL, seen: this.frame, x, z, r: rad });
-    if (t.hash !== h || t.seen < this.frame - 1) {   // (what sways, or is taken out and put back over and over, would have the square drawn again each time)
+    if (fresh) { t.hash = h; t.since = -1e9; }
+    else if (t.hash !== h || t.seen < this.frame - 1) {   // (what sways, or is taken out and put back over and over, would have the square drawn again each time)
       const stood = now - t.since; if (stood >= t.wait && stood < 1e8) t.wait = stood > t.wait * 10 ? STILL : Math.min(LONGEST, t.wait * LONGER);
       t.hash = h; t.since = now;
     }
@@ -270,11 +272,11 @@ export class LandShadow {
       if (p && p.mesh.instanceMatrix.count < all.n) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
       if (!p) {
         const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(plant.mat, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER[0]); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
-        p = { mesh, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), view: -1, seen: 0 }; P.set(key, p); sc.add(mesh);
+        p = { mesh, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), eye: new THREE.Vector3(1e9, 0, 0), view: -1, seen: 0 }; P.set(key, p); sc.add(mesh);
       }
       p.seen = this.frame;
-      if (p.ver !== all.ver || p.n !== all.n || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP ** 2 || p.dir.dot(this.dir) < 0.9998) {
-        p.ver = all.ver; p.n = all.n; p.at.set(u, v, 0); p.dir.copy(this.dir); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
+      if (p.ver !== all.ver || p.n !== all.n || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP ** 2 || p.eye.distanceToSquared(this.eye) > STEP ** 2 || p.dir.dot(this.dir) < 0.9998) {   // (the eye itself too: along the light it moves without the square moving)
+        p.ver = all.ver; p.n = all.n; p.at.set(u, v, 0); p.dir.copy(this.dir); p.eye.copy(this.eye); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
         const a = all.mat, b = p.mesh.instanceMatrix.array as Float32Array; let k = 0;
         const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!), wide = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), hi = bb.max.y;
         for (let j = 0; j < all.n; j++) {

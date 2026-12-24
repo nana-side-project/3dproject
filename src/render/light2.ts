@@ -67,7 +67,7 @@ const GROUND: V3 = [0.56, 0.44, 0.31];   // (what the sand and the growth about 
 export function land2Sky() {
   if (!LOOK2) return;
   const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3, own = S2U.uS2On.value > 0.5, cloud = own ? S2WX.cloud : U.uCloud.value as number, rain = own ? S2WX.rain : U.uRain.value as number, moonI = U.uMoonI.value as number, night = U.uNight.value as number;
-  const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, rain, S2U.uS2On.value].map((v) => (v as number).toFixed(4)).join();
+  const key = [s.x, s.y, s.z, m.y, moonI, U.uMoonVeil.value, cloud, U.uFlash.value, night, rain, S2U.uS2On.value, S2WX.wave].map((v) => (v as number).toFixed(4)).join();
   if (key === last) return; last = key;
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
   // the sun: its colour through the air (white high up, orange low down), stronger low down, where it only grazes the
@@ -109,7 +109,7 @@ export function skyE(x: number, y: number, z: number) {
 
 /* ---------- the shader's side ---------- */
 // L2_SH (a define, by tier: quality.ts `shade`): 0 no shadow maps, 1 one cascade, 2 two. The maps are read at an explicit
-// level, outside any branch, and no sampler is handed to a function (ANGLE/D3D11).
+// level or with no slope, and no sampler is handed to a function (ANGLE/D3D11).
 export const AIRLIT2 = /* glsl */ `
 #ifndef AIRLIT2_DEF
 #define AIRLIT2_DEF
@@ -129,6 +129,9 @@ vec3 l2Sky(vec3 n){
   return max(uL2SH[0] + uL2SH[1] * n.y + uL2SH[2] * n.z + uL2SH[3] * n.x + uL2SH[4] * (n.x * n.y) + uL2SH[5] * (n.y * n.z)
     + uL2SH[6] * (3.0 * n.z * n.z - 1.0) + uL2SH[7] * (n.x * n.z) + uL2SH[8] * (n.x * n.x - n.y * n.y), vec3(0.0));
 }
+// (where in the map the far square lies now: for whoever reads it, here and the sea)
+float l2FarX(float x){ return (clamp(x, 0.0, 1.0) + uL2Far) / 3.0; }
+vec2 l2FarT(){ return vec2(uL2T.w / 3.0, uL2T.w); }
 // how much of the light the shadows are drawn from reaches wp: x the share, y how far the maps can say (0: not at all).
 // soft: how far toward the light it is looked for (m) — leaves are not to shade themselves leaf by leaf
 vec2 l2Shadow(vec3 wp, vec3 n, float soft){
@@ -142,19 +145,23 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   vec3 p1 = wp + n * uL2T.y * (0.4 + 1.2 * side) + uL2Dir.xyz * (uL2T.y * 1.2 + soft);
   vec3 b = (uL2M[1] * vec4(p1, 1.0)).xyz;
   vec2 eb = abs(b.xy * 2.0 - 1.0); float wb = 1.0 - smoothstep(0.86, 0.97, max(eb.x, eb.y));
-  a.x = clamp(a.x, 0.0, 1.0) / 3.0; b.x = (clamp(b.x, 0.0, 1.0) + uL2Far) / 3.0;   // (side by side in one map: near, far, and the next far one being drawn)
-  vec2 ta = vec2(t / 3.0, t);
+  a.x = clamp(a.x, 0.0, 1.0) / 3.0; b.x = l2FarX(b.x);   // (side by side in one map: near, far, and the next far one being drawn)
+  vec2 ta = l2FarT();
   #else
   vec2 ta = vec2(t);
   #endif
   a.z = min(a.z, 1.0);   // (further down than the light looks, as from high in the air: nothing known to stand in its way)
   // near: a 3 x 3 tent of filtered taps, a little over 4 texels across (no wider apart, or the gaps show as a weave); further: four
-  #define L2TAP(P, X, Y) textureLod(uL2Map, vec3((P).xy + vec2(X, Y) * ta, (P).z), 0.0)
-  float va = (L2TAP(a, 0.0, 0.0) * 4.0 + (L2TAP(a, 1.15, 0.0) + L2TAP(a, -1.15, 0.0) + L2TAP(a, 0.0, 1.15) + L2TAP(a, 0.0, -1.15)) * 2.0
+  // (each square is read only where it counts: most of a wide picture lies past the near one. By textureGrad with no slope
+  // at all, the one read of a shadow map that needs nothing from the pixels beside it: allowed in a branch on D3D11 too)
+  #define L2TAP(P, X, Y) textureGrad(uL2Map, vec3((P).xy + vec2(X, Y) * ta, (P).z), vec2(0.0), vec2(0.0))
+  float va = 1.0;
+  if (wa > 0.0) va = (L2TAP(a, 0.0, 0.0) * 4.0 + (L2TAP(a, 1.15, 0.0) + L2TAP(a, -1.15, 0.0) + L2TAP(a, 0.0, 1.15) + L2TAP(a, 0.0, -1.15)) * 2.0
     + L2TAP(a, 1.15, 1.15) + L2TAP(a, -1.15, 1.15) + L2TAP(a, 1.15, -1.15) + L2TAP(a, -1.15, -1.15)) / 16.0;
   #if L2_SH > 1
   b.z = min(b.z, 1.0);
-  float vb = (L2TAP(b, 0.6, 0.6) + L2TAP(b, -0.6, 0.6) + L2TAP(b, 0.6, -0.6) + L2TAP(b, -0.6, -0.6)) * 0.25;
+  float vb = 1.0;
+  if (wa < 1.0 && wb > 0.0) vb = (L2TAP(b, 0.6, 0.6) + L2TAP(b, -0.6, 0.6) + L2TAP(b, 0.6, -0.6) + L2TAP(b, -0.6, -0.6)) * 0.25;
   return vec2(mix(vb, va, wa), max(wa, wb) * uL2T.z);
   #else
   return vec2(va, wa * uL2T.z);

@@ -6,7 +6,8 @@
 //  - Which is where is the land cover's to say, as before (ocean/shore.ts landAlbedo); here only its edges are given the
 //    shape of what lies there: sand between the leaves, leaves blown over the sand.
 //  - No detail is worked out from noise at the size of a pixel: it is in the pictures, whose smaller copies fade it out
-//    evenly, so nothing twinkles. Every read is outside any branch, with its own slopes given (ANGLE/D3D11).
+//    evenly, so nothing twinkles. Every read has its own slopes given, so it may stand in a branch (ANGLE/D3D11): the walked
+//    sand is not looked up where there is none, nor leaves and roots on the open beach.
 // The look only: the land's height, its cover and everything the residents read are untouched.
 import * as THREE from 'three';
 import { quietIds } from './light2';
@@ -75,14 +76,10 @@ vec2 g2Slope;   // (the ground's slope at the last point asked: landNormal)
 export const GROUND2_ALBEDO = /* glsl */ `
   vec2 gx = dFdx(p), gy = dFdy(p);
   float n1 = vn2(p * 0.16), n2 = vn2(p * 0.55 + 9.0), n3 = vn2(p * 2.1 + 5.0);
-  vec4 tS, tT, tL, tG;
+  vec4 tS, tT = vec4(0.5), tL = vec4(0.445, 0.45, 0.502, 0.502), tG = vec4(0.4, 0.63, 0.502, 0.502), tR = vec4(0.155, 0.0, 0.502, 0.502), tB = vec4(0.5);
   G2TWICE(0.0, p / 1.2, gx / 1.2, gy / 1.2, n2, tS)
-  G2TWICE(1.0, p / 5.0, gx / 5.0, gy / 5.0, n1, tT)
-  G2TWICE(2.0, p / 1.6, gx / 1.6, gy / 1.6, n2, tL)
-  tG = textureGrad(tG2, vec3(p / 1.5, 4.0), gx / 1.5, gy / 1.5);   // (once: the island has only patches of it)
   mat2 g2r = mat2(0.8, 0.6, -0.6, 0.8);
   vec2 q5 = g2r * p / 5.3, q5x = g2r * gx / 5.3, q5y = g2r * gy / 5.3, qB = g2r * p / 31.0, qBx = g2r * gx / 31.0, qBy = g2r * gy / 31.0;
-  vec4 tR = textureGrad(tG2, vec3(q5, 3.0), q5x, q5y), tB = textureGrad(tG2, vec3(qB, 1.0), qBx, qBy);   // (tB: the walked sand's shapes once more, six times as large: low heaps and hollows)
   vec3 rc = texture2D(tRockC, p * 0.4).rgb; vec2 rn = texture2D(tRockN, p * 0.4).xy * 2.0 - 1.0;
   // whose ground it is: the cover, its edges frayed, and between sand and leaves whichever stands higher there
   float fray = (n3 - 0.5) * 0.22 + (n2 - 0.5) * 0.16;
@@ -92,6 +89,16 @@ export const GROUND2_ALBEDO = /* glsl */ `
   float grassW = max(0.0, 1.0 - sandW - rockW) * (1.0 - canE) * hi;
   sandW = max(sandW, 1.0 - hi) * (1.0 - rockW * 0.6);
   float litterW = canE * max(0.0, 1.0 - sandW * 0.7 - rockW);
+  // (each looked up only where there is some of it: nothing below asks for the others)
+  if (sandW > 0.0) {
+    G2TWICE(1.0, p / 5.0, gx / 5.0, gy / 5.0, n1, tT)
+    tB = textureGrad(tG2, vec3(qB, 1.0), qBx, qBy);   // (the walked sand's shapes once more, six times as large: low heaps and hollows)
+  }
+  if (litterW > 0.0) {
+    G2TWICE(2.0, p / 1.6, gx / 1.6, gy / 1.6, n2, tL)
+    tR = textureGrad(tG2, vec3(q5, 3.0), q5x, q5y);
+  }
+  if (grassW > 0.0) tG = textureGrad(tG2, vec3(p / 1.5, 4.0), gx / 1.5, gy / 1.5);   // (once: the island has only patches of it)
   float sl = sandW + litterW, lq = litterW / max(sl, 1e-3);
   lq = smoothstep(0.0, 1.0, (lq - 0.5) * 1.9 + 0.5 + (tL.r - 0.44) * 1.3 * (1.0 - abs(lq * 2.0 - 1.0)) - (tT.r - 0.5) * 0.5);
   litterW = sl * lq; sandW = sl - litterW;
@@ -117,9 +124,12 @@ export const GROUND2_ALBEDO = /* glsl */ `
   // limestone: grey, pitted and sharp, stained dark in the hollows
   vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
+  // rain: the open ground darkens, sand most (render/sky2.ts: the weather as this sky shows it)
+  a *= mix(vec3(1.0), vec3(0.80, 0.825, 0.87), uS2On * smoothstep(0.05, 0.6, uS2Air.y) * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW));
   landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
-  g2Slope = sandW * (sS * 0.38 * mix(0.35, 1.0, dryH) + sT * 1.15 * trod + sB * 0.6) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
+  // (the wide heaps only under a light from high up: a low one would lay their backs in shade, like that of leaves where no tree stands)
+  g2Slope = sandW * (sS * 0.38 * mix(0.35, 1.0, dryH) + sT * 1.15 * trod + sB * 0.6 * smoothstep(0.05, 0.35, uL2Dir.y)) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
 `;
 
 /* ---------- the forest's surface from afar ---------- */

@@ -185,10 +185,11 @@ const KINDS: Kind[] = [
 
 export interface BitsWorld { f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
   /** nothing solid within r of here, and nobody's home or work */ clear: (x: number, z: number, y: number, r: number) => boolean }
-interface Cell { n: number; m: Float32Array; i: Float32Array; x: number; z: number; y0: number; y1: number }
+interface Cell { old?: boolean; n: number; m: Float32Array; i: Float32Array; x: number; z: number; y0: number; y1: number }
 /** What is out about the viewer, square by square: from its place in `all` on, how many, the box about them. */
 interface Lot { at: number; n: number; box: THREE.Box3 }
 
+const keyOf = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768), MAKE = 28, AT_ONCE = 10;   // (new squares a frame; how near all of them after a cut, m)
 /** Only the part in use goes to the GPU. */
 function send(m: THREE.InstancedMesh, tint: THREE.InstancedBufferAttribute, n: number) {
   m.count = n; m.visible = n > 0;
@@ -197,7 +198,7 @@ function send(m: THREE.InstancedMesh, tint: THREE.InstancedBufferAttribute, n: n
 export class GroundBits {
   private meshes: { k: Kind; mesh: THREE.InstancedMesh; tint: THREE.InstancedBufferAttribute; shade: THREE.InstancedMesh | null; cells: Map<number, Cell>; tris: number; all: Float32Array; tints: Float32Array; n: number; lots: Lot[]; was: string; wide: number }[] = [];
   private f = new THREE.Frustum();
-  private at = new THREE.Vector3(1e9, 0, 0); private cleared = 0; private more = false;
+  private at = new THREE.Vector3(1e9, 0, 0); private cleared = 0; private more = false; private todo: { d: number; o: number; i: number; j: number }[] = [];
   constructor(group: THREE.Group, private w: BitsWorld) {
     quietIds(() => {
       const plain = look2Mat(bitMat()), casts = look2Mat(bitMat(), {});
@@ -231,7 +232,7 @@ export class GroundBits {
     }
   }
   private cell(o: { k: Kind; cells: Map<number, Cell> }, ki: number, i: number, j: number): Cell {
-    const key = (i + 32768) * 65536 + (j + 32768), had = o.cells.get(key); if (had) return had;
+    const key = keyOf(i, j);
     const C = o.k.cell, r = rnd(cellSeed(i, j, ki)), M: number[] = [], I: number[] = [], w = this.w;
     const cx = (i + 0.5) * C, cz = (j + 0.5) * C;
     if (w.f(cx, cz) > 0.2) {
@@ -256,18 +257,31 @@ export class GroundBits {
   }
   /** Each frame: what lies near the camera, gathered again when it has moved on. now: something was felled or built. */
   update(cam: THREE.Vector3, ms: number, near = 85) {
-    // (what is solid changes as they fell and build: the ground is looked over afresh every two minutes)
-    if (ms - this.cleared > 120000) { this.cleared = ms; for (const o of this.meshes) if (o.k.cast) o.cells.clear(); this.at.x = 1e9; }
-    if ((cam.x - this.at.x) ** 2 + (cam.y - this.at.y) ** 2 + (cam.z - this.at.z) ** 2 < 1.2 * 1.2 && !this.more) return; this.at.copy(cam); this.more = false; let make = 28;   // (new squares a frame: after a cut they come in over a few frames, and none stalls)
+    // (what is solid changes as they fell and build: the ground is looked over afresh every two minutes, each square's old
+    // things standing till its new ones are worked out)
+    let again = this.more; if (ms - this.cleared > 120000) { this.cleared = ms; for (const o of this.meshes) if (o.k.cast) for (const c of o.cells.values()) c.old = true; again = true; }
+    if ((cam.x - this.at.x) ** 2 + (cam.y - this.at.y) ** 2 + (cam.z - this.at.z) ** 2 < 1.2 * 1.2 && !again) return;
+    const cut = (cam.x - this.at.x) ** 2 + (cam.z - this.at.z) ** 2 > 20 * 20; this.at.copy(cam);
     const wide = Math.min(1, Math.max(0.6, near / 85));   // (less far on the lower tiers, as the trees)
     const high = cam.y - Math.max(0, this.w.f(cam.x, cam.z));
-    this.meshes.forEach((o, ki) => {
-      const { k } = o, C = k.cell, R = k.R * wide + 1.3, M = o.all, I = o.tints; let n = 0; o.lots = []; o.was = '?';
+    const each = (k: Kind, f: (i: number, j: number, d: number) => void) => {   // (the squares about the camera, and how far off each)
+      const C = k.cell, R = k.R * wide + 1.3; if (high >= R) return;
+      for (let j = Math.floor((cam.z - R) / C); j <= Math.floor((cam.z + R) / C); j++) for (let i = Math.floor((cam.x - R) / C); i <= Math.floor((cam.x + R) / C); i++) {
+        const dx = Math.max(0, Math.abs((i + 0.5) * C - cam.x) - C / 2), dz = Math.max(0, Math.abs((j + 0.5) * C - cam.z) - C / 2), d = dx * dx + dz * dz; if (d <= R * R) f(i, j, d);
+      }
+    };
+    // the squares not worked out yet, the nearest first (those only to be looked over again last): a few a frame, so that
+    // none stalls; after a cut all those close by at once, or they would be seen to come
+    const todo = this.todo; todo.length = 0;
+    this.meshes.forEach((o, ki) => each(o.k, (i, j, d) => { const c = o.cells.get(keyOf(i, j)); if (!c || c.old) todo.push({ d: c ? d + 1e6 : d, o: ki, i, j }); }));
+    todo.sort((a, b) => a.d - b.d); let made = 0;
+    for (const q of todo) { if (made >= MAKE && !(cut && q.d < AT_ONCE * AT_ONCE)) break; this.cell(this.meshes[q.o], q.o, q.i, q.j); made++; }
+    this.more = made < todo.length;
+    this.meshes.forEach((o) => {
+      const { k } = o, C = k.cell, M = o.all, I = o.tints; let n = 0; o.lots = []; o.was = '?';
       if (o.cells.size > 900) for (const [key, c] of o.cells) if (Math.hypot(c.x - cam.x, c.z - cam.z) > 90) o.cells.delete(key);
-      if (high < R) for (let j = Math.floor((cam.z - R) / C); j <= Math.floor((cam.z + R) / C); j++) for (let i = Math.floor((cam.x - R) / C); i <= Math.floor((cam.x + R) / C); i++) {
-        const dx = Math.max(0, Math.abs((i + 0.5) * C - cam.x) - C / 2), dz = Math.max(0, Math.abs((j + 0.5) * C - cam.z) - C / 2); if (dx * dx + dz * dz > R * R) continue;
-        if (!o.cells.has((i + 32768) * 65536 + (j + 32768)) && --make < 0) { this.more = true; continue; }
-        const c = this.cell(o, ki, i, j), n0 = n;
+      each(k, (i, j) => {
+        const c = o.cells.get(keyOf(i, j)), n0 = n; if (!c) return;
         for (let q = 0; q < c.n && n < k.max; q++) {
           const ex = c.m[q * 16 + 12] - cam.x, ey = c.m[q * 16 + 13] - cam.y, ez = c.m[q * 16 + 14] - cam.z, far = c.i[q * 4 + 3] * wide + 1.3; if (ex * ex + ey * ey + ez * ez > far * far) continue;
           for (let b = 0; b < 16; b++) M[n * 16 + b] = c.m[q * 16 + b]; for (let b = 0; b < 4; b++) I[n * 4 + b] = c.i[q * 4 + b]; I[n * 4 + 3] *= wide; n++;
@@ -276,7 +290,7 @@ export class GroundBits {
           let big = 0; for (let q = n0 * 16; q < n * 16; q += 16) big = Math.max(big, Math.hypot(M[q], M[q + 1], M[q + 2]), Math.hypot(M[q + 4], M[q + 5], M[q + 6]));
           const p = big * o.wide + 0.3; o.lots.push({ at: n0, n: n - n0, box: new THREE.Box3(new THREE.Vector3(c.x - C / 2 - p, c.y0 - p, c.z - C / 2 - p), new THREE.Vector3(c.x + C / 2 + p, c.y1 + p, c.z + C / 2 + p)) });
         }
-      }
+      });
       o.n = n; if (o.shade) send(o.shade, o.shade.geometry.getAttribute('aI') as THREE.InstancedBufferAttribute, n);
     });
   }

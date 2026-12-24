@@ -19,7 +19,7 @@ assert.ok(landOf(loc.id));
 const shore: any = buildShore(loc, group, T, { raise() {} } as any), cull = T.cull;
 const home = new THREE.Vector3(61, f(61, -145) + 3, -145);
 shore.update(home, 85);
-const meshes = group.children.filter((o: any) => o.isInstancedMesh && o.geometry.getAttribute('aSway')) as THREE.InstancedMesh[];
+const meshes = group.children.filter((o: any) => o.isInstancedMesh && !o.userData.decor && o.geometry.getAttribute('aSway')) as THREE.InstancedMesh[];
 const mats = (m: THREE.InstancedMesh) => { const a: string[] = []; for (let i = 0; i < m.count; i++) a.push(Array.from((m.instanceMatrix.array as Float32Array).subarray(i * 16, i * 16 + 16)).join()); return a; };
 const isFar = (m: THREE.InstancedMesh) => m.userData.shrubs === 'far';
 const placed = new Map(meshes.filter((m) => !isFar(m)).map((m) => [m, mats(m)]));
