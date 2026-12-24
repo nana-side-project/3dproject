@@ -1,3 +1,4 @@
+import bpy
 # Shared by the lane of daily things and the pier: stones, sticks with cut ends, pots, soot. Not an object (a name with _ is skipped by art/make).
 from helpers import *
 S=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
@@ -128,3 +129,16 @@ def tieround(name,C,R,ax0,ax1,at,r=.005,turns=1.6,per=12,seg=4,seed=0,**k):
     """rope pulled tight round a bundle: C (n,2) centres and R radii of the poles in the plane of ax0, ax1 through `at`"""
     ax0,ax1=V(*ax0),V(*ax1); ax=np.cross(ax0,ax1); w=np.linspace(0,2*np.pi,24,endpoint=False); Q=np.vstack([np.column_stack([np.cos(w),np.sin(w)])*(q+r*.8)+c for c,q in zip(np.asarray(C,float),np.broadcast_to(R,len(C)))]); H=[Q[(Q@[math.cos(t),math.sin(t)]).argmax()] for t in np.linspace(0,2*np.pi,200,endpoint=False)]; H=np.array(H+[H[0]]); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1)+1e-9)]); n=int(turns*per)+1; t=np.arange(n)/per+.13*seed; rng=np.random.default_rng(seed); tt=(t%1)*L[-1]
     P=V(*at)+ax0*np.interp(tt,L,H[:,0])[:,None]+ax1*np.interp(tt,L,H[:,1])[:,None]+ax*((np.arange(n)/per-turns/2)*r*2.1+rng.normal(0,r*.12,n))[:,None]; return cord(name,P,r,n,seg,**k)
+def boulder(seed,size,facets=11,lump=.05,pits=1.,tone=(1.,1.,1.),off=(.66,.90),stain=.6,sub=5):
+    """a broken block of raised coral rock, worn at the edges, with round holes and runnels on its old faces; put it out with blocks()"""
+    P0,F=ico(sub)[:2]; D=P0/np.linalg.norm(P0,axis=1)[:,None]; r=np.random.default_rng(seed); i=np.arange(facets)+.5; z=1-2*i/facets; a=i*2.39996+seed; pl=unit(np.column_stack([np.sqrt(1-z*z)*np.cos(a),np.sqrt(1-z*z)*np.sin(a),z])+r.normal(0,.22,(facets,3))); of=r.uniform(*off,facets)
+    q=pl@D.T; R=np.where(q>.05,of[:,None]/np.maximum(q,.05),9.); m=np.minimum(R.min(0),1.10); R=np.minimum(R,1.10); R=np.maximum(m-.030*np.log(np.exp(-(R-m)/1.).sum(0)),.45)
+    b,n,f=NZ(D,1.5,seed),NZ(D,3.6,seed+3.),NZ(D,9.,seed+5.); old=S(NZ(D,1.1,seed+9.)+.25*n,-.25,.35); R=R+lump*b*.6+.022*n+.012*f; P=np.zeros(len(D))
+    for fr,dp,s0 in((3.2,.105,.40),(6.5,.055,.42),(13.,.022,.44)): v=np.array([mn.voronoi(Vector((d*fr+seed).tolist()))[0][0] for d in D]); P+=dp*(1-S(v,.06,s0))*S(NZ(D,2.2,fr+seed),-.35,.45)*(.25+.75*old)
+    ridge=np.abs(NZ(D,2.6,seed+31.)); P+=.045*(1-S(ridge,0,.25))*old; P*=pits; p=D*(R-P)[:,None]*np.asarray(size)/.92
+    c=np.clip(1.0-6.*P+.10*b+.16*n+.16*f,.22,1.35)[:,None]; g=(old*stain)[:,None]; return p,F,c*((1-g)*np.array([1.,.94,.83])+g*np.array([.42,.45,.46]))*np.asarray(tone)
+def blocks(o,s,p,F,c,m='rock',tris=(1180,290,58,38),edge=.45,dirt=.55):
+    full=wear(add(s+'_full',p,F,m,uv=p[:,:2],col=c,smooth=180),edge=edge,dirt=dirt,grain=.06,seed=len(s))
+    for l,t in zip(('near','mid','far','shadow'),tris):
+        if t: o.shape(s,l); lighter(full,t,f'{s}_{l}',smooth=180)
+    bpy.data.objects.remove(full)

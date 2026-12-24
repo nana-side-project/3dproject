@@ -1,0 +1,71 @@
+{
+ "id": "sanbashi-ishi",
+ "lane": "G",
+ "name": "桟橋の根石 (base stone of the pier)",
+ "builder": "src/robots/residents.ts:717 (bases)",
+ "note": "Origin in its middle, .12 over the sea floor. The post goes into its top from y .08, where a hollow holds it. Two shapes to take by turns, each turned by the island about y as it likes. Greened below, where the sea stands.",
+ "states": {
+  "a": {
+   "frozen": {
+    "min": [
+     -0.243,
+     -0.243,
+     -0.243
+    ],
+    "max": [
+     0.243,
+     0.243,
+     0.243
+    ],
+    "tol": 0.016
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.243,
+     -0.243,
+     -0.243
+    ],
+    "max": [
+     0.243,
+     0.243,
+     0.243
+    ],
+    "tol": 0.016
+   }
+  }
+ },
+ "old": {
+  "a": {
+   "from": "art/objects/sanbashi-ishi/old.js",
+   "get": "base()",
+   "tint": "a49a8c"
+  },
+  "b": {
+   "from": "art/objects/sanbashi-ishi/old.js",
+   "get": "base()",
+   "tint": "a49a8c"
+  }
+ },
+ "triangles": {
+  "near": 1200,
+  "mid": 300,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "anchors": {},
+ "stage": {
+  "sample": "Coconut"
+ },
+ "sources": [
+  "rock picture: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}
