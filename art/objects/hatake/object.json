@@ -1,0 +1,14 @@
+{
+ "id": "hatake", "lane": "H", "name": "畑の土 (one plot of tilled soil)",
+ "builder": "src/robots/residents.ts:408-420 (PLOTS)",
+ "note": "On the ground. Five ridges along x; the crops of today stand on the second and the fourth (z -.275 and .275), whose crests are at y .045, so a crop at y .04 has its foot in the soil. The edge goes down to y -.10 and so bears a slope of about 1 in 6. sown: ridges patted flat, four watered spots where the seed is.",
+ "states": {
+  "tilled": { "frozen": { "min": [-0.575, null, -0.575], "max": [0.575, 0.055, 0.575], "tol": 0.014 }, "without": ["shadow"] },
+  "sown": { "frozen": { "min": [-0.575, null, -0.575], "max": [0.575, 0.055, 0.575], "tol": 0.014 }, "without": ["shadow"] } },
+ "old": { "tilled": { "from": "art/objects/hatake/old.js", "get": "plot()", "tint": "6a4c34" }, "sown": { "from": "art/objects/hatake/old.js", "get": "plot()", "tint": "6a4c34" } },
+ "triangles": { "near": 2000, "mid": 400, "far": 40 },
+ "upto": { "near": 7, "mid": 25 },
+ "materials": 1, "bytes": 450000, "anchors": {},
+ "stage": { "sample": "Coconut" },
+ "sources": [ "soil picture: own (paint.py)", "shape: own" ]
+}

@@ -1,0 +1,14 @@
+{
+ "id": "takezao", "lane": "G", "name": "竹ざお (cut bamboo poles: six by the house, four in the store)",
+ "builder": "src/robots/residents.ts:459-461 (yardBamboo), :783-795 (STORE_LOOK.bamboo)",
+ "note": "On the ground, poles along x, where today's lie. Cut a few days ago: green going to straw. Tied, or three on three would roll.",
+ "states": {
+  "yard": { "frozen": { "min": [-1.1, 0.005, -0.115], "max": [1.1, 0.145, 0.115], "tol": 0.012 } },
+  "store": { "frozen": { "min": [-0.8, 0.005, -0.115], "max": [0.8, 0.135, 0.105], "tol": 0.012 } } },
+ "old": { "yard": { "from": "art/objects/takezao/old.js", "get": "yard()", "tint": "a8b060" }, "store": { "from": "art/objects/takezao/old.js", "get": "store()", "tint": "a8b060" } },
+ "triangles": { "near": 2500, "mid": 600, "far": 80, "shadow": 60 },
+ "upto": { "near": 7, "mid": 25 },
+ "materials": 2, "bytes": 300000, "anchors": {},
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

@@ -1,0 +1,16 @@
+{
+ "id": "abura-zara", "lane": "H", "name": "油の灯皿 (oil lamp dish with its wick, and the little stand under it)",
+ "builder": "src/robots/residents.ts:2428-2448 (drawLamp)",
+ "note": "whole: the dish on its foot, .04 high, with the oil and the wick in it; the wick's tip rises .014 over the rim, inside today's flame ball. stand: three sticks and a board of driftwood that carry the dish; its own origin is on the ground, its top at y .75, its feet .06 in the ground, because the island hangs the dish .75 over the ground of the hut and there is no shelf board there (the comment in the code says there is). Put `stand` on the ground under `whole`, or leave it out when the dish stands on something; anchor `top` is where the dish goes. The flame and its halo stay the island's: `wick` is the middle of today's flame.",
+ "states": {
+  "whole": { "frozen": { "min": [-0.09, 0, -0.09], "max": [0.09, null, 0.09], "tol": 0.002 } },
+  "stand": { "frozen": { "min": [null, -0.062, null], "max": [null, 0.75, null], "tol": 0.004 }, "triangles": { "near": 1500, "mid": 400, "far": 60, "shadow": 50 } } },
+ "old": { "whole": { "from": "art/objects/abura-zara/old.js", "get": "dish()", "tint": "a8653c" } },
+ "triangles": { "near": 1500, "mid": 300, "far": 40, "shadow": 30 },
+ "upto": { "near": 4, "mid": 14 },
+ "materials": 4, "bytes": 300000,
+ "anchors": { "top": { "at": [0, 0.75, 0] }, "wick": { "at": [0.05, 0.08, 0] } },
+ "needs": ["wick"],
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}
