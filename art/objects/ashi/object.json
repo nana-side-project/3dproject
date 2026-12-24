@@ -1,0 +1,14 @@
+{
+ "id": "ashi", "lane": "H", "name": "葦の束と屋根草の束 (a bundle of cut reeds; a bundle of thatch grass)",
+ "builder": "src/robots/residents.ts:791 (reed), :463, :4279-4286 (thatch, carried)",
+ "note": "reed lies on the ground along x, butts to -x. thatch stands along y about its middle, cut ends down, as it is carried: `grip` is its tie, at the middle.",
+ "states": {
+  "reed": { "frozen": { "min": [-0.65, 0, -0.09], "max": [0.65, 0.18, 0.09], "tol": 0.012 } },
+  "thatch": { "frozen": { "min": [-0.12, -0.45, -0.12], "max": [0.12, 0.45, 0.12], "tol": 0.012 } } },
+ "old": { "reed": { "from": "art/objects/ashi/old.js", "get": "reed()", "tint": "c8b878" }, "thatch": { "from": "art/objects/ashi/old.js", "get": "thatch()", "tint": "b59a5a" } },
+ "triangles": { "near": 2000, "mid": 500, "far": 60, "shadow": 40 },
+ "upto": { "near": 4, "mid": 14 },
+ "materials": 3, "bytes": 350000, "anchors": { "grip": { "at": [0, 0, 0] } }, "needs": [],
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}
