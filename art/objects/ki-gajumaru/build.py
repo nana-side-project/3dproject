@@ -37,7 +37,7 @@ def figs(fr,sh,keep,rng,n):
     K=rng.permutation([k for k in keep if sh['dep'][k]>.92])[:n]
     for k in K:
         for i in range(2): c=sh['pos'][k]-sh['axis'][k]*.010+rng.normal(0,.010,3); col=hexv(rng.choice(['b8463c','d8a24a','c9803f'])); fr.add(OCT[0]*.0052+c,OCT[1],np.zeros((6,2)),col*(.85+.15*OCT[0][:,2:]))
-GREY=np.array([1.02,1.16,1.34]); RUST=np.array([1.15,1.02,.92])
+GREY=np.array([1.00,1.23,1.56]); RUST=np.array([1.15,1.02,.92])
 def build(o):
     for st,S in V_.items():
         sd=S['seed']; rng=np.random.default_rng(sd); ft=np.array([0,0,S['foot']]); tp=np.array(S['top']); az,L,u0,u1,r=S['lead']
@@ -53,8 +53,8 @@ def build(o):
         def level(l,n,trunk,limb_,bough,leaf,per,det,hang,wood={},**k):
             o.shape(st,l); keep=pick(sh,n); w,b=Bag(),Bag(); t.wood(w,keep,trunk,limb_,bough,roots=rt,**{**dict(dark=.60,col=GREY,weld=.003),**wood}); flute(w,*trunk) if l=='near' else None; beards(w,T[:nl],np.random.default_rng(sd+50),*hang[:2],RUST*hang[2],*hang[3:]); w.out('wood','bark',smooth=180)
             foliage(b,sh,keep,leaf,per,'fig',sd,detail=det,**{**dict(el=(-.05,1.0),droop=.10,bend=(.04,.18),fold=(.05,.12),stalk=.14,jit=.35,young=.9,dark=(.74,.34),tint=(.92,1.0,.98),second=.35,soft=1.5,lean=.34),**k}); b.out('leaves','calo',smooth=180); return keep
-        keep=level('near',N,(34,36),(9,8),4,.059,6,(4,4,2),(20,8,.85),dict(disp=lambda g:barkskin(.012 if g==0 else .008,1.5,.55),ring=.115),wide=.62,size=(1,.62),old=.012,back=.9,heart=(.7,1.4),filler=3); fr=Bag(); figs(fr,sh,keep,np.random.default_rng(sd),13); fr.out('figs','petal',smooth=180)
-        level('mid',N*6//10,(8,12),(5,5),3,.080,4,(2,2,2),(16,4,.75,False,1.5),dict(twig=False,ring=.2,col=GREY*.88),wide=.66,size=(1,.7),old=.008,fresh=.08,heart=(.8,1.4))
-        level('far',N*40//100,(3,6),(3,3),3,.118,2,(2,2,2),(6,2,.7,False,2.6),dict(twig=False,ring=.2,mini=9,weld=0,col=GREY*.88),wide=.76,size=(1,.9),old=0,young=2,el=(.0,.5),heart=(1,1.4),filler=2,back=.3,plain=True,fresh=.14)
+        keep=level('near',N,(30,28),(9,6),4,.053,7,(4,3,3),(16,7,.85),dict(twig=1,disp=lambda g:barkskin(.012 if g==0 else .008,1.5,.38),ring=.115),plain=True,wide=.62,size=(1,.62),old=.012,back=.9,heart=(.55,1.5),filler=3); fr=Bag(); figs(fr,sh,keep,np.random.default_rng(sd),13); fr.out('figs','petal',smooth=180)
+        level('mid',N*66//100,(8,12),(5,5),3,.068,4,(2,2,2),(16,4,.75,False,1.5),dict(twig=False,ring=.2,col=GREY*.88),wide=.66,size=(1,.7),old=.008,fresh=.08,heart=(.8,1.4))
+        level('far',N*56//100,(3,6),(3,3),3,.082,3,(1,1,1),(6,2,.7,False,2.6),dict(twig=False,ring=.2,mini=9,weld=0,col=GREY*.88),wide=.76,size=(1,.9),old=0,young=2,el=(.0,.5),heart=(1,1.4),filler=1,back=.4,dark=(.92,.36),plain=True,fresh=.14)
         o.shape(st,'shadow'); keep=pick(sh,140); w,b=Bag(),Bag(); t.wood(w,keep,(3,3),(2,3),3,twig=False,mini=9,weld=0); foliage(b,sh,keep,.150,1,'fig',sd,wide=.9,detail=(2,2,2),el=(.2,.2),old=0,back=.4,heart=(1,1.2),filler=2); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')
         settle(o,st,S['box'],.40,ft[2],tp)

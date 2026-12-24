@@ -7,7 +7,7 @@
   "b": { "frozen": { "min": [-0.86724, -0.06476, -0.78924], "max": [0.76065, 1, 0.8971], "tol": 0.01 } } },
  "old": { "a": { "from": "src/ocean/forest.ts", "get": "treeGeo(3,false,32)" }, "b": { "from": "src/ocean/forest.ts", "get": "treeGeo(3,false,140)" } },
  "triangles": { "near": 16000, "mid": 4000, "far": 1000, "shadow": 400 }, "upto": { "near": 12, "mid": 35 },
- "materials": 3, "bytes": 1900000, "sway": "plant", "match": false,
+ "materials": 3, "bytes": 2000000, "sway": "plant", "match": false,
  "stage": { "scale": 4.5, "sample": "Bench" },
- "sources": [ "bark: art/photos (photograph, CC0)", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+ "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
 }
