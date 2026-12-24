@@ -141,7 +141,7 @@ def twig(n=256):
     y,x=np.mgrid[0:n,0:n]; u=((x+.5)/n)*2-1; v=1-(y+.5)/n; H=np.sqrt(np.clip(1-u*u*.96,0,1))*n*.16/ (n/256); m=np.zeros((n,n)); r=np.random.default_rng(3)
     for s_ in(-1,1):
         for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
-    gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
+    gr=noise(n,10,.8,5,60); c=.66+.34*m-.10*np.exp(-(u/.10)**2)-.26*ss(.70,1.,np.abs(u))+.045*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*(1-(1-m)[...,None]*np.array([.0,.10,.12])))
     H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
 ALL=dict(hide=hide,scute=scute,rubble=rubble,shell=shell,atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
