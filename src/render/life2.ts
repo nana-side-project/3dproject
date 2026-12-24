@@ -174,7 +174,7 @@ export class Life2 {
         const out = ps.map((p) => { const geo = named(p.geo, l.file === 'manta'), b = geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); t += (geo.index?.count ?? geo.attributes.position.count) / 3; return { geo, mat: l.asIs ? l.by : skin(l, p, geo, inst, v) }; });
         tris.push(t); return out;
       });
-      const nums = l.asIs ? [] : [['aLv', 2], ...(l.nums ?? [])] as [string, number][];
+      const nums = l.asIs && l.asIs.length < 2 ? [] : [['aLv', 2], ...(l.nums ?? [])] as [string, number][];
       const pools = inst ? parts.map((p) => new Pool(p, nums, this.group, 'life2')) : [];
       if (l.asIs) for (const p of pools) for (const m of p.meshes) m.renderOrder = l.old.renderOrder;
       const solo = inst ? [] : parts.map((ps) => ps.map(({ geo, mat }) => { const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.raycast = () => {}; m.name = 'life2'; m.userData.decor = true; this.group.add(m); return m; }));
@@ -188,7 +188,8 @@ export class Life2 {
     for (const m of this.made.values()) {
       const { life: l, R, pools, solo } = m, old = l.old as THREE.InstancedMesh; let up: THREE.Object3D | null = old, seen = true; while (up) { if (!up.visible && !this.hid.includes(up)) { seen = false; break; } up = up.parent; }
       if (!seen || !old.parent) continue;
-      if (old.visible) { old.visible = false; this.hid.push(old); } if (l.none) continue;
+      if (old.visible) { old.visible = false; this.hid.push(old); } if (l.none) continue; if (l.tint === 'crab') (old.onBeforeRender as () => void)();   // (the lab's crabs are posed there)
+     
       const from = [...m.from.slice(0, m.tris.length - 1), 1e9], W = old.matrixWorld.elements, inst = pools.length > 0, M = inst ? old.instanceMatrix.array : W, n = inst ? old.count : 1, A = (l.nums ?? []).map(([k]) => old.geometry.attributes[k]?.array);
       const S = E.levels(l, n); if (inst) for (const p of pools) p.begin();
       each: for (let i = 0; i < n; i++) {
@@ -198,7 +199,7 @@ export class Life2 {
         const d = Math.hypot(x - e[12], y - e[13], z - e[14]) * zoom / this.k;
         E.each(S, i, d, from, (k, into, out) => {
             this.stats.n[k]++; this.stats.tris += m.tris[k];
-            if (inst) { const p = pools[k], at = p.put(M, i, i); if (!l.asIs) { p.X[0][at * 2] = into; p.X[0][at * 2 + 1] = out; for (let q = 0; q < A.length; q++) { const w = l.nums![q][1], src = A[q], to = p.X[q + 1]; for (let j = 0; j < w; j++) to[at * w + j] = src ? src[i * w + j] : 0; } } }
+            if (inst) { const p = pools[k], at = p.put(M, i, i); if (p.X.length) { p.X[0][at * 2] = into; p.X[0][at * 2 + 1] = out; for (let q = 0; q < A.length; q++) { const w = l.nums![q][1], src = A[q], to = p.X[q + 1]; for (let j = 0; j < w; j++) to[at * w + j] = src ? src[i * w + j] : 0; } } }
             else { m.lv[k].value.set(into, out); for (const q of solo[k]) { q.matrixWorld.copy(old.matrixWorld); if (l.mirror) q.matrixWorld.multiply(_flip); q.visible = true; this.shown.push(q); } }
         });
       }
@@ -238,16 +239,16 @@ export function lifeOf(oc: any): Life[] {
 /** A crab's hole: its shape as light and shade laid over the sand that is there (multiplied, as today's flat one is), so that it is of
  *  any sand's colour and has no edge. Let go of before it is smaller than a pixel, as today's. */
 const burrowMat = () => quietly(() => { const m = look2Mat(mat(
-  `attribute vec4 color; varying vec3 vWp; varying vec3 vN; varying float vOpen; varying float vIn; varying float vBig;
-   void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); mat3 m = mat3(instanceMatrix); vWp = w.xyz; vN = normalize(m * normal); vOpen = min(1.0, dot(color.rgb, vec3(1.3333))); vIn = position.y; vBig = length(m[0]); gl_Position = projectionMatrix * viewMatrix * w; }`,
-  AIRLIT + AIRLIT2 + `varying vec3 vWp; varying vec3 vN; varying float vOpen; varying float vIn; varying float vBig;
+  `attribute vec4 color; attribute vec2 aLv; varying float vThere; varying vec3 vWp; varying vec3 vN; varying float vOpen; varying float vIn; varying float vBig;
+   void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); mat3 m = mat3(instanceMatrix); vWp = w.xyz; vN = normalize(m * normal); vOpen = min(1.0, dot(color.rgb, vec3(1.3333))); vIn = position.y; vBig = length(m[0]); vThere = aLv.x * (1.0 - aLv.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  AIRLIT + AIRLIT2 + `varying vec3 vWp; varying vec3 vN; varying float vOpen; varying float vIn; varying float vBig; varying float vThere;
    void main(){
      vec3 n = normalize(vN), up = vec3(0.0, 1.0, 0.0); float vis = l2Vis(vWp, up, 0.0, 1.0);
      vec3 a = airLit2(vec3(0.5), n, vWp, 0.0, vis, 1.0), b = airLit2(vec3(0.5), up, vWp, 0.0, vis, 1.0);
      float k = clamp(dot(a, vec3(0.3, 0.6, 0.1)) / max(dot(b, vec3(0.3, 0.6, 0.1)), 1e-4), 0.3, 1.25) * mix(0.06, 1.0, smoothstep(0.1, 1.0, vOpen));
      k = mix(1.0, k, max(smoothstep(0.0, 0.003, vIn), smoothstep(0.95, 0.6, vOpen)));
      k = mix(k, 1.0, smoothstep(9.0, 14.0, distance(uCamPos, vWp) / max(1.0, vBig)));
-     gl_FragColor = vec4(vec3(k), 1.0);
+     gl_FragColor = vec4(vec3(pow(k, vThere)), 1.0);   // (two levels at once: together one hole)
    }`,
   { opts: { transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true } })); look2Own.add(m); return m; });
 
