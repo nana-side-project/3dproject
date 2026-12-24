@@ -6,7 +6,7 @@
  "stateNames": [
   "table"
  ],
- "bytes": 221944,
+ "bytes": 223956,
  "pictureBytes": 176400,
  "pictures": {
   "sango-eda/nubs_d.png": {
@@ -24,7 +24,7 @@
  "states": {
   "table": {
    "near": {
-    "triangles": 989,
+    "triangles": 1043,
     "draws": 1,
     "min": [
      -1.0645,
@@ -38,7 +38,7 @@
     ]
    },
    "mid": {
-    "triangles": 237,
+    "triangles": 251,
     "draws": 1,
     "min": [
      -1.0645,
@@ -93,14 +93,14 @@
  ],
  "matched": {
   "table/mid": [
-   0.96,
-   0.95,
-   0.93
+   0.98,
+   0.98,
+   0.97
   ],
   "table/far": [
-   0.76,
-   0.72,
-   0.61
+   0.78,
+   0.74,
+   0.64
   ]
  }
 }
