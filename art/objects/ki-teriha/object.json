@@ -1,0 +1,14 @@
+{
+ "id": "ki-teriha", "lane": "A", "name": "テリハボク (Calophyllum inophyllum), grown",
+ "builder": "src/ocean/forest.ts:33,85-90 (treeGeo kind 0), beach edge src/ocean/shore.ts:318-352",
+ "note": "Unit height, foot at the origin; the island scales it by the tree's height. Trunk line (userData.trunk), island axes: a base [0,-0.0552,0] top [0.0013,0.3764,0.0034] r0 .0304 r1 .0219; b base [0,-0.0529,0] top [-0.0383,0.3502,0.0278] r0 .0291 r1 .0209. The way the trees of lane A are grown: grow.py here.",
+ "states": {
+  "a": { "frozen": { "min": [-0.506, -0.0552, -0.377], "max": [0.489, 1, 0.461], "tol": 0.01 } },
+  "b": { "frozen": { "min": [-0.417, -0.0529, -0.413], "max": [0.414, 1, 0.349], "tol": 0.01 } } },
+ "old": { "a": { "from": "src/ocean/forest.ts", "get": "treeGeo(0,false,11)", "tint": "3d5a2c" }, "b": { "from": "src/ocean/forest.ts", "get": "treeGeo(0,false,101)", "tint": "3d5a2c" } },
+ "triangles": { "near": 16000, "mid": 4000, "far": 1000, "shadow": 400 }, "upto": { "near": 12, "mid": 35 },
+ "materials": 4, "bytes": 1800000, "sway": "plant", "match": false, "needs": [ "a_trunk_base", "a_trunk_top", "b_trunk_base", "b_trunk_top" ],
+ "anchors": { "a_trunk_base": { "at": [0, -0.0552, 0] }, "a_trunk_top": { "at": [0.0013, 0.3764, 0.0034] }, "b_trunk_base": { "at": [0, -0.0529, 0] }, "b_trunk_top": { "at": [-0.0383, 0.3502, 0.0278] } },
+ "stage": { "scale": 4.5, "sample": "Bench" },
+ "sources": [ "bark: art/photos (photograph, CC0)", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+}
