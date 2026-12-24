@@ -68,6 +68,12 @@ def pits(n=512):
     P=scatter(40,36,.26,7); vx,vy,d,d2,k=near(n,P); r=np.random.default_rng(5); q=r.uniform(.85,1.12,len(P))[k]; e=(d2-d)*36; wall=1-ss(.05,.60,e); th=np.arctan2(vy,vx); u=d*36; star=np.exp(-(u/.20)**2)*.9+(.5+.5*np.cos(th*6+k))*np.exp(-((u-.27)/.10)**2)*.5
     lo=noise(n,2,1.3,9,14); gr=noise(n,30,.6,3,160); H=wall*.9+.18*np.exp(-(u/.12)**2)+.02*gr
     save('pits_d.png',np.clip((.70+.10*(q-1)+.06*wall-.20*star+.045*gr+.05*lo),.1,1)[...,None]*(1-star[...,None]*np.array([.0,.05,.16]))); normal('pits_n.png',H,n/512*1.0)
+def hide(n=128):
+    """the column of an anemone: smooth wet skin in soft upright folds, crossed by fine wrinkles, with a few pale warts"""
+    x=np.arange(n)/n*2*np.pi; X,Y=np.meshgrid(x,x); a=noise(n,3,1.2,71,12); g=noise(n,6,1.,72,60); w=noise(n,2,1.3,73,10)
+    fold=.5+.5*np.sin(5*X+.9*a); wr=.5+.5*np.sin(11*Y+1.6*w+1.2*np.sin(2*X)); P=scatter(4,4,.5,74); _,_,_,d2,k=near(n,P); wart=1-ss(.35,1.,d2/.030)
+    H=.9*fold+.22*wr*(1-.5*fold)+.10*g+.7*wart; c=np.array([.70,.70,.70])*(.80+.20*fold+.05*g+.04*wr+.16*wart)[...,None]
+    save('hide_d.png',c); normal('hide_n.png',blur(H,.8),n/512*3.)
 def crust(n=512):
     """reef rock: old pale limestone, bored and pitted, with patches of short olive turf, thin plates of pink coralline crust with a pale growing rim, and a few white worm tubes"""
     r=np.random.default_rng(41); warp=noise(n,3,1.1,51,60); gr=noise(n,40,.35,52,230); mid=noise(n,8,1.0,53,120); lo=noise(n,2,1.2,54,12)
@@ -131,6 +137,6 @@ def twig(n=256):
         for i in range(9): dv=(v-(i+.5*(s_>0)+r.uniform(-.1,.1))/9+.5)%1-.5; q=np.hypot((u-s_*.52)*.5,dv*4.2)/.17; m=np.maximum(m,np.clip(1-q**2,0,1))
     gr=noise(n,10,.8,5,60); c=.74+.16*m-.18*np.exp(-(u/.10)**2)*.5-.22*ss(.70,1.,np.abs(u))+.025*gr; save('twig_d.png',np.clip(c,.1,1)[...,None]*np.ones(3))
     H=H*.55+m*7.; dx=np.gradient(H,axis=1)*.55; dy=np.gradient(H,axis=0)*.55; q=np.stack([-dx,dy,np.ones_like(H)],-1); q/=np.linalg.norm(q,axis=-1,keepdims=True); save('twig_n.png',q*.5+.5)
-ALL=dict(scute=scute,rubble=rubble,shell=shell,atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
+ALL=dict(hide=hide,scute=scute,rubble=rubble,shell=shell,atra=atra,linckia=linckia,mantle=mantle,crust=crust,polyp=polyp,nubs=nubs,brain=brain,pits=pits,soft=soft,twig=twig)
 if __name__=='__main__':
     for k in sys.argv[1:] or ALL: ALL[k](); print(k)

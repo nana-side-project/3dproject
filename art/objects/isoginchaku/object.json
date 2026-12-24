@@ -69,7 +69,7 @@
   }
  },
  "triangles": {
-  "near": 4600,
+  "near": 7000,
   "mid": 980,
   "far": 60,
   "shadow": 200
@@ -79,13 +79,13 @@
   "mid": 30
  },
  "materials": 2,
- "bytes": 700000,
+ "bytes": 800000,
  "stage": {
   "scale": 1,
   "sample": "Rock"
  },
  "sources": [
-  "shape and colours: own, after Heteractis magnifica"
+  "shape, colours and pictures: own (sango-eda/pictures.py), after Heteractis magnifica"
  ],
  "anchors": {
   "home": {
@@ -98,5 +98,6 @@
  },
  "needs": [
   "home"
- ]
+ ],
+ "match": false
 }

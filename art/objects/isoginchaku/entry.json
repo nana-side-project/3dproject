@@ -8,9 +8,18 @@
   "whole-green",
   "whole-red"
  ],
- "bytes": 461052,
- "pictureBytes": 0,
- "pictures": {},
+ "bytes": 642496,
+ "pictureBytes": 7670,
+ "pictures": {
+  "sango-eda/hide_d.png": {
+   "px": 128,
+   "bytes": 3944
+  },
+  "sango-eda/hide_n.png": {
+   "px": 128,
+   "bytes": 3726
+  }
+ },
  "materials": [
   "column",
   "tentacle"
@@ -18,7 +27,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 4600,
+    "triangles": 6896,
     "draws": 2,
     "min": [
      -0.4545,
@@ -32,7 +41,7 @@
     ]
    },
    "mid": {
-    "triangles": 804,
+    "triangles": 972,
     "draws": 2,
     "min": [
      -0.4545,
@@ -60,7 +69,7 @@
     ]
    },
    "shadow": {
-    "triangles": 104,
+    "triangles": 98,
     "draws": 1,
     "min": [
      -0.4545,
@@ -76,7 +85,7 @@
   },
   "whole-green": {
    "near": {
-    "triangles": 4600,
+    "triangles": 6896,
     "draws": 2,
     "min": [
      -0.4545,
@@ -90,7 +99,7 @@
     ]
    },
    "mid": {
-    "triangles": 804,
+    "triangles": 972,
     "draws": 2,
     "min": [
      -0.4545,
@@ -118,7 +127,7 @@
     ]
    },
    "shadow": {
-    "triangles": 104,
+    "triangles": 98,
     "draws": 1,
     "min": [
      -0.4545,
@@ -134,7 +143,7 @@
   },
   "whole-red": {
    "near": {
-    "triangles": 4600,
+    "triangles": 6896,
     "draws": 2,
     "min": [
      -0.4545,
@@ -148,7 +157,7 @@
     ]
    },
    "mid": {
-    "triangles": 804,
+    "triangles": 972,
     "draws": 2,
     "min": [
      -0.4545,
@@ -176,7 +185,7 @@
     ]
    },
    "shadow": {
-    "triangles": 104,
+    "triangles": 98,
     "draws": 1,
     "min": [
      -0.4545,
@@ -211,38 +220,7 @@
  },
  "sway": false,
  "sources": [
-  "shape and colours: own, after Heteractis magnifica"
+  "shape, colours and pictures: own (sango-eda/pictures.py), after Heteractis magnifica"
  ],
- "matched": {
-  "whole/mid": [
-   0.89,
-   1.09,
-   0.78
-  ],
-  "whole/far": [
-   1.23,
-   1.25,
-   1.31
-  ],
-  "whole-green/mid": [
-   0.96,
-   1.01,
-   0.85
-  ],
-  "whole-green/far": [
-   1.26,
-   1.23,
-   1.36
-  ],
-  "whole-red/mid": [
-   0.92,
-   1.08,
-   1.09
-  ],
-  "whole-red/far": [
-   1.19,
-   1.24,
-   1.37
-  ]
- }
+ "matched": {}
 }
