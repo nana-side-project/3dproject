@@ -47,8 +47,8 @@ def grass(l):
     tieround('tie_'+l,[(0,0)],prof(0)+.0135,(1,0,0),(0,1,0),(0,0,0),r=.0058 if N else .009,turns=3.2 if N else 1,per=14 if N else 8,seg=4 if N else 3,seed=9)
 def low(st,l):
     n=6 if l=='far' else 4
-    if st=='reed': stick('b_'+l,[[-.64,0,.09],[.63,0,.09]],.090,seed=1,seg=n,n=2,m='thatch',col=(.95,.92,.74),ends=(.62,.56,.42),knots=0,rough=0)
-    else: revolve('b_'+l,np.array([(0,-.44),(.087,-.44),(.078,0),(.112,.34),(0,.42)] if l=='far' else [(0,-.44),(.085,-.44),(.110,.41),(0,.42)]),6,'thatch',None,lambda p,t,s:np.full((len(p),3),1.)*[.9,.82,.62],smooth=60)
+    if st=='reed': stick('b_'+l,[[-.64,0,.09],[.63,0,.09]],.090,seed=1,seg=n,n=2,m='thatch',col=(.57,.55,.44),ends=(.40,.36,.26),knots=0,rough=0)
+    else: revolve('b_'+l,np.array([(0,-.44),(.087,-.44),(.078,0),(.110,.36),(.045,.30)] if l=='far' else [(0,-.44),(.085,-.44),(.110,.41),(0,.42)]),7 if l=='far' else 6,'thatch',(lambda p,t,s:p+np.column_stack([0*t,0*t,(p[:,2]>.33)*.045*np.cos(np.round(t/6.2832*7)*2.4)])) if l=='far' else None,lambda p,t,s:np.array([.55,.49,.36])[None]*(1+.38*np.cos(np.round(t/6.2832*7)*2.4)-.5*(np.hypot(p[:,0],p[:,1])<.06)*(p[:,2]>0))[:,None],smooth=20)
 def build(o):
     for l in('near','mid','far','shadow'):
         for st in('reed','thatch'):
