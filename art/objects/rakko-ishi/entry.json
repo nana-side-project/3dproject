@@ -1,0 +1,119 @@
+{
+ "id": "rakko-ishi",
+ "name": "ラッコの石 (Rakko's own stone, grey with a white band)",
+ "lane": "E",
+ "file": "models/rakko-ishi.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 595348,
+ "pictureBytes": 563274,
+ "pictures": {
+  "rock_d.png": {
+   "px": 768,
+   "bytes": 118644
+  },
+  "rock_n.png": {
+   "px": 768,
+   "bytes": 444630
+  }
+ },
+ "materials": [
+  "rock"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 900,
+    "draws": 1,
+    "min": [
+     -0.05,
+     -0.026,
+     -0.042
+    ],
+    "max": [
+     0.05,
+     0.026,
+     0.042
+    ]
+   },
+   "mid": {
+    "triangles": 168,
+    "draws": 1,
+    "min": [
+     -0.05,
+     -0.026,
+     -0.042
+    ],
+    "max": [
+     0.05,
+     0.026,
+     0.042
+    ]
+   },
+   "far": {
+    "triangles": 40,
+    "draws": 1,
+    "min": [
+     -0.05,
+     -0.026,
+     -0.042
+    ],
+    "max": [
+     0.05,
+     0.026,
+     0.042
+    ]
+   },
+   "shadow": {
+    "triangles": 30,
+    "draws": 1,
+    "min": [
+     -0.047,
+     -0.0237,
+     -0.0416
+    ],
+    "max": [
+     0.0493,
+     0.0236,
+     0.041
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "stone picture: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.04,
+   1.03,
+   1.02
+  ],
+  "whole/far": [
+   1.08,
+   1.07,
+   1.05
+  ]
+ }
+}

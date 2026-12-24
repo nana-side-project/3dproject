@@ -1,0 +1,63 @@
+{
+ "id": "rakko-ishi",
+ "lane": "E",
+ "name": "ラッコの石 (Rakko's own stone, grey with a white band)",
+ "builder": "src/robots/creatures.ts:155-157",
+ "note": "Centred, flat. The band runs round the rim, leaning a little so that it shows from above too. In today's code the band (a ring .88 + .09 of the stone's half size) lies wholly INSIDE the stone and cannot be seen; here it is a vein of quartz in the surface.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.05,
+     -0.026,
+     -0.042
+    ],
+    "max": [
+     0.05,
+     0.026,
+     0.042
+    ],
+    "tol": 0.001
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "art/objects/rakko-ishi/old.js",
+   "get": "make()",
+   "tint": "8d8a84"
+  }
+ },
+ "triangles": {
+  "near": 1000,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "needs": [
+  "grip"
+ ],
+ "stage": {
+  "sample": "Rock",
+  "rest": "lie"
+ },
+ "sources": [
+  "stone picture: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}
