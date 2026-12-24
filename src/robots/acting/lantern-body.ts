@@ -30,17 +30,23 @@ export const LEAN = 0.3;
 export interface Report { short: number; yaw: number; pitch: number; turn: number; knee: number }
 /** last solution of each leg: how far the foot fell short (m), and its angles */
 export const legs: Report[] = LEGS.map(() => ({ short: 0, yaw: 0, pitch: 0, turn: 0, knee: 0 }));
+type Nodes = Readonly<Record<string, NodeLike>>;
+/** The box on its seat: tipped forward x, turned y, over to its right z; held to what the seat allows. */
+export function box(n: Nodes, x: number, y: number, z: number) { y = clamp(y, -0.5, 0.5); const l = Math.hypot(x, z), most = LEAN - 0.3 * Math.max(0, Math.abs(y) - 0.1); if (l > most) { x *= most / l; z *= most / l; } yzx(x, y, z, q); n.JTop.quaternion.set(...q); }
+export function dotAt(n: Nodes, x: number, y: number) { n.JDot.position.set(clamp(x, -0.06, 0.06), 0.11 + clamp(y, -0.06, 0.06), 0.216); }
+/** The tray, in 0 .. 1 out: the front leaf leads, the others follow and come up level with it at the end of their way. */
+export function trayAt(n: Nodes, out: number, tipX: number, tipZ: number) {
+  const t = clamp(out, 0, 1), s = (a: number, b: number) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, free = s(0.9, 1);
+  if (n.JLeafA) { n.JLeafA.position.set(0, -0.058, -0.0555 + 0.3 * s(0, 0.9)); n.JLeafB.position.set(0, -0.0648 + 0.0068 * s(0.88, 1), -0.0555 + Math.max(0, 0.3 * s(0, 0.9) - 0.107)); n.JLeafC.position.set(0, -0.0716 + 0.0136 * s(0.88, 1), -0.0555 + Math.max(0, 0.3 * s(0, 0.9) - 0.214)); }
+  n.JTray.quaternion.set(...yzx(clamp(tipX, -0.12, 0.12) * free, 0, clamp(tipZ, -0.1, 0.1) * free, q));
+}
+/** The three petals of a fore foot: 0 shut to a flat sole, 1 wide open. */
+export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.1, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
 /** Channels to joints. n: joints by name. */
 export function apply(c: Float32Array, n: Readonly<Record<string, NodeLike>>) {
   const by = HIP + c[at.by];
   yzx(c[at.brx], c[at.bry], c[at.brz], qb); n.JBody.position.set(c[at.bx], by, c[at.bz]); n.JBody.quaternion.set(...qb);
-  { let x = c[at.tx], z = c[at.tz]; const y = clamp(c[at.ty], -0.5, 0.5), l = Math.hypot(x, z), most = LEAN - 0.3 * Math.max(0, Math.abs(y) - 0.1); if (l > most) { x *= most / l; z *= most / l; } yzx(x, y, z, q); n.JTop.quaternion.set(...q); }
-  n.JDot.position.set(clamp(c[at.dx], -0.06, 0.06), 0.11 + clamp(c[at.dy], -0.06, 0.06), 0.216);
-  n.JHandleBack.quaternion.set(...rx(c[at.handle], q));
-  // the tray: the front leaf leads, the others follow and come up level with it at the end of their way
-  const t = clamp(c[at.tray], 0, 1), s = (a: number, b: number) => { const u = clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
-  n.JLeafA.position.set(0, -0.058, -0.0555 + 0.3 * s(0, 0.9)); n.JLeafB.position.set(0, -0.0648 + 0.0068 * s(0.88, 1), -0.0555 + Math.max(0, 0.3 * s(0, 0.9) - 0.107)); n.JLeafC.position.set(0, -0.0716 + 0.0136 * s(0.88, 1), -0.0555 + Math.max(0, 0.3 * s(0, 0.9) - 0.214));
-  const free = s(0.9, 1); n.JTray.quaternion.set(...yzx(clamp(c[at.trx], -0.12, 0.12) * free, 0, clamp(c[at.trz], -0.1, 0.1) * free, q));
+  box(n, c[at.tx], c[at.ty], c[at.tz]); dotAt(n, c[at.dx], c[at.dy]); n.JHandleBack.quaternion.set(...rx(c[at.handle], q)); trayAt(n, c[at.tray], c[at.trx], c[at.trz]);
   for (let i = 0; i < 4; i++) {
     const l = LEGS[i], k = at['x' + l], sx = SX[i], sz = SZ[i], R = legs[i];
     back(qb, c[k] - c[at.bx], c[k + 1] - by, c[k + 2] - c[at.bz], f); let dx = f[0] - sx * HIPX, dy = f[1], dz = f[2] - sz * HIPX;
@@ -59,6 +65,6 @@ export function apply(c: Float32Array, n: Readonly<Record<string, NodeLike>>) {
     // the sole lies as the ground does (or as the hand is held), whatever the leg above it does
     mul(qd, ry(turn, qa), qc); mul(qc, rx(knee, qa), qd); mul(qb, qd, qa); qa[0] = -qa[0]; qa[1] = -qa[1]; qa[2] = -qa[2];
     yzx(c[k + 3], Math.atan2(sx, sz) + (i < 2 ? c[at['yaw' + l]] : 0), c[k + 4], qc); n['JFoot' + l].quaternion.set(...mul(qa, qc, q));
-    if (i < 2) { const o = -clamp(c[at['open' + l]], -0.1, 1) * 1.2; rx(o, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
+    if (i < 2) petals(n, l, c[at['open' + l]]);
   }
 }
