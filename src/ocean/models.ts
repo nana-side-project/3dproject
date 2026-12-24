@@ -240,10 +240,10 @@ export function fanSheetGeo(seed) {
   return accGeo(acc);
 }
 // Leather coral (Sarcophyton): a stout stalk under a broad, deeply folded cap.
-export function sarcophytonGeo() {
+export function sarcophytonGeo(sides = 56) {
   const acc = Acc();
   const pts = [[0.0, 0], [0.13, 0], [0.12, 0.2], [0.16, 0.33], [0.32, 0.42], [0.5, 0.47], [0.53, 0.52], [0.44, 0.56], [0.22, 0.555], [0.0, 0.53]].map(([x, y]) => new THREE.Vector2(x, y));
-  const g = new THREE.LatheGeometry(pts, 56);
+  const g = new THREE.LatheGeometry(pts, sides);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), r = hyp(x, z), a = Math.atan2(z, x);

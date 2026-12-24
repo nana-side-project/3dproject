@@ -44,6 +44,8 @@ import { makeCoirLook, coirLookTest } from '../robots/coir-look';
 import { makeCrabLook, makeBurrowLook, crabLookTest, crabTestPoses } from './crab';
 import { makeCrabHost } from '../eco/crab-host';
 import { Bodies, bodyOf, type Body } from './substrate';
+import { CORAL_GEO_FAR, clumps, quiet } from './reef-far';
+import { makeReefCull, groundTiles, type GroundGrid } from './reef-cull';
 import { waterTopAt } from './air';   // (the sea's still top: it rises and falls with the tide — ADR 0009)
 
 /* ================= building a sea ================= */
@@ -117,7 +119,7 @@ export function makeT(loc) {
 }
 const CELL = 40;
 const _qUp = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0), _vUp = new THREE.Vector3();
-export function addInstanced(kind, variant, items, group, cells) {
+export function addInstanced(kind, variant, items, group, cells, light = false) {
   const base = CORAL_GEO[kind][variant], material = CORAL_MAT[kind];
   const bucket = new Map();
   for (const it of items) { const k = Math.floor(it.x / CELL) + ',' + Math.floor(it.z / CELL); if (!bucket.has(k)) bucket.set(k, []); bucket.get(k).push(it); }
@@ -152,8 +154,20 @@ export function addInstanced(kind, variant, items, group, cells) {
       hi.frustumCulled = false;
       group.add(hi);
     }
+    // (light: and the far version, seen from the air a long way off: ocean/reef-far.ts, shown by ocean/reef-cull.ts)
+    let far: THREE.InstancedMesh | null = null;
+    const farBase = light && CORAL_GEO_FAR[kind]?.[variant];
+    if (farBase) quiet(() => {
+      const fg = new THREE.BufferGeometry();
+      for (const name in farBase.attributes) fg.setAttribute(name, farBase.attributes[name]);
+      fg.setIndex(farBase.index);
+      for (const name of ['aCol', 'aCol2', 'aSeed']) fg.setAttribute(name, g.attributes[name]);
+      far = new THREE.InstancedMesh(fg, material, arr.length);
+      far.instanceMatrix = mesh.instanceMatrix; far.frustumCulled = false; far.visible = false;
+      group.add(far);
+    });
     const [ci, cj] = k.split(',').map(Number);
-    cells.push({ x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL, mesh, hi });
+    cells.push({ x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL, mesh, hi, far });
   }
 }
 // living coral is less saturated than the textbook: pull palettes a quarter of the way to grey
@@ -251,7 +265,9 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   if (cave) T.roof = new ObstacleMap(obst.half);   // (see T.roof)
   T.cave = cave;
   const group = new THREE.Group();
+  const light = !!loc.residents;   // (the dots' own island: its reef in lighter shapes a long way off. The other seas, theirs, keep every shape they had)
   const oc: any = { loc, T, group, cave, cells: [], anemones: [], fish: [], turtles: [], mantas: [], colonies: [], grassTex: null, eco: null };
+  const reef = oc.reef = makeReefCull({ cells: () => loc.habitat === 'kelp' ? [] : oc.cells, lodPos: U.uLodPos.value, lodR: U.uLodR, seaH: U.uSeaH, swarms: () => swarms }), grounds: GroundGrid[] = [], swarms: THREE.InstancedMesh[] = [];   // (each camera says so just before it draws, and just after: main.ts. A kelp forest's cells, swaying by metres, are left to its own rule)
   yield 'seabed';
   oc.water = yield* classifyWaterSteps(loc.f, loc.land ? loc.land.far : 0, 2, loc.land ? tideTop(loc) : undefined);   // (the tide's top: its own sea's, where it has a shore)   // what kind of water is where: the sea, a lagoon, a pool cut off from it (src/ocean/water.ts)
   yield 'seabed';
@@ -333,8 +349,11 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
       const lo = Math.min(p.getY(a), p.getY(b), p.getY(c)), hi = Math.max(p.getY(a), p.getY(b), p.getY(c));
       (hi < -0.1 ? wet : lo > landTop ? dryT : both).push(a, b, c);
     }
-    floorGeo.setIndex([...wet, ...dryT, ...both]);
+    // (laid out by squares, each drawn only where a camera sees it: the same triangles, heights and shading — reef-cull.ts)
+    const laid = groundTiles([wet, dryT, both], p.array, WORLD, 40);
+    floorGeo.setIndex(laid.index);
     floorGeo.addGroup(0, wet.length, 0); floorGeo.addGroup(wet.length, dryT.length, 1); floorGeo.addGroup(wet.length + dryT.length, both.length, 2);
+    if (!loc.pelagic) { reef.tiles(floorGeo, laid.tiles); grounds.push({ half: WORLD, n: SEGS, pos: p.array }); }
     floorMats = [floorMat({}), floorMat({ LAND: 1, LAND_ONLY: 1 }), shoreMat];
   }
   const floor = new THREE.Mesh(floorGeo, floorMats);
@@ -355,8 +374,10 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
       if (!inside) keep.push(ix[t], ix[t + 1], ix[t + 2]);
     }
     g.setIndex(keep); g.computeVertexNormals();
-    const outer = new THREE.Mesh(g, shoreMat); outer.frustumCulled = false;
+    const laid = groundTiles([keep], p.array, E1, 80); g.setIndex(laid.index); g.addGroup(0, keep.length, 0);   // (the normals first: summed in the order they were)
+    const outer = new THREE.Mesh(g, [shoreMat]); outer.frustumCulled = false;
     group.add(outer);
+    reef.tiles(g, laid.tiles); grounds.push({ half: E1, n: N - 1, pos: p.array }); reef.ground(grounds);
   }
 
   // grass heightmap (only seas with seagrass)
@@ -840,7 +861,8 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   yield* clearOfRocks(items);
   yield* settle(items);
   yield 'rocks';
-  for (const kind in items) items[kind].forEach((list, v) => { if (list.length) addInstanced(kind, v, list, group, oc.cells); });
+  for (const kind in items) items[kind].forEach((list, v) => { if (list.length) addInstanced(kind, v, list, group, oc.cells, light); });
+  if (light) for (const m of clumps(oc.cells)) group.add(m);   // (seen from the air, a long way off: one draw for a stretch of it)
 
   // By an island the sea is far bigger than the stretch round the drone that is filled in at the start: as
   // the camera comes near more of it, each 80 m block of the reef there is grown in its turn — its corals,
@@ -861,7 +883,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
       // anything in the sea here at all? (an inland block, or one wholly inside the stretch done at the start: nothing)
       let wet = false; for (let k = 0; k < 25 && !wet; k++) { const x = x0 + (k % 5 + 0.5) * B / 5, z = z0 + (Math.floor(k / 5) + 0.5) * B / 5; wet = loc.f(x, z) < -0.5 && !inCoral(x, z); }
       if (!wet) return;
-      const add = (cells: any[]) => { for (const c of cells) { rec.cells.push(c); rec.meshes.push(c.mesh); if (c.hi) rec.meshes.push(c.hi); oc.cells.push(c); } };
+      const add = (cells: any[]) => { for (const c of cells) { rec.cells.push(c); rec.meshes.push(c.mesh); if (c.hi) rec.meshes.push(c.hi); if (c.far) rec.meshes.push(c.far); oc.cells.push(c); } };
       seedRandom(seed);
       const its = newItems(), c1: any[] = [];
       for (let x = x0; x < x1; x += STEP) for (let z = z0; z < z1; z += STEP) {
@@ -883,8 +905,9 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
       // (and its corals, now that its rocks are down: none through a rock)
       drain(clearOfRocks(its));
       drain(settle(its, rec.bodies));
-      for (const kind in its) its[kind].forEach((list, v) => { if (list.length) addInstanced(kind, v, list, group, c1); });
+      for (const kind in its) its[kind].forEach((list, v) => { if (list.length) addInstanced(kind, v, list, group, c1, light); });
       add(c1);
+      if (light) for (const m of clumps(rec.cells)) { rec.meshes.push(m); group.add(m); }
     }
     let growing: Generator | null = null;
     oc.grow = (cam: THREE.Vector3) => {
@@ -931,7 +954,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   // fish
   for (const sp of loc.species) {
     const sys: any = sp.habitat === 'shoal' ? makeShoalSystem(sp, oc) : makeFishSystem(sp, oc);
-    if (sys) { oc.fish.push(sys); group.add(sys.mesh); }
+    if (sys) { oc.fish.push(sys); group.add(sys.mesh); swarms.push(sys.mesh); }
   }
   // the nearest fish to a point, ahead of a direction (for a resident watching one go by): its name, its place
   const _nf = new THREE.Vector3();

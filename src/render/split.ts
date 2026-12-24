@@ -40,6 +40,20 @@ export class SplitView {
      }`,
     { uniforms: { tA: { value: null }, tW: { value: null }, uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() } }, opts: { depthTest: false, depthWrite: false } });
   constructor() { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q); }
+  /** Which of the two views the picture shows any of: 'both', or one alone. The dome's points lie 0.3 m out along the rays:
+   *  where even the lowest of them is clear of the highest the water can be there (its small chop, the meniscus, the wet
+   *  film above it), only the air's; the other way round, only the water's. */
+  sides(camera: THREE.PerspectiveCamera, swellAt: (x: number, z: number) => number, swell: number): 'both' | 'air' | 'water' {
+    camera.updateMatrixWorld();
+    const e = camera.matrixWorld.elements, x = e[12], y = e[13], z = e[14], half = Math.atan(Math.hypot(1, camera.aspect) / camera.projectionMatrix.elements[5]);
+    const pitch = Math.asin(Math.max(-1, Math.min(1, -e[9]))), dn = Math.sin(Math.max(-Math.PI / 2, pitch - half)), up = Math.sin(Math.min(Math.PI / 2, pitch + half));
+    let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < 13; k++) { const r = k ? k % 2 ? 0.3 : 0.15 : 0, a = k * Math.PI / 6, h = swellAt(x + Math.cos(a) * r, z + Math.sin(a) * r); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    const chop = 0.033 + 0.03 + 0.03 * swell;
+    if (y + 0.3 * dn - hi - chop > 0.05) return 'air';
+    if (lo - chop - (y + 0.3 * up) > 0.05) return 'water';
+    return 'both';
+  }
   setSize(w: number, h: number) { if (this.air.width !== w || this.air.height !== h) { this.air.setSize(w, h); this.water.setSize(w, h); } }
   compose(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
     const u = this.m.uniforms;

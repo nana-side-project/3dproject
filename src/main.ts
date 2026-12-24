@@ -1394,7 +1394,9 @@ function updateDrone(dt: number, now: number) {
 let viewMode: 'fpv' | 'chase' = (() => { try { return localStorage.getItem('seaglass.view') === 'chase' ? 'chase' : 'fpv'; } catch (e) { return 'fpv'; } })();
 const droneModel = makeDrone(); oceanScene.add(droneModel.group);
 // (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
-oceanScene.onBeforeRender = (_r, _s, cam) => { cur?.T.cull?.view(cam); };
+// (and the reef and the ground left out where it cannot see them, put back once it has drawn — ocean/reef-cull.ts)
+oceanScene.onBeforeRender = (_r, _s, cam) => { const R = cur?.reef; R?.view(cam, surface); cur?.T.cull?.view(cam, R?.hides); };
+oceanScene.onAfterRender = () => { cur?.reef?.done(); cur?.T.cull?.done(); };
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
 function applyView(dt: number, t: number) {
@@ -3961,6 +3963,7 @@ function frameBody(ts: number) {
     if (usePost() && Math.abs(lvl) < SPLIT_BAND && !watch.pov) {
       const sz = renderer.getDrawingBufferSize(_sz); split.setSize(sz.x, sz.y);
       const cy = camera.position.y, ws = seaAt(camera.position), sh = seaHeight(), keepFar = camera.far, keepExpo = camExpo;
+      const sides = cur?.reef?.on === false ? 'both' : split.sides(camera, swellAt, U.uSwell.value);   // (riding high or low, the whole picture is one side's: the other is not drawn)
       for (const asAir of [false, true]) {
         U.uCamPos.value.y = asAir ? Math.max(cy, ws + 0.03) : Math.min(cy, ws - 0.03);
         // (and each side's sea surface just on the far side of the lens: under the water the surface is
@@ -3972,7 +3975,7 @@ function frameBody(ts: number) {
         camera.far = asAir ? 90000 : 460; camera.updateProjectionMatrix();
         post.setAir(asAir); post.whiteBalance(asAir ? 0 : 0.3, U.uAbs.value, U.uNight.value, asAir);
         post.setExposure(asAir ? expoAir : expoSea);
-        post.render(renderer, oceanScene, camera, asAir ? topScene : null, setRefraction, asAir ? split.air : split.water);
+        if (sides === 'both' || asAir === (sides === 'air')) post.render(renderer, oceanScene, camera, asAir ? topScene : null, setRefraction, asAir ? split.air : split.water); else post.pass0();
       }
       seaTop.visible = abyss.visible = overSea(camera.position) > 0;
       surface.position.y = sh; (seaTop.material as THREE.ShaderMaterial).uniforms.uDrop.value = 0;
