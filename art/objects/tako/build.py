@@ -49,7 +49,7 @@ def lidf(u,v):   # hood of skin round the eye: from the turret's skin up over th
     a=np.asarray(u,float)*T2; v=np.asarray(v,float); c,n=np.cos(a),np.sin(a); xi,yi=c*.0215,n*np.where(n>0,.0105,.0115); xo,yo=c*.046,n*.043; k=np.clip(1-v/.9,-.03,1); x=xi+(xo-xi)*k; y=yi+(yo-yi)*k; ri=np.hypot(xi,yi); hi=np.sqrt(np.maximum(ER**2-ri**2,0))+.0022+.003*np.maximum(n,0); h=hi+(-.016-hi)*np.maximum(k,0)**1.35+.004*np.sin(np.pi*np.clip(k,0,1))*(1+.6*n)-.010*np.clip((v-.9)/.1,0,1); return EC+EX*x[...,None]+EY*y[...,None]+EO*h[...,None]
 def cone(b,d,L,r):   # a horn of skin
     d=unit(np.asarray(d,float)); X=unit(np.cross(d,[.3,.2,1.])); Yy=np.cross(d,X)
-    def f(u,v): v=np.asarray(v,float); a=np.asarray(u,float)*T2; q=r*((1-v)*.45+.55*np.sqrt(np.clip(1-v,0,1)))*(1+.10*np.sin(a*2+v*7)); return b-d*r*.8+d*(v*(L+r*.8))[...,None]+X*(.10*L*np.sin(v*4)*v)[...,None]+X*(np.cos(a)*q)[...,None]+Yy*(np.sin(a)*q)[...,None]
+    def f(u,v): v=np.asarray(v,float); a=np.asarray(u,float)*T2; q=r*(.80*np.sqrt(np.clip(1-v**1.6,0,1))+.45*np.exp(-(v/.42)**2)*(1-v))*(1+.10*np.sin(a*2+v*7)); return b-d*r*.8+d*(v*(L+r*.8))[...,None]+X*(.10*L*np.sin(v*4)*v)[...,None]+X*(np.cos(a)*q)[...,None]+Yy*(np.sin(a)*q)[...,None]
     return f
 FB=ax(np.array(.68))+[-.124,-.040,0]; FD=unit(np.array([-.66,-.10,.85])); F1=unit(np.cross(FD,[0,1.,0])); F2=np.cross(F1,FD); ft=lambda v:np.where(np.asarray(v,float)<.6,np.asarray(v,float)/.6,1-(np.asarray(v,float)-.6)/.4*.75)
 def funnel(u,v): v=np.asarray(v,float); a=np.asarray(u,float)*T2; t=ft(v); root=ss(v,.16,0); r=(.03*(1-t*.35)*(1+.14*bump(t,1.,.10))-.0065*ss(v,.57,.66))*np.sqrt(np.clip(1-root**2,0,1)); return FB+np.array([.055,0,-.01])*root[...,None]+FD*(.09*t)[...,None]+(F1*np.cos(a)[...,None]+F2*np.sin(a)[...,None])*r[...,None]
@@ -94,10 +94,10 @@ def build(o):
     for k in('eye','lid'): p=P[k]; p.sg*=1 if (p.n(np.array([.02]),np.array([.7 if k=='eye' else .4]))[0]@EO)>0 else -1
     K.paint(__file__)
     # horns of skin: two over each eye, a few on the sac
-    H=[(.690,EA-.16,.024,.020,EO*.5+[0,1.,-.25]),(.735,EA-.40,.012,.014,EO*.5+[0,1.,.0])]; G=[(.22,-1.05,.013,.017),(.34,-.62,.012,.016),(.42,-1.35,.014,.017),(.14,-.50,.010,.014),(.52,-1.0,.012,.015)]
+    H=[(.690,EA-.16,.017,.021,EO*.5+[0,1.,-.25]),(.735,EA-.40,.009,.014,EO*.5+[0,1.,.0])]; G=[(.22,-1.05,.013,.017),(.34,-.62,.012,.016),(.42,-1.35,.014,.017),(.14,-.50,.010,.014),(.52,-1.0,.012,.015)]
     ats=np.concatenate([np.linspace(0,.2,8),np.linspace(.2,1,32)[1:]]); D=lambda part,arm,t,cs:{'_APART':part,'_AARM':arm,'_AT':t,'_ACS':cs}; ring=lambda u,v:np.stack([np.cos(u*T2),np.sin(u*T2)],-1); zero=lambda u,v:np.stack([1+0*u,0*u],-1)
-    LV=dict(near=dict(arm=(11,np.concatenate([[-.001],ats])),body=(36,[0,.012,.035]+list(np.linspace(.035,.93,31)[1:])+[.945,.975,1]),web=(6,5),eye=(12,[0,.25,.5,.75,1]),lid=(16,[0,.25,.5,.72,.9,1]),fun=(10,[0,.09,.22,.40,.56,.63,1]),cone=(6,[0,.35,.75,1])),
-            mid=dict(arm=(6,[-.001,0,.07,.14,.21,.30,.40,.50,.60,.70,.80,.90,1]),body=(16,[0,.035]+list(np.linspace(.035,.93,13)[1:])+[.95,.975,1]),web=(3,2),eye=(6,[0,.5,1]),lid=(8,[0,.45,.9,1]),fun=(5,[0,.15,.58,.64]),cone=(3,[0,1])),
+    LV=dict(near=dict(arm=(11,np.concatenate([[-.001],ats])),body=(36,[0,.012,.035]+list(np.linspace(.035,.93,31)[1:])+[.945,.975,1]),web=(6,5),eye=(12,[0,.25,.5,.75,1]),lid=(16,[0,.25,.5,.72,.9,1]),fun=(10,[0,.09,.22,.40,.56,.63,1]),cone=(8,[0,.30,.52,.74,.92,1])),
+            mid=dict(arm=(6,[-.001,0,.07,.14,.21,.30,.40,.50,.60,.70,.80,.90,1]),body=(16,[0,.035]+list(np.linspace(.035,.93,13)[1:])+[.95,.975,1]),web=(3,2),eye=(6,[.45,.72,1]),lid=(8,[0,.45,.7,.9,1]),fun=(5,[0,.15,.58,.64]),cone=(3,[0,1])),
             far=dict(arm=(3,[0,.20,.42,.68,1]),body=(8,[0,.16,.36,.58,.78,.93,.96,1]),web=None,eye=None,lid=None,fun=None,cone=None),
             shadow=dict(arm=(3,[0,.25,.6,1]),body=(6,[0,.2,.42,.62,.80,.93,1]),web=(1,1),eye=None,lid=None,fun=None,cone=None))
     for lod,L in LV.items():

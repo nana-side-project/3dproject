@@ -6,8 +6,8 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 988248,
- "pictureBytes": 715612,
+ "bytes": 998152,
+ "pictureBytes": 715128,
  "pictures": {
   "tako_d.png": {
    "px": 1504,
@@ -15,7 +15,7 @@
   },
   "tako_n.png": {
    "px": 1504,
-   "bytes": 437742
+   "bytes": 437258
   }
  },
  "materials": [
@@ -24,7 +24,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 11114,
+    "triangles": 11702,
     "draws": 1,
     "min": [
      -1.0276,
@@ -38,7 +38,7 @@
     ]
    },
    "mid": {
-    "triangles": 1897,
+    "triangles": 1929,
     "draws": 1,
     "min": [
      -1.0276,
