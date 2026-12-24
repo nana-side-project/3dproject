@@ -1,5 +1,7 @@
 import sys,os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../_daily'))
 from daily import *
+import mats
+mats.extra('rawpot',d='tsubo/raw_d.png',n='pot_n.png',rough=.66,nstr=.45,spec=.6,px=512)   # the pots' own clay
 # The islanders' first lamp: a saucer pinched out of the same clay as the pots and fired in the open, palm oil in it, a wick of twisted husk fibre propped on a clay knob.
 OUT=[(0,.0006),(.0565,.0008),(.0600,.0035),(.0660,.0105),(.0770,.0225),(.0882,.0368)]
 LIP=[(.0900,.0386),(.0890,.0400),(.0860,.0397)]
@@ -8,26 +10,26 @@ OIL=.0243; KN=.0475
 def wob(p,t,s): r=np.hypot(p[:,0],p[:,1])/.09; d=1+r*(.012*np.cos(2*t+.9)+.010*np.cos(3*t-.4)+.016*NZ(p,22.,3.)); q=p*np.stack([d,d,np.ones(len(d))],1); q[:,2]+=S(p[:,2],.020,.040)*(.0009*np.cos(2*t+2.)+.0011*NZ(p,30.,8.)); return q
 def fire(inn): 
     def f(p,t,s):
-        n,m=NZ(p,16.,3.),NZ(p,55.,4.); i=s>inn; c=(1.24+.20*n+.10*m)[:,None]*np.array([.92,1.0,1.04])*(1-.42*S(p[:,2],.012,.0)*~i)[:,None]; cl=S(n+.4*m+.45*np.cos(t-2.6),.40,.75)[:,None]; c=c*(1-.62*cl*np.array([.86,1.,1.05]))
+        n,m=NZ(p,16.,3.),NZ(p,55.,4.); i=s>inn; c=(1.24+.20*n+.10*m)[:,None]*np.array([1.02,.60,.46])*(1-.42*S(p[:,2],.012,.0)*~i)[:,None]; cl=S(n+.4*m+.45*np.cos(t-2.6),.40,.75)[:,None]; c=c*(1-.62*cl*np.array([.86,1.,1.05]))
         d=np.hypot(p[:,0]-.066,p[:,1]); c=soot(p,c,S(d+.010*n+.004*m,.034,.010)*.85*S(p[:,2],.020,.034)); wet=S(p[:,2]+.0035*n+.0014*m,.0335,.0285)*i; run=~i*S(np.abs(np.angle(np.exp(1j*(t-.35))))+.10*n,.20,.05)*S(p[:,2]+.006*n,.006,.02)   # oil has soaked in above its level, and once ran down outside
         return c*(1-np.maximum(wet*.45,run*.42)[:,None]*np.array([.75,.95,1.05]))
     return f
 def dish(l):
-    seg={'near':39,'mid':16,'far':7,'shadow':6}[l]; pr={'near':OUT+LIP+INN,'mid':[(0,0),OUT[2],OUT[4],LIP[0],LIP[2],INN[1],INN[2],(0,.0170)],'far':[(.060,.0005),(.090,.040),(.050,.020),(0,.020)],'shadow':[(.058,.001),(.088,.039),(0,.022)]}[l]
-    pr=np.array(pr); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))]); revolve('dish_'+l,pr,seg,'pot',wob,(lambda f: (lambda p,t,s: f(p,t,s)*(np.where((np.hypot(p[:,0],p[:,1])<.055)&(p[:,2]>.01),.42,1.)[:,None] if l=='far' else 1.)))(fire((L/L[-1])[min(np.argmax(pr[:,1])+1,len(pr)-1)])),vscale=.5)
+    seg={'near':39,'mid':16,'far':7,'shadow':8}[l]; pr={'near':OUT+LIP+INN,'mid':[(0,0),OUT[2],OUT[4],LIP[0],LIP[2],INN[1],INN[2],(0,.0170)],'far':[(.060,.0005),(.090,.040),(.050,.020),(0,.020)],'shadow':[(.058,.001),(.088,.039),(0,.022)]}[l]
+    pr=np.array(pr); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))]); revolve('dish_'+l,pr,seg,'rawpot',wob,(lambda f: (lambda p,t,s: f(p,t,s)*(np.where((np.hypot(p[:,0],p[:,1])<.055)&(p[:,2]>.01),.42,1.)[:,None] if l=='far' else 1.)))(fire((L/L[-1])[min(np.argmax(pr[:,1])+1,len(pr)-1)])),vscale=.5)
 def oil(l):   # clear and pale, so it takes the colour of the clay under it: gold where it is thin at the wall, deep in the middle
     seg={'near':39,'mid':12}[l]; R=.0738; pr=[(R,OIL+.0016),(R*.975,OIL+.0005),(R*.93,OIL),(R*.42,OIL),(0,OIL)] if l=='near' else [(R,OIL+.0006),(0,OIL)]
-    def c(p,t,s): r=np.hypot(p[:,0],p[:,1])/R; n=NZ(p,26.,6.); k=S(r,.62,1.)[:,None]; d=np.hypot(p[:,0]-KN,p[:,1]); return (np.array(lin('80520f'))*(1-k)+np.array(lin('a87a1e'))*k)*(1+.38*n)[:,None]*(1-.30*S(d,.026,.012))[:,None]
+    def c(p,t,s): r=np.hypot(p[:,0],p[:,1])/R; n=NZ(p,26.,6.); k=S(r,.62,1.)[:,None]; d=np.hypot(p[:,0]-KN,p[:,1]); return (np.array(lin('7d4c08'))*(1-k)+np.array(lin('a27220'))*k)*(1+.38*n)[:,None]*(1-.30*S(d,.026,.012))[:,None]
     return revolve('oil_'+l,np.array(pr),seg,'dot',None,c,smooth=180,pbr=(.30,0,.22,0))
 def wick(l):
     if l=='near':   # the knob it leans on
         p,F=ico(2); q=p*(1+.13*NZ(p,2.,5.))[:,None]*[.0112,.0125,.0185]; w=1-.030*(q[:,2]/.001)*.55; q[:,:2]*=np.clip(w,.55,1.4)[:,None]; q[:,2]+=.0255-.0030*np.exp(-(q[:,1]/.004)**2)*S(q[:,2],.008,.016); q[:,0]+=KN
-        n=NZ(q,70.); c=soot(q,(1.25+.25*n)[:,None]*np.array([1.12,.92,.80]),S(q[:,2]+.003*n,.027,.039)*.95); add('knob',q,F,'pot',uv=np.column_stack([q[:,1]*2.2+.3,q[:,2]*.55+.42]),col=c,smooth=180)
+        n=NZ(q,70.); c=soot(q,(1.25+.25*n)[:,None]*np.array([1.05,.60,.44]),S(q[:,2]+.003*n,.027,.039)*.95); add('knob',q,F,'rawpot',uv=np.column_stack([q[:,1]*2.2+.3,q[:,2]*.55+.42]),col=c,smooth=180)
     P=[(-.056,.022,OIL-.0022),(-.040,.040,OIL-.0010),(-.012,.043,OIL-.0002),(.010,.026,OIL-.0004),(.022,.007,OIL+.0004),(.0345,.0005,.0330),(.0435,-.0006,.0440),(.0502,0,.0484),(.0535,.0008,.0545)]
     if l=='near':
         def col(v,h): k=S(h,.80,.90)[:,None]; wet=S(v[:,2],.040,.030)[:,None]; return np.array([1.05,.98,.85])*(1-.50*wet)*(1-k)+np.array([.045,.040,.040])*k
         cord('wick',P,.0033,24,6,colour=col,dr=lambda h:1+.18*S(h,.80,.92)-.75*S(h,.95,1.0))
-    else: p=np.array([(.022,.004),(.050,.004),(.0505,.054)]); add('wick_mid',np.array([[.026,-.004,.024],[.026,.004,.024],[.040,0,.030],[.046,-.0045,.040],[.046,.0045,.040],[.056,0,.038],[.0505,0,.054]]),np.array([[0,3,2],[1,2,4],[0,2,1],[3,4,2],[3,6,4],[4,6,5],[5,6,3],[3,5,4]]),'pot',uv=np.full((7,2),.3),col=np.full((7,3),.10),smooth=180)
+    else: p=np.array([(.022,.004),(.050,.004),(.0505,.054)]); add('wick_mid',np.array([[.026,-.004,.024],[.026,.004,.024],[.040,0,.030],[.046,-.0045,.040],[.046,.0045,.040],[.056,0,.038],[.0505,0,.054]]),np.array([[0,3,2],[1,2,4],[0,2,1],[3,4,2],[3,6,4],[4,6,5],[5,6,3],[3,5,4]]),'rawpot',uv=np.full((7,2),.3),col=np.full((7,3),.10),smooth=180)
 # ---- the stand: three sticks crossed and lashed, a round of driftwood board on their tops
 ZC,K=-.215,.315
 def legs():

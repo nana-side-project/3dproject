@@ -7,16 +7,16 @@
   "whole",
   "stand"
  ],
- "bytes": 2567676,
- "pictureBytes": 2457130,
+ "bytes": 1772728,
+ "pictureBytes": 1662154,
  "pictures": {
-  "pot_d.png": {
-   "px": 1024,
-   "bytes": 215744
+  "tsubo/raw_d.png": {
+   "px": 512,
+   "bytes": 36454
   },
   "pot_n.png": {
-   "px": 1024,
-   "bytes": 788474
+   "px": 512,
+   "bytes": 172788
   },
   "dot_d.png": {
    "px": 1024,
@@ -46,7 +46,7 @@
  "materials": [
   "dot",
   "drift",
-  "pot",
+  "rawpot",
   "rope"
  ],
  "states": {
@@ -94,17 +94,17 @@
     ]
    },
    "shadow": {
-    "triangles": 18,
+    "triangles": 24,
     "draws": 1,
     "min": [
-     -0.0907,
-     0.0074,
-     -0.0908
+     -0.0908,
+     0.0073,
+     -0.0917
     ],
     "max": [
-     0.0909,
-     0.0312,
-     0.0909
+     0.091,
+     0.0311,
+     0.0917
     ]
    }
   },
@@ -206,12 +206,12 @@
   "whole/mid": [
    0.86,
    0.83,
-   0.84
+   0.83
   ],
   "whole/far": [
-   1.21,
-   1.17,
-   0.63
+   0.94,
+   0.97,
+   0.62
   ],
   "stand/mid": [
    1.0,
