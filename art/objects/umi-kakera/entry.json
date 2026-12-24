@@ -9,12 +9,12 @@
   "bivalve",
   "cone"
  ],
- "bytes": 102800,
- "pictureBytes": 60654,
+ "bytes": 104028,
+ "pictureBytes": 61682,
  "pictures": {
   "sango-eda/rubble_d.png": {
    "px": 256,
-   "bytes": 12182
+   "bytes": 12600
   },
   "sango-eda/rubble_n.png": {
    "px": 256,
@@ -22,7 +22,7 @@
   },
   "sango-eda/shell_d.png": {
    "px": 128,
-   "bytes": 5034
+   "bytes": 5644
   },
   "sango-eda/shell_n.png": {
    "px": 128,
@@ -100,7 +100,7 @@
     "draws": 1,
     "min": [
      -0.025,
-     0.0,
+     -0.0,
      -0.021
     ],
     "max": [
@@ -166,19 +166,19 @@
  ],
  "matched": {
   "stick/mid": [
-   0.99,
-   1.0,
-   0.99
+   0.98,
+   0.98,
+   0.97
   ],
   "plate/mid": [
+   1.0,
    0.99,
-   0.98,
-   0.99
+   1.0
   ],
   "bivalve/mid": [
    0.99,
-   0.99,
-   1.0
+   1.02,
+   1.03
   ],
   "cone/mid": [
    1.02,

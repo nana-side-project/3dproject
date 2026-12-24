@@ -3,7 +3,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/..
 from reef import *; import mats
 mats.extra('rubble',d='sango-eda/rubble_d.png',n='sango-eda/rubble_n.png',rough=.9,nstr=1.,spec=.3,px=256,mul=(1.25,1.23,1.18))
 mats.extra('shell',d='sango-eda/shell_d.png',n='sango-eda/shell_n.png',rough=.45,nstr=.7,spec=.5,px=128,trans=.12,mul=(1.15,1.15,1.15))
-PALE,WORN,CUT=np.array([.92,.88,.80]),np.array([.62,.62,.48]),np.array([1.15,1.10,1.0])
+PALE,WORN,CUT=np.array([.98,.92,.82]),np.array([.50,.50,.36]),np.array([1.15,1.10,1.0])
 def limb(b,C,r,seg,wear_,rng,cut=True):
     """a piece of branch, worn round or snapped across at its end"""
     c=np.array([mix(PALE,WORN,np.clip(wear_+.5*nz(*(p*30)),0,1)) for p in np.asarray(C)]); finger(b,C,r,0,seg,c,tile=.075,round_=1,rng=rng,uv0=rng.random(2),dimple=cut); 
@@ -28,14 +28,14 @@ def plate(lod):
     v=np.concatenate([Lo,[[0,0,.004]]]); b.add(v,[((i+1)%m,i,m) for i in range(m)],v[:,:2]/.085,PALE*.85,0)
     return b,'rubble'
 def bivalve(lod):
-    b=Soup(); n,m=(17,4) if lod=='near' else (9,3); th=np.linspace(-1.42,1.42,n); V=[];U=[];C=[]; um=np.array([0,.0185]); L=.0395*np.cos(th*.62)**.55
+    b=Soup(); n,m=(17,4) if lod=='near' else (9,3); th=np.linspace(-1.42,1.42,n); V=[];U=[];C=[]; um=np.array([0,.0185]); L=.0385*(1-.42*np.abs(th/1.42)**3.2)
     for j in range(1,m+1):
-        q=(j/m)**.9; rib=np.where(np.arange(n)%2,1,-1)*(.0009 if lod=='near' else 0)*q; r=L*q*(1+(.012*np.where(np.arange(n)%2,1,-1) if j==m and lod=='near' else 0)); x=np.sin(th)*r*.86; y=um[1]-np.cos(th)*r; h=.0097*np.sqrt(np.clip(1-(np.hypot(x/.027,(y-.004)/.025))**2.2,0,1))+rib*(j<m); V.append(np.stack([x,y,np.maximum(h,0)],1)); U.append(np.stack([th*.9,np.full(n,q)],1)); C.append(np.tile(np.array([1,.97,.92])*(.78+.22*q),(n,1))*(1-.13*(np.arange(n)%2==0))[:,None])
+        q=(j/m)**.9; rib=np.where(np.arange(n)%2,1,-1)*(.0015 if lod=='near' else 0)*q; r=L*q*(1+(.012*np.where(np.arange(n)%2,1,-1) if j==m and lod=='near' else 0)); x=np.sin(th)*r*.86; y=um[1]-np.cos(th)*r; h=(.0097 if lod=='near' else .0135)*np.sqrt(np.clip(1-(np.hypot(x/.027,(y-.004)/.025))**2.2,0,1))+rib*(j<m); V.append(np.stack([x,y,np.maximum(h,0)],1)); U.append(np.stack([th*.9,np.full(n,q)],1)); C.append(np.tile(np.array([1.06,.93,.86])*(.70+.34*q)*(np.array([1,.86,.78]) if j==2 else 1),(n,1))*(1-.24*(np.arange(n)%2==0))[:,None])
     V=[np.array([[0,um[1]+.001,.0055]])]+V; U=[np.array([[0,0]])]+U; C=[np.array([[.9,.8,.72]])]+C; f=[(0,1+i,2+i) for i in range(n-1)]+[q for j in range(m-1) for i in range(n-1) for q in((1+j*n+i,1+(j+1)*n+i,1+(j+1)*n+i+1),(1+j*n+i,1+(j+1)*n+i+1,1+j*n+i+1))]; b.add(np.concatenate(V),f,np.concatenate(U),np.concatenate(C),0); return b,'shell'
 def cone(lod):
     b=Soup(); n=lod=='near'; P=[(-.0215,.0072),(-.0165,.0150),(-.0120,.0176),(.004,.0128),(.0275,.0036)] if n else [(-.0185,.0130),(-.0120,.0178),(.0275,.0036)]; s=11 if n else 7; a=np.linspace(0,2*np.pi,s+1); V=[];U=[];C=[]
     for i,(x,r) in enumerate(P):
-        k=r*(1+(.05*np.cos(a-2.2) if n else 0)); dark=np.exp(-((a-4.4)/.32)**2)*(x>-.014)*.75; V.append(np.stack([np.full(s+1,x),np.cos(a)*k,np.sin(a)*k+.016-(x+.0275)*.10],1)); U.append(np.stack([a/(2*np.pi)*2,np.full(s+1,x/.055+.5)],1)); C.append(np.array([1.02,.95,.84])*(1-dark)[:,None])
+        k=r*(1+(.05*np.cos(a-2.2) if n else 0)); dark=np.exp(-((a-4.4)/.32)**2)*(x>-.014)*.85; V.append(np.stack([np.full(s+1,x),np.cos(a)*k,np.sin(a)*k+.016-(x+.0275)*.10],1)); U.append(np.stack([a/(2*np.pi)*2,np.full(s+1,x/.055+.5)],1)); C.append(np.array([1.02,.95,.84])*(1-dark)[:,None])
     f=[q for i in range(len(P)-1) for j in range(s) for q in((i*(s+1)+j,(i+1)*(s+1)+j,(i+1)*(s+1)+j+1),(i*(s+1)+j,(i+1)*(s+1)+j+1,i*(s+1)+j+1))]; b.add(np.concatenate(V),[(p,r,q) for p,q,r in f],np.concatenate(U),np.concatenate(C),0)
     for i,x,o_ in((0,-.0275,1),(len(P)-1,.0278,0)): v=np.concatenate([V[i],[[x,0,.016-(x+.0275)*.10]]]); b.add(v,[(j+1,j,s+1) if o_ else (j,j+1,s+1) for j in range(s)],np.concatenate([U[i],[[.5,x/.055+.5]]]),np.array([.95,.80,.66])*(1 if o_ else .5),0)
     return b,'shell'
