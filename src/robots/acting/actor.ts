@@ -140,7 +140,9 @@ export class Actor {
   // (the chain below up brought to its place: the joints' own world turns are made up here, not read back)
   private solve(L: Limb, at: THREE.Vector3, turn: THREE.Quaternion | null, end: THREE.Object3D | null, leg = false) {
     const A = Actor, par = L.up.parent!, t = A.c;
-    if (L.yaw) { const yp = L.yaw.parent!; t.copy(at); yp.worldToLocal(t); const y = Math.atan2(t.x - L.yaw.position.x, t.z - L.yaw.position.z); L.yaw.quaternion.setFromAxisAngle(UP, y); L.yaw.updateMatrixWorld(true); }
+    if (L.yaw) { const yp = L.yaw.parent!; t.copy(at); yp.worldToLocal(t); const hx = L.home.x - L.hip.x, hz = L.home.z - L.hip.z, h = Math.hypot(hx, hz) || 1, ox = hx / h, oz = hz / h; let dx = t.x - L.yaw.position.x, dz = t.z - L.yaw.position.z; const out = dx * ox + dz * oz, in_ = 0.4 * h - out;
+      // (a foot that passes under its own hip does not swing the leg about: the hip goes on pointing outward, the thigh leans)
+      if (in_ > 0) { dx += ox * in_; dz += oz * in_; } const y = Math.atan2(dx, dz); L.yaw.quaternion.setFromAxisAngle(UP, y); L.yaw.updateMatrixWorld(true); }
     t.copy(at); par.worldToLocal(t); let short = 0;
     if (L.bones) {
       // (a knee points ahead and a little up in the body's own upright frame, however the hips are bent; an elbow goes with its chest)

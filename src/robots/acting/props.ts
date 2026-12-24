@@ -6,17 +6,19 @@
 // Every mesh is made once, inside quietly(), at load; nothing here makes anything of three.js in an update, and nothing draws
 // from Math.random.
 //
-//   props.begin(dt)                              at the start of an update
-//   props.thing('log', 'wood').lies(p, q, s)     where it lies in the world
-//   props.thing('log', 'wood').at('at_carry')    at a place on the body
-//   props.thing('log', 'wood').goes(A, B, u, arc)  between two places, u from the job's clock
-//   props.settle(rig, root)                      after the body's joints are set, before hands.solve
-//   props.after(rig, root)                       after hands.solve: what hangs on a hand, rope, loose bits
+//   const p = propsOf(p0)                      in character.task and the rest
+//   p.it('held', 'wood').lies(p, q, s)         where it lies in the world
+//   p.it('held', 'wood').at('at_carry')        at a place on the body: the hands go to its grips there
+//   p.it('held', 'wood').goes(A, B, u, arc)    between two places, u from the job's clock
+// A tool for two hands leads too: place it in the world or at 'root' and put both hands on it. Only what one hand alone holds
+// may be placed at that hand's marker.
 import * as THREE from 'three';
-import type { Grip, Id, Quat, Rig, V3 } from './types';
+import type { Grip, Host, Id, Props, Quat, V3 } from './types';
+import type { Body } from './rig';
+import type { Places } from './hands';
 import { hk, noise } from './math';
 
-/** Where a thing can be: a frame ('world', 'root', a joint or marker) and its place and turn in it. */
+/** Where a thing can be: a frame ('' the world, 'root' the drawn body on the ground, a joint or marker) and its place and turn in it. */
 export interface Spot { on: string; p: V3; q: Quat }
 const Q1: Quat = { x: 0, y: 0, z: 0, w: 1 }, O: V3 = { x: 0, y: 0, z: 0 };
 export const spot = (on: string, p: V3 = O, q: Quat = Q1): Spot => ({ on, p, q });
@@ -32,10 +34,10 @@ export function gripsOf(geo: THREE.BufferGeometry, as: Grip['as'] = 'under'): Gr
   const long = sx >= sy && sx >= sz ? 'x' : sy >= sz ? 'y' : 'z', small = Math.max(sx, sy, sz) < 0.36, k = small ? 0.5 : 1 / 6, r = Math.min(0.5 * Math.min(sy, sx, sz), 0.06);
   const g = (s: number): Grip => {
     // (a small thing is held from its two sides, a long one from below at a third and two thirds)
-    if (small) return long === 'y' ? { p: { x: cx + s * sx * 0.5, y: cy, z: cz }, along: { x: 0, y: 1, z: 0 }, out: { x: s, y: 0, z: 0 }, r, as: 'rim' } : { p: { x: cx + s * sx * 0.5, y: cy - sy * 0.12, z: cz }, along: { x: 0, y: 0, z: 1 }, out: { x: s, y: -0.35, z: 0 }, r, as: 'under' };
-    if (long === 'x') return { p: { x: cx + s * sx * k, y: b.min.y, z: cz }, along: { x: 0, y: 0, z: 1 }, out: { x: 0, y: -1, z: 0 }, r, as };
-    if (long === 'z') return { p: { x: cx, y: b.min.y, z: cz + s * sz * k }, along: { x: 1, y: 0, z: 0 }, out: { x: 0, y: -1, z: 0 }, r, as };
-    return { p: { x: cx, y: cy - s * sy * k, z: b.min.z }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: -1 }, r, as: 'bar' };
+    if (small) return long === 'y' ? { p: { x: cx + s * sx * 0.5, y: cy, z: cz }, along: { x: 0, y: 1, z: 0 }, out: { x: -s, y: 0, z: 0 }, r, as: 'rim' } : { p: { x: cx + s * sx * 0.5, y: cy - sy * 0.12, z: cz }, along: { x: 0, y: 1, z: 0 }, out: { x: -s, y: 0.35, z: 0 }, r, as: 'under' };
+    if (long === 'x') return { p: { x: cx + s * sx * k, y: b.min.y, z: cz }, along: { x: s, y: 0, z: 0 }, out: { x: 0, y: 1, z: 0 }, r, as };
+    if (long === 'z') return { p: { x: cx, y: b.min.y, z: cz + s * sz * k }, along: { x: 0, y: 0, z: s }, out: { x: 0, y: 1, z: 0 }, r, as };
+    return { p: { x: cx, y: cy - s * sy * k, z: b.min.z }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: 1 }, r, as: 'bar' };
   };
   return [g(1), g(-1)];
 }
@@ -45,39 +47,52 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 
 export class Thing {
   key = ''; kind = ''; grips: Grip[] = [];
-  /** What is drawn: its place in the world is right from settle() on. */
+  /** What is drawn: right after the actor's reach. */
   readonly node = new THREE.Group(); mesh: THREE.Object3D | null = null;
-  asked = false; shown = false; a: Spot | null = null; b: Spot | null = null; u = 1; arc = 0; size = 1; spin: Quat | null = null;
-  last = ''; age = 0; private fp = new THREE.Vector3(); private fq = new THREE.Quaternion(); fade = 0.25;
+  asked = false; shown = false; ghost = false; size = 1; age = 9; fade = 0.25; by: 'hand' | 'world' | 'stand-in' = 'world';
+  /** The frame it leads in this update ('' the world, 'root', a joint or marker) and its place in it. Hands ask for this. */
+  readonly f = { on: '', p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 };
+  private last = ''; private fp = new THREE.Vector3(); private fq = new THREE.Quaternion(); private lp = new THREE.Vector3(); private lq = new THREE.Quaternion();
+  constructor(readonly body: Body, readonly clock: { dt: number }) {}
   /** Lying, standing or held at one place. */
   at(on: string, p: V3 = O, q: Quat = Q1) { return this.goes(null, spot(on, p, q), 1); }
-  lies(p: V3, q: Quat = Q1, s = 1) { this.size = s; return this.at('world', p, q); }
-  /** On its way from A to B: u 0..1 on the job's clock, bowing up by arc. */
-  goes(a: Spot | null, b: Spot, u: number, arc = 0) { this.asked = true; this.a = a; this.b = b; this.u = u; this.arc = arc; return this; }
-  scaled(s: number) { this.size = s; return this; }
-  /** Turned a little about its own middle, over and above its place (handling it, a knock). */
-  turn(q: Quat | null) { this.spin = q; return this; }
-  /** Hangs on a hand, so it can only be placed after the arms. */
-  get onHand() { return !!this.b && /^at_(hand|foot|paw|flip)/.test(this.b.on); }
-  place(rig: Rig, root: THREE.Object3D, dt: number) {
-    const b = this.b!, a = this.u < 1 ? this.a : null, key = b.on + (a ? '<' + a.on : '');
-    put(b, rig, root, _v, _q);
-    if (a) { const e = jerk(this.u); put(a, rig, root, _w, _r); _v.lerpVectors(_w, _v, e); _v.y += this.arc * Math.sin(Math.PI * e); _r.slerp(_q, e); _q.copy(_r); }
-    // (another place than before, without a way asked for: from where it was shown)
-    if (this.shown && this.last && this.last !== key && !(a && this.last === a.on) && !(this.last.startsWith(b.on + '<'))) { this.age = 0; this.fp.copy(this.node.position).sub(_v); this.fq.copy(_q).invert().premultiply(this.node.quaternion); }
-    else if (!this.shown) { this.age = 9; }
-    this.last = key; this.age += dt;
+  lies(p: V3, q: Quat = Q1, s = 1) { this.size = s; return this.at('', p, q); }
+  /** On its way from a to b: u 0..1 on the job's clock, bowing up by arc. Size and turn are set before this. */
+  goes(a: Spot | null, b: Spot, u: number, arc = 0) {
+    const f = this.f, first = !this.asked; this.asked = true; f.s = this.size; const way = a && u < 1 ? a : null, key = b.on + (way ? '<' + way.on : '');
+    // (another place than before, without a way asked for: from where it was shown, the difference dying out)
+    if (!this.shown) this.age = 9; else if (first && this.last !== key && !(way && this.last === way.on) && !this.last.startsWith(b.on + '<')) { this.age = 0; const r = this.body.root; toRoot(b, this.body, _v, _q); this.fp.copy(this.lp).sub(_v); this.fq.copy(_q).invert().premultiply(this.lq); void r; }
+    if (first) { this.last = key; this.age += this.clock.dt; }
+    if (!way && this.age >= this.fade) { f.on = b.on; f.p.set(b.p.x, b.p.y, b.p.z); f.q.set(b.q.x, b.q.y, b.q.z, b.q.w); return this; }
+    if (way && way.on === '' && b.on === '' && this.age >= this.fade) { const e = jerk(u); f.on = ''; f.p.set(way.p.x, way.p.y, way.p.z).lerp(_v.set(b.p.x, b.p.y, b.p.z), e); f.p.y += arc * Math.sin(Math.PI * e); f.q.set(way.q.x, way.q.y, way.q.z, way.q.w).slerp(_q.set(b.q.x, b.q.y, b.q.z, b.q.w), e); return this; }
+    toRoot(b, this.body, _v, _q); f.on = 'root';
+    if (way) { const e = jerk(u); toRoot(way, this.body, _w, _r); _v.lerpVectors(_w, _v, e); _v.y += arc / this.body.scale * Math.sin(Math.PI * e); _r.slerp(_q, e); _q.copy(_r); }
     if (this.age < this.fade) { const k = 1 - jerk(this.age / this.fade); _v.addScaledVector(this.fp, k); _r.identity().slerp(this.fq, k); _q.premultiply(_r); }
-    if (this.spin) _q.multiply(_r.set(this.spin.x, this.spin.y, this.spin.z, this.spin.w));
-    this.node.position.copy(_v); this.node.quaternion.copy(_q); this.node.scale.setScalar(this.size); this.node.visible = this.shown = true; this.node.updateMatrixWorld(true);
+    f.p.copy(_v); f.q.copy(_q); return this;
   }
+  /** Its size. Say it before the place. */
+  scaled(s: number) { this.size = s; return this; }
+  /** Turned a little about its own middle, over and above its place (handling it, a knock). After the place. */
+  turn(q: Quat) { this.f.q.multiply(_r.set(q.x, q.y, q.z, q.w)); return this; }
+  /** Not drawn: until the touch the island's own drawing is the thing. */
+  unseen(on = true) { this.ghost = on; return this; }
+  /** A point of the thing in the world now (an edge, an end), as the job counts it. */
+  point(p: V3, out = new THREE.Vector3()) { const f = this.f; out.set(p.x, p.y, p.z).multiplyScalar(f.s).applyQuaternion(f.q).add(f.p); if (f.on) this.body.node(f.on)?.localToWorld(out); return out; }
+  /** Drawn where it leads, after the reach. */
+  draw() {
+    const f = this.f, n = this.node, o = f.on ? this.body.node(f.on) : null; n.position.copy(f.p); n.quaternion.copy(f.q);
+    if (o) { o.localToWorld(n.position); n.quaternion.premultiply(o.getWorldQuaternion(_r)); }
+    n.scale.setScalar(f.s); n.visible = !this.ghost; this.shown = true; n.updateMatrixWorld(true); const r = this.body.root; this.lp.copy(n.position); r.worldToLocal(this.lp); this.lq.copy(n.quaternion).premultiply(r.getWorldQuaternion(_r).invert());
+  }
+  hide() { if (this.shown) { this.shown = false; this.node.visible = false; this.last = ''; } }
 }
-function put(s: Spot, rig: Rig, root: THREE.Object3D, p: THREE.Vector3, q: THREE.Quaternion) {
-  p.set(s.p.x, s.p.y, s.p.z); q.set(s.q.x, s.q.y, s.q.z, s.q.w); if (s.on === 'world') return;
-  const n = s.on === 'root' ? root : (rig.marks[s.on] ?? rig.joints[s.on])?.node as THREE.Object3D; if (!n) return;
-  n.matrixWorld.decompose(_s, _r2, _s2); p.applyMatrix4(n.matrixWorld); q.premultiply(_r2);
+/** A spot in the drawn body's own frame, as the body stood at the last update. */
+function toRoot(s: Spot, body: Body, p: THREE.Vector3, q: THREE.Quaternion) {
+  p.set(s.p.x, s.p.y, s.p.z); q.set(s.q.x, s.q.y, s.q.z, s.q.w); if (s.on === 'root') return;
+  if (s.on) { const n = body.node(s.on); if (n) { n.localToWorld(p); q.premultiply(n.getWorldQuaternion(_r2)); } }
+  body.root.worldToLocal(p); q.premultiply(body.root.getWorldQuaternion(_r2).invert());
 }
-const _r2 = new THREE.Quaternion(), _s2 = new THREE.Vector3();
+const _r2 = new THREE.Quaternion();
 
 /** A rope through points, hanging between them. Points are kept from the last update; the drawn skin is one buffer. */
 export class Rope {
@@ -140,44 +155,79 @@ export class Bits {
 
 /** The shapes a resident can hold, by name: from the island (its items and pieces) or from the tools' own file. */
 export interface Library { shape(name: string): { geo: THREE.BufferGeometry; mat: THREE.Material; grips?: Grip[] } | null; tool(name: string): THREE.Object3D | null }
+/** What the whole island gives once, at load, before any actor is made (inside quietly). Without it things are only places with
+ *  grips: enough for the tests. */
+export interface Stock { lib: Library; names: readonly string[]; rope: THREE.Material; bits: THREE.Material }
+let stock: Stock | null = null;
+export const useStock = (s: Stock | null) => { stock = s; };
+/** Size of what the tests hold without a drawing: length along x, height, depth. */
+const BOX: Record<string, V3> = { wood: { x: 0.85, y: 0.12, z: 0.12 }, drift: { x: 0.3, y: 0.1, z: 0.12 }, shell: { x: 0.12, y: 0.05, z: 0.1 }, stone: { x: 0.24, y: 0.16, z: 0.2 }, coconut: { x: 0.22, y: 0.22, z: 0.22 }, plank: { x: 0.6, y: 0.05, z: 0.36 }, piece: { x: 0.09, y: 1.9, z: 0.09 }, post: { x: 0.11, y: 1.7, z: 0.11 }, long: { x: 0.08, y: 2.62, z: 0.08 }, grass: { x: 0.28, y: 0.9, z: 0.28 } };
+const bare = (n: string) => { const b = BOX[n]; return b ? gripsOf(new THREE.BoxGeometry(b.x, b.y, b.z)) : []; };
 
-export class Props {
-  readonly group = new THREE.Group(); private pool: Thing[] = []; readonly ropes: Rope[]; readonly bits: Bits; private dt = 0;
-  private meshes = new Map<string, THREE.Object3D>(); private grip = new Map<string, Grip[]>();
-  /** Make inside quietly(). lib gives the shapes; names are those it must have ready (nothing is made later). */
-  constructor(readonly id: Id, readonly lib: Library, names: readonly string[], ropeMat: THREE.Material, bitMat: THREE.Material, slots = 8) {
-    for (let i = 0; i < slots; i++) { const t = new Thing(); t.node.visible = false; this.pool.push(t); this.group.add(t.node); }
-    this.ropes = [new Rope(ropeMat), new Rope(ropeMat)]; for (const r of this.ropes) this.group.add(r.mesh);
-    this.bits = new Bits(bitMat); this.group.add(this.bits.mesh);
+export class JobProps implements Props, Places {
+  readonly group = new THREE.Group(); private pool: Thing[] = []; readonly ropes: Rope[]; readonly bits: Bits; readonly clock = { dt: 0 };
+  private meshes = new Map<string, THREE.Object3D>(); private grip = new Map<string, Grip[]>(); private veils = new Map<number, boolean>(); private main = '';
+  readonly root: THREE.Object3D; private out = { p: { x: 0, y: 0, z: 0 }, q: { x: 0, y: 0, z: 0, w: 1 }, kind: '', by: 'none' as 'hand' | 'world' | 'stand-in' | 'none' };
+  /** What is looked at (gaze.ts): said by the job each update, the strongest wins. */
+  readonly focus = { p: { x: 0, y: 0, z: 0 }, w: 0, share: 1, key: '' };
+  /** Make inside quietly(). */
+  constructor(readonly body: Body, readonly host: Host, slots = 8) {
+    const s = stock, plain = s ? null : new THREE.MeshBasicMaterial();
+    for (let i = 0; i < slots; i++) { const t = new Thing(body, this.clock); t.node.visible = false; this.pool.push(t); this.group.add(t.node); }
+    this.ropes = [new Rope(s?.rope ?? plain!), new Rope(s?.rope ?? plain!)]; for (const r of this.ropes) this.group.add(r.mesh);
+    this.bits = new Bits(s?.bits ?? plain!); this.group.add(this.bits.mesh); this.root = body.root;
     // (for each shape two copies: a log in the arms and a stand-in of another)
-    for (const n of names) for (const c of ['', '#2']) { const s = lib.shape(n), o = s ? new THREE.Mesh(s.geo, s.mat) : lib.tool(n); if (!o) continue; o.traverse((m) => { m.castShadow = true; m.raycast = () => {}; }); o.visible = false; this.meshes.set(n + c, o); this.group.add(o); this.grip.set(n, s ? s.grips ?? gripsOf(s.geo) : TOOL_GRIPS[n.split(':')[0]] ?? []); }
+    if (s) for (const n of s.names) for (const c of ['', '#2']) { const g = s.lib.shape(n), o = g ? new THREE.Mesh(g.geo, g.mat) : s.lib.tool(n); if (!o) continue; o.traverse((m) => { m.castShadow = true; }); o.visible = false; this.meshes.set(n + c, o); this.group.add(o); this.grip.set(n, g ? g.grips ?? gripsOf(g.geo) : TOOL_GRIPS[n.split(':')[0]] ?? []); }
+    else { for (const n of Object.keys(BOX)) this.grip.set(n, bare(n)); for (const n of Object.keys(TOOL_GRIPS)) this.grip.set(n, TOOL_GRIPS[n]); }
     this.group.traverse((m) => { m.raycast = () => {}; });
+    // ('root' as a frame a hand can be sent in)
+    if (!body.marks.root) Object.defineProperty(body.marks, 'root', { value: { name: 'root', node: body.root, rest: { p: O, q: Q1 }, limit: null, pole: null }, enumerable: false });
   }
-  /** The joints and the drawn root, for blocks that count in the body's own frame. The actor calls it once. */
-  rig: Rig | null = null; root: THREE.Object3D | null = null; veil: (item: number, on: boolean) => void = () => {};
-  bind(rig: Rig, root: THREE.Object3D, veil?: (item: number, on: boolean) => void) { this.rig = rig; this.root = root; if (veil) this.veil = veil; }
-  begin(dt: number) { this.dt = dt; for (const t of this.pool) { t.asked = false; t.spin = null; t.size = 1; } for (const r of this.ropes) r.asked = false; }
-  /** The thing by that key, drawn as `shape`. Say where it is on the same line. */
-  thing(key: string, shape: string): Thing {
-    let t = this.pool.find((x) => x.key === key); if (!t) { t = this.pool.find((x) => !x.shown && !x.asked) ?? this.pool[0]; t.key = key; t.last = ''; t.shown = false; }
-    if (t.kind !== shape) { if (t.mesh) { t.mesh.visible = false; this.group.add(t.mesh); } const m = this.meshes.get(shape), m2 = m?.parent === this.group ? m : this.meshes.get(shape + '#2'); t.mesh = m2 ?? null; if (t.mesh) { t.mesh.position.set(0, 0, 0); t.mesh.quaternion.identity(); t.mesh.visible = true; t.node.add(t.mesh); } t.kind = shape; t.grips = this.grip.get(shape) ?? []; }
-    return t;
+  begin(dt: number) { this.clock.dt = dt; this.main = ''; this.focus.w = 0; for (const t of this.pool) { t.asked = false; t.ghost = false; t.size = 1; } for (const r of this.ropes) r.asked = false; for (const k of this.veils.keys()) this.veils.set(k, false); }
+  /** The thing by that key, drawn as `shape`. Say where it is on the same line: it('held', 'wood').at('at_carry'). */
+  it(key: string, shape: string): Thing {
+    let t: Thing | undefined; for (const x of this.pool) if (x.key === key) { t = x; break; }
+    if (!t) { for (const x of this.pool) if (!x.shown && !x.asked) { t = x; break; } t ??= this.pool[0]; t.key = key; t.hide(); }
+    if (t.kind !== shape) { if (t.mesh) { t.mesh.visible = false; this.group.add(t.mesh); } const m = this.meshes.get(shape), m2 = m?.parent === this.group ? m : this.meshes.get(shape + '#2'); t.mesh = m2 ?? null; if (t.mesh) { t.mesh.position.set(0, 0, 0); t.mesh.quaternion.identity(); t.mesh.visible = true; t.node.add(t.mesh); } t.kind = shape; t.grips = this.grip.get(shape) ?? NONE; }
+    if (!this.main || key === 'held') this.main = key; return t;
   }
-  has(key: string) { return this.pool.some((x) => x.key === key && x.shown); }
-  find(name: string) { const k = name.replace('thing:', ''), t = this.pool.find((x) => x.key === k && x.asked); return t ? t.node : null; }
-  /** Things that lead: placed before the arms. */
-  settle(rig: Rig, root: THREE.Object3D) { for (const t of this.pool) { if (!t.asked) { if (t.shown) { t.shown = false; t.node.visible = false; t.last = ''; } } else if (!t.onHand) t.place(rig, root, this.dt); } }
-  /** Things that hang on a hand, rope and bits: after the arms. */
-  after(rig: Rig, root: THREE.Object3D) { for (const t of this.pool) if (t.asked && t.onHand) t.place(rig, root, this.dt); for (const r of this.ropes) r.draw(); this.bits.step(this.dt); }
+  grips(shape: string): readonly Grip[] { return this.grip.get(shape) ?? NONE; }
+  has(key: string) { for (const x of this.pool) if (x.key === key && x.shown) return true; return false; }
+  frame(key: string) { for (const x of this.pool) if (x.key === key && x.asked) return x.f; return null; }
+  /** The island's own drawing of a lying thing hidden while ours stands for it (drawing only; let go by itself). */
+  veil(item: number, on = true) { if (on) { if (!this.veils.has(item)) this.host.veil(item, true); this.veils.set(item, true); } }
+  /** Look there (gaze.ts takes the strongest of an update). share: how much of it the head may take. */
+  look(at: V3, w = 1, share = 1, key = '') { const f = this.focus; if (w <= f.w) return; f.w = w; f.share = share; f.p.x = at.x; f.p.y = at.y; f.p.z = at.z; f.key = key; }
+  thing(_id: Id) { for (const t of this.pool) if (t.key === this.main && t.asked) { const o = this.out, n = t.node; o.p.x = n.position.x; o.p.y = n.position.y; o.p.z = n.position.z; o.q.x = n.quaternion.x; o.q.y = n.quaternion.y; o.q.z = n.quaternion.z; o.q.w = n.quaternion.w; o.kind = t.kind; o.by = t.by; return o; } return null; }
+  update() { for (const t of this.pool) if (t.asked) t.draw(); else t.hide(); for (const r of this.ropes) r.draw(); this.bits.step(this.clock.dt); for (const [k, on] of this.veils) if (!on) { this.host.veil(k, false); this.veils.delete(k); } }
+  snap() { for (const t of this.pool) t.age = 9; }
   each(f: (t: Thing) => void) { for (const t of this.pool) if (t.shown) f(t); }
 }
+/* ---------- from one to another (3.5) ---------- */
+/** A thing held out to somebody: where it is now, and how long until the island gives it to him. */
+export interface Passing { from: Id; kind: string; shape: string; size: number; p: V3; q: Quat; left: number; ready: number }
+const passing = new Map<Id, Passing & { stale: number; since: number }>();
+/** Said by the giver each update. */
+export const passOn = (to: Id, o: Passing) => { passing.set(to, { ...o, stale: 0, since: -1 }); };
+/** What is held out to it, if anyone does. */
+export const passed = (id: Id): Passing | null => { const o = passing.get(id); return o && o.since < 0 && o.ready > 0.5 ? o : null; };
+/** It has just become its own: where from, and how far on its way into its arms (0..1 in .75 s; the first third the giver still has it). */
+export const taken = (id: Id, kind: string, now: number): { p: V3; q: Quat; u: number } | null => { const o = passing.get(id); if (!o || o.kind !== kind || o.stale > 1 && o.since < 0) return null; if (o.since < 0) o.since = now; const u = (now - o.since) / 0.9; if (u >= 1) { passing.delete(id); return null; } return { p: o.p, q: o.q, u: Math.max(0, (u - 0.3) / 0.7) }; };
+/** The giver's side after the change: the thing it still touches, for .3 s. */
+export const givenAway = (from: Id, now: number): Passing | null => { for (const o of passing.values()) if (o.from === from && o.since >= 0 && now - o.since < 0.3) return o; return null; };
+/** Offers grow old when nobody says them any more. */
+export const agePassing = (from: Id, dt: number) => { for (const [k, o] of passing) if (o.from === from) { o.stale += dt; if (o.stale > 3) passing.delete(k); } };
+
+const NONE: Grip[] = [];
+/** The props a character is given, with all they can do (parts.ts always makes these). */
+export const propsOf = (p: Props) => p as JobProps;
 
 /* ---------- tools, until dot-dogu brings its own ---------- */
 // y along the handle, the working edge toward +z, the origin at the lower hand's grip. grips: lower hand, upper hand.
-const bar = (y: number, r = 0.014): Grip => ({ p: { x: 0, y, z: 0 }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: -1 }, r, as: 'bar' });
+const bar = (y: number, r = 0.014): Grip => ({ p: { x: 0, y, z: 0 }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: 1 }, r, as: 'bar' });
 export const TOOL_GRIPS: Record<string, Grip[]> = {
   axe: [bar(0), bar(0.2)], hoe: [bar(0), bar(0.24)], hammer: [bar(0)], mallet: [bar(0)], sickle: [bar(0)], blade: [bar(0)],
-  plane: [{ p: { x: 0, y: 0.05, z: 0 }, along: { x: 0, y: 0, z: 1 }, out: { x: 0, y: 1, z: 0 }, r: 0.02, as: 'bar' }], fork: [bar(0.7), bar(0.35)],
+  plane: [{ p: { x: 0, y: 0.05, z: 0 }, along: { x: 0, y: 0, z: 1 }, out: { x: 0, y: -1, z: 0 }, r: 0.02, as: 'bar' }], fork: [bar(0.7), bar(0.35)],
 };
 /** Where a tool's edge is, in its own frame: what must land on the mark. */
 export const TOOL_EDGE: Record<string, V3> = { axe: { x: 0, y: 0.4, z: 0.075 }, hoe: { x: 0, y: 0.56, z: 0.15 }, hammer: { x: 0, y: 0.17, z: 0.05 }, mallet: { x: 0, y: 0.16, z: 0.055 }, sickle: { x: 0, y: 0.17, z: 0.1 }, blade: { x: 0, y: 0.13, z: 0.01 }, plane: { x: 0, y: 0, z: 0 } };

@@ -36,3 +36,5 @@ export function stage() {
   const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
   return { scene, sun, ground };
 }
+/** Dot's bench: a split trunk on four legs, its top .47 m high. */
+export function bench() { const g = new THREE.Group(), add = (a: number, b: number, c: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), mats.wood2); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); }; add(1.3, 0.06, 0.3, 0, 0.44, 0); for (const x of [-0.52, 0.52]) for (const z of [-0.1, 0.1]) add(0.06, 0.41, 0.06, x, 0.205, z); return g; }
