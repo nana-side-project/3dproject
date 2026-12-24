@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3528040,
+ "bytes": 3536584,
  "pictureBytes": 1445986,
  "pictures": {
   "calo_d.png": {
@@ -35,7 +35,7 @@
  "states": {
   "a": {
    "near": {
-    "triangles": 15989,
+    "triangles": 15986,
     "draws": 3,
     "min": [
      -0.7495,
@@ -93,7 +93,7 @@
   },
   "b": {
    "near": {
-    "triangles": 15987,
+    "triangles": 15988,
     "draws": 3,
     "min": [
      -0.8672,
