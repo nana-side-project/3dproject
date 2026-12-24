@@ -39,6 +39,9 @@ export interface Built2Host {
 export interface Built2 {
   /** Once a frame, when the residents have been moved. */
   update(): void;
+  /** Before anything of the frame is drawn, its shadows too: what is on its way is put where it is now — by then whoever
+   *  else draws what residents carry (robots/things2.ts) has let go of what is a piece. */
+  before(): void;
   /** Just before a camera draws, and from where (render/models2.ts models2View). */
   view(cam: object, v: Eye, at: { x: number; y: number; z: number }): void;
   /** The drawn model of a piece, for a hand (or anything else) to hold: a new object each time, with the piece's own origin,
@@ -159,6 +162,8 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
     }
   };
 
+  let due = false; const before = () => { if (!due) return; due = false; rove(); roving.updateMatrixWorld(true); };
+
   return {
     get settled() { return got.size >= asked; },
     update() {
@@ -167,9 +172,11 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
         s.b.old.forEach((o, k) => { if (modelOf(s.b.models[k])) for (const m of s.meshes[k]) if (!taken(m)) put(m, true); });
         const key = keyOf(s); if (key !== s.key) quietIds(() => anew(s, key));
       }
-      rove();
+      due = true;
     },
+    before,
     view(cam, v, at) {
+      before();
       for (const s of stands) {
         if (!s.pieces || !worldShown(s.b.root)) continue; const E = s.group.matrixWorld.elements;
         s.level = show(s.lv, cam, v, Math.hypot(E[12] - at.x, E[13] - at.y, E[14] - at.z), s.reach, (l, on) => { if (on && !s.levels[l]) { s.levels[l] = quietIds(() => make(s, l)); s.levels[l]!.updateMatrixWorld(true); } return s.levels[l]; });
