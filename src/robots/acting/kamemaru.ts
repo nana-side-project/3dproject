@@ -31,7 +31,7 @@ const inSlot = (t: number, len: number) => { slot.n = Math.floor(t / len); slot.
 // Green turtles go with both sides at once (their tracks show the flipper marks side by side, a loggerhead's by turns). The
 // flippers press, the body heaves forward and drops; then it lies still while they reach ahead. The island moves him evenly, so
 // the shell runs ahead of that point and falls back to it: `lead`. CYCLE is as long as his flippers can hold one place of sand.
-const CYCLE = 0.34, AHEAD = 0.05, PUSH0 = 0.05, PUSH1 = 0.55;
+const CYCLE = 0.34, AHEAD = 0.07, PUSH0 = 0.05, PUSH1 = 0.55;
 const leadAt = (ph: number) => CYCLE * (sm(PUSH0, PUSH1, ph) - ph) - 0.2 * CYCLE - AHEAD;
 /** The hind paddles press with them, over the middle of the push (they are too short for all of it), and swing ahead after: back (+) 0 .. */
 const HIND = 0.128, hindAt = (ph: number) => { const x = CYCLE * sm(PUSH0, PUSH1, ph); return ph < PUSH1 ? Math.asin(clamp((x - CYCLE / 2) / HIND, -0.62, 0.62)) : lerp(0.67, -0.67, sm(PUSH1 + 0.03, 0.97, ph)); };
@@ -387,8 +387,9 @@ function partsOf(rig: Rig): PartsOf {
   seen.set(rig, p); return p;
 }
 // A flipper to its place on the sand. It is one long blade: it lies flat whichever way it reaches, bends within its own plane at
-// the wrist (which goes ahead), and the shoulder gives the last three centimetres. The far part follows the sand.
-const D = new THREE.Vector3(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(), W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), GIVE = 0.04;
+// the wrist (which goes ahead), and the shoulder gives the last three centimetres. The far part follows the sand;
+// where the arm is too short (he pushes himself up at the shelf) he stands on the ends of them.
+const D = new THREE.Vector3(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(), W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), GIVE = 0.05;
 /** How far each blade stayed from its place at the last update (m). For the check. */
 export const missed = [0, 0];
 function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
@@ -400,7 +401,7 @@ function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
     Z.crossVectors(D, U).multiplyScalar(m).normalize().addScaledVector(U, 0.12).addScaledVector(D, -0.12 * D.dot(U)).normalize();
     E.copy(D).multiplyScalar(x).addScaledVector(Z, r); frameOf(W1, E, U).multiply(g.qa); B.copy(D).multiplyScalar(d).sub(E); frameOf(W2, B, U).multiply(g.qb); const slope = -Math.asin(clamp(B.dot(U) / g.lb, -1, 1));
     S.fl.quaternion.slerp(W1, w); S.fl.position.copy(g.at).lerp(F, w); _q.copy(W1).invert().multiply(W2); S.wrist.quaternion.slerp(_q, w);
-    turn(S.tip, 0, 0, m * clamp(c[K.tipUpL + s] + w * (slope - g.slope) * (1 - M.air[s]) - w * 0.3 * M.air[s], -0.65, 0.65));
+    turn(S.tip, 0, 0, m * clamp(c[K.tipUpL + s] + w * (slope - g.slope) * (1 - M.air[s]) * (1 - clamp(missed[s] / 0.03)) - w * 0.3 * M.air[s], -0.65, 0.65));
   }
 }
 // how the neck bends: the pitch of each of its three parts against the body when it is all the way up and all the way down, the
