@@ -119,11 +119,11 @@ void main(){
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
   deep = mix(deep, 60.0, past * past);
-  vec3 bed = l2Lin(b2.rgb); bed *= mix(vec3(1.0), vec3(1.2, 1.45, 1.62), smoothstep(0.02, 0.3, dep) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
+  vec3 bed = l2Lin(b2.rgb); bed *= mix(vec3(1.0), vec3(1.2, 1.36, 1.48), smoothstep(0.02, 0.3, dep) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
   // (the ground under a film or just wetted: darker, deeper in colour)
   float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, 1.18), 0.0) * mix(vec3(1.0), vec3(0.52, 0.47, 0.43), wet * (1.0 - 0.9 * smoothstep(0.0, 0.13, dep)));
   // the water: red goes first; what is left is the blue-green it sends back itself
-  float mk = 1.0 + 2.0 * uMurk + 0.9 * st; vec3 Tr = exp(-vec3(0.42, 0.115, 0.078) * mk * deep * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
+  float mk = 1.0 + 2.0 * uMurk + 0.9 * st; vec3 Tr = exp(-vec3(0.33, 0.112, 0.078) * mk * deep * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
   vec3 body = mix(vec3(0.062, 0.108, 0.128), vec3(0.014, 0.062, 0.114), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uMurk * 0.6); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
   // nets of light on a shallow floor
   float net = pow(clamp(1.0 - abs(r1.a - r2.b * 0.35 - r3.a * 0.45 + 0.1) * 3.6, 0.0, 1.0), 3.0) * exp(-deep * 1.0) * smoothstep(0.05, 0.3, deep) * fine;
