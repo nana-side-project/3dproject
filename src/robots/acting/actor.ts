@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Ev, type Ground, type HandGoal, type Host, type Limit, type Parts, type Snap, type Tint, type V3, type Work } from './types';
 import type { Body, Limb } from './rig';
-import { Fade, clamp, exact, frameOf, lerp, sm5, twoBone, wrap } from './math';
+import { Fade, clamp, exact, frameOf, lerp, sm5, twoBone, wrap, sm } from './math';
 import { Planter } from './feet';
 import { Stance } from './stance';
 import { LEGS, leg as ownLeg, type NodeLike, type Q4 } from './lantern-body';
@@ -28,6 +28,11 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const LEAP = 5, SPIN: Record<string, number> = { dot: 11, rakko: 11, lantern: 9, kame: 3 };
 const UP = new THREE.Vector3(0, 1, 0), PULL_BACK = 0.06, HIP_LEAN = 0.75, CHEST_LEAN = 0.55;
 
+/** An elbow between two poses: its bend and its turn about the forearm each on their own, so that it stays a hinge. */
+function hinge(q: THREE.Quaternion, was: THREE.Quaternion, k: number) {
+  const a0 = 2 * Math.atan2(was.x, was.w), r0 = 2 * Math.atan2(was.y, was.w), a = (a0 + wrap(2 * Math.atan2(q.x, q.w) - a0) * k) / 2, r = (r0 + wrap(2 * Math.atan2(q.y, q.w) - r0) * k) / 2;
+  q.set(Math.sin(a) * Math.cos(r), Math.cos(a) * Math.sin(r), Math.sin(a) * Math.sin(r), Math.cos(a) * Math.cos(r));
+}
 export class Actor {
   readonly goal: Chan; readonly shown: Chan; readonly vel: Chan; readonly stance: Stance; readonly planter: Planter; readonly ground: Ground;
   work: Work | null = null; tint: Tint = { slow: 0, low: 0, lids: 0, stiff: 0, light: 0 };
@@ -160,7 +165,7 @@ export class Actor {
   // (the chain below up brought to its place: the joints' own world turns are made up here, not read back)
   private toe = 0; private heldOff = false;
   /** A hand turned about the length of its arm: the forearm turns with it, as far as it goes, and the wrist has only the rest. */
-  private rolls = [0, 0];
+  private rolls = [0, 0]; private reach = [0, 0]; private held = [Q(), Q(), Q()];
   private wring(L: Limb, end: THREE.Object3D) {
     const A = Actor, i = L.hip.x > 0 ? 0 : 1, q = end.quaternion, lim = this.body.joints[L.lo!.name].limit?.max.y ?? 1.6; let r = 2 * Math.atan2(q.y, q.w); if (Math.hypot(q.y, q.w) < 1e-3) r = this.rolls[i];
     r = this.rolls[i] + wrap(r - this.rolls[i]); if (Math.abs(r) > 2 * lim) r = wrap(r); this.rolls[i] = r;     // (the turn nearest to the one it had, within what both can do)
@@ -231,7 +236,10 @@ export class Actor {
     W.last.copy(A.b);
     // (nor does a hand turn over faster than an arm can turn it, whatever is asked)
     root.getWorldQuaternion(A.v); A.r.copy(A.v).invert().multiply(A.u); if (W.seen && !jump) { const a = W.turn.angleTo(A.r), most = (SPIN[this.ch.id] ?? 9) * s.dt; if (a > most) { A.r.copy(W.turn.slerp(A.r, most / a)); A.u.copy(A.v).multiply(A.r); } } W.turn.copy(A.r); W.seen = w > 0 || W.t < T;
-    if (w <= 0 && W.t >= T) return;
+    // (the arm's own joints go over from how they were held to how they reach, or its elbow would swing round in the frame it sets off)
+    const over = this.ch.id === 'dot' ? jump ? (w > 0 ? 1 : 0) : clamp(this.reach[i] + clamp((w > 0 ? sm(0, 0.4, w) : 0) - this.reach[i], -s.dt / 0.2, s.dt / 0.2)) : 1; this.reach[i] = w > 0 || over > 0 ? over : 0;
+    if (w <= 0 && W.t >= T && (over >= 1 || over <= 0)) { this.reach[i] = 0; return; }
+    if (over < 1) { this.held[0].copy(L.up.quaternion); this.held[1].copy(L.lo!.quaternion); this.held[2].copy(L.end!.quaternion); }
     // the end joint's place from the mark's; twice, as its limits may have turned it
     const sc = this.body.scale, end = L.end;
     if (end) {
@@ -241,6 +249,7 @@ export class Actor {
       this.heldOff = false; this.solve(L, A.a, A.r, end);
       L.mark.getWorldPosition(A.h); A.h.sub(A.g); if (!this.heldOff && A.h.lengthSq() > 1e-8) { A.a.sub(A.h); this.solve(L, A.a, A.r, end); }
     } else this.solve(L, A.g, null, null);
+    if (over < 1) { L.up.quaternion.slerp(this.held[0], 1 - over); hinge(L.lo!.quaternion, this.held[1], over); L.end!.quaternion.slerp(this.held[2], 1 - over); L.up.updateMatrixWorld(true); }
     this.miss[i] = L.mark.getWorldPosition(A.h).distanceTo(A.g);
   }
   /** This hand (a fore foot, a paw, a flipper) is off about something, or on its way back. */
