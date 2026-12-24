@@ -1,0 +1,63 @@
+{
+ "id": "uni",
+ "lane": "E",
+ "name": "ウニ (sea urchin, food)",
+ "builder": "src/robots/creatures.ts:51-70",
+ "note": "Centred, a little flat; the mouth is below.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.04858,
+     -0.03886,
+     -0.04858
+    ],
+    "max": [
+     0.04858,
+     0.03886,
+     0.04633
+    ],
+    "tol": 0.002
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "art/objects/uni/old.js",
+   "get": "make()",
+   "tint": "3b1736"
+  }
+ },
+ "triangles": {
+  "near": 2000,
+  "mid": 400,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "materials": 2,
+ "bytes": 300000,
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "needs": [
+  "grip"
+ ],
+ "stage": {
+  "sample": "Coconut",
+  "rest": "lie"
+ },
+ "sources": [
+  "shell picture: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}
