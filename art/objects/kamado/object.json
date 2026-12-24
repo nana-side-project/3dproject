@@ -8,8 +8,8 @@
   "sticks": { "from": "art/objects/kamado/old.js", "get": "sticks()", "tint": "6b4e33" }
  },
  "triangles": { "near": 4000, "mid": 1000, "far": 120, "shadow": 100 }, "upto": { "near": 8, "mid": 25 },
- "materials": 3, "bytes": 500000,
+ "materials": 4, "bytes": 500000,
  "anchors": { "flame": { "at": [0, 0.1, 0] } }, "needs": ["flame"],
  "stage": { "sample": "Rock" },
- "sources": [ "stone, bark, cut-end pictures: the kit's (own, art/kit/tex.py; bark photograph CC0, see art/kit/mats.py)", "shape: own" ]
+ "sources": [ "stone, bark, cut-end pictures: the kit's (own, art/kit/tex.py; bark photograph CC0, see art/kit/mats.py)", "ash picture: own (paint.py)", "shape: own" ]
 }

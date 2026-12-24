@@ -7,9 +7,17 @@
   "ring",
   "sticks"
  ],
- "bytes": 2365456,
- "pictureBytes": 2168702,
+ "bytes": 2631364,
+ "pictureBytes": 2421656,
  "pictures": {
+  "kamado/ash_d.png": {
+   "px": 512,
+   "bytes": 83142
+  },
+  "kamado/ash_n.png": {
+   "px": 512,
+   "bytes": 169812
+  },
   "rock_d.png": {
    "px": 768,
    "bytes": 118644
@@ -36,6 +44,7 @@
   }
  },
  "materials": [
+  "ash",
   "bark",
   "end",
   "rock"
@@ -43,8 +52,8 @@
  "states": {
   "ring": {
    "near": {
-    "triangles": 3787,
-    "draws": 3,
+    "triangles": 3971,
+    "draws": 2,
     "min": [
      -0.5307,
      -0.0485,
@@ -72,7 +81,7 @@
    },
    "far": {
     "triangles": 96,
-    "draws": 1,
+    "draws": 2,
     "min": [
      -0.4941,
      -0.0363,
@@ -179,18 +188,19 @@
  "sway": false,
  "sources": [
   "stone, bark, cut-end pictures: the kit's (own, art/kit/tex.py; bark photograph CC0, see art/kit/mats.py)",
+  "ash picture: own (paint.py)",
   "shape: own"
  ],
  "matched": {
   "ring/mid": [
-   0.96,
-   0.96,
+   0.95,
+   0.95,
    0.96
   ],
   "ring/far": [
-   0.75,
-   0.77,
-   0.81
+   0.83,
+   0.85,
+   0.88
   ],
   "sticks/mid": [
    0.96,
