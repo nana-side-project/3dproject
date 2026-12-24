@@ -18,7 +18,7 @@ import { kame } from '../src/robots/acting/kamemaru';
 
 export const CAST: Record<Id, Character> = { dot, lantern, rakko, kame };
 const args = process.argv.slice(2), loud = args.includes('-v'), who = args.find((a) => (IDS as readonly string[]).includes(a)) as Id | undefined, part = args.filter((a) => a !== who && a !== '-v')[0];
-const V = () => new THREE.Vector3();
+const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), TRACE = process.env.TRACE?.split('-').map(Number), ALL = !!process.env.ALL; let fast = '';   // (ALL=1: every failure, not the first of each test in a scene; TRACE=0.5-2: every frame of those seconds, the feet as seen from the body in cm, the fastest joint)
 interface Bad { test: string; scene: string; what: string }
 const bad: Bad[] = []; let ran = 0;
 const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, sole: 0.01, spin: { dot: 14, lantern: 14, rakko: 14, kame: 3 } as Record<Id, number>, jerk: 0.025, sameRate: 0.015 };
@@ -26,7 +26,7 @@ const LIMIT = { gripBest: 0.01, gripWorst: 0.02, slip: 0.005, slipWorst: 0.01, s
 export function makeActor(id: Id, host: Host) { return quietly(() => { const body = rigOf(stickBody(id), id); return { body, actor: new Actor(CAST[id], body, host, makeParts(CAST[id], body, host)) }; }); }
 
 function run(sc: Scene, rate: number, gaps = false) {
-  const w = new World(sc), { body, actor } = makeActor(sc.id, w.host), dt0 = 1 / rate, id = sc.id, note = (test: string, what: string) => { if (!sc.skip?.[test] && !bad.some((b) => b.test === test && b.scene === `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`)) bad.push({ test, scene: `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`, what }); };
+  const w = new World(sc), { body, actor } = makeActor(sc.id, w.host), dt0 = 1 / rate, id = sc.id, note = (test: string, what: string) => { if (!sc.skip?.[test] && (ALL || !bad.some((b) => b.test === test && b.scene === `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`))) bad.push({ test, scene: `${id} ${sc.name} @${rate}${gaps ? ' gaps' : ''}`, what }); };
   const watch = Object.values(body.marks).map((m) => m.node as THREE.Object3D), joints = Object.values(body.joints).map((j) => ({ n: j.node as THREE.Object3D, name: j.name, limit: j.limit }));
   const at = watch.map(() => [V(), V(), V()]), q = joints.map(() => new THREE.Quaternion()), knee = body.legs.map(() => V()), held = body.legs.map(() => V()), wasDown = body.legs.map(() => false); let frames = 0, slips = 0, downs = 0, touch = 0, touchBad = 0, worst = 0, seed = 7, acc = 0, still = 0, wasGoing = false, offMax = 0;
   const poses: { key: string; p: THREE.Vector3[] }[] = []; let lastStep = -1; const p = V(), r = V(), up = V(), inv = new THREE.Matrix4();
@@ -59,9 +59,10 @@ function run(sc: Scene, rate: number, gaps = false) {
       // T7
       if (s.jump) { at.forEach((a, i) => { watch[i].getWorldPosition(a[0]).applyMatrix4(inv); a[1].copy(a[0]); a[2].copy(a[0]); }); joints.forEach((j, i) => q[i].copy(j.n.quaternion)); still = 0; }
       else {
-        const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > LIMIT.spin[id] && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
+        fast = ''; let vm = 0; const k = (1 / 60) / dt; joints.forEach((j, i) => { const v = j.n.quaternion.angleTo(q[i]) / dt; if (v > vm) { vm = v; fast = `${j.name} ${v.toFixed(1)}`; } if (v > LIMIT.spin[id] && still > 2) note('T7', `${j.name} turns at ${v.toFixed(0)} rad/s at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); q[i].copy(j.n.quaternion); });
         if (rate === 60 && !gaps) at.forEach((a, i) => { const n = a[2]; watch[i].getWorldPosition(p).applyMatrix4(inv); const d2 = r.copy(p).addScaledVector(a[0], -2).add(a[1]).length(); if (d2 * k > LIMIT.jerk && still > 2) note('T7', `${watch[i].name} jerks ${(d2 * 100).toFixed(1)} cm at ${T} s (${s.act} ${s.kind} ${s.p.toFixed(2)})`); n.copy(a[1]); a[1].copy(a[0]); a[0].copy(p); });
       }
+      if (TRACE && rate === 60 && !gaps && s.now >= TRACE[0] && s.now <= TRACE[1]) console.log(T, s.act, 'go', s.speed.toFixed(2), 'v', Math.hypot(st.vx, st.vz).toFixed(2), 'turn', st.turn.toFixed(1), 'k', actor.planter.k.toFixed(2), 'top', p.setFromMatrixPosition(body.top.matrixWorld).y.toFixed(3), actor.planter.feet.map((f) => { const l = p.set(f.p.x - st.x, f.p.y, f.p.z - st.z).applyAxisAngle(UP, -st.head); return `${f.name}${f.down ? '_' : '^'}${f.timed ? 't' : ''}${f.v.toFixed(2)} ${(l.x * 100).toFixed(0)},${(l.y * 100).toFixed(0)},${(l.z * 100).toFixed(0)}`; }).join(' | '), fast);
       still++; void wasGoing; wasGoing = s.speed > 0.05;
       if (w.i !== lastStep) { lastStep = w.i; } if (i0 !== w.i || !w.done && w.snap.speed < 0.01 && w.snap.p > 0.985) poses.push({ key: `${i0}`, p: watch.map((o) => o.getWorldPosition(V()).applyMatrix4(inv)) });
     }
