@@ -22,14 +22,15 @@ export const FILMS = [
     cast: [S('lantern', [1.9, -.5, -1.2], [{ go: [.4, .1], job: 'fetch', dur: 3, holds: 'stone', data: { n: 0, kind: 'stone', item: 0 } }, { go: [-1, .5], job: 'stack', dur: 5, holds: '', data: { place: 'cairn', n: 2 } }, { stand: 2 }], { items: [{ x: .4, z: .1, ry: .4, s: .9, kind: 'stone' }], slots: { cairn: [0, 1, 2, 3].map(k => ({ at: { x: -1.6, y: .1 + .22 * k, z: .7 } })) }, next: { what: 'cairn', n: 2, appears: 'now' }, solid: [{ x: -1.6, z: .7, r: .12 }] })],
     stand: [['tsumi-ishi/a', -1.6, .1, .7, 0, 1.2], ['tsumi-ishi/b', -1.6, .32, .7, 1, 1]], 
     shots: [{ from: .5, upto: 10.1, track: { who: 0, sm: 1.8 }, cam: [{ t: 0, p: [-1.6, .75, 3.5], a: [-.25, .33, 0], f: 52 }] },
-      { from: 10.1, upto: 12.7, cam: [{ t: 0, p: [-.6, 1.05, 4.1], a: [-.95, .36, .4], f: 54 }] }] },   // (from the other side: there one sees the foot come down beside the pile, not in it)
+      { from: 10.1, upto: 11.5, cam: [{ t: 0, p: [-.6, 1.05, 4.1], a: [-.95, .36, .4], f: 54 }] },
+      { from: 11.5, upto: 13.2, cam: [{ t: 0, p: [-2.75, .7, 3.6], a: [-1.0, .36, .3], f: 52 }] }] },   // (from the other side: there one sees the foot come down beside the pile, not in it)
   { name: 'lantern-meet', about: 'やって来たドットとランタンがあいさつする', from: 1.3, upto: 8.2,
     cast: [S('lantern', [.5, .1, -.5], [{ stand: 2.4 }, { stand: 12, look: { x: -1.1, y: .7, z: .1 }, eyes: 'dot', set: { meet: 0 } }]),
       S('dot', [-2.5, -.7, 1.2], [{ go: [-.25, .0] }, { stand: 12, eyes: 'lantern', set: { meet: 0 } }])],
     talk: [{ at: 2.9, line: { act: 'greet', frame: null, age: 0, dur: 2.2, to: 'lantern', at: null, who: 'dot', conv: 1 } }, { at: 5.2, line: { act: 'greet', frame: null, age: 0, dur: 2.6, to: 'dot', at: null, who: 'lantern', conv: 2 } }],
     cam: [{ t: 0, p: [-.05, .7, 3.6], a: [-.18, .47, 0], f: 46 }] },
   /* ---------- Rakko ---------- */
-  { name: 'rakko-sea', about: 'ラッコがうにを持って浮かび上がり、あおむけで食べる', from: 31.9, upto: 41.3,
+  { name: 'rakko-sea', about: 'ラッコがうにを持って浮かび上がり、あおむけで食べる', from: 31.9, upto: 40,
     cast: [S('rakko', [.2, -6, 1.2], [{ job: 'forage', act: 'swim', dur: 36, set: { food: 'urchin', hunger: .5, sleepy: .2 } }, { job: 'eat', act: 'eat', dur: 15, set: { food: 'urchin' } }], { sea: -.3, deep: 3 })],
     wet: true, track: { who: 0, sm: 1 }, cam: [{ t: 0, p: [.75, .75, 2.5], a: [.05, -.12, 0], f: 46 }] },
   { name: 'rakko-shell', about: 'ラッコが貝を拾う',   // (a cut over the 1.3 s in which he lies still with the shell under his chin)
@@ -40,7 +41,7 @@ export const FILMS = [
     cast: [S('rakko', [-1.7, .2, Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [.42, .2], job: 'give', act: 'give', dur: 2.5, holds: '', data: { to: 'dot', what: 'wood' } }, { stand: 9, eyes: 'dot' }], { others: { dot: [.42, .201] } }),
       S('dot', [.42, .2, -Math.PI / 2], [{ stand: 60, eyes: 'rakko' }, { stand: 9, eyes: 'rakko' }])],
     talk: [{ at: 7.5, line: { act: 'received', frame: null, age: 0, dur: 2, to: 'rakko', at: null, who: 'dot', conv: 1 } }],
-    shots: [{ from: 3.3, upto: 7.9, cam: [{ t: 0, p: [-.6, 1.35, 3.3], a: [-.04, .45, .2], f: 46 }] }, { from: 7.9, upto: 9.45, cam: [{ t: 0, p: [1.35, .8, 2.9], a: [.02, .51, .2], f: 45 }] }] },
+    shots: [{ from: 4.5, upto: 7.9, cam: [{ t: 0, p: [-.6, 1.35, 3.3], a: [-.04, .45, .2], f: 46 }] }, { from: 7.9, upto: 9.45, cam: [{ t: 0, p: [-1.15, .85, 2.0], a: [.17, .56, .2], f: 41 }] }] },
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 6.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],

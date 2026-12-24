@@ -10,8 +10,8 @@ if (!dir) { console.error('join.mjs <folder> [out.mp4]'); process.exit(1) }
 // (film, from, upto: seconds of the film as it is shown)
 const PARTS = [
   ['ドット', [['dot-log', .8, 6.4], ['dot-bench', 3.2, 7.6], ['dot-think', 4.2, 8.5]]],
-  ['ランタン', [['lantern-probe', .2, 4.2], ['lantern-cairn', 1.2, 4], ['lantern-cairn', 6.6, 11.2], ['lantern-meet', .8, 6.6]]],
-  ['ラッコ', [['rakko-shell', .6, 5.6], ['rakko-sea', 2.2, 7.2], ['rakko-give', 1.8, 6.1]]],
+  ['ランタン', [['lantern-probe', .2, 4.2], ['lantern-cairn', 1.2, 4], ['lantern-cairn', 6.6, 9.4], ['lantern-cairn', 11, 12.6], ['lantern-meet', .8, 6.6]]],
+  ['ラッコ', [['rakko-shell', .6, 5.6], ['rakko-sea', 2.2, 7.2], ['rakko-give', .6, 4.95]]],
   ['カメマル', [['kame-crawl', 0, 3], ['kame-coconut', 3.7, 9.3], ['kame-glad', 1.3, 5.7]]],
 ]
 const FADE = .4, args = ['-y', '-loglevel', 'error'], f = [], ends = []; let n = 0, all = 0
