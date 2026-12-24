@@ -23,7 +23,7 @@ def plank(name,L,W,h,nx,top,side,seed=0.,live=.045,bow=0.,knots=(),r=.006,su=.62
         if np.ptp(w[:,1])>.2*sv: j=z[0]%n; k=j if face[j]%2==0 else (j+1)%n; w[:,1]=np.where(np.array([y%n==k for y in z]),w[:,1],w[[y%n==k for y in z],1].mean()+(1 if j==k else -1)*r*sv)
         lo.append(w)
     ob=add(name,v,f[::1],'wood',uv=np.concatenate(lo),col=np.concatenate(C),smooth=50)
-    for i,s in((0,-1),(m-1,1)): e=R[i]; cen=e.mean(0)-[0,0,0]; k=len(e); add(f'{name}_end{i}',np.vstack([e,cen]),[(j,(j+1)%k,k)[::s] for j in range(k)],'end',uv=np.column_stack([np.append(e[:,1],cen[1])*1.6+.5,np.append(e[:,2],cen[2])*1.6+.74+s*.06]),col=np.vstack([np.tile(np.asarray(col)*.86,(k,1)),np.asarray(col)[None]*.95]),smooth=30)
+    for i,s in((0,-1),(m-1,1)): e=R[i]; cen=e.mean(0)-[0,0,0]; k=len(e); add(f'{name}_end{i}',np.vstack([e,cen]),[(j,(j+1)%k,k)[::s] for j in range(k)],'end',uv=np.column_stack([np.append(e[:,1],cen[1])*2.2+.5,np.append(e[:,2],cen[2])*2.2+.94]),col=np.vstack([np.tile(np.asarray(col)*.86,(k,1)),np.asarray(col)[None]*.95]),smooth=30)
     return ob
 def curl(n,across):
     t=np.linspace(0,1,n); a=.6+t*2*math.pi*1.45; r=.0046+.0052*t**1.4; x=r*np.cos(a)*1.75+.006*S01(t,.72,1.); z=r*np.sin(a)*.76; P=[];C=[]; tint=np.array(lin('f0cf9a'))
