@@ -1,0 +1,311 @@
+{
+ "id": "oogata-gyo",
+ "name": "大きな魚 (titan triggerfish, leopard coral grouper, great barracuda, blacktip reef shark, live sharksucker)",
+ "lane": "J",
+ "file": "models/oogata-gyo.glb",
+ "stateNames": [
+  "gomamongara",
+  "suji-ara",
+  "onikamasu",
+  "blacktip",
+  "kobanzame"
+ ],
+ "bytes": 1708640,
+ "pictureBytes": 1059962,
+ "pictures": {
+  "oogata-gyo/ohkii_d.png": {
+   "px": 2048,
+   "bytes": 357408
+  },
+  "oogata-gyo/ohkii_n.png": {
+   "px": 2048,
+   "bytes": 702554
+  }
+ },
+ "materials": [
+  "ohkii"
+ ],
+ "states": {
+  "gomamongara": {
+   "near": {
+    "triangles": 5220,
+    "draws": 1,
+    "min": [
+     -0.1382,
+     -0.2921,
+     -0.62
+    ],
+    "max": [
+     0.1382,
+     0.3434,
+     0.4982
+    ]
+   },
+   "mid": {
+    "triangles": 1070,
+    "draws": 1,
+    "min": [
+     -0.1346,
+     -0.2918,
+     -0.62
+    ],
+    "max": [
+     0.1346,
+     0.3398,
+     0.4981
+    ]
+   },
+   "far": {
+    "triangles": 276,
+    "draws": 1,
+    "min": [
+     -0.1346,
+     -0.2875,
+     -0.62
+    ],
+    "max": [
+     0.1346,
+     0.3398,
+     0.5026
+    ]
+   }
+  },
+  "suji-ara": {
+   "near": {
+    "triangles": 5600,
+    "draws": 1,
+    "min": [
+     -0.1727,
+     -0.1902,
+     -0.716
+    ],
+    "max": [
+     0.1727,
+     0.1929,
+     0.4982
+    ]
+   },
+   "mid": {
+    "triangles": 1030,
+    "draws": 1,
+    "min": [
+     -0.1713,
+     -0.1843,
+     -0.716
+    ],
+    "max": [
+     0.1713,
+     0.1895,
+     0.4981
+    ]
+   },
+   "far": {
+    "triangles": 272,
+    "draws": 1,
+    "min": [
+     -0.1713,
+     -0.1843,
+     -0.716
+    ],
+    "max": [
+     0.1713,
+     0.1864,
+     0.5026
+    ]
+   }
+  },
+  "onikamasu": {
+   "near": {
+    "triangles": 5652,
+    "draws": 1,
+    "min": [
+     -0.0965,
+     -0.151,
+     -0.7224
+    ],
+    "max": [
+     0.0965,
+     0.1527,
+     0.4982
+    ]
+   },
+   "mid": {
+    "triangles": 990,
+    "draws": 1,
+    "min": [
+     -0.0959,
+     -0.151,
+     -0.7224
+    ],
+    "max": [
+     0.0959,
+     0.151,
+     0.4981
+    ]
+   },
+   "far": {
+    "triangles": 252,
+    "draws": 1,
+    "min": [
+     -0.0959,
+     -0.151,
+     -0.7224
+    ],
+    "max": [
+     0.0959,
+     0.151,
+     0.5026
+    ]
+   }
+  },
+  "blacktip": {
+   "near": {
+    "triangles": 5520,
+    "draws": 1,
+    "min": [
+     -0.2799,
+     -0.1059,
+     -0.7908
+    ],
+    "max": [
+     0.2799,
+     0.1856,
+     0.47
+    ]
+   },
+   "mid": {
+    "triangles": 1090,
+    "draws": 1,
+    "min": [
+     -0.2799,
+     -0.1059,
+     -0.7908
+    ],
+    "max": [
+     0.2799,
+     0.1856,
+     0.47
+    ]
+   },
+   "far": {
+    "triangles": 232,
+    "draws": 1,
+    "min": [
+     -0.2799,
+     -0.1059,
+     -0.7908
+    ],
+    "max": [
+     0.2799,
+     0.1856,
+     0.47
+    ]
+   }
+  },
+  "kobanzame": {
+   "near": {
+    "triangles": 2860,
+    "draws": 1,
+    "min": [
+     -0.1042,
+     -0.1259,
+     -0.8
+    ],
+    "max": [
+     0.1042,
+     0.1313,
+     0.4981
+    ]
+   },
+   "mid": {
+    "triangles": 344,
+    "draws": 1,
+    "min": [
+     -0.1019,
+     -0.1271,
+     -0.8
+    ],
+    "max": [
+     0.1019,
+     0.1321,
+     0.5026
+    ]
+   },
+   "far": {
+    "triangles": 136,
+    "draws": 1,
+    "min": [
+     -0.0626,
+     -0.1133,
+     -0.8
+    ],
+    "max": [
+     0.0626,
+     0.1152,
+     0.5026
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 18
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "own"
+ ],
+ "matched": {
+  "gomamongara/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "gomamongara/far": [
+   0.98,
+   0.98,
+   0.98
+  ],
+  "suji-ara/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "suji-ara/far": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "onikamasu/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "onikamasu/far": [
+   0.99,
+   0.98,
+   0.98
+  ],
+  "blacktip/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "blacktip/far": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "kobanzame/mid": [
+   0.99,
+   0.99,
+   0.99
+  ],
+  "kobanzame/far": [
+   0.98,
+   0.97,
+   0.97
+  ]
+ }
+}
