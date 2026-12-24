@@ -104,7 +104,7 @@ class Skin:
     def patch(s,name,rect,surf,paint,**k): s.P[name]=Patch(s,name,rect,surf,paint,**k); return s.P[name]
     def paint(s,src):
         """paints the two pictures into the workshop's cache (they travel inside the .glb); the same source is not painted twice"""
-        key=hashlib.sha1((open(src).read()+open(__file__).read()+str(s.px)+s.name).encode()).hexdigest(); kf=TEX+s.name+'.key'
+        key=hashlib.sha1((open(src).read()+open(__file__).read()+(open(os.path.dirname(os.path.abspath(__file__))+'/bird.py').read() if 'bird' in sys.modules else '')+str(s.px)+s.name).encode()).hexdigest(); kf=TEX+s.name+'.key'
         if os.path.exists(kf) and open(kf).read()==key: return
         P=s.px; A=np.zeros((P,P,3)); N=np.zeros((P,P,3)); N[...,2]=1; H=np.zeros((P,P),bool)
         for p in s.P.values():
