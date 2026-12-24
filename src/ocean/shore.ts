@@ -3,6 +3,7 @@
 // Yaeyama beach, placed where the photograph shows them: casuarina (モクマオウ) and screw pine (アダン)
 // along the forest edge (in Dot's world, which has no casuarina, the beach forest's own テリハボク and ハスノハギリ
 // there instead), beach naupaka (クサトベラ) and tree heliotrope (モンパノキ) on the upper beach.
+import { many, models2Root, type Many, type ManyOpts } from '../render/models2';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
@@ -153,6 +154,12 @@ function crowns(x: number, z: number) {
   }
   return b;
 }
+
+// today's shapes and the made models that stand in for them (public/models, art/OBJECTS.md)
+const MADE: Record<string, Pick<ManyOpts, 'id' | 'state'>> = {
+  naupaka: { id: 'kusatobera', state: 'whole' },
+  rock: { id: 'iwa', state: (_i, x, z) => 'abcd'[Math.floor(hash(x * 2.7 + 3, z * 1.9) * 4) & 3] },
+};
 
 export function buildShore(loc: any, group: THREE.Group, T: any, obst: { raise(x: number, z: number, top: number): void }) {
   const L = landOf(loc.id)!, l2 = look2For(loc);   // (l2: look 2, render/look.ts)
@@ -326,7 +333,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   // lived on the island; 2026-10-31, the nature team's proposal): there the same places along the forest edge, the same
   // heights, are the beach forest's own trees — テリハボク, and ハスノハギリ among them (below, once the forest is built).
   // The same random numbers are drawn either way: the beach and its residents' days stay as they were.
-  const native = loc.world === 'planet';
+  const native = loc.world === 'planet', meshOf: Record<string, THREE.InstancedMesh> = {};
   for (const kind in lists) {
     const list = lists[kind]; if (!list.length) continue;
     const mesh = native && kind === 'casuarina' ? null : new THREE.InstancedMesh(geos[kind], plantMat, list.length);
@@ -357,11 +364,18 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
         for (const l of thinLevels(geos[kind])) { const o = new THREE.InstancedMesh(l.geo, thinMat, list.length); o.frustumCulled = false; o.count = 0; o.userData.shrubs = 'far'; ghostable(o); group.add(o); thin.push({ mesh: o, from: l.from }); }
       } finally { Math.random = keepM; }
     }
-    cull.track(mesh, thin);
+    cull.track(mesh, thin); meshOf[kind] = mesh;
   }
   // (the beach plants' shapes and how they are drawn, for what grows by the residents' home — the young casuarinas
   // Dot clears for the field: robots/residents.ts. Shared: not to be disposed of)
   T.plantLook = { geo: geos, mat: plantMat };
+  // (look 2 on the dots' own island: the made models in place of these shapes, once they are here — render/models2.ts. The
+  // shapes above stay, as numbers. Which of a model's states stands where goes by the place, not by the island's dice)
+  const made: Record<string, Many> = {}; let madeN = 0;
+  if (l2 && native) {
+    models2Root(group);
+    for (const kind in MADE) if (meshOf[kind]) made[kind] = many(meshOf[kind], { ...MADE[kind], plant: true }, () => { madeN++; });
+  }
   ghosts.setFixed(fixedGhosts);
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
   const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull);
@@ -411,13 +425,19 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   }
   // (look 2: all of them for the shadows far off, which are kept from frame to frame: render/land-shadow.ts)
   if (l2) {
-    const kinds = Object.keys(lists).filter((k) => lists[k].length && !(native && k === 'casuarina')).map((k) => ({ list: lists[k] as Spot[], geo: geos[k].getAttribute('aRank') ? quietIds(() => castShrub(geos[k])) : geos[k] }));
+    const kinds = Object.keys(lists).filter((k) => lists[k].length && !(native && k === 'casuarina')).map((k) => ({ kind: k, list: lists[k] as Spot[], geo: geos[k].getAttribute('aRank') ? quietIds(() => castShrub(geos[k])) : geos[k] }));
     look2Far.set(group, {
-      get ver() { return forest.changes; },
+      get ver() { return forest.changes + madeN; },
       each(x, z, r, put) {
         forest.casters(x, z, r, put);
         for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) put(forest.shape(t.kind, t.v).far, forest.shape(t.kind, t.v).mat, t.m.elements, 0);
-        for (const k of kinds) for (const it of k.list) if ((it.x - x) ** 2 + (it.z - z) ** 2 < r * r) put(k.geo, plantMat, it.m!.elements, 0);
+        for (const k of kinds) {
+          const M = made[k.kind], st = MADE[k.kind]?.state, by = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } | null>();
+          for (const it of k.list) if ((it.x - x) ** 2 + (it.z - z) ** 2 < r * r) {
+            const n = typeof st === 'function' ? st(0, it.x, it.z) : st ?? ''; if (M && !by.has(n)) by.set(n, M.caster(n)); const c = by.get(n);
+            put(c?.geo ?? k.geo, c?.mat ?? plantMat, it.m!.elements, 0);
+          }
+        }
       },
     });
   }

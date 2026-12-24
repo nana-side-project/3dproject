@@ -11,7 +11,7 @@
 //    size, worked out as it is lit.
 // The look only: it reads where things are, and nothing reads it. three.js's ids come from a stream of their own.
 import * as THREE from 'three';
-import { L2U, look2Level, look2Plants, quietIds, type Cast } from './light2';
+import { L2U, look2Gone, look2Level, look2Plants, quietIds, type Cast } from './light2';
 import { standOf } from '../ocean/plant-cull';
 import { LOOK2 } from './look';
 
@@ -133,7 +133,7 @@ export class OpenSky {
       const m = o as THREE.Mesh, mt = m.material as THREE.ShaderMaterial;
       // (a plant's mesh holds only what the last camera saw: ocean/plant-cull.ts. Here all of them are taken, whoever looks)
       const stand = look2Plants.get(m), full = stand && standOf(m), cast = stand?.mat ?? mt;
-      if (m.isMesh && !Array.isArray(m.material) && cast.userData?.l2Cast && !('uLegTip' in (cast.uniforms ?? {}))) {
+      if (m.isMesh && !Array.isArray(m.material) && !look2Gone.has(m) && cast.userData?.l2Cast && !('uLegTip' in (cast.uniforms ?? {}))) {
         const im = m as THREE.InstancedMesh, geo = stand?.lo ?? m.geometry;
         if (!geo.boundingSphere) geo.computeBoundingSphere();
         if (im.isInstancedMesh) {
