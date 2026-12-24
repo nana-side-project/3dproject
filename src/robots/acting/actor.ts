@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Ev, type Ground, type HandGoal, type Host, type Limit, type Parts, type Snap, type Tint, type V3, type Work } from './types';
 import type { Body, Limb } from './rig';
-import { Fade, clamp, exact, frameOf, lerp, twoBone } from './math';
+import { Fade, clamp, exact, frameOf, lerp, sm5, twoBone } from './math';
 import { Planter } from './feet';
 import { Stance } from './stance';
 
@@ -23,7 +23,7 @@ export function halfOf(ch: Character, name: string): number {
   if (/^(arm|fore|hand|finger|grip|paw|petal|wrist|flip)/.test(name)) return h.arms; return h.body;
 }
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-const UP = new THREE.Vector3(0, 1, 0), PULL_BACK = 0.06;
+const UP = new THREE.Vector3(0, 1, 0), PULL_BACK = 0.06, HIP_LEAN = 0.75, CHEST_LEAN = 0.55;
 
 export class Actor {
   readonly goal: Chan; readonly shown: Chan; readonly vel: Chan; readonly stance: Stance; readonly planter: Planter; readonly ground: Ground;
@@ -31,7 +31,7 @@ export class Actor {
   /** How far each hand stayed from where it was to be, after the reach (m): 0, 1. For the tests and for parts that must not claim a touch. */
   readonly miss = [0, 0];
   private half: Float32Array; private prev: Chan; private fade: Fade; private spell = NaN; private asked = 0; private ready = false; private restLegs: { L: Limb; endQ: THREE.Quaternion; arm: number; fore: boolean }[]; private armOf: Limb[];
-  private loaded = 0; private heave = 0; private assist: { h: number; z: number; max: number } | null = null;
+  private loaded = 0; private heave = 0; private assist: { a: number; b: number } | null = null;
   private handWas = [{ w: 0, on: '', d: V(), t: 9, last: V() }, { w: 0, on: '', d: V(), t: 9, last: V() }]; private topRest: V3;
   constructor(readonly ch: Character, readonly body: Body, readonly host: Host, readonly parts: Parts) {
     const n = ch.channels.length; BASE.forEach((b, i) => { if (ch.channels[i] !== b) throw Error(`${ch.id}: its channels must begin with BASE (${b} at ${i})`); });
@@ -43,7 +43,7 @@ export class Actor {
     this.restLegs = body.legs.map((L) => ({ L, endQ: L.end ? L.end.getWorldQuaternion(Q()).premultiply(inv) : Q(), arm: body.arms.findIndex((a) => a.up === L.up), fore: body.legs.length === 4 && L.spec.name[0] === 'f' }));
     const t = body.joints[body.top.name].rest.p; this.topRest = t;
     // (hips and chest go along in a reach where the arms hang from an upright back: Dot)
-    if (ch.reach.low > 0 && body.legs.length === 2) this.assist = { h: body.arms[0].hip.y - t.y, z: 0, max: 1 };
+    if (ch.reach.low > 0 && body.legs.length === 2) { const j = body.joints.JChest.rest.p; this.assist = { a: j.y, b: body.arms[0].hip.y - t.y - j.y }; }
     this.fromRest();
   }
   private fromRest() { this.goal.fill(0); this.goal[CH.feet] = this.goal[CH.fore] = 1; }
@@ -92,11 +92,11 @@ export class Actor {
     for (let i = 0; i < 2; i++) {
       const g = h.goals[i]; if (g.w < 0.01 || g.on) continue;
       const m = this.body.arms[i].markP.length() * this.body.scale * 0.8, dx = g.p.x - st.x, dz = g.p.z - st.z, z = dx * s + dz * c, y = g.p.y + (g.p.y < base ? m * 0.6 : -m * 0.4), x = (dx * c - dz * s) - this.body.arms[i].hip.x;
-      const short = (v: number) => { const a = v, yy = base - low * v + A.h * Math.cos(a), zz = A.h * Math.sin(a) - PULL_BACK * v; return Math.hypot(yy - y, zz - (z - m * 0.5), x) - full; };
+      const short = (v: number) => { const a = HIP_LEAN * v, b = a + CHEST_LEAN * v, yy = base - low * v + A.a * Math.cos(a) + A.b * Math.cos(b), zz = A.a * Math.sin(a) + A.b * Math.sin(b) - PULL_BACK * v; return Math.hypot(yy - y, zz - (z - m * 0.5), x) - full; };
       let need = 0; if (short(0) > 0) { let a = 0, b = 1; if (short(1) > 0) need = 1; else { for (let k = 0; k < 12; k++) { const q = (a + b) / 2; if (short(q) > 0) a = q; else b = q; } need = b; } }
       u = Math.max(u, need * g.w);
     }
-    const C = this.goal; C[CH.bodyY] -= low * u; C[CH.bodyZ] -= PULL_BACK * u; C[CH.bodyPitch] += 0.45 * u; C[CH.chestPitch] += 0.55 * u;
+    const C = this.goal; C[CH.bodyY] -= low * u; C[CH.bodyZ] -= PULL_BACK * u; C[CH.bodyPitch] += HIP_LEAN * u; C[CH.chestPitch] += CHEST_LEAN * u;
   }
   private static a = V(); private static b = V(); private static c = V(); private static d = V(); private static q = Q(); private static r = Q(); private static s = Q(); private static t = Q(); private static m = new THREE.Matrix4();
   private pose(s: Snap, jump: boolean) {
@@ -111,7 +111,7 @@ export class Actor {
     // lower by what the feet that bear need to be reached, from where the hips really are now
     if (on > 0.01) {
       let most = 0; for (const { L, fore } of this.restLegs) { const f = planter.feet.find((q) => q.limb === L)!; if (!L.bones || fore && shown[CH.fore] < 0.5) continue;
-        const hip = L.up.getWorldPosition(A.a); this.footGoal(L, f, A.b, A.r); const r = exact(L.bones) * sc, h2 = (hip.x - A.b.x) ** 2 + (hip.z - A.b.z) ** 2, w = f.down ? Math.min(1, f.load + 0.3) : Math.max(0, 0.3 - f.v); if (h2 >= r * r) continue; most = Math.max(most, (hip.y - A.b.y - Math.sqrt(r * r - h2)) * w); }
+        const hip = L.up.getWorldPosition(A.a); this.footGoal(L, f, A.b, A.r); const r = exact(L.bones) * sc, h2 = (hip.x - A.b.x) ** 2 + (hip.z - A.b.z) ** 2, w = f.down ? 1 : Math.max(1 - sm5(0, 0.5, f.v), sm5(0.45, 0.95, f.v)); most = Math.max(most, Math.min(hip.y - A.b.y - Math.sqrt(Math.max(r * r * 0.12, r * r - h2)), 0.45 * L.hip.y) * w); }
       if (most > 0) { top.position.y -= most * on / sc; top.updateMatrixWorld(true); }
     }
     this.limbs(s, jump);
@@ -131,18 +131,22 @@ export class Actor {
       if (w > 0.001) {
         this.footGoal(L, f, A.a, A.q);
         if (w < 0.999) { const tip = L.end ?? L.mark; A.a.lerp(tip.getWorldPosition(A.b), 1 - w); A.q.slerp(tip.getWorldQuaternion(A.r), 1 - w); }
-        this.solve(L, A.a, L.end ? A.q : null, L.end);
+        this.solve(L, A.a, L.end ? A.q : null, L.end, true);
       }
       if (arm >= 0) { this.hand(arm, this.armOf[arm], goals[arm], s, jump); armDone[arm] = true; }
     }
     for (let i = 0; i < 2; i++) if (!armDone[i]) this.hand(i, this.armOf[i], goals[i], s, jump);
   }
   // (the chain below up brought to its place: the joints' own world turns are made up here, not read back)
-  private solve(L: Limb, at: THREE.Vector3, turn: THREE.Quaternion | null, end: THREE.Object3D | null) {
+  private solve(L: Limb, at: THREE.Vector3, turn: THREE.Quaternion | null, end: THREE.Object3D | null, leg = false) {
     const A = Actor, par = L.up.parent!, t = A.c;
     if (L.yaw) { const yp = L.yaw.parent!; t.copy(at); yp.worldToLocal(t); const y = Math.atan2(t.x - L.yaw.position.x, t.z - L.yaw.position.z); L.yaw.quaternion.setFromAxisAngle(UP, y); L.yaw.updateMatrixWorld(true); }
     t.copy(at); par.worldToLocal(t); let short = 0;
-    if (L.bones) short = twoBone(L.up, L.lo!, L.bones, t, L.pole);
+    if (L.bones) {
+      // (a knee points ahead and a little up in the body's own upright frame, however the hips are bent; an elbow goes with its chest)
+      if (leg && !L.yaw) A.d.set(L.pole.x, L.pole.y + 0.35, L.pole.z).applyQuaternion(this.body.root.quaternion).applyQuaternion(par.getWorldQuaternion(A.s).invert()); else A.d.copy(L.pole);
+      short = twoBone(L.up, L.lo!, L.bones, t, A.d);
+    }
     else { t.sub(L.up.position).normalize(); const rest = A.d.copy(L.aim!.v).applyQuaternion(L.aim!.q).normalize(); L.up.quaternion.setFromUnitVectors(rest, t).multiply(L.aim!.q); }
     if (end && turn) {
       par.getWorldQuaternion(A.s).multiply(L.up.quaternion).multiply(L.lo!.quaternion).invert();
@@ -183,6 +187,8 @@ export class Actor {
     } else this.solve(L, A.g, null, null);
     this.miss[i] = L.mark.getWorldPosition(A.h).distanceTo(A.g);
   }
+  /** This hand (a fore foot, a paw, a flipper) is off about something, or on its way back. */
+  busy(i: number) { return this.parts.hands.goals[i].w > 0 || this.handWas[i].t < (BLEND[this.ch.id] ?? 0.3); }
   /** Where its eyes are drawn (labels). */
   head(out: V3) { const p = this.body.node('at_look').getWorldPosition(Actor.a); out.x = p.x; out.y = p.y; out.z = p.z; return out; }
 }
