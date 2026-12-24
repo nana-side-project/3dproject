@@ -68,6 +68,9 @@ export class Thing {
     toRoot(b, this.body, _v, _q); f.on = 'root';
     if (way) { const e = jerk(u); toRoot(way, this.body, _w, _r); _v.lerpVectors(_w, _v, e); _v.y += arc / this.body.scale * Math.sin(Math.PI * e); _r.slerp(_q, e); _q.copy(_r); }
     if (this.age < this.fade) { const k = 1 - jerk(this.age / this.fade); _v.addScaledVector(this.fp, k); _r.identity().slerp(this.fq, k); _q.premultiply(_r); }
+    // (between the ground and the body: told in the world, so that hips and back go along with the hands; near the body
+    // in its own frame, or it would run after its own lean)
+    if (way && (way.on === '' ? jerk(u) < 0.65 : b.on === '' && jerk(u) > 0.35)) { f.on = ''; this.body.root.localToWorld(_v); _q.premultiply(this.body.root.getWorldQuaternion(_r2)); }
     f.p.copy(_v); f.q.copy(_q); return this;
   }
   /** Its size. Say it before the place. */
@@ -227,7 +230,7 @@ export const propsOf = (p: Props) => p as JobProps;
 const bar = (y: number, r = 0.014): Grip => ({ p: { x: 0, y, z: 0 }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: 1 }, r, as: 'bar' });
 export const TOOL_GRIPS: Record<string, Grip[]> = {
   axe: [bar(0), bar(0.2)], hoe: [bar(0), bar(0.24)], hammer: [bar(0)], mallet: [bar(0)], sickle: [bar(0)], blade: [bar(0)],
-  plane: [{ p: { x: 0, y: 0.05, z: 0 }, along: { x: 0, y: 0, z: 1 }, out: { x: 0, y: -1, z: 0 }, r: 0.02, as: 'bar' }], fork: [bar(0.7), bar(0.35)],
+  plane: [{ p: { x: 0, y: 0.05, z: 0 }, along: { x: 0, y: 0, z: -1 }, out: { x: 0, y: -1, z: 0 }, r: 0.02, as: 'bar' }], fork: [bar(0.7), bar(0.35)],
 };
 /** Where a tool's edge is, in its own frame: what must land on the mark. */
 export const TOOL_EDGE: Record<string, V3> = { axe: { x: 0, y: 0.4, z: 0.075 }, hoe: { x: 0, y: 0.56, z: 0.15 }, hammer: { x: 0, y: 0.17, z: 0.05 }, mallet: { x: 0, y: 0.16, z: 0.055 }, sickle: { x: 0, y: 0.17, z: 0.1 }, blade: { x: 0, y: 0.13, z: 0.01 }, plane: { x: 0, y: 0, z: 0 } };
