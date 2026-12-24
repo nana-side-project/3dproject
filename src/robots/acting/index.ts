@@ -18,7 +18,7 @@ import { makeParts, type JobParts } from './parts';
 import { plainTools, useStock, type Library } from './props';
 import { rakko, rakkoHolds } from './rakko';
 import { rigOf, type Body } from './rig';
-import { Soles } from './soles';
+import { Soles, beamMat } from './soles';
 import { Snapper, causeOf } from './snapshot';
 import { people } from './state';
 import { CH, type Acting, type Character, type Ev, type EvKind, type Grip, type Host, type Id, type V3 } from './types';
@@ -80,7 +80,7 @@ export function makeActing(w: Land): OnIsland {
       const body = await loadBody(id);
       quietly(() => {
         const ch = CAST[id], snap = snaps.get(id)!, rig = rigOf(body.root, id), parts = makeParts(ch, rig, host) as JobParts, actor = new Actor(ch, rig, host, parts), L = w.light[id];
-        const beam = new THREE.Mesh(w.beamGeo[id], new THREE.MeshBasicMaterial({ color: L.c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.visible = false; beam.raycast = () => {};
+        const beam = new THREE.Mesh(w.beamGeo[id], beamMat(L.c)); beam.visible = false; beam.raycast = () => {};
         const beamAt = (rig.marks.at_light?.node ?? rig.marks.at_look.node) as THREE.Object3D, extra = id === 'rakko' || id === 'kame' ? new Extra(id, w, ishi) : null;
         body.root.visible = false; parts.props.group.visible = false; const soles = new Soles(id, rig); group.add(body.root, parts.props.group, beam, soles.mesh); if (extra) group.add(extra.group);
         ones.set(id, { id, r, ch, snap, host, body, rig, parts, actor, beam, beamAt, record: emptyRecord(), owed: 0, turn: 0, wet: 0, extra, soles, was: { holding: r.holding, wet: r.wet, wear: 0, roof: false, tried: r.tried }, late: [], dead: false, seen: false });
@@ -107,7 +107,7 @@ export function makeActing(w: Land): OnIsland {
     // its light, its wet coat, its beam
     const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99;
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
-    o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); (o.beam.material as THREE.MeshBasicMaterial).opacity = 0.07 * s.lightK; }
+    o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); const u = (o.beam.material as THREE.ShaderMaterial).uniforms; u.uBeamK.value = 0.16 * s.lightK; u.uBeamY.value = o.actor.ground.y; }
     o.extra?.draw(o); o.soles.draw(s, host, o.actor.ground.head); return true;
   }
   /** Not drawn any more: what it had hidden of the island's lies there again, and the others do not see it where it was. */

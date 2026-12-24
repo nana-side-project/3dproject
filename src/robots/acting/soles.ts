@@ -34,3 +34,12 @@ export class Soles {
     this.mesh.setMatrixAt(i, _m.compose(_s.set(x, y + 0.006, z), _q, _n.set(wide, 1, long)));
   }
 }
+
+/** The light a lamp throws through the air: a haze thickest down its middle, thinning out along its way and gone before it meets
+ *  the ground (the sand is lit by the lamp itself), so that no edge of the cone is ever seen. */
+export function beamMat(color: number) {
+  const m = mat(/* glsl */ `varying vec3 vWp; varying vec3 vN; varying float vT; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    /* glsl */ `varying vec3 vWp; varying vec3 vN; varying float vT; uniform vec3 uBeamC; uniform float uBeamK; uniform float uBeamY;
+void main(){ float e = abs(dot(normalize(vN), normalize(cameraPosition - vWp))); gl_FragColor = vec4(uBeamC * uBeamK * e * e * vT * vT * smoothstep(0.02, 0.3, vWp.y - uBeamY), 0.0); }`, { uniforms: { uBeamC: { value: new THREE.Color(color) }, uBeamK: { value: 0 }, uBeamY: { value: 0 } } });
+  Object.assign(m, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.name = 'beam'; return m;
+}
