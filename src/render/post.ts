@@ -33,6 +33,7 @@ function rt(w: number, h: number, depth = false, samples = 0) {
   return t;
 }
 
+const AT = LOOK2 ? 'at' : 'vUv';
 export class Post {
   private scene = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -161,11 +162,12 @@ export class Post {
       varying vec2 vUv;
       ${NOISE}
       vec3 viewPos(vec2 uv){ float d = texture2D(tDepth, uv).r; vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
-      void main(){
-        float d = texture2D(tDepth, vUv).r;
+      void main(){${LOOK2 ? `
+        vec2 at = vUv - 0.5 * uTexel;   // (this pass is half as fine: its own middle falls on the seam between four pixels, where rounding could take the same row twice — a line across the picture)` : ''}
+        float d = texture2D(tDepth, ${AT}).r;
         if (d >= 0.9999) { gl_FragColor = vec4(1.0); return; }
-        vec3 P = viewPos(vUv);
-        vec3 N = normalize(cross(viewPos(vUv + vec2(uTexel.x, 0.0)) - P, viewPos(vUv + vec2(0.0, uTexel.y)) - P));
+        vec3 P = viewPos(${AT});
+        vec3 N = normalize(cross(viewPos(${AT} + vec2(uTexel.x, 0.0)) - P, viewPos(${AT} + vec2(0.0, uTexel.y)) - P));
         if (dot(N, -P) < 0.0) N = -N;
         float rUv = uRadius * uF * 0.5 / max(-P.z, 0.1);
         vec2 cq = mod(floor(gl_FragCoord.xy), 4.0);
@@ -175,7 +177,7 @@ export class Post {
           float t = (float(i) + 0.5) / float(SAMPLES);
           float a = ang + float(i) * 2.39996;
           vec2 off = vec2(cos(a) / uAspect, sin(a)) * sqrt(t) * rUv;
-          vec3 v = viewPos(vUv + off) - P;
+          vec3 v = viewPos(${AT} + off) - P;
           float dist = length(v);
           occ += max(0.0, dot(N, v) / (dist + 1e-3) - 0.1) * (1.0 - smoothstep(uRadius * 0.7, uRadius * 1.8, dist));
         }

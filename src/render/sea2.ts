@@ -123,17 +123,20 @@ void main(){
   // (the ground under a film or just wetted: darker, deeper in colour)
   float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, 1.18), 0.0) * mix(vec3(1.0), vec3(0.52, 0.47, 0.43), wet * (1.0 - 0.9 * smoothstep(0.0, 0.13, dep)));
   // the water: red goes first; what is left is the blue-green it sends back itself
-  float mk = 1.0 + 2.0 * uMurk + 0.9 * st; vec3 Tr = exp(-vec3(0.58, 0.115, 0.1) * mk * deep * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
-  vec3 body = mix(vec3(0.046, 0.116, 0.132), vec3(0.004, 0.06, 0.118), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uMurk * 0.6); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
+  float mk = 1.0 + 2.0 * uMurk + 0.9 * st; vec3 Tr = exp(-vec3(0.42, 0.115, 0.078) * mk * deep * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
+  vec3 body = mix(vec3(0.062, 0.108, 0.128), vec3(0.014, 0.062, 0.114), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uMurk * 0.6); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
   // nets of light on a shallow floor
   float net = pow(clamp(1.0 - abs(r1.a - r2.b * 0.35 - r3.a * 0.45 + 0.1) * 3.6, 0.0, 1.0), 3.0) * exp(-deep * 1.0) * smoothstep(0.05, 0.3, deep) * fine;
   vec3 kd = key / max(E, vec3(1e-4));
-  vec3 c = sand * Tr * (1.0 + kd * net * 1.1) + body * (1.0 - exp(-vec3(0.3, 0.34, 0.42) * mk * deep)) * E * mix(1.35, mix(1.4, 0.75, min(uMoonI, 1.0)), uNight);
+  vec3 c = sand * Tr * (1.0 + kd * net * 1.1) + body * (1.0 - exp(-vec3(0.3, 0.34, 0.42) * mk * deep)) * E * mix(1.35, mix(1.2, 0.62, min(uMoonI, 1.0)), uNight);
+  // (by night, and under a sky all cloud, the eye finds little of the lagoon's colour)
+  c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * mix(vec3(0.86, 1.03, 1.12), vec3(0.82, 1.0, 1.2), uNight), max(uNight * 0.72, smoothstep(0.45, 1.0, uCloud) * 0.46) * smoothstep(0.05, 0.6, dep));
   // a face turned to the eye lets more of the lit water through; its back is the sky's
   float face = dot(g, normalize(V.xz + 1e-5)) * smoothstep(0.02, 0.3, dep); c *= 1.0 + clamp(face * 3.2, -0.4, 0.7);
 
   /* the sky in it */
-  float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0); F = min(F * mix(0.8, 0.32, smoothstep(4.0, 34.0, d)), 0.46);
+  float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0); float low = (1.0 - smoothstep(0.08, 0.34, uAirSun.y)) * (1.0 - uNight);   // (low: under a low sun the sky's colours lie on the water more than the water's own)
+  F = min(F * mix(0.8 + 0.2 * low, 0.32 + 0.38 * low, smoothstep(4.0, 34.0, d)), 0.46 + 0.2 * low);
   vec3 R = reflect(dir, n); R.y = abs(R.y) + 0.04 + 0.1 * smoothstep(5.0, 60.0, d); R = normalize(R);
   vec3 refl = l2Lin(textureLod(tSky, skyUv(R), 1.0 + 1.6 * smoothstep(2.0, 24.0, d) + 1.5 * uRain).rgb);
   float lane = mix(smoothstep(0.36, 0.66, wide), 0.45, smoothstep(300.0, 1500.0, d));   // (lanes of wind: smoother water and rougher)
@@ -209,7 +212,7 @@ function materials(rip: THREE.DataTexture) {
   });
   lendTo();
 }
-const CHUNK = 256, LOW = -1.35, HIGH = 1.75;   // (the ground the tide and the swash can come to, m about mean sea level)
+const CHUNK = 128, LOW = -1.35, HIGH = 1.75;   // (the ground the tide and the swash can come to, m about mean sea level)
 /** An island's map and its strip of beach, made once from the floors it was built with (ocean/build.ts oc.sea2Floors). */
 function shoreOf(oc: any): Shore | null { for (const _ of sea2Steps(oc)); return shores.get(oc) ?? null; }
 /** The same a slice at a time (main.ts prepareShaders gives the page a frame between them). */
@@ -305,4 +308,4 @@ export function sea2Split(asAir: boolean, drop: number, done = false) {   // (do
   if (!on) return; oldMat.uniforms.uDrop.value = asAir ? drop : 0; on.group.visible = asAir; lift(asAir && !done); }
 /** LAB: its two materials (tools/lab: a shader tried without a build), and what it takes. */
 export const sea2Mats = () => [mSea, mShore];
-export const sea2Stats = () => on && { shoreTris: on.tris, over: found.length, chunks: on.chunks.length, shown: on.chunks.filter((c) => c.m.visible).length };
+export const sea2Stats = () => on && { shoreTris: on.tris, over: found.length, chunks: on.chunks.length, shown: on.chunks.filter((c) => c.m.visible).length, shownTris: on.chunks.reduce((n, c) => n + (c.m.visible ? c.m.geometry.index!.count / 3 : 0), 0) };
