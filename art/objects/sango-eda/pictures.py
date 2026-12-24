@@ -117,17 +117,17 @@ def linckia(n=256):
 def shell(n=128):
     """a sea shell worn by the sand: fine lines of growth (across v), a few brown bands and flecks. Neutral, pale"""
     y,x=np.mgrid[0:n,0:n]/n*2*np.pi; lo=noise(n,2,1.2,101,14); gr=noise(n,14,.6,102,60); li=np.cos(y*17+lo*.9)*.5+.5; band=ss(.3,.9,np.cos(y*3+lo*.45+1)); fl=ss(.7,1.3,noise(n,5,.8,103,30))
-    c=(.84+.06*li+.025*gr+.02*lo)[...,None]*np.array([1.,.97,.92]); t=(np.clip(.30*band+.32*fl*band+.12*fl,0,1))[...,None]; save('shell_d.png',c*(1-t)+np.array([.55,.36,.24])*t); normal('shell_n.png',.5*li+.12*gr,n/128*.9)
+    c=(.84+.06*li+.025*gr+.02*lo)[...,None]*np.array([1.,.97,.92]); t=(np.clip(.52*band+.40*fl*band+.22*fl,0,.95))[...,None]; save('shell_d.png',c*(1-t)+np.array([.55,.36,.24])*t); normal('shell_n.png',.5*li+.12*gr,n/128*.9)
 def rubble(n=256):
     """dead coral worn by the sand: its cups nearly rubbed away, chalky, with a film of green and a little pink crust in patches"""
     P=scatter(12,10,.32,111); _,_,d,_,k=near(n,P); r=np.random.default_rng(112); R=(.026*r.uniform(.6,1.15,len(P)))[k]; left=(r.random(len(P))**1.5)[k]; lo=noise(n,2,1.3,113,14); md=noise(n,6,1.,114,60); gr=noise(n,26,.4,115,120)
     keep=ss(-.9,1.4,lo+.5*md)*left; mound=(1-ss(.5,1.6,d/R))*keep; cup=(1-ss(.15,.75,d/R))*keep; H=blur(.5*mound-.55*cup+.28*md,.8)+.03*gr
-    m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]; c=(.79+.035*md+.022*gr+.05*mound-.20*cup)[...,None]*np.array([1.,.97,.90]); c=m(c,[.56,.57,.42],ss(.2,1.7,noise(n,2,1.3,116,24)+.2*gr)*.55); c=m(c,[.78,.67,.65],ss(1.0,1.5,noise(n,2,1.4,117,20)+.15*gr)*.7)
+    m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]; c=(.79+.035*md+.022*gr+.09*mound-.36*cup)[...,None]*np.array([1.,.97,.90]); c=m(c,[.56,.57,.42],ss(.2,1.7,noise(n,2,1.3,116,24)+.2*gr)*.55); c=m(c,[.78,.67,.65],ss(1.0,1.5,noise(n,2,1.4,117,20)+.15*gr)*.7)
     save('rubble_d.png',c); normal('rubble_n.png',H,n/512*4.)
 def scute(n=256):
     """the outside of a giant clam's shell: broad soft ribs, crossed by worn growth ledges that bow over each rib, ivory where new, stained where old"""
     y,x=np.mgrid[0:n,0:n]/n; lo=noise(n,2,1.2,121,14); md=noise(n,7,.9,122,60); gr=noise(n,28,.5,123,120); rib=.5+.5*np.cos(x*2*np.pi*3); bow=y*5+.22*rib+.05*lo+.03*md; q=bow%1; led=ss(0,.75,q)*(1-ss(.86,1.,q)); lvl=.75+.25*np.sin(np.floor(bow)*2.1)
-    H=blur(rib*.9+led*.42*lvl*(.4+.6*rib),.9)+.05*md+.02*gr; c=(.66+.17*led*lvl+.10*rib+.03*md+.02*gr)[...,None]*np.array([1.,.96,.88]); m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]
+    H=blur(rib*.9+led*.95*lvl*(.4+.6*rib),.7)+.05*md+.02*gr; c=(.52+.34*led*lvl+.12*rib+.03*md+.02*gr)[...,None]*np.array([1.,.96,.88]); m=lambda a,b,t:a*(1-t[...,None])+np.array(b)*t[...,None]
     c=m(c,[.42,.40,.26],np.clip((1-rib)*.45*(1-led*.5)+.22*ss(.3,1.4,lo+.4*md),0,.75)); c=m(c,[.72,.50,.50],ss(1.2,1.9,noise(n,2,1.2,124,24)+.2*gr)*.4); save('scute_d.png',c); normal('scute_n.png',H,n/512*4.6)
 def soft(n=512):
     """the skin of a leather coral: smooth flesh set with open polyps, each a little star of eight feathery arms round a dark mouth"""
