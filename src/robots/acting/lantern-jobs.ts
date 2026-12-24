@@ -3,20 +3,19 @@
 // so it is right at any rate, after a gap and after a jump. Things it handles are asked for by name of the shared props (stage below).
 import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Hands, type Host, type Props, type Snap, type V3, type Work } from './types';
-import { clamp, hk, lerp, sm, sm5 } from './math';
-import type { Spot, Thing } from './props';
+import { clamp, hk, lerp, sm, sm5, spring, type Spring } from './math';
+import { propsOf, type JobProps, type Spot } from './props';
 import { LC, bump, foot, footOut, local, me, tip, turnTo, world } from './lantern-self';
 import { STAND } from './lantern-body';
 
 const v = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
-const PICK = [0.18, 0.42, 0.52, 0.84] as const, PUT = [0.2, 0.58, 0.74, 0.9] as const;
+const PICK = [0.18, 0.4, 0.48, 0.78] as const, PUT = [0.2, 0.58, 0.74, 0.9] as const;
 /** From the middle of a thing to its top and its underside, and how high it lies on the sand (items.ts), all at size 1. */
 const FORM: Record<string, { up: number; down: number; lies: number }> = { stone: { up: 0.085, down: 0.056, lies: 0.05 }, coconut: { up: 0.1, down: 0.1, lies: 0.1 } };
 const formOf = (k: string) => FORM[k] ?? FORM.stone;
 
-/* ---------- things, by way of the shared props (nothing is drawn where there are none) ---------- */
-interface Stage { thing(key: string, shape: string): Thing; bits?: { fly(n: number, p: V3, dir: V3, size: V3, color: number, floor: number, seed: number, spread?: number): void } }
-let stage: Stage | null = null;
+/* ---------- things, by way of the shared props ---------- */
+let stage: JobProps | null = null;
 const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _r = new THREE.Quaternion(), _e = new THREE.Euler();
 const spots: Record<string, Spot> = {};
 /** On a marker, upright as at rest, its middle dy over the marker; turned by yaw. */
@@ -27,9 +26,9 @@ function on(mark: string, dy: number, yaw = 0): Spot {
 const Y = { x: 0, y: 0, z: 0, w: 1 };
 const yawQ = (a: number, tilt = 0, roll = 0) => { _q.setFromEuler(_e.set(tilt, a, roll, 'YXZ')); _e.order = 'XYZ'; Y.x = _q.x; Y.y = _q.y; Y.z = _q.z; Y.w = _q.w; return Y; };
 /** Thing `key` lying in the world. */
-const lay = (key: string, shape: string, p: V3, yaw = 0, size = 1, tilt = 0, roll = 0) => { if (!stage) return; const o = keep(key, p, yawQ(yaw, tilt, roll)); stage.thing(key, shape).lies(o.p, o.q, size); };
+const lay = (key: string, shape: string, p: V3, yaw = 0, size = 1, tilt = 0, roll = 0) => { if (!stage) return; const o = keep(key, p, yawQ(yaw, tilt, roll)); stage.it(key, shape).lies(o.p, o.q, size); };
 /** Thing `key` on a marker of its own body, its middle dy over it. */
-const hang = (key: string, shape: string, mark: string, dy: number, yaw = 0, size = 1) => { if (!stage) return; const s = on(mark, dy, yaw), o = keep(key, s.p, s.q); stage.thing(key, shape).at(mark, o.p, o.q).scaled(size); };
+const hang = (key: string, shape: string, mark: string, dy: number, yaw = 0, size = 1) => { if (!stage) return; const s = on(mark, dy, yaw), o = keep(key, s.p, s.q); stage.it(key, shape).scaled(size).at(mark, o.p, o.q); };
 // (the props read the place later in the update: each thing has a record of its own)
 const kept: Record<string, { p: V3; q: { x: number; y: number; z: number; w: number } }> = {};
 function keep(key: string, p: V3, q: { x: number; y: number; z: number; w: number }) { const o = kept[key] ??= { p: v(), q: { x: 0, y: 0, z: 0, w: 1 } }; o.p.x = p.x; o.p.y = p.y; o.p.z = p.z; o.q.x = q.x; o.q.y = q.y; o.q.z = q.z; o.q.w = q.w; return o; }
@@ -63,14 +62,19 @@ export function workOf(s: Snap, host: Host): Work | null {
 }
 
 /* ---------- a foot's way ---------- */
-const A = v(), Bp = v(), C = v(), D = v(), G = v();
+const A = v(), Bp = v(), C = v(), D = v(), G = v(), P1 = v(), P2 = v(), P3 = v(), DIR = v(), BIT = v();
+const copy = (o: V3, a: V3) => { o.x = a.x; o.y = a.y; o.z = a.z; return o; }, set = (o: V3, x: number, y: number, z: number) => { o.x = x; o.y = y; o.z = z; return o; };
 /** Where this fore foot stands when it stands. */
 const home = (side: 0 | 1, out: V3) => world((side ? -1 : 1) * STAND, 0, STAND, out);
 /** From a to b as e goes 0..1, over an arc. */
 const way = (a: V3, b: V3, e: number, arc: number) => { const k = e * e * e * (e * (e * 6 - 15) + 10); G.x = lerp(a.x, b.x, k); G.y = lerp(a.y, b.y, k) + arc * Math.sin(Math.PI * k); G.z = lerp(a.z, b.z, k); return G; };
+/** The same where e is eased already. */
+const along = (a: V3, b: V3, e: number, arc: number) => { G.x = lerp(a.x, b.x, e); G.y = lerp(a.y, b.y, e) + arc * Math.sin(Math.PI * e); G.z = lerp(a.z, b.z, e); return G; };
 const open = (c: Chan, side: 0 | 1, k: number) => { c[side ? LC.openR : LC.openL] = clamp(k); c[side ? CH.grip1 : CH.grip0] = 1 - clamp(k); };
 /** The box moved back over the three feet that stay. */
 const three = (c: Chan, side: 0 | 1, k: number) => { c[CH.bodyZ] -= 0.075 * k; c[CH.bodyX] += (side ? 1 : -1) * 0.055 * k; c[CH.bodyRoll] += (side ? 1 : -1) * 0.03 * k; };
+/** Straight before it, at the height of its dial. */
+const ahead = (out: V3) => { world(0, 0, 3, out); out.y = me.g.y + 0.55; return out; };
 /** The dot and then the box on a place. */
 function see(s: Snap, c: Chan, p: V3, dot: number, box: number) {
   const a = turnTo(s, p), l = local(p, D), pitch = clamp(Math.atan2(0.55 - l.y, Math.max(0.25, Math.hypot(l.x, l.z) - 0.2)), -0.3, 1); c[CH.eyeX] += clamp(a * 2.2, -1, 1) * dot * (1 - 0.6 * box); c[CH.eyeY] -= clamp(pitch * 1.6, -1, 1) * dot; c[CH.chestYaw] += clamp(a, -0.4, 0.4) * box; tip(c, clamp(pitch, -0.3, 0.3) * box);
@@ -78,13 +82,27 @@ function see(s: Snap, c: Chan, p: V3, dot: number, box: number) {
 
 /* ---------- the jobs ---------- */
 export function job(s: Snap, c: Chan, h: Hands, props: Props) {
-  stage = 'settle' in props ? props as unknown as Stage : null;
-  if (s.probe >= 0) { probe(s, c, h); return; }
-  if (!s.arrived) { if (s.togo < 1.4 && s.togo > 0 && W) { const k = 1 - sm(0.3, 1.3, s.togo); see(s, c, W.at, k, 0.7 * k); } return; }
-  const k = s.kind;
-  if (k === 'fetch') fetch(s, c, h); else if (k === 'stack' || k === 'store' || k === 'shelve') put(s, c, h); else if (k === 'base') base(s, c, h);
+  stage = propsOf(props); const k = s.kind, arrived = s.arrived && s.probe < 0;
+  // the slate comes out from under the cradle for the drawing and the pauses in it, and slides back when neither goes on
+  const studies = arrived && (k === 'study-draw' || k === 'study-pause'); if (s.jump) { desk.x = studies ? 1 : 0; desk.v = 0; } spring(desk, studies ? 1 : 0, 0.16, Math.max(1e-4, s.dt));
+  if (desk.x > 0.01) { c[LC.tray] = clamp(desk.x * 1.02); if (desk.x > 0.5) hang('slate', 'lantern-slate', 'at_carry', 0.012); }
+  if (s.probe >= 0 || arrived) stage.look(ahead(D), 0.9, 0, 'job');   // (at its work the box and the dot are the job's own; a talk still takes them)
+  if (s.probe >= 0) probe(s, c, h);
+  else if (!arrived) { if (s.togo < 1.4 && s.togo > 0 && W) stage.look(W.at, 0.8 * (1 - sm(0.3, 1.3, s.togo)), 0.7, 'goal'); }
+  else if (k === 'fetch') fetch(s, c, h); else if (k === 'stack' || k === 'store' || k === 'shelve') put(s, c, h); else if (k === 'base') base(s, c, h);
   else if (k === 'tool') tool(s, c, h); else if (k === 'wick') wick(s, c, h); else if (k === 'assemble') assemble(s, c, h); else if (k === 'stackwood') stackwood(s, c, h); else if (k === 'catcher') catcher(s, c, h); else if (k === 'pit') pit(s, c, h);
-  else if (k === 'lab') lab(s, c, h); else if (k === 'explore') explore(s, c); else if (k === 'think' || k === 'study-observe') stars(s, c); else if (k === 'study-draw' || k === 'study-pause') draw(s, c, h);
+  else if (k === 'lab') lab(s, c, h); else if (k === 'explore') explore(s, c); else if (k === 'think' || k === 'study-observe') stars(s, c); else if (studies) draw(s, c, h);
+  homeward(s, h);
+}
+const desk: Spring = { x: 0, v: 0 }, last = [0, 1].map(() => ({ p: v(), w: 0, age: 9 }));
+/** A foot whose job is over all at once (cut short, or ended by the world) goes home by a way of its own, out and over, clear of the hip. */
+function homeward(s: Snap, h: Hands) {
+  for (const i of [0, 1] as const) {
+    const o = last[i], g = h.goals[i]; if (s.jump) o.age = 9;
+    if (g.w > 0) { if (!g.on) { local(g.p, o.p); o.w = g.w; o.age = 0; } continue; }
+    if (o.w < 0.5 || o.age > 0.7) { o.w = 0; continue; }
+    o.age += s.dt; const e = sm5(0, 0.6, o.age), x = (i ? -1 : 1) * STAND; world(lerp(o.p.x, x, sm5(0, 0.42, o.age)) + (i ? -1 : 1) * 0.06 * Math.sin(Math.PI * e), 0, lerp(o.p.z, STAND, sm5(0.12, 0.6, o.age)) + Math.max(0, 0.6 - o.p.z) * me.sit * Math.sin(Math.PI * sm5(0, 0.5, o.age)), Bp); Bp.y += lerp(Math.max(0, o.p.y), 0, e) + 0.09 * Math.sin(Math.PI * e); foot(h, i, Bp, 1 - sm(0.8, 1, e));
+  }
 }
 /** The way it carries: the tray out and level, 3 cm lower, leaning a little back against the weight; it gives as each pair takes the load. */
 export function load(s: Snap, c: Chan) {
@@ -95,7 +113,8 @@ export function load(s: Snap, c: Chan) {
 function probe(s: Snap, c: Chan, h: Hands) {
   const p = s.probe, k = bump(p, 0.02, 0.24, 0.72, 0.98), out = sm5(0.14, 0.5, p) * (1 - sm5(0.78, 1, p)), up = bump(p, 0.12, 0.26, 0.36, 0.56) + bump(p, 0.78, 0.88, 0.9, 1), press = bump(p, 0.56, 0.62, 0.72, 0.78);
   me.busy = true; c[CH.bodyZ] -= 0.08 * k - 0.05 * press; c[CH.bodyX] += 0.035 * k; c[CH.eyeY] -= 0.9 * bump(p, 0, 0.1, 0.85, 1); c[CH.eyeX] -= 0.4 * k; tip(c, 0.3 * bump(p, 0.05, 0.25, 0.75, 0.98)); c[CH.chestYaw] -= 0.15 * k; c[CH.bodyPitch] += 0.03 * press; c[CH.bodyY] -= 0.02 * k;
-  footOut(h, 1, -0.04 * out, 0.17 * out, 0.085 * up, sm(0.1, 0.16, p) * (1 - sm(0.97, 1, p)));
+  // (from where it stands to the true ground ahead, whatever step lies between: straight, and lifted)
+  home(1, A); world(-STAND + 0.04, 0, STAND + 0.17, Bp); G.x = lerp(A.x, Bp.x, out); G.z = lerp(A.z, Bp.z, out); G.y = lerp(A.y, Bp.y, out) + 0.085 * up + 0.05 * bump(out, 0, 0.5, 0.5, 1); foot(h, 1, G, sm(0.1, 0.16, p) * (1 - sm(0.97, 1, p)));
 }
 function fetch(s: Snap, c: Chan, h: Hands) {
   if (!W) return; me.busy = true; const u = s.p, [a, b, g, l] = PICK, kind = W.thing, f = formOf(kind), at = W.at, side: 0 | 1 = local(at, D).x > 0.03 ? 0 : 1, top = f.up * size;
@@ -119,8 +138,8 @@ function put(s: Snap, c: Chan, h: Hands) {
   const high = clamp(C.y - me.g.y - 0.5, 0, 0.45); see(s, c, C, sm(0, 0.1, u), 0.8 * sm(0.14, 0.4, u) * (1 - sm(q, 1, u) * 0.4)); three(c, side, sm5(0, a, u) * (1 - sm5(o + 0.04, q + 0.04, u)));
   c[CH.bodyY] += 0.32 * high * sm5(a, b, u) * (1 - sm5(q, 1, u)) - 0.03 * (1 - sm5(b, o, u)); c[LC.tray] = 1 - sm(a + 0.03, b - 0.12, u);
   const press = bump(u, b, b + 0.05, b + 0.08, o); c[CH.bodyZ] += 0.03 * press; c[CH.bodyPitch] += 0.03 * press - 0.03 * (1 - sm(b, o, u));
-  // it is only taken from a thing that will stay: a coconut keeps the petals round it until the island has judged it
-  const w = sm5(0.02, 0.06, u) * (1 - sm(0.985, 1, u)), stay = nut ? 0.93 : o - 0.02;
+  // it is only taken from a thing that will stay: a coconut keeps the petals round it to the end, when the island judges it
+  const w = sm5(0.02, 0.06, u) * (nut ? 1 : 1 - sm(0.985, 1, u)), stay = nut ? 1.01 : o - 0.02;
   if (u < a - 0.05) { foot(h, side, way(A, Bp, clamp((u - 0.03) / (a - 0.08)), 0.1), w); open(c, side, sm(0.04, 0.12, u)); }
   else if (u < a) { foot(h, side, Bp, w, true); open(c, side, 1 - 0.75 * sm(a - 0.05, a - 0.01, u)); }
   else if (u < b) { foot(h, side, way(Bp, C, sm(0, 1, (u - a) / (b - a)), 0.12), w, true); open(c, side, 0.25); }
@@ -160,7 +179,7 @@ function inspect(b: Bout, c: Chan) { const k = bump(b.r, 0.12, 0.36, 0.7, 0.95);
 /** From standing to the first touch, and at the end home again: how far the feet are at their work. */
 const atIt = (s: Snap, from = 1.1) => sm5(from, from + 1, s.t) * (s.ends === 'time' ? sm5(0.9, 1.9, s.leftSeen) : 1);
 /** A foot at local x, y, z of the work, as far as it is at it. */
-function hand(h: Hands, c: Chan, side: 0 | 1, x: number, y: number, z: number, k: number, touch: boolean, o = 0.3) { home(side, A); world(x, y, z, Bp); foot(h, side, way(A, Bp, k, 0.12), k > 0 ? sm5(0, 0.12, k) : 0, touch && k >= 1); open(c, side, o * k); }
+function hand(h: Hands, c: Chan, side: 0 | 1, x: number, y: number, z: number, k: number, touch: boolean, o = 0.3) { home(side, A); world(x, y, z, Bp); foot(h, side, along(A, Bp, k, 0.12), k > 0 ? sm5(0, 0.12, k) : 0, touch && k >= 1); open(c, side, o * k); }
 const bow = (c: Chan, k: number, a = 0.26) => { tip(c, a * k); c[CH.eyeY] -= 0.5 * k; };
 
 function tool(s: Snap, c: Chan, h: Hands) {
@@ -168,7 +187,7 @@ function tool(s: Snap, c: Chan, h: Hands) {
   const y = 0.075, x = 0.0 - 0.24 * cut * on; hand(h, c, 0, 0.16, y + 0.03, 0.5, k, true, 0.35); hand(h, c, 1, x, y + 0.034 + 0.05 * up + (on ? 0 : 0.05), 0.5, k, up < 0.01 && !!on, 0.3);
   c[CH.eyeX] -= 0.35 * cut * on * k; c[CH.chestYaw] -= 0.1 * cut * on; c[CH.bodyRoll] += 0.018 * cut * on; c[CH.bodyX] -= 0.02 * cut * on; inspect(b, c);
   world(0, y, 0.5, D); lay('bamboo', 'bamboo', D, me.g.head, 1, b.i * 1.05 + 1.05 * sm5(0.3, 0.7, b.r), 0); if (k >= 0.6) hang('blade', 'blade', 'at_foot_fr', -0.012);
-  if (on && u > 0.2 && u < 0.6 && stage?.bits && Math.floor((s.t - s.dt) * 7) !== Math.floor(s.t * 7)) { world(x - 0.02, y + 0.03, 0.5, D); world(-0.3, 0.2, 0.62, C); stage.bits.fly(1, D, v(C.x - D.x, 0.6, C.z - D.z), v(0.05, 0.004, 0.012), 0xd8c98a, me.g.y, Math.floor(s.t * 7), 0.5); }
+  if (on && u > 0.2 && u < 0.6 && stage && Math.floor((s.t - s.dt) * 7) !== Math.floor(s.t * 7)) { world(x - 0.02, y + 0.03, 0.5, D); world(-0.3, 0.2, 0.62, C); stage.bits.fly(1, D, set(DIR, C.x - D.x, 0.6, C.z - D.z), set(BIT, 0.05, 0.004, 0.012), 0xd8c98a, me.g.y, Math.floor(s.t * 7), 0.5); }
 }
 /** Fibre rolled between two feet: they pass each other, and pass back lifted apart. */
 function wick(s: Snap, c: Chan, h: Hands) {
@@ -186,9 +205,9 @@ function assemble(s: Snap, c: Chan, h: Hands) {
 /** One log at a time from beside it onto the heap. */
 function stackwood(s: Snap, c: Chan, h: Hands) {
   me.busy = true; const k = atIt(s), n = Math.max(1, Number(s.data.n ?? Math.round((s.dur - 60) / 20))), T = (s.dur - 5) / n, i = Math.min(n - 1, Math.max(0, Math.floor((s.t - 2.4) / T))), t = clamp(s.t - 2.4 - i * T, 0, T), row = (j: number) => ({ x: 0.13 - (j % 3) * 0.1 - (j > 2 ? 0.05 : 0), y: 0.05 + Math.floor(j / 3) * 0.085 }), to = row(i);
-  const a = T * 0.2, b = T * 0.32, d = T * 0.62, e = T * 0.7, f = T * 0.86; world(-0.36, 0.05 + 0.05, 0.44, C); world(to.x, to.y + 0.05, 0.52, D); const cx = { ...C }, dx = { ...D }; home(1, A); let p: V3 = A;
-  const w = k, touch = t > a && t < e; if (t < a) p = way(i ? { ...dx } : A, cx, t / a, 0.12); else if (t < b) p = cx; else if (t < d) p = way(cx, dx, (t - b) / (d - b), 0.12); else if (t < e) p = dx; else p = way(dx, cx, clamp((t - e) / (f - e)), 0.1);
-  const q = { ...p }; foot(h, 1, q, w > 0 ? 1 : 0, touch && w >= 1); open(c, 1, touch ? 0.3 : 0.9); hand(h, c, 0, 0.24, 0.06, 0.5, k, false, 0.2); three(c, 1, 0.3 * k); bow(c, k);
+  const a = T * 0.2, b = T * 0.32, d = T * 0.62, e = T * 0.7, f = T * 0.86; world(-0.36, 0.05 + 0.05, 0.44, C); world(to.x, to.y + 0.05, 0.52, D); const cx = copy(P1, C), dx = copy(P2, D); home(1, A); let p: V3 = A;
+  const w = k, touch = t > a && t < e; if (t < a) p = way(i ? cx : A, cx, t / a, i ? 0.06 : 0.12); else if (t < b) p = cx; else if (t < d) p = way(cx, dx, (t - b) / (d - b), 0.12); else if (t < e) p = dx; else p = way(dx, cx, clamp((t - e) / (f - e)), 0.1);
+  const q = copy(P3, p); foot(h, 1, q, w > 0 ? 1 : 0, touch && w >= 1); open(c, 1, touch ? 0.3 : 0.9); hand(h, c, 0, 0.24, 0.06, 0.5, k, false, 0.2); three(c, 1, 0.3 * k); bow(c, k);
   const see1 = t < b ? 1 - sm(b * 0.8, b, t) : 0; c[CH.eyeX] -= 0.8 * see1 * k; c[CH.chestYaw] -= 0.3 * see1 * k; c[CH.bodyRoll] -= 0.03 * bump(t, b - 0.3, b, d - 0.4, d);
   const down = 0.05; for (let j = 0; j < i; j++) { const r = row(j); world(r.x, r.y, 0.52, D); if (i - j < 6) lay('log' + j % 6, 'log' + j % 6, D, me.g.head + 0.12 * (hk(5, j) - 0.5)); }
   const held = t > b - 0.3 && t < e; if (held) hang('log' + i % 6, 'log' + i % 6, 'at_foot_fr', -down, Math.PI / 4); else { D.x = t < b ? cx.x : dx.x; D.y = (t < b ? cx.y : dx.y) - down; D.z = t < b ? cx.z : dx.z; lay('log' + i % 6, 'log' + i % 6, D, me.g.head); }
@@ -197,8 +216,8 @@ function stackwood(s: Snap, c: Chan, h: Hands) {
 /** The rain catcher: four poles from the tray set upright, then leaves laid over them. */
 function catcher(s: Snap, c: Chan, h: Hands) {
   me.busy = true; const k = atIt(s, 0.7), T = 2.5, i = Math.min(5, Math.max(0, Math.floor((s.t - 1.7) / T))), t = clamp((s.t - 1.7 - i * T) / T), side = (i % 2) as 0 | 1, X = [0.17, -0.17, 0.17, -0.17, 0.08, -0.08], Z = [0.68, 0.68, 0.46, 0.46, 0.57, 0.57]; bow(c, k, 0.2);
-  c[LC.tray] = sm(0.4, 1.4, s.t) * (1 - sm(16, 17, s.t)); trayAt(s, 0.05, C); const tr = { ...C }; world(X[i], i < 4 ? 0.3 : 0.36, Z[i], D); const to = { ...D }, e = t < 0.3 ? 0 : clamp((t - 0.36) / 0.36), done = s.t > 1.7 + 6 * T;
-  home(side, A); const p = done ? A : t < 0.3 ? way(i < 2 ? A : tr, tr, t / 0.3, 0.05) : t < 0.8 ? way(tr, to, e, 0.12) : way(to, tr, (t - 0.8) / 0.2, 0.05), q = { ...p }; foot(h, side, q, k > 0 && !done ? sm(0, 0.1, s.t < 4.2 ? t : 1) : 0, t > 0.32 && t < 0.78 && k >= 1); open(c, side, t > 0.3 && t < 0.78 ? 0.2 : 0.8);
+  c[LC.tray] = sm(0.4, 1.4, s.t) * (1 - sm(16, 17, s.t)); trayAt(s, 0.05, C); const tr = copy(P1, C); world(X[i], i < 4 ? 0.3 : 0.36, Z[i], D); const to = copy(P2, D), e = t < 0.3 ? 0 : clamp((t - 0.36) / 0.36), done = s.t > 1.7 + 6 * T;
+  home(side, A); const p = done ? A : t < 0.3 ? way(i < 2 ? A : tr, tr, t / 0.3, 0.05) : t < 0.8 ? way(tr, to, e, 0.12) : way(to, tr, (t - 0.8) / 0.2, 0.05), q = copy(P3, p); foot(h, side, q, k > 0 && !done ? sm(0, 0.1, s.t < 4.2 ? t : 1) : 0, t > 0.32 && t < 0.78 && k >= 1); open(c, side, t > 0.3 && t < 0.78 ? 0.2 : 0.8);
   c[CH.eyeX] += (side ? -0.5 : 0.5) * k; c[CH.chestYaw] += (side ? -1 : 1) * 0.1 * bump(t, 0.3, 0.5, 0.8, 1); c[CH.bodyY] -= 0.012 * bump(t, 0.7, 0.74, 0.76, 0.86);
   for (let j = 0; j < 6; j++) { if (j > i || j === i && t < 0.3) continue; const lies = j < i || t >= 0.78, shape = j < 4 ? 'pole' + j : 'leaf' + (j - 4); if (lies) { world(X[j], j < 4 ? 0.15 : 0.31, Z[j], D); lay('part' + j, shape, D, me.g.head + (j > 3 ? (j - 4.5) * 0.5 : 0)); } else hang('part' + j, shape, side ? 'at_foot_fr' : 'at_foot_fl', j < 4 ? -0.15 : -0.03); }
 }
@@ -208,7 +227,7 @@ function pit(s: Snap, c: Chan, h: Hands) {
   for (const i of [0, 1] as const) { const x = (i ? -1 : 1) * (0.085 + 0.2 * out); hand(h, c, i, x, 0.09 + 0.05 * out - (0.09 + deep) * in1 + 0.012 * in1 + 0.1 * bump(u, 0.34, 0.5, 0.86, 1) * on * big, 0.62 - 0.13 * pull, k, u > 0.32 && u < 0.36 && !!on, 0.7 * (1 - in1 * 0.4)); }
   world(0, 0, 0.62, D); lay('hole', 'hole', D, me.g.head, big); lay('pit', 'pit', D, me.g.head, big * 0.98);
   c[CH.bodyPitch] += 0.07 * in1 * k; c[CH.bodyZ] += 0.02 * in1 - 0.03 * pull; c[CH.bodyY] += 0.012 * pull; inspect(b, c); c[LC.lamp] = Math.max(c[LC.lamp], b.r > 0 ? 1 : 0);
-  if (on && k >= 1 && stage?.bits && (u - s.dt / 2.2) < 0.74 && u >= 0.74) for (const i of [1, -1]) { world(i * 0.26, 0.12, 0.5, D); world(i * 0.7, 0.4, 0.3, C); stage.bits.fly(5, D, v(C.x - D.x, 0.9, C.z - D.z), v(0.035, 0.03, 0.035), 0xb9a688, me.g.y, b.i * 50 + b.n * 2 + (i > 0 ? 1 : 0), 0.7); }
+  if (on && k >= 1 && stage && (u - s.dt / 2.2) < 0.74 && u >= 0.74) for (const i of [1, -1]) { world(i * 0.26, 0.12, 0.5, D); world(i * 0.7, 0.4, 0.3, C); stage.bits.fly(5, D, set(DIR, C.x - D.x, 0.9, C.z - D.z), set(BIT, 0.035, 0.03, 0.035), 0xb9a688, me.g.y, b.i * 50 + b.n * 2 + (i > 0 ? 1 : 0), 0.7); }
 }
 /** Clay and fire: what the hand does is what the process says; watching it only leans in when something is noted (see react). */
 function lab(s: Snap, c: Chan, h: Hands) {
@@ -246,12 +265,14 @@ function stars(s: Snap, c: Chan) {
 export const MARKS: readonly (readonly [number, number])[] = [[0.085, 0.045], [0.043, 0.09], [-0.018, 0.068], [-0.077, 0.128], [-0.035, 0.175], [0.056, 0.152]];
 export const chart = { stars: 0, lines: 0 };
 function draw(s: Snap, c: Chan, h: Hands) {
-  me.busy = true; const k = sm(0.1, 0.9, s.t) * (s.ends === 'time' ? sm(0.2, 1, s.leftSeen) : 1), pause = s.kind === 'study-pause', t = Math.max(0, s.t - 1.7), T = 14, q = t % T, i = Math.min(5, Math.floor(q / 1.9)), u = Math.min(1, q / 1.9 - i), to = Math.min(5, i + 1), done = q > 5 * 1.9 + 0.6; c[LC.tray] = k;
-  const e = pause || done ? 1 : sm5(0.42, 0.95, u), a = MARKS[i], b = MARKS[to], x = pause ? MARKS[2][0] : lerp(a[0], b[0], e), z = pause ? MARKS[2][1] : lerp(a[1], b[1], e), w = sm5(1, 1.7, s.t) * (s.ends === 'time' ? sm5(1, 1.6, s.leftSeen) : 1);
+  me.busy = true; const k = sm(0.1, 0.9, s.t) * (s.ends === 'time' ? sm(0.2, 1, s.leftSeen) : 1), pause = s.kind === 'study-pause', t = Math.max(0, s.t - 1.7), T = 14, q = t % T, i = Math.min(5, Math.floor(q / 1.9)), u = Math.min(1, q / 1.9 - i), to = Math.min(5, i + 1), done = q > 5 * 1.9 + 0.6;
+  // (between two sheets: the petal lifted, the foot home, the box up to the sky, and it stays so)
+  if (pause) { const up = sm5(0.3, 1.5, s.t) * (s.ends === 'time' ? sm5(0, 1, s.leftSeen) : 1); tip(c, -0.26 * up); c[CH.eyeY] += 0.8 * up; c[CH.light] = lerp(c[CH.light], 0.5, up); return; }
+  const e = done ? 1 : sm5(0.42, 0.95, u), a = MARKS[i], b = MARKS[to], back1 = sm5(10.4, 13.2, q), x = lerp(lerp(a[0], b[0], e), MARKS[0][0], back1), z = lerp(lerp(a[1], b[1], e), MARKS[0][1], back1), w = sm5(0.75, 1.9, s.t) * (s.ends === 'time' ? sm5(0.15, 1.65, s.leftSeen) : 1);
   // a point set, a line drawn from it to the next: the petal rests on the slate all the while it draws; between two charts it lifts and the box goes up to the sky
-  const sky = pause ? sm5(1.8, 2.8, s.t) : bump(q, 10.3, 11, 12.6, 13.6), up = pause ? sky : bump(q, 10, 10.5, 13.2, 14), tap = !pause && !done ? bump(u, 0.04, 0.12, 0.2, 0.28) : 0; trayAt(s, 0.024, C); const g = me.g, cs = Math.cos(g.head), sn = Math.sin(g.head), zz = z - 0.11; C.x += x * cs + zz * sn; C.z += -x * sn + zz * cs; C.y += 0.002 + 0.09 * up + 0.012 * tap; home(1, A); const p = { ...C };
+  const sky = bump(q, 10.3, 11, 12.6, 13.6), up = bump(q, 10, 10.5, 13.2, 14), tap = !done ? bump(u, 0.04, 0.12, 0.2, 0.28) : 0; trayAt(s, 0.024, C); const g = me.g, cs = Math.cos(g.head), sn = Math.sin(g.head), zz = z - 0.11; C.x += x * cs + zz * sn; C.z += -x * sn + zz * cs; C.y += 0.002 + 0.09 * up + 0.012 * tap; home(1, A); const p = copy(P1, C);
   // (one petal is the pen: the foot tipped forward on it, its middle back and up from the point by the petal's length)
-  const pen = 0.85 * w, aim = g.head + 0.5, back = 0.05 * Math.cos(pen), rise = 0.05 * Math.sin(pen); p.x -= Math.sin(aim) * back * w; p.z -= Math.cos(aim) * back * w; p.y += rise * w; const o = foot(h, 1, way(A, p, w, 0.12), w > 0 ? sm5(0, 0.1, w) : 0, w >= 1 && up < 0.01 && tap < 0.05);
+  const pen = 0.85 * w, aim = g.head + 0.5, back = 0.05 * Math.cos(pen), rise = 0.05 * Math.sin(pen); p.x -= Math.sin(aim) * back * w; p.z -= Math.cos(aim) * back * w; p.y += rise * w; const o = foot(h, 1, along(A, p, w, 0.12), w > 0 ? sm5(0, 0.1, w) : 0, w >= 1 && up < 0.01 && tap < 0.05);
   o.along.x = Math.sin(aim) * Math.cos(pen); o.along.y = -Math.sin(pen); o.along.z = Math.cos(aim) * Math.cos(pen); o.out.x = -Math.sin(aim) * Math.sin(pen); o.out.y = -Math.cos(pen); o.out.z = -Math.cos(aim) * Math.sin(pen); open(c, 1, 0.12); three(c, 1, w); tip(c, (0.24 * (1 - sky) - 0.26 * sky) * k); c[CH.eyeX] += x * 5 * (1 - sky) * k; c[CH.eyeY] += (-0.9 * (1 - sky) + 0.8 * sky) * k; c[CH.chestYaw] += x * 0.9 * (1 - sky) * k;
-  chart.stars = pause ? 3 : Math.min(6, i + (u > 0.2 ? 1 : 0)); chart.lines = pause ? 2 : Math.min(5, i + (u > 0.95 ? 1 : 0)); if (k > 0.55) hang('slate', 'lantern-slate', 'at_carry', 0.012);
+  chart.stars = Math.min(6, i + (u > 0.2 ? 1 : 0)); chart.lines = Math.min(5, i + (u > 0.95 ? 1 : 0));
 }
