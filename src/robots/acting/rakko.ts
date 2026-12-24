@@ -432,7 +432,9 @@ export const rakko: Character = {
     hands = h; things = (props as JobProps) ?? null; const kind = s.kind, w = wet(s);
     if (s.thinking >= 0 && !s.speed || kind === 'ponder') thinking(s, c, h);
     if (!s.arrived) {
-      if (!w && work && s.togo < 0.55 && s.speed > 0.02) { const k = 1 - s.togo / 0.55; c[B.headPitch] += 0.45 * k; c[B.neckPitch] += 0.1 * k; c[I.whisk] += 0.6 * k; }   // (the look belongs to the walk: its nose is already going down to it)
+      if (!w && work && s.togo < 0.55 && s.speed > 0.02) { const k = 1 - s.togo / 0.55; c[B.headPitch] += 0.45 * k; c[B.neckPitch] += 0.1 * k; c[I.whisk] += 0.6 * k;
+        // (the last steps bring the thing under its chin: its eyes go to the sand before it, as in take())
+        if (things && TAKE.test(kind)) { const f = 0.34 * k; _g1.x = place.x + Math.sin(s.head) * f; _g1.y = place.y; _g1.z = place.z + Math.cos(s.head) * f; things.look(_g1, 0.8, 0.6 + 0.4 * (1 - k)); } }   // (the look belongs to the walk: its nose is already going down to it)
       return;
     }
     if (kind === 'forage') return dive(s, c, h); if (kind === 'eat' || s.act === 'eat') return eat(s, c, h); if (kind === 'groom') return groom(s, c, h); if (kind === 'shiver') return shiver(s, c, h);

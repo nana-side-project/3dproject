@@ -6,7 +6,7 @@ import { CH, type Chan, type Character, type Host, type Id, type Rig, type Snap,
 import type { Body } from './rig';
 import type { JobProps } from './props';
 import { eyesOf } from './state';
-import { clamp, noise, sm } from './math';
+import { clamp, noise } from './math';
 
 interface Way { neck: number; head: number; chest: number; yaw: number; up: number; down: number }
 /** How each spreads a look over its joints: shares of neck and head, of the chest; furthest turn, up and down of the head. */
@@ -36,8 +36,7 @@ export class Gaze {
     this.k += ((to ? w : 0) - this.k) * (1 - Math.exp(-s.dt / 0.12)); if (s.jump) this.k = to ? w : 0;
     if (to) {
       const b = this.rig as Body; b.node('at_look').getWorldPosition(_e); const h = this.root(s), dx = to.x - _e.x, dy = to.y - _e.y, dz = to.z - _e.z, cs = Math.cos(h), sn = Math.sin(h), x = dx * cs - dz * sn, z = dx * sn + dz * cs;
-      // (what lies right under its eyes has no side: the head would spin round after it)
-      const y = Math.atan2(x, Math.max(z, -2)) * sm(0.06, 0.18, Math.hypot(x, z)), p = -Math.atan2(dy, Math.max(0.12, Math.hypot(x, z)));
+      const y = Math.atan2(x, Math.max(z, -2)), p = -Math.atan2(dy, Math.max(0.12, Math.hypot(x, z)));
       if (key !== this.key || Math.abs(y - this.yaw) > 0.35 || Math.abs(p - this.pitch) > 0.35) { if (key !== this.key) this.wait = this.ch.timing.delay * 0.7 * (1 + 0.5 * tint.slow); this.key = key; }
       this.yaw = y; this.pitch = p; if (s.jump) this.wait = 0; if (this.wait > 0) this.wait -= s.dt; else { this.hy = y; this.hp = p; }
     } else this.key = '';
