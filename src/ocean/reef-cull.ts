@@ -15,6 +15,7 @@
 //  - No random draws, no objects made for three.js. Trees and leaves are not counted as hiding anything (they have gaps).
 import * as THREE from 'three';
 import { frustumOf, inView, LENS } from './plant-cull';
+import type { Reef2 } from '../render/reef2';
 
 const PAD = 0.6;    // (how far the surge moves any part of a coral, an anemone or a garden eel, m, and some)
 const SUB = 10;      // (a cell's things are boxed by squares this big, m: a cell half behind a dune shows only if one does)
@@ -150,7 +151,7 @@ const GAP = 6000;   // (corners: a stretch out of sight this short is drawn alon
 
 const SURF = 440;   // (the sea's underside is a sheet 450 m each way about the camera: scenery.ts)
 
-interface Seen { box: THREE.Box3; subs: THREE.Box3[]; at: THREE.Box3 }
+interface Seen { box: THREE.Box3; subs: THREE.Box3[]; by: Map<string, THREE.Box3>; at: THREE.Box3 }
 const _m = new THREE.Matrix4(), _b = new THREE.Box3(), _v = new THREE.Vector3();
 /** What a cell holds, boxed: the whole, by small squares, and where its things stand. */
 export function boxesOf(mesh: THREE.InstancedMesh, geos: THREE.BufferGeometry[]): Seen {
@@ -162,11 +163,11 @@ export function boxesOf(mesh: THREE.InstancedMesh, geos: THREE.BufferGeometry[])
     s.union(_b.copy(shape).applyMatrix4(_m).expandByScalar(PAD));
   }
   for (const s of by.values()) box.union(s);
-  return { box, subs: [...by.values()], at };
+  return { box, subs: [...by.values()], by, at };
 }
 
 /** What it needs of the world: the cells, where the close-up corals are and how far they reach, the sea's height, the fish. */
-export interface ReefView { cells: () => any[]; lodPos: THREE.Vector3; lodR: { value: number }; seaH: { value: number }; swarms?: () => THREE.InstancedMesh[] }
+export interface ReefView { cells: () => any[]; lodPos: THREE.Vector3; lodR: { value: number }; seaH: { value: number }; swarms?: () => THREE.InstancedMesh[]; look2?: () => Reef2 | null }
 // From the air, the reef a long way off: past FAR m its light shapes (reef-far.ts), past MOUND m mounds, a stretch at a
 // draw. Only what is under the water, and only where the sea is seen at a slant, and so mostly mirrors the sky: the eye no
 // higher over it than LOW of the way for the one, SLANT for the other. (At low water what stands dry keeps its own shape.)
@@ -207,23 +208,28 @@ export function makeReefCull(o: ReefView) {
       } }
       const air = one && api.far && !surface?.visible && eye.y > o.seaH.value - 1, zoom = one ? LENS / cam.projectionMatrix.elements[5] : 1, up = eye.y - o.seaH.value, dry = o.seaH.value - 0.1;
       shown.length = 0;
+      const R2 = o.look2?.(), r2 = R2?.on ? R2 : null; r2?.begin();   // (the new look's shapes: render/reef2.ts)
       for (const c of o.cells()) {
         if (!c.mesh.visible) continue;
         n.cells++; if (c.clump) c.clump.want = (c.clump.at === api.turn ? c.clump.want : 0) + 1, c.clump.at = api.turn;
         let s = seen.get(c); if (!s) seen.set(c, s = boxesOf(c.mesh, [c.mesh, c.hi, c.far].filter(Boolean).map((m) => m.geometry)));
         if (inView(f, s.box) && s.subs.some((b) => inView(f, b) && !api.hides(b))) { shown.push(c); warm.add(c.mesh); if (c.clump) c.clump.seen = api.turn; continue; }
         n.hidden++; if (c.hi) hide(c.hi);
+        if (r2?.has(c)) { hide(c.mesh); continue; }   // (today's shape of it is never drawn: nothing to have ready)
         if (!warm.has(c.mesh) && n.warm < WARM) { warm.add(c.mesh); n.warm++; } else { hide(c.mesh); if (c.far && air && !warm.has(c.far) && n.warm < WARM) { light(c.far); n.warm++; } }
       }
       // (a stretch's mounds, the same: only where none of the stretch shows, or they would stand among its corals)
       if (air) for (const c of o.cells()) { const q = c.clump; if (n.warm >= WARM) break; if (q && q.at === api.turn && q.seen !== api.turn) for (const m of [q.coral, q.rock]) if (m && !warm.has(m)) { light(m); n.warm++; } }
+      let cell: any = null; const view2 = { planes: f.planes, eye, zoom, air: !!(one && !surface?.visible && eye.y > o.seaH.value), sea: o.seaH.value - 0.05, subShows: (k: string) => { const b = seen.get(cell)!.by.get(k); return !b || (inView(f, b) && !api.hides(b)); } };
       for (const c of shown) {
+        cell = c;
         const s = seen.get(c)!, d = air ? s.box.distanceToPoint(eye) * zoom : 0, q = c.clump;
         if (q && air && d > api.at[1] - 80) {   // (a stretch all of it far enough off, and all of it to be drawn: its mounds)
           if (q.far !== api.turn && q.far !== -api.turn) { let near = Infinity; for (const e of q.cells) { const b = seen.get(e)?.box; near = Math.min(near, b && b.max.y - PAD < dry ? b.distanceToPoint(eye) : 0); } q.far = q.want === q.cells.length && near * zoom > api.at[1] && up < near * api.at[2] ? api.turn : -api.turn; if (q.far > 0) n.clumps++; }
           if (q.far > 0) { hide(c.mesh); if (c.hi) hide(c.hi); light(c.big ? q.rock : q.coral); continue; }
         }
         n.drawn++;
+        if (r2?.has(c)) { hide(c.mesh); if (c.hi) hide(c.hi); r2.put(c, view2); continue; }
         if (c.far && d > api.at[0] && up * zoom < d * api.at[3] && s.box.max.y - PAD < dry) { hide(c.mesh); light(c.far); n.far++; }
         if (c.hi) {   // (each colony is drawn in one shape or the other, by how far it stands from the drone)
           const r = o.lodR.value, a = s.at, { x, y, z } = o.lodPos;
@@ -231,7 +237,7 @@ export function makeReefCull(o: ReefView) {
           else if (Math.hypot(Math.max(x - a.min.x, a.max.x - x), Math.max(y - a.min.y, a.max.y - y), Math.max(z - a.min.z, a.max.z - z)) < r - 0.01) { hide(c.mesh); if (c.far) hide(c.far); }
         }
       }
-      api.turn++;
+      r2?.end(); api.turn++;
       for (const g of grounds) {
         const out: any[] = []; let last: any = null;
         for (const t of g.tiles) {
@@ -246,7 +252,7 @@ export function makeReefCull(o: ReefView) {
     },
     turn: 1,
     /** The camera has drawn: everything as it was. */
-    done() { for (const m of hid) m.visible = true; for (const m of lit) m.visible = false; hid.length = lit.length = 0; for (const g of grounds) g.geo.groups = g.whole; },
+    done() { o.look2?.()?.done(); for (const m of hid) m.visible = true; for (const m of lit) m.visible = false; hid.length = lit.length = 0; for (const g of grounds) g.geo.groups = g.whole; },
     /** LAB: at the last view, the cells there were, drawn, left out, drawn in far shapes, the stretches drawn as mounds,
      *  the ground's squares drawn, the kinds of fish left out. */
     get stats() { return { ...n }; },

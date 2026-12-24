@@ -1,7 +1,7 @@
 // LAB: the reef and the ground drawn only where a camera sees them (src/ocean/reef-cull.ts), measured: what a frame hands to
 // the GPU (draw calls, triangles; how much of it is reef and ground) and whether the picture is the same, from set places at a
 // held moment. In one page, the same frame: off (as it was), off2 (the same again: the moment is held), exact (only what no
-// pixel shows left out), on (and the lighter shapes far off); front (only what is out of the picture left out); nofish (all but the fish);
+// pixel shows left out), on (and the lighter shapes far off); front (only what is out of the picture left out); today (look 2: as on, with today's reef shapes); nofish (all but the fish);
 // at110_200_0.05_0.07 (the lighter shapes from other distances).
 // Usage (a build served at PORT): node tools/lab/reef-look.cjs   (env PORT 4174, OUT reef, TAG now, TIER high, SIZE 640x360,
 // TIME 12:00, WX clear, EXTRA the URL's more — &sealevel=1.2 —, ONLY names, MODES off,off2,exact,on,front, SEA planet, LIST just the places, BREAK 1 what the rest is;
@@ -31,6 +31,8 @@ const fs = require('fs');
   const sea = E.SEA || 'planet';
   await p.goto(`http://localhost:${E.PORT || 4174}/?tier=${E.TIER || 'high'}&debug&lab&nopip&time=${E.TIME || '12:00'}&wx=${E.WX || 'clear'}${E.EXTRA || ''}#${sea}`, { waitUntil: 'commit' });
   await p.waitForFunction(() => !!(window.seaglass && window.seaglass.cur && window.seaglass.cur.fish), null, { timeout: 600000 });
+  await p.evaluate(() => { window.seaglass.endOpening?.(); window.seaglass.hold(true); });
+  await p.waitForFunction(() => { const c = window.seaglass.cur; return !c.reef2 || c.reef2.loaded; }, null, { timeout: 300000 });   // (look 2: its own shapes all in)
   const poses = await p.evaluate(() => {
     const s = window.seaglass; s.endOpening?.(); s.hold(true); window.__freeze();
     const c = s.cur, T = c.T, g = (x, z) => c.loc.f(x, z), out = {};
@@ -83,9 +85,10 @@ const fs = require('fs');
   }, { q, n });
   const grab = (mode, frames, keep) => p.evaluate(async ({ mode, frames, keep }) => {
     const s = window.seaglass, c = s.cur, R = c.reef, G = window.__gl;
-    R.on = !mode.startsWith('off'); R.behind = mode !== 'front'; R.far = !['exact', 'front', 'nofish'].includes(mode); R.fish = mode !== 'nofish'; if (!window.__at) window.__at = R.at; R.at = mode.startsWith('at') ? mode.slice(2).split('_').map(Number) : window.__at;
+    R.on = !mode.startsWith('off'); if (c.reef2) c.reef2.on = mode !== 'today'; R.behind = mode !== 'front'; R.far = !['exact', 'front', 'nofish'].includes(mode); R.fish = mode !== 'nofish'; if (!window.__at) window.__at = R.at; R.at = mode.startsWith('at') ? mode.slice(2).split('_').map(Number) : window.__at;
     if (!window.__hooked) window.__hooked = new WeakSet(); const add = (o, k) => { if (window.__hooked.has(o)) return; window.__hooked.add(o); o.onBeforeRender = (_r, _s, _c, geo, _m, group) => { G[k + 'N']++; G[k] += (group ? group.count : geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }; };
     for (const x of c.cells) { add(x.mesh, x.big ? 'rock' : x.small ? 'litter' : 'coral'); if (x.hi) add(x.hi, 'close'); if (x.far) add(x.far, 'far'); if (x.clump?.coral) add(x.clump.coral, 'far'); if (x.clump?.rock) add(x.clump.rock, 'far'); }
+    for (const o of c.group.children) if (o.name === 'reef2') add(o, 'far');
     for (const o of c.group.children) if (o.isMesh && o.geometry.attributes.aReef && o.geometry.attributes.aAO) add(o, 'ground');
     if (window.__break) s.scene.traverse((o) => { if (o.isMesh && !window.__hooked.has(o)) { const was = o.onBeforeRender; window.__hooked.add(o); o.onBeforeRender = function (...x) { was.apply(this, x); const geo = x[3], n = geo.index ? geo.index.count : geo.attributes.position?.count ?? 0; let up = o, path = ''; while (up && up !== c.group && up !== s.scene) { path = (up.name || up.type) + '>' + path; up = up.parent; } const k = path + ' ' + n / 3 + ' ' + Object.keys(geo.attributes).filter((a) => !['position', 'normal', 'uv'].includes(a)).join(); const B = window.__by, t = n / 3 * (o.isInstancedMesh ? o.count : geo.isInstancedBufferGeometry ? geo.instanceCount : 1); (B[k] ??= [0, 0])[0]++; B[k][1] += t; }; } });
     window.__by = {};
