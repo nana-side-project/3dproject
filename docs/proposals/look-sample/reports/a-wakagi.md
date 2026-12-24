@@ -5,18 +5,20 @@ All pictures come from software rendering. **No frame rate was measured**; wind,
 
 | object | first round | now | state | triangles near / mid / far / shadow (largest state) | budget | file, without the shared pictures |
 |---|---|---|---|---|---|---|
-| wakagi teriha | 4 | 6.5 | usable | 2990 / 896 / 296 / 116 | 3000 / 900 / 300 / 120 | 2.89 MB, 0.94 MB (all four) |
-| wakagi hau | 4 | 5.5 | rough, mended since | 2989 / 896 / 296 / 116 | same | |
-| wakagi hasunoha | 4.5 | 7 | usable | 2892 / 794 / 296 / 116 | same | |
-| wakagi gajumaru | 2.5 | 5 | rough, mended since | 2993 / 895 / 296 / 116 | same | |
+| wakagi teriha | 4.5 | 7 | usable | 2990 / 896 / 296 / 116 | 3000 / 900 / 300 / 120 | 2.89 MB, 0.94 MB (all four) |
+| wakagi hau | 4 | 6.5 | usable | 2989 / 896 / 296 / 116 | same | |
+| wakagi hasunoha | 5 | 7.5 | usable | 2892 / 794 / 296 / 116 | same | |
+| wakagi gajumaru | 3 | 5.5 | usable, only just; changed since | 2992 / 895 / 296 / 116 | same | |
 | ki-gajumaru | 4 | 6 | usable | 15988 / 3993 / 996 / 396 | 16000 / 4000 / 1000 / 400 | 3.54 MB, 2.09 MB |
 | ki-hasunoha | 6 | 7.5 | usable | 15982 / 3993 / 996 / 396 | same | 3.45 MB, 2.01 MB |
 | ki-hau | 5 | 6.5 | usable | 15985 / 3993 / 996 / 396 | same | 3.51 MB, 2.07 MB |
 | ki-teriha | 6 | 7.5 | usable | 15990 / 3992 / 996 / 396 | same | 3.54 MB, 2.09 MB |
 
-Both scores are the last independent judge's, of 10. The judge saw both versions side by side as A and B, without being told which was newer, and preferred the new one on all eight, clearly on seven; ki-gajumaru was mixed. **None is finished** in the judge's words. This judge marks lower than the first round's judges did, so compare the two columns with each other and not with `a-trees.md`.
+Both scores, of 10, come from an independent judge who saw both versions side by side as A and B, without being told which was newer: the fourth judge for the saplings and ki-gajumaru, the third for the other three. The new version was preferred on all eight, clearly on every one. **None is finished** in the judges' words. They mark lower than the first round's judges did, so compare the two columns with each other and not with `a-trees.md`.
 
-After those scores three things were mended and checked **by me only**: the sapling gajumaru's bare leader pole, the sapling hau's angular foot (the two reasons for "rough"), and the thin crown of ki-gajumaru. They have not been scored again.
+Changed after the scores and checked **by me only**:
+- sapling gajumaru: a more compact, denser head, and its two pillar roots moved. They hung from the tips of side shoots by mistake, now from the boughs.
+- ki-hau: flowers at mid are a little smaller.
 
 ## What is better
 - **One list of leaves for every level.** Each leaf has one fixed place, ranked so that any first part of the list is spread evenly. A coarser level draws the first part of the same list, a little larger. Near to mid is now barely visible on ki-hasunoha and ki-teriha.
@@ -27,7 +29,8 @@ After those scores three things were mended and checked **by me only**: the sapl
 
 ## What is still weak
 - Corners show on leaves under 3 m, most on both gajumaru. Leaves are still larger than life: a grown gajumaru leaf is about 22 cm, a real one 4 to 10 cm.
-- Far levels are single triangles. The change at 35 m can be seen on ki-hau, ki-gajumaru and the saplings, most on the sapling gajumaru, whose crown also stays thin.
+- Far levels are single triangles. The change at 35 m can be seen on ki-hau, ki-gajumaru and the saplings, most on the sapling gajumaru, whose far crown is loose triangles.
+- ki-gajumaru: a few leaves hang with no twig to be seen, and from some sides there are large gaps between the top of the crown and its lower ring.
 - Hau: some branches bend at sharp elbows. The flowers are gone at far.
 - ki-teriha: one bare twig and a few leaves above the crown whose stalks cannot be seen. ki-hasunoha: a leaf hangs low at the left; the stalk joining inside the blade does not read, because the shared leaf picture has other veins.
 - The sapling teriha has thin parts that break into dots when seen edge-on: look at it first in the flicker test.
@@ -52,7 +55,7 @@ Tried on a copy of the stage only: at 7:20, 9:40 and 17:20 on ki-teriha and at 1
 - `ki-teriha/grow.py` is also used by kirikabu and oogata-gyo. A trial build of both passes with the same triangle counts; their files were put back and not changed.
 
 ## Judges
-Three, each fresh and blind, from pictures only: one on the first new saplings, one on the first new grown trees, one on everything after mending. Mended from their lists: leaves afloat, pole-like hanging roots, comb-like hau shoots, flat flowers, plain stem feet, the floating hau branch, oversized fruit, black undersides, square teriha flowers, thin far trunk. Left: see "still weak".
+Four, each fresh and blind, from pictures only: one on the first new saplings, one on the first new grown trees, one on everything after mending, one on the saplings and ki-gajumaru after a second mending. Mended from their lists: leaves afloat, pole-like hanging roots, comb-like hau shoots, flat flowers, plain stem feet, the floating hau branch, the sapling gajumaru's bare pole, the sapling hau's angular foot, oversized fruit, black undersides, square teriha flowers, thin far trunk. Left: see "still weak".
 
 ## Sources
 Shapes are own work. Bark and leaf pictures are the same as in the first round (`a-trees.md`); nothing new was brought in. Leaf shape and habit come from general botanical knowledge, not from a checked source.
