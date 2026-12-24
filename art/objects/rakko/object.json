@@ -1,0 +1,9 @@
+{
+ "id": "rakko", "lane": "C", "name": "ラッコ (Rakko)",
+ "builder": "src/robots/creatures.ts, makeSeaOtter",
+ "note": "One soft skinned body (three materials) on 34 joints; every level is grown again from the same numbers, so all have the same joints. Joints, limits, poles and markers are nodes of the file (docs/proposals/look-acting/DESIGN.md 5.1, 5.3). +x is its left. build.py runs body.py, which writes the file by itself. body.py 96 full: the authored fineness, 47,000 triangles.",
+ "states": { "whole": {} },
+ "triangles": { "near": 25000, "mid": 8000, "far": 2000, "shadow": 810 }, "upto": { "near": 5, "mid": 35 },
+ "materials": 3, "bytes": 1700000, "shade": "part",
+ "sources": [ "shapes, fur, kelp, skin and their pictures: own (body.py, geo.py, tex.py), from the approved body in docs/proposals/look-acting/cast/rakko" ]
+}
