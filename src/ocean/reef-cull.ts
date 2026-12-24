@@ -171,8 +171,8 @@ export function makeReefCull(o: ReefView) {
   const light = (m: THREE.Object3D) => { if (!m.visible) { m.visible = true; lit.push(m); warm.add(m); } };
   const api = {
     /** LAB / a way back: off, everything is drawn as it was before (behind: what the ground or the surface hides; far: the
-     *  lighter shapes a long way off; at: how far). */
-    on: true, behind: true, far: true, at: [FAR, MOUND, SLANT, LOW] as number[],
+     *  lighter shapes a long way off; at: how far; fish: the fish too). */
+    on: true, behind: true, far: true, fish: true, at: [FAR, MOUND, SLANT, LOW] as number[],
     /** The ground as drawn: hides what is behind it. */
     ground(grids: GroundGrid[]) { horizon = new Horizon(new LowGround(grids)); },
     /** A ground mesh laid out by groundTiles, its geometry's groups the whole of it. */
@@ -229,7 +229,7 @@ export function makeReefCull(o: ReefView) {
         }
         g.geo.groups = out;
       }
-      for (const m of o.swarms?.() ?? []) if (m.visible && m.count && !someShow(m)) { hide(m); n.swarms++; }
+      if (api.fish) for (const m of o.swarms?.() ?? []) if (m.visible && m.count && !someShow(m)) { hide(m); n.swarms++; }
     },
     turn: 1,
     /** The camera has drawn: everything as it was. */
