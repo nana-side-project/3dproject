@@ -142,11 +142,13 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   #else
   vec2 ta = vec2(t);
   #endif
+  a.z = min(a.z, 1.0);   // (further down than the light looks, as from high in the air: nothing known to stand in its way)
   // near: a 3 x 3 tent of filtered taps, a little over 4 texels across (no wider apart, or the gaps show as a weave); further: four
   #define L2TAP(P, X, Y) textureLod(uL2Map, vec3((P).xy + vec2(X, Y) * ta, (P).z), 0.0)
   float va = (L2TAP(a, 0.0, 0.0) * 4.0 + (L2TAP(a, 1.15, 0.0) + L2TAP(a, -1.15, 0.0) + L2TAP(a, 0.0, 1.15) + L2TAP(a, 0.0, -1.15)) * 2.0
     + L2TAP(a, 1.15, 1.15) + L2TAP(a, -1.15, 1.15) + L2TAP(a, 1.15, -1.15) + L2TAP(a, -1.15, -1.15)) / 16.0;
   #if L2_SH > 1
+  b.z = min(b.z, 1.0);
   float vb = (L2TAP(b, 0.6, 0.6) + L2TAP(b, -0.6, 0.6) + L2TAP(b, 0.6, -0.6) + L2TAP(b, -0.6, -0.6)) * 0.25;
   return vec2(mix(vb, va, wa), max(wa, wb) * uL2T.z);
   #else
