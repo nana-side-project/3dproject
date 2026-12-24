@@ -6,16 +6,16 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 523844,
- "pictureBytes": 467070,
+ "bytes": 501000,
+ "pictureBytes": 444532,
  "pictures": {
   "tsuchi/clay_d.png": {
    "px": 512,
-   "bytes": 74432
+   "bytes": 65418
   },
   "tsuchi/clay_n.png": {
    "px": 512,
-   "bytes": 149634
+   "bytes": 136110
   },
   "dot_d.png": {
    "px": 1024,
@@ -64,14 +64,14 @@
     "triangles": 48,
     "draws": 2,
     "min": [
-     -0.3115,
+     -0.3123,
      -0.012,
      -0.3109
     ],
     "max": [
-     0.3066,
-     0.092,
-     0.3096
+     0.3074,
+     0.0921,
+     0.3105
     ]
    }
   }
@@ -95,7 +95,7 @@
   "whole/far": [
    0.97,
    0.97,
-   0.97
+   0.98
   ]
  }
 }
