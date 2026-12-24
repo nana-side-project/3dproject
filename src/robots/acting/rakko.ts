@@ -71,7 +71,7 @@ function clasp(h: Hands, w = 1, gap = 0, l = 1, r = 1) {
 }
 const setHeld = (kind: string, on: string, x: number, y: number, z: number, pitch = 0, yaw = 0, rl = 0) => { held.kind = kind; held.on = on; held.p.x = x; held.p.y = y; held.p.z = z; const q = euler(pitch, yaw, rl); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w; };
 /** Where a thing rides before its chest: marker at_hug, its y toward the head, its z out of the chest. */
-const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.032 : -0.02, sizeOf(k)[1] - 0.024] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
+const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.036 : sizeOf(k)[2] > 0.5 ? -0.048 : -0.02, sizeOf(k)[1] - 0.024] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
 /** The thing on its way between where it lies (world) and its chest: e 0 there .. 1 here, over a small arc. */
 function between(kind: string, at: V3, lift: number, e: number, yaw: number) {
   const [oy, oz] = HOLD(kind); worldOf('at_hug', 0, oy, oz, _a); const n = nodeAt('at_hug'); if (n) n.getWorldQuaternion(_q); else _q.identity(); _q.multiply(_r.setFromEuler(_e.set(-Math.PI / 2, 0, 0)));
@@ -214,14 +214,27 @@ const TAKE = /^(gather|collect|find|fetch|take|woodtake|wallfetch|haul)$/, PUT =
 const place: V3 = { x: 0, y: 0, z: 0 }; let own = false, work: Work | null = null, hostG: (x: number, z: number) => number = () => gy, hostW: (x: number, z: number) => number = () => -99;
 const WHAT = (s: Snap): string => s.holding || (s.kind === 'gather' || s.kind === 'woodtake' ? 'wood' : s.kind === 'collect' ? 'shell' : s.kind === 'find' ? 'drift' : s.kind === 'seastone' ? 'stone' : typeof s.data.what === 'string' ? s.data.what as string : 'drift');
 
+/** A load before its belly, by what it weighs: back from it, the belly pushed under it, chin over the top; each step sinks into the leg that bears
+ *  and the whole of it tips over that side; now and then it hitches the thing up again. */
+let borne = 0;
+function weighs(c: Chan, hv: number, step: number) {
+  borne = jump ? 0 : borne + step; const C = Math.cos(gaitA) * wk, sink = (0.5 + 0.5 * Math.cos(2 * gaitA)) * wk, x = borne % 3.1, dip = plateau(x, 2.4, 2.55, 2.57, 2.7) * hv, up = plateau(x, 2.6, 2.75, 2.8, 3.1) * hv;
+  c[B.bodyPitch] -= 0.38 * hv; c[I.waistPitch] += 0.16 * hv; c[B.headPitch] += 0.20 * hv; c[B.neckPitch] += 0.06 * hv; c[B.bodyRoll] += 0.17 * C * hv; c[B.bodyX] += 0.016 * C * hv; c[B.chestRoll] -= 0.10 * C * hv; c[B.headRoll] -= 0.07 * C * hv;
+  c[B.bodyY] -= (0.010 + 0.020 * sink) * hv + 0.02 * dip; c[B.chestPitch] += 0.10 * sink * hv + 0.16 * dip - 0.16 * up; c[B.bodyPitch] -= 0.06 * up;
+}
+let gaitA = 0;
 function take(s: Snap, c: Chan, h: Hands) {
   // sniff · one paw touches · both close · up before its chest · to the nose, turned once · settled (sheet 4.4)
   const [a, b, g, l] = TIMING.rakko.pick, kind = WHAT(s), heavy = sizeOf(kind)[2], u = s.p, end = g + (l - g) * (1 + 0.4 * heavy), y = place.y + sizeOf(kind)[1] * 1.2;
-  const e = sm5(g + 0.02 * heavy, lerp(g, end, heavy > 0.5 ? 0.86 : 0.62), u), late = heavy > 0.5 ? 0.22 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
+  const e = sm5(g + (heavy > 0.5 ? 0.16 : 0.02) * heavy, lerp(g, end, heavy > 0.5 ? 0.94 : 0.62), u), late = heavy > 0.5 ? 0.26 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
-  if (heavy > 0.5) { c[B.bodyPitch] += 0.10 * plateau(u, g, g + 0.05, g + 0.14, g + 0.26); c[B.chestPitch] += (0.16 + 0.22 * plateau(u, end - 0.04, end + 0.03, end + 0.05, end + 0.16)) * up; c[B.bodyPitch] -= 0.26 * sm(end - 0.02, 0.96, u) * heavy / 0.6 * 0.6; c[B.headPitch] += 0.10 * heavy * sm(end - 0.02, 0.96, u); }
+  if (heavy > 0.5) {
+    // (sets itself to it; the first pull does not bring it; the seat goes down and back, and it comes up with the whole of the back; settles)
+    const pull = plateau(u, g, g + 0.05, g + 0.08, g + 0.14) * heavy, haul = plateau(u, g + 0.10, g + 0.18, end - 0.06, end + 0.06) * heavy, rests = plateau(u, end - 0.02, end + 0.04, end + 0.06, end + 0.18) * heavy;
+    c[B.bodyZ] -= 0.022 * pull + 0.028 * haul; c[B.bodyPitch] += 0.10 * pull - 0.10 * haul; c[I.waistPitch] += 0.14 * haul; c[B.neckPitch] -= 0.10 * haul; c[B.headPitch] -= 0.14 * haul; c[B.bodyY] -= 0.020 * haul + 0.028 * rests; c[B.chestPitch] += 0.14 * rests;
+    c[B.bodyPitch] += 0.10 * plateau(u, g, g + 0.05, g + 0.14, g + 0.26); c[B.chestPitch] += (0.16 + 0.22 * plateau(u, end - 0.04, end + 0.03, end + 0.05, end + 0.16)) * up; { const q = sm(end - 0.02, 0.96, u) * heavy; c[B.bodyPitch] -= 0.38 * q; c[I.waistPitch] += 0.16 * q; c[B.headPitch] += 0.20 * q; c[B.neckPitch] += 0.06 * q; c[B.bodyY] -= 0.010 * q; } borne = 0; }
   { const f = u >= g ? 1 : 0; if (f && !freed && u < g + 0.1) sand(heavy > 0.5 ? 9 : 4, place.x, place.z, 0, 0, 7); freed = f; }   // (it comes out of the sand)
   if (u >= g * 0.94) between(kind, place, sizeOf(kind)[1] * 1.2, e, head); else { held.kind = ''; held.on = ''; held.p.x = place.x; held.p.y = y; held.p.z = place.z; const q = euler(0, head, 0); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w; }
   const L1 = sm5(a * 0.4, b * 0.62, u), R1 = sm5(b * 0.45, b, u), touch = 0.05 * (1 - Math.min(L1, 1));
@@ -241,6 +254,8 @@ function put(s: Snap, c: Chan, h: Hands) { own = true;
   const down = sm(a, b * 0.7, u) * (1 - sm(f + 0.13, 1, u)); c[I.up] += HEAVY(kind) ? 1 - sm(a * 0.6, b * 0.62, u) : 0; c[I.low] += down; c[B.fore] = u > f + 0.16 || !HEAVY(kind) && u < a * 0.7 ? 1 : 0;   // (a small one, brought on three legs, is only let down)
  
   c[B.headPitch] += 0.34 * down + 0.3 * plateau(u, 0, a, a + 0.05, b); c[B.neckPitch] += 0.10 * down;
+  { const hv = sizeOf(kind)[2] > 0.5 ? sizeOf(kind)[2] : 0, q = hv * (1 - sm(b * 0.45, b, u)), br = hv * plateau(u, f + 0.02, f + 0.12, f + 0.15, 1); c[B.bodyPitch] -= 0.38 * q; c[I.waistPitch] += 0.16 * q; c[B.headPitch] += 0.10 * q; c[B.bodyY] -= 0.010 * q; c[B.bodyZ] -= 0.02 * hv * plateau(u, a, b * 0.6, b, o);
+    c[B.chestPitch] -= 0.20 * br; c[B.headPitch] -= 0.16 * br; c[I.breath] += 0.9 * br; }   // (against its weight to the last; then a breath)
   const p = _b.set(place.x - Math.sin(head) * 0.03 * sh, 0, place.z - Math.cos(head) * 0.03 * sh); PL.x = p.x; PL.y = place.y; PL.z = p.z;
   if (e < 1) { between(kind, PL, th, 1 - e, head); clasp(h, 1, 0, HEAVY(kind) ? 1 : sm(a * 0.7, b * 0.9, u), 1); }
   else {
@@ -354,7 +369,8 @@ function thinking(s: Snap, c: Chan, h: Hands) {
   else {   // up, awake: the head on one side, eyes up and away, one paw rubs its chin, weight from one foot to the other
     // round and round: up and to one side · a look at its own paw · up to the other side, the paw tapping its chin meanwhile
     const T = 3.6, n = Math.floor(s.now / T), x = s.now / T - n, side = n % 2 ? 1 : -1, over = sm5(0, 0.22, x), dn = plateau(x, 0.60, 0.72, 0.86, 0.98), sd = lerp(-side, side, over), rub = Math.max(0, Math.sin(s.now * 9)) * plateau(x, 0.2, 0.26, 0.5, 0.58);
-    rise(c, 1); c[B.bodyRoll] += 0.09 * sd; c[B.bodyYaw] += 0.14 * sd; c[B.chestPitch] += 0.14 + 0.10 * dn; c[B.headRoll] += 0.28 * sd * (1 - 0.6 * dn); c[B.headPitch] += -0.24 + 0.44 * dn + 0.05 * rub; c[B.headYaw] += 0.50 * sd * (1 - 0.9 * dn); c[B.eyeY] -= 0.5 * (1 - 2 * dn); c[I.whisk] += 0.4 + 0.6 * dn;
+    // (sat down round-backed, over to one side like a bent bow, head tipped the same way: no other of its standing shapes is bent)
+    rise(c, 0.86); c[I.curl] = Math.max(c[I.curl], 0.30); c[B.bodyRoll] += 0.24 * sd; c[B.bodyX] += 0.012 * sd; c[B.bodyYaw] += 0.16 * sd; c[B.chestRoll] += 0.16 * sd; c[B.chestPitch] += 0.06 + 0.08 * dn; c[B.headRoll] += 0.36 * sd * (1 - 0.5 * dn); c[B.headPitch] += -0.78 + 0.46 * dn + 0.05 * rub; c[B.headYaw] += 0.40 * sd * (1 - 0.9 * dn); c[B.eyeY] -= 0.5 * (1 - 2 * dn); c[I.whisk] += 0.4 + 0.6 * dn;
     if (!s.holding) { paw(h, 0, 'at_chin', 0.010, -0.020 - 0.004 * rub, 0.010 + 0.016 * rub, 1, false, 1, [-0.3, 0.55, 0.75, 0, 0.8, -0.6]); paw(h, 1, 'at_hug', 0.012, -0.01, 0.022, 1, false, 1, PALM.chest); } return;
   }
   c[B.headRoll] += 0.14; paw(h, 0, 'at_chest', 0.016, 0.012, 0.03, 1, false, 1, PALM.chest); paw(h, 1, 'at_chest', -0.016, 0.008, 0.03, 1, false, 1, PALM.chest);
@@ -387,7 +403,7 @@ function sand(n: number, x: number, z: number, dx: number, dz: number, seed: num
 /* ---------- the character ---------- */
 let since = 99, wasWet = false, dryAge = 99, wetAge = 99, lastDive = 99, lastSpell = -1;
 export const rakko: Character = {
-  id: 'rakko', timing: TIMING.rakko, gait: { ...GAIT.rakko, cycle: 0.22, order: ['fl+hr', 'fr+hl'] }, reach: { stand: { four: 0.42, up: 0.45, shelf: 0.50 }, up: 0.7, forward: 0.3, low: 0, hands: 2, ease: 0.06 }, limits: {},
+  id: 'rakko', timing: TIMING.rakko, gait: { ...GAIT.rakko, cycle: 0.22, loaded: 0.185, order: ['fl+hr', 'fr+hl'] }, reach: { stand: { four: 0.42, up: 0.45, shelf: 0.50 }, up: 0.7, forward: 0.3, low: 0, hands: 2, ease: 0.06 }, limits: {},
   channels: [...BASE, ...OWN],
   signs: [
     { row: 'notices', marker: 'at_look', from: { x: 0, y: 0.30, z: 0.58 }, to: { x: 0, y: 0.80, z: 0.14 }, heldFor: 0.8 },
@@ -414,7 +430,7 @@ export const rakko: Character = {
     const T = lerp(1.4, 3, sm(12, 22, lastDive)); breathe = (breathe + dt / T) % 1; c[I.breath] += 0.5 - 0.5 * Math.cos(breathe * TAU);
     if (w) { wk = 0; swimming(c, s, clamp(s.speed / 0.6)); return; }
     // the walk: the seat rolls 6 degrees and arrives late, the tail counters, the head stays quiet over it
-    const k = wk = g.walk.k, a = TAU * (g.walk.phase - this.gait.duty / 2), S = Math.sin(a), C = Math.cos(a);
+    const k = wk = g.walk.k, a = gaitA = TAU * (g.walk.phase - this.gait.duty / 2), S = Math.sin(a), C = Math.cos(a);
     c[B.bodyRoll] += 0.105 * C * k; c[B.bodyYaw] += 0.07 * S * k; c[I.waistYaw] += -0.10 * S * k; c[I.waistRoll] += -0.05 * C * k; c[B.chestRoll] += -0.08 * C * k; c[B.chestYaw] += 0.035 * S * k; c[B.headRoll] += 0.02 * C * k; c[I.tailYaw] += -0.26 * Math.sin(a - 0.7) * k; c[I.tailPitch] += 0.10 + 0.05 * Math.cos(2 * a) * k; c[I.tail2Pitch] += 0.08;
     c[B.bodyY] += 0.006 * Math.cos(2 * a) * k; c[B.chestPitch] += 0.02 * Math.cos(2 * a + 0.8) * k; c[B.headPitch] += -0.03 * k;
     c[B.bodyYaw] += 0; /* (chest and waist do not lead a turn: the forepaws stand, and its arms are short) */ c[B.headYaw] += clamp(s.turn * 0.18, -0.45, 0.45) + (s.bendIn < 0.4 ? clamp(s.bendBy, -0.5, 0.5) * (1 - s.bendIn / 0.4) * 0.6 : 0);
@@ -446,7 +462,7 @@ export const rakko: Character = {
       setHeld(kind, 'at_hug', -0.012, 0.012, -0.030, -Math.PI / 2, 0, 0); const o = h.goals[1] as HandGoal; clasp(h, 1, 0, 0, 1); o.p.x = -0.012 - sizeOf(kind)[0] * 0.2; o.p.z += sizeOf(kind)[1]; o.along.x = 0.55; o.along.y = 0.2; o.along.z = 0.8; o.out.x = 0; o.out.y = 0.2; o.out.z = -0.98; const k = walkK(c); c[B.chestPitch] -= 0.05; c[B.bodyPitch] -= 0.05; c[B.chestRoll] += 0.05 * k; c[B.headPitch] -= 0.04; return;
     }
     rise(c, 1); c[B.fore] = 0; holdAt(kind); clasp(h); c[B.chestPitch] += 0.10 + 0.06 * hv; c[B.headPitch] += s.speed > 0.02 ? 0.02 : 0.10; c[I.tailPitch] += 0;
-    c[B.bodyPitch] -= 0.26 * hv; c[B.headPitch] += 0.10 * hv; if (s.speed > 0.02) { c[B.bodyRoll] += 0.05 * Math.sign(c[B.bodyRoll]) * Math.min(1, Math.abs(c[B.bodyRoll]) / 0.05); }
+    weighs(c, hv, s.dt);
   },
   face(s: Snap, c: Chan, tint: Tint) {
     // hungry: lower and quicker, nose out, no rest; sleepy: the head sinks 12 cm and catches itself
@@ -472,10 +488,10 @@ export const rakko: Character = {
     switch (name) {
       case 'greet': up(); c[B.headPitch] -= 0.14 * k; c[I.whisk] += 0.8 * k; break;
       case 'yes': { const x = Math.min(1, u / Math.max(0.2, m * 2)); if (x < 1) { const q = Math.max(0, Math.sin(x * TAU * 2 - 0.4)); c[B.headPitch] += 0.42 * q; c[B.neckPitch] += 0.1 * q; } break; }
-      case 'ask': { up(); const bob = Math.sin(u * TAU * 2.5) * k; c[B.bodyRoll] -= 0.08 * k; c[B.bodyPitch] += (0.08 + 0.07 * bob) * k; c[B.chestPitch] += (0.12 + 0.10 * bob) * k; c[B.headPitch] -= (0.24 + 0.05 * bob) * k; c[B.headRoll] += 0.40 * k; c[I.whisk] += 0.8 * k; c[I.lidLow] = 0;
+      case 'ask': { if (dry) rise(c, 0.74 * k); const bob = Math.sin(u * TAU * 2.5) * k; c[B.bodyRoll] -= 0.06 * k; c[B.bodyPitch] += (0.20 + 0.06 * bob) * k; c[B.bodyZ] += 0.02 * k; c[B.chestPitch] += (0.02 + 0.06 * bob) * k; c[B.neckSlide] += 0.05 * k; c[B.headPitch] -= (0.44 + 0.05 * bob) * k; c[B.headRoll] += 0.40 * k; c[I.whisk] += 0.8 * k; c[I.lidLow] = 0;
         const q = k * (dry ? sm(0.35, 0.8, upNow) : 1); if (!full && q > 0) paw(h, 1, 'at_hug', -0.085, 0.035 + 0.022 * bob, 0.115, q, false, 1, [0.25, 0.25 + 0.25 * bob, 0.94, 0, 0.96, -0.25]); }   // (looks up at them, one paw well out, open, up and down)
         break;   // (leans to them, one paw well out)
-      case 'no': up(); c[B.bodyPitch] -= 0.16 * k; c[B.chestPitch] -= 0.16 * k; c[B.headPitch] += 0.34 * k; { const q = Math.sin(clamp((u - 0.05) / 0.62) * TAU * 2) * (u < 0.67 ? 1 : 0); c[B.headYaw] += 0.66 * q; c[B.bodyYaw] += 0.30 * q; c[B.bodyRoll] += 0.07 * q; c[B.headRoll] -= 0.12 * q; } if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_chest', i ? -0.026 : 0.026, 0.035, 0.008, k, false, 1); break;   // (leans back from it, paws in under the scarf)
+      case 'no': { if (dry) rise(c, 0.9 * k); const z = hk(s.spell, 4) < 0.5 ? 1 : -1, q = Math.sin(clamp((u - 0.05) / 0.62) * TAU * 2) * (u < 0.67 ? 1 : 0); c[I.curl] = Math.max(c[I.curl], 0.20 * k); c[B.bodyPitch] -= 0.16 * k; c[B.bodyYaw] += 0.62 * z * k + 0.12 * q; c[B.bodyRoll] -= 0.14 * z * k; c[B.chestYaw] += 0.22 * z * k; c[B.neckSlide] -= 0.02 * k; c[B.headPitch] += 0.16 * k; c[B.headYaw] += 0.72 * q; c[B.headRoll] -= 0.12 * q; if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_chest', i ? -0.026 : 0.026, 0.035, 0.008, k, false, 1); break; }   // (turns its shoulder to it, drawn in and low, paws in under the scarf)
       case 'hungry': case 'sleepy': case 'full-hands': case 'busy': case 'not-seen': up(); reason(name, k, u, s, c); break;
       case 'point': up(); if (!full && g.at) reachToward(h, g.at, k); break;
       case 'look-round': { up(); const q = Math.sin(u * TAU) * k; c[B.headYaw] += 0.75 * q; c[B.bodyYaw] += 0.22 * q; c[B.chestPitch] += 0.16 * Math.abs(q); c[B.headPitch] -= 0.10 * Math.abs(q); break; }   // (leans after its look)

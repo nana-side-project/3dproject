@@ -247,14 +247,18 @@ function storm(s: Snap, c: Chan) {
   quietLegs(c); const r = 0.4 + 0.6 * s.rough, a = s.now; c[CH.bodyPitch] += 0.17 * r * Math.sin(a * 1.05); c[CH.bodyRoll] += 0.2 * r * Math.sin(a * 0.83 + 1); scull(s, c, 1); for (const q of [0, 1]) c[K.flBackL + q] -= 0.22;
   const b = inSlot(a, 19), t = b.u - 6 - 6 * hk(81, b.n), k = swell(t, 0, 1.4, 3, 4.6); c[K.neckUp] += 0.06 + 0.72 * k; c[HP] -= 0.3 * k + 0.17 * r * Math.sin(a * 1.05) * 0.7; c[HR] -= 0.14 * r * Math.sin(a * 0.83 + 1); c[K.throat] += swell(t, 1.2, 1.8, 2.4, 3.4); c[CH.lids] = Math.max(c[CH.lids], 0.35 * (1 - k));
 }
+/** How heavy the thing he found is to him, 0..1, by its true size. */
+const massOf = (s: Snap) => ((FIND_R[Math.max(0, s.findKind)] ?? 0.1) / 0.12) ** 1.5;
 function find(s: Snap, c: Chan) {
-  const u = s.p * 6, look = 1 - sm(1.1, 1.8, u), touch = swell(u, 1.0, 1.75, 2.75, 3.4), up = swell(u, 3.0, 3.75, 4.3, 5.2);
+  const mass = massOf(s), u = s.p * 6, look = 1 - sm(1.1, 1.8, u), touch = swell(u, 1.0, 1.75, 2.75, 3.4), up = swell(u, 3.0, 3.75, 4.3, 5.2);
   c[K.neckDown] += 0.62 * swell(u, 0.2, 1, 1.2, 1.9) + 0.92 * touch; c[HP] += 0.3 * look + 0.05 * touch; c[K.neckOut] += -0.3 * swell(u, 0.4, 1.2, 1.4, 1.9) + 1.0 * sm(1.7, 2.5, u) * (1 - sm(2.9, 3.5, u));
   // the snout under it, the neck up once, the head thrown slowly back: it rolls down behind
   c[HP] += 0.25 * swell(u, 2.5, 2.8, 2.9, 3.2) - 1.0 * up; c[K.neckUp] += 0.42 * up; c[CH.bodyPitch] -= 0.05 * up;
   // (its weight comes down on the neck: he gives under it, then takes it)
   const lands = swell(u, 4.35, 4.8, 4.9, 5.7); c[K.neckDown] += 0.42 * lands; c[K.neckUp] *= 1 - 0.8 * lands; c[CH.bodyPitch] += 0.08 * lands + 0.06 * swell(u, 2.2, 2.9, 3, 3.5); c[CH.bodyPitch] -= 0.05 * swell(u, 3.1, 3.7, 4.2, 4.8);
-  const sway = u > 4.6 ? Math.sin((u - 4.6) * 7.5) * Math.exp(-(u - 4.6) * 2.2) * sm(4.6, 4.8, u) : 0; c[CH.bodyRoll] += 0.05 * sway; c[HR] += 0.07 * sway;
+  // (by its weight: the flippers set and the front of him pressed down before it goes; the shell leans back under the throw; it lands, and all of him goes down with it and comes up slowly)
+  { const sets = swell(u, 2.1, 2.6, 2.85, 3.2) * mass, heaves = swell(u, 3.0, 3.7, 4.2, 4.6) * mass, sinks = swell(u, 4.4, 4.8, 5.0, 5.9) * mass; c[CH.bodyY] -= 0.02 * sets + 0.028 * sinks; c[CH.bodyPitch] += 0.06 * sets - 0.12 * heaves + 0.07 * sinks; c[CH.bodyY] += 0.03 * heaves; c[K.neckDown] += 0.25 * sinks; }
+  const sway = u > 4.6 ? Math.sin((u - 4.6) * 7.5) * Math.exp(-(u - 4.6) * 2.2) * sm(4.6, 4.8, u) : 0; c[CH.bodyRoll] += (0.03 + 0.06 * mass) * sway; c[HR] += 0.07 * sway;
   if (u > 4.9) { c[K.neckOut] += 1.15 * sm(4.8, 5.6, u); c[K.neckUp] += 0.04; c[HP] += 0.02; } c[CH.lids] = Math.max(c[CH.lids], blink(u, 4.9));
 }
 function shelve(s: Snap, c: Chan) {
@@ -357,6 +361,8 @@ export const kame: Character = {
     // the thing lies in the notch behind his head: the neck low and long before it, the shell kept level, nothing quick
     if ((s.kind === 'find' || s.kind === 'shelve') && s.arrived) return;
     c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 1.1, sm(0.1, 1, s.togo)) : 1.1; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
+    // by its weight: the neck pressed lower under it, the front of the shell down, tipping to the side at every heave, head nodding after
+    const m = massOf(s) * (s.kind === 'shelve' ? sm(0.3, 1.2, s.togo) : 1), k = M.amp * m, up = Math.max(0, c[K.heaveY]) / 0.036; c[K.neckDown] += 0.24 * m; c[CH.bodyPitch] += 0.045 * m; c[CH.bodyRoll] += 0.05 * Math.sin(M.run * 5.2) * k; c[HP] += 0.07 * Math.min(1, up) * k; c[HP] -= 0.1 * m;
   },
 
   face(s: Snap, c: Chan, tint: Tint) {

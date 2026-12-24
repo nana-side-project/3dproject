@@ -109,9 +109,16 @@ function homeward(s: Snap, h: Hands) {
     o.age += s.dt; const e = sm5(0, 0.6, o.age), x = (i ? -1 : 1) * STAND; world(lerp(o.p.x, x, sm5(0, 0.42, o.age)) + (i ? -1 : 1) * 0.06 * Math.sin(Math.PI * e), 0, lerp(o.p.z, STAND, sm5(0.12, 0.6, o.age)) + Math.max(0, 0.6 - o.p.z) * me.sit * Math.sin(Math.PI * sm5(0, 0.5, o.age)), Bp); Bp.y += lerp(Math.max(0, o.p.y), 0, e) + 0.09 * Math.sin(Math.PI * e); foot(h, i, Bp, 1 - sm(0.8, 1, e));
   }
 }
+/** How much a thing weighs for him, 0..1: a stone by its real size (the cube of it), a coconut little. */
+const massOf = (kind: string, z: number) => (kind === 'coconut' ? 0.22 : 0.92) * clamp(z * z * z, 0.4, 1.6);
+let borne = 0;
 /** The way it carries: the tray out and level, 3 cm lower, leaning a little back against the weight; it gives as each pair takes the load. */
 export function load(s: Snap, c: Chan) {
-  if (me.busy) return; const f = formOf(s.holding), w = me.g.walk; if (!s.arrived && s.togo < 1.2) c[CH.bodyY] += overShelf(0.05) * (1 - sm(0.25, 1.1, s.togo)); c[LC.tray] = 1; c[CH.bodyY] -= 0.03; c[CH.bodyPitch] -= 0.035; c[LC.trayTip] += 0.03 - 0.02 * w.k * Math.cos(w.phase * Math.PI * 4);
+  if (me.busy) return; const f = formOf(s.holding), w = me.g.walk; if (!s.arrived && s.togo < 1.2) c[CH.bodyY] += overShelf(0.05) * (1 - sm(0.25, 1.1, s.togo)); c[LC.tray] = 1; c[CH.bodyY] -= 0.03; c[CH.bodyPitch] -= 0.035;
+  if (FORM[s.holding]) {   // back from it and low; at each pair's step the box sinks, and tips over the side that bears; now and then it is hitched back up
+    const m = massOf(s.holding, size), a = w.phase * Math.PI * 2; borne = s.jump ? 0 : borne + s.dt; const x = borne % 3.7, dip = bump(x, 2.7, 2.95, 2.97, 3.15) * m, up = bump(x, 3.05, 3.2, 3.25, 3.65) * m;
+    c[CH.bodyY] -= (0.045 + 0.022 * w.k * (0.5 - 0.5 * Math.cos(2 * a + 0.6))) * m + 0.03 * dip - 0.012 * up; c[CH.bodyZ] -= 0.035 * m; c[CH.bodyPitch] -= (0.075 + 0.05 * up) * m; c[CH.bodyRoll] += 0.085 * Math.sin(a) * w.k * m; c[CH.bodyX] += 0.02 * Math.sin(a) * w.k * m; c[LC.trayTip] += 0.04 * dip - 0.05 * up;
+  } c[LC.trayTip] += 0.03 - 0.02 * w.k * Math.cos(w.phase * Math.PI * 4);
   if (FORM[s.holding]) hang('held', s.holding, 'at_carry', f.down * size, turnOf - me.g.head, size);
 }
 /** Trying the footing: weight back, one fore foot out and slowly down on the true ground, pressed; then the box comes over it, or draws away. */
@@ -128,13 +135,16 @@ function fetch(s: Snap, c: Chan, h: Hands) {
   three(c, side, sm5(0.02, a, u) * (1 - sm5(l + 0.02, 1, u))); c[LC.tray] = sm(0, 0.3, u);
   // the weight comes onto it as the stone leaves the ground, then onto the tray
   const lifts = sm5(g, g + 0.08, u), hang1 = bump(u, g - 0.03, g + 0.07, l - 0.06, l + 0.03), bite = bump(u, b, b + 0.05, g - 0.06, g); c[CH.bodyY] -= 0.03 * lifts + 0.035 * hang1 + 0.025 * bite; c[CH.bodyRoll] += (side ? -1 : 1) * -0.09 * hang1; c[CH.bodyPitch] += 0.05 * hang1 + 0.04 * bite; c[CH.bodyPitch] -= 0.035 * lifts; c[LC.trayTip] += 0.05 * bump(u, l - 0.02, l + 0.02, l + 0.03, l + 0.12) + 0.03 * sm(l - 0.02, l + 0.05, u);
+  // (what it weighs: gripped, a first try that does not move it, the legs set wide and low; then the box goes back and up, and the stone comes after)
+  const m = massOf(kind, size), tries = bump(u, b + 0.02, g - 0.05, g - 0.03, g), hauls = bump(u, g - 0.02, g + 0.1, l - 0.12, l + 0.02), takes = bump(u, l - 0.03, l + 0.035, l + 0.05, l + 0.17);
+  c[CH.bodyZ] -= (0.05 * tries + 0.07 * hauls) * m; c[CH.bodyPitch] -= (0.05 * tries + 0.11 * hauls) * m; c[CH.bodyRoll] += (side ? 1 : -1) * 0.10 * hauls * m; c[CH.bodyY] -= (0.03 * tries + 0.03 * hauls + 0.075 * takes + 0.045 * sm(l, l + 0.05, u)) * m; c[CH.bodyPitch] += 0.10 * takes * m - 0.075 * sm(l + 0.05, 1, u) * m; c[CH.bodyZ] -= 0.035 * sm(l, 1, u) * m; borne = 0;
   // it goes down to the stone, the tray's lip tipped to it: a short way through the air; and stands up under the load
   const down = sm5(0.04, b, u) * (1 - sm5(l - 0.14, 1, u)); c[CH.bodyY] -= 0.15 * down; c[LC.trayTip] += 0.1 * bump(u, 0.2, b, l - 0.1, l + 0.04); c[CH.bodyZ] -= 0.03 * down;
   const w = sm5(0.06, 0.1, u) * (1 - sm(0.985, 1, u));
   // over it half open, waiting a moment; then down; shut; up and over onto the tray; open; home
   if (u < b) { const e = clamp((u - 0.1) / (b - 0.1)); foot(h, side, way(A, C, e, 0.2), w); open(c, side, 0.45 * sm(0.1, 0.2, u) + 0.55 * sm(0.24, 0.32, u)); }
   else if (u < g) { foot(h, side, C, w, true); hug(c, side, kind, sm(b, g - 0.01, u)); }
-  else if (u < l) { const e = (u - g) / (l - g); way(C, Bp, sm(0.16, 1, e), 0.07); G.y += 0.025 * sm(0, 0.25, e) * (1 - sm(0.7, 1, e)); foot(h, side, G, w, true); hug(c, side, kind, 1); }
+  else if (u < l) { const e = (u - g) / (l - g); way(C, Bp, sm(0.16 + 0.16 * m, 1, e), 0.07); G.y += 0.025 * sm(0, 0.25, e) * (1 - sm(0.7, 1, e)); foot(h, side, G, w, true); hug(c, side, kind, 1); }
   else { const e = (u - l) / (1 - l); foot(h, side, way(Bp, A, sm(0.12, 0.98, e), 0.08), w, false); if (e < 0.3) hug(c, side, kind, 1 - sm(0, 0.15, e)); else open(c, side, 1 - sm(0.4, 0.9, e)); }
   const yaw = turnOf - me.g.head; const it = Number(s.data.n ?? -1); if (it >= 0) me.host?.veil(it, u >= b);   // (from the touch on it is the copy that is drawn)
   if (u < b) { if (it < 0) lay('held', kind, at, turnOf, size); } else if (u < g) lay('held', kind, at, turnOf, size); else if (u < l) hang('held', kind, side ? 'at_foot_fr' : 'at_foot_fl', -top, yaw + (side ? 1 : -1) * Math.PI / 4, size); else hang('held', kind, 'at_carry', f.down * size, yaw, size);
@@ -147,6 +157,8 @@ function put(s: Snap, c: Chan, h: Hands) {
   // low down for a low place, tall before a shelf
   const deep = clamp(0.32 - (C.y - me.g.y)) * 0.5; c[CH.bodyY] -= deep * sm5(a, b, u) * (1 - sm5(o, 1, u)); c[CH.bodyY] += overShelf(0.05) * (1 - sm5(o, 1, u));
   const press = bump(u, b, b + 0.05, b + 0.08, o); c[CH.bodyZ] += 0.03 * press; c[CH.bodyPitch] += 0.03 * press - 0.03 * (1 - sm(b, o, u));
+  { const m = massOf(kind, size), on = 1 - sm(b - 0.04, b + 0.06, u), low = bump(u, a, lerp(a, b, 0.4), b - 0.02, b + 0.08), eased = bump(u, o, o + 0.08, o + 0.12, o + 0.3);   // (against its weight all the way down; then the box comes up, lighter)
+    c[CH.bodyPitch] -= (0.075 * on + 0.06 * low) * m; c[CH.bodyZ] -= (0.035 * on + 0.04 * low) * m; c[CH.bodyY] -= (0.045 * on + 0.03 * low - 0.04 * eased) * m; c[CH.bodyRoll] += (side ? 1 : -1) * 0.08 * low * m; }
   // it is only taken from a thing that will stay: a coconut keeps the petals round it to the end, when the island judges it
   const w = sm5(0.02, 0.06, u) * (nut ? 1 : 1 - sm(0.985, 1, u)), stay = nut ? 1.01 : o - 0.02;
   if (u < a - 0.05) { foot(h, side, way(A, Bp, clamp((u - 0.03) / (a - 0.08)), 0.1), w); open(c, side, sm(0.04, 0.12, u)); }
