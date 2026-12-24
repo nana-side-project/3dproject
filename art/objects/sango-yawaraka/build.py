@@ -83,28 +83,29 @@ def tree(lod):
     trunk=catmull([[0,0,0],[.012,-.010,.13],[.045,-.035,.28],[.10,-.075,.44],[.155,-.115,.60],[.165,-.125,.70]],16); TR=np.interp(np.linspace(0,1,16),[0,.12,.5,.8,1],[.070,.047,.042,.028,.014])
     ends=[]; q=17
     for i in range(q):
-        u=.50+.50*(i+.5)/q; p=np.array([np.interp(u,np.linspace(0,1,16),trunk[:,k]) for k in range(3)]); a=i*2.39996+rng.normal(0,.2); L=(.225-.14*max(0,u-.5)/.5)*rng.uniform(.85,1.1)*1.; d=unit(np.array([math.cos(a),math.sin(a)*.98,-.05+1.1*(u-.4)])); e=p+d*L; e[0]=np.clip(e[0],-.055,.372); e[1]=np.clip(e[1],-.342,.092); e[2]=min(e[2],.765); m=(p+e)/2-[0,0,.022]; B.append(([p,m,e],[.024*(1.15-.5*u),.016,.010],1)); ends.append((e,d,.062,1))
+        u=.60+.40*(i+.5)/q; p=np.array([np.interp(u,np.linspace(0,1,16),trunk[:,k]) for k in range(3)]); a=i*2.39996+rng.normal(0,.2); L=(.225-.14*max(0,u-.5)/.5)*rng.uniform(.85,1.1)*1.; d=unit(np.array([math.cos(a),math.sin(a)*.98,-.02+1.3*(u-.45)])); e=p+d*L; e[0]=np.clip(e[0],-.055,.372); e[1]=np.clip(e[1],-.342,.092); e[2]=np.clip(e[2],.475,.765); m=(p+e)/2-[0,0,.022]; B.append(([p,m,e],[.024*(1.15-.5*u),.016,.010],1)); ends.append((e,d,.062,1))
         for k in range(3 if lod=="near" else 1):
-            f_=.40+.22*k; pp=(1-f_)**2*p+2*f_*(1-f_)*m+f_*f_*e; dd=unit(d*.6+rng.normal(0,.75,3)+[0,0,.35]); ee=pp+dd*rng.uniform(.055,.085); ee[0]=np.clip(ee[0],-.06,.38); ee[1]=np.clip(ee[1],-.35,.10); ee[2]=min(ee[2],.775); B.append(([pp,ee],[.011,.007],2)); ends.append((ee,dd,.046,2))
-    sg=dict(near=9,mid=5,far=4,shadow=4)[lod]; W=np.array([.96,.86,.80]); PK=np.array([.90,.34,.42]); C0=np.array([.92,.20,.27]); C1=np.array([1.0,.60,.52])
+            f_=.40+.22*k; pp=(1-f_)**2*p+2*f_*(1-f_)*m+f_*f_*e; dd=unit(d*.6+rng.normal(0,.75,3)+[0,0,.35]); ee=pp+dd*rng.uniform(.055,.085); ee[0]=np.clip(ee[0],-.06,.38); ee[1]=np.clip(ee[1],-.35,.10); ee[2]=np.clip(ee[2],.45,.775); B.append(([pp,ee],[.011,.007],2)); ends.append((ee,dd,.046,2))
+    sg=dict(near=9,mid=5,far=4,shadow=4)[lod]; W=np.array([.96,.86,.80]); PK=np.array([.90,.34,.42]); C0=np.array([1.0,.20,.34]); C1=np.array([1.0,.56,.60])
     i=dict(near=np.linspace(0,15,9),mid=np.linspace(0,15,4),far=[0,15],shadow=[0,8,15])[lod]; ip=lambda A:np.interp(i,np.arange(16),A); C=np.stack([ip(trunk[:,k]) for k in range(3)],1); h=np.linspace(0,1,len(C)); finger(g,C,ip(TR),.2,sg,mix(np.array([.86,.52,.48]),W,h)*np.array([1,.86,.86]),tile=.2,round_=1,knob=.05 if lod=='near' else 0,rng=rng); g.t[-1][:]=.2
     if lod in('near','mid'):
         for P,R,dp in B:
             if lod=='mid' and dp==2: continue
-            C=np.array(P); n=3 if dp==1 and lod=='near' else 2; w=np.linspace(0,1,n)[:,None]; C=(1-w)**2*C[0]+2*w*(1-w)*C[1]+w*w*C[2] if len(P)==3 else C; finger(g,C,np.interp(w[:,0],np.linspace(0,1,len(R)),R)*(1 if lod=='near' else 1.2),.2+dp*.15,5 if dp==1 and lod=='near' else 3,mix(W,PK,w[:,0]*.7),tile=.2,spike=True); g.t[-1][:]=.2+dp*.15
+            C=np.array(P)
+            if dp==2: d_=unit(C[1]-C[0]); C=np.array([C[0]+d_*.017,C[1]-d_*.034])   # from the skin of the twig to the mouth of the bunch: a foot buried in either would be traced black
+            else: n=3 if lod=='near' else 2; w=np.linspace(0,1,n)[:,None]; a_=.045/max(np.linalg.norm(C[2]-C[0]),.1); w=a_+w*(1-a_*2.05); C=(1-w)**2*C[0]+2*w*(1-w)*C[1]+w*w*C[2]
+            w=np.linspace(0,1,len(C)); finger(g,C,np.interp(w,np.linspace(0,1,len(R)),R)*(1 if lod=='near' else 1.2),.2+dp*.15,5 if dp==1 and lod=='near' else 3,mix(W,PK,w*.7),tile=.2,round_=1); g.t[-1][:]=.2+dp*.15
     # polyps in round bunches at the ends of the twigs
     
-    for e,d,R,dp in ends:
-        if lod in('far','shadow'):
-            if dp==2 and (lod=='far' or rng.random()<.45): continue
-            r=R*(1.25 if lod=='shadow' else 1.5); a=rng.uniform(0,6); x=unit(np.cross(d,[.2,.3,1.])); y=np.cross(d,x); v=[e+d*r*.8]+[e-d*r*.3+(x*math.cos(a+k*2.094)+y*math.sin(a+k*2.094))*r for k in range(3)]
-            if lod=='far' and len(s.v)>=13: continue
-            s.add(v,[(0,1,2),(0,2,3),(0,3,1)]+([(3,2,1)] if lod=='shadow' else []),STARS[0]+np.array([[0,0],[.02,0],[0,.02],[-.02,0]]),[C1,C0,C0*1.2,C0],1); continue
-        for k in range(2 if lod=='near' and dp==1 else 1):   # a lumpy ball of polyps, one skin of little stars
-            c=e if k==0 else e+unit(np.cross(d,rng.normal(0,1,3)))*R*.62-d*R*.45; r=R*rng.uniform(.88,1.12)*(1 if lod=='near' else 1.15); x=unit(np.cross(d,[.2,.3,1.])); y=np.cross(d,x); m=8 if lod=='near' else 5; tw=rng.uniform(0,6); q=rng.uniform(.88,1.12)
-            for i in range(m):   # a bunch: stiff little polyps packed side by side, all pointing away from the twig
-                z=1-1.45*(i+.35)/m; h=math.sqrt(max(0,1-z*z)); a=i*2.39996+tw; o_=unit(d*z+(x*math.cos(a)+y*math.sin(a))*h); L=r*rng.uniform(.70,.98); w=r*(.46 if lod=='near' else .55); X_=unit(np.cross(o_,[.7,.1,.3])); Y_=np.cross(o_,X_); T=STARS[rng.integers(len(STARS))]
-                v=[c+o_*L*.18+(X_*math.cos(b)+Y_*math.sin(b))*w for b in(0,2.094,4.189)]+[c+o_*L]; s.add(v,[(0,1,3),(1,2,3),(2,0,3)],[T+np.array([math.cos(b),math.sin(b)])*.034 for b in(0,2.094,4.189)]+[T+[.010,0]],[C0*q]*3+[np.minimum(C1*q,1)],1.)
+    if lod in('far','shadow'):   # from afar the whole crown is one lumpy cloud
+        E=np.array([e for e,_,_,dp in ends]); a,b=E.min(0)-.045,E.max(0)+.045; D,T_,A,f=dome((6,8,6),2.62); n=len(D); q=(np.where(np.arange(n)%2,1.10,.84)+rng.normal(0,.05,n))*(1 if lod=='far' else .90); q[0]=.95; v=(a+b)/2+D*q[:,None]*(b-a)/2; f=np.concatenate([f,[(n-6,n-6+k+1,n-6+k) for k in range(1,5)]]); s.add(v,f,np.stack([np.cos(A),np.sin(A)],1)*(T_*.7)[:,None]+.3,mix(C0*.8,C1,S(2.3,.3,T_)*.5+(np.arange(n)%2)*.35),1.); ends=[]
+    for e,d,R,dp in ends:   # a bunch: a soft, lumpy, almost closed ball, its picture the open polyps
+        k_=dict(near=2 if dp==1 else 1).get(lod,1); K_=dict(near=(5,8,6) if dp==1 else (5,6),mid=(4,4) if dp==1 else (4,3))[lod]
+        for k in range(k_):
+            if k: K_=(5,6)
+            c=e if k==0 else e+unit(np.cross(d,rng.normal(0,1,3)))*R*.75-d*R*.30; r=R*rng.uniform(.92,1.15)*dict(near=.98 if k==0 else .82,mid=1.12)[lod]; D,T_,A,f=dome(K_,dict(near=2.65,mid=2.45)[lod]); x=unit(np.cross(d,[.2,.3,1.])); y=np.cross(d,x); sd=rng.uniform(0,50)
+            q=1+(.30*NZ(D,2.1,sd) if lod=='near' else .15*NZ(D,1.6,sd)); P=D*q[:,None]*r*[1,1,.92]; v=c+np.outer(P[:,0],x)+np.outer(P[:,1],y)+np.outer(P[:,2],d)
+            out=S(.72,1.22,q)*.55+S(2.3,.3,T_)*.45; col=mix(C0,C1,out)*rng.uniform(.90,1.10); s.add(v,f,rng.random(2)+np.stack([np.cos(A),np.sin(A)],1)*(T_*R/.21)[:,None],np.minimum(col,1),1.)
     return [('flesh',g),('softskin',s)]
 def build(o):
     global STARS
