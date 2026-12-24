@@ -36,7 +36,7 @@ class Bird:
     # ---- bill, tail, foot, eye
     def bill(s,u,v):
         f=s.f; v=np.asarray(v,float)*1.06-.06; a=np.asarray(u,float)*T2; c,n=np.cos(a),np.sin(a); k=np.clip(v,0,1); sl=s.kind=='tern'; w=f['bw']*((.58*(1-k)**.8+.42*np.exp(-k*9)*(1-k)) if sl else (1-k)**.75*.9+.1*(1-k))+.0005*(1-k**6); h=f['bh']*((.66*(1-k)**.75+.34*np.exp(-k*8)*(1-k)) if sl else (1-k)**.7*.85+.15*(1-k))+.0007*(1-k**6); gon=.10*f['bh']*bump(v,.42,.16)*np.where(n<0,1,0); y=s.bb[0]-.03*f['bh']-f['droop']*k*k
-        tk=1-.36*ss(v,.06,-.06); return np.stack([c*np.abs(c)**.15*w*tk,y+n*(h+gon)*tk,s.bb[1]+v*f['bill']+.002*ss(v,.9,1.)],-1)
+        tk=(1-.36*ss(v,.06,-.06))*(1-(.30 if sl else .16)*np.exp(-k*13)); return np.stack([c*np.abs(c)**.15*w*tk,y+n*(h+gon)*tk,s.bb[1]+v*f['bill']+.002*ss(v,.9,1.)],-1)
     def tlen(s,u): f=s.f; a=np.abs(u); return f['tail']*((1-.5*a**1.2) if f['shape']=='wedge' else (.48+.52*a**2.2))
     def tailf(s,side):
         f=s.f; w0=s.tb[0]; z0=s.z(.03)+.004; y0=s.tb[2]+s.tb[1]*.25
@@ -75,6 +75,7 @@ def assemble(o,B,P,states):
             me=ob.data; n=len(me.vertices); c=np.empty(n*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); q=np.stack([c[:,0],c[:,2],-c[:,1]],1)
             for j in range(3): me.attributes.new(f'_AFOLD.{j}','FLOAT','POINT').data.foreach_set('value',q[:,j].astype(np.float32))
     st4=lambda *a:np.stack(np.broadcast_arrays(*[np.asarray(x,float) for x in a]),-1)
+    if B.kind=='tern': LV['mid']['eye']=None   # (black in the black of the cap)
     for st,W in states.items():
         g=lambda k:P[W.get(k,k)]
         for lod,L in LV.items():
