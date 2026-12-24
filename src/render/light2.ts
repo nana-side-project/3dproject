@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { U } from './common';
 import { LOOK2 } from './look';
+import { S2U, sky2Cpu } from './sky2';
 
 const quietIds = <T>(make: () => T): T => {   // (three.js's ids from a stream of their own: the world's Math.random untouched)
   const keep = Math.random; let s = 0x6c696768;
@@ -37,6 +38,7 @@ type V3 = [number, number, number];
 const lin = (c: number, p = 2.2) => Math.pow(Math.max(c, 0), p);
 /** render/common.ts skyAir(d, -1.0): the light of the sky, without discs, stars or clouds (display space). */
 export function skyAirCpu(d: V3, out: V3): V3 {
+  if (S2U.uS2On.value > 0.5) return sky2Cpu(d, out, U.uFlash.value as number);   // (the island's own sky: render/sky2.ts)
   const s = U.uAirSun.value as THREE.Vector3, sy = s.y, day = sm(-0.12, 0.12, sy), h = Math.max(d[1], 0);
   const twi = sm(-0.28, -0.02, sy) * (1 - sm(0.02, 0.35, sy));
   const mu = d[0] * s.x + d[1] * s.y + d[2] * s.z, side = Math.pow(Math.max(mu, 0) * 0.5 + 0.5, 4);

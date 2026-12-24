@@ -2,6 +2,7 @@
 // marine snow (bioluminescent at night) and the travelling seagrass tile.
 import * as THREE from 'three';
 import { mat } from '../render/common';
+import { LOOK2 } from '../render/look';
 
 export const WORLD = 260;   // half-size of a sea's seabed (m)
 export const LIMIT = 130;   // how far the drone and animals roam
@@ -11,7 +12,7 @@ export const oceanScene = new THREE.Scene();
 
 export const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), mat(
   `varying vec3 vWp; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  `varying vec3 vWp; void main(){ vec3 d = normalize(vWp - uCamPos); gl_FragColor = vec4(uCamPos.y > uSeaH ? skyAir(d, 1.0) : hazeCol(d), 1.0); }`,
+  `varying vec3 vWp; void main(){ vec3 d = normalize(vWp - uCamPos); gl_FragColor = vec4(uCamPos.y > uSeaH ? ${LOOK2 ? 'skyFull' : 'skyAir'}(d, 1.0) : hazeCol(d), 1.0); }`,
   { opts: { side: THREE.BackSide, depthWrite: false } }));
 sky.renderOrder = -1;
 oceanScene.add(sky);

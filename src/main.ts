@@ -26,6 +26,7 @@ import { setWetLine } from './ocean/wet';
 import { LOOK2, look2For } from './render/look';
 import { land2Sky, look2Others, quietIds } from './render/light2';
 import { LandShadow } from './render/land-shadow';
+import { IslandSky, cloudVeil } from './render/sky2-frame';
 import { SplitView, SPLIT_BAND } from './render/split';
 const split = new SplitView(), _sz = new THREE.Vector2();
 let airState = false;
@@ -154,6 +155,7 @@ const storedTier = (k: string) => { try { const v = localStorage.getItem(k) as T
 const manualTier = storedTier('seaglass.tierManual');
 let tier: Tier = forcedTier && forcedTier in TIERS ? forcedTier : SAFE ? 'low' : manualTier ?? storedTier(TIER_KEY) ?? detectTier(renderer.getContext());
 const post = new Post(TIERS[tier]);
+const islandSky = LOOK2 ? new IslandSky() : null;   // (look 2's sky on the island: render/sky2.ts)
 const landShadow = LOOK2 ? new LandShadow() : null;   // (look 2, off unless asked for: render/look.ts)
 const minimap = new MiniMap(document.getElementById('minimap')!);
 let mapTimer = 0;
@@ -1620,7 +1622,7 @@ function lightFor(s: ReturnType<typeof skyState>, airView: boolean) {
   // a cloud in front of the moon in the sky (the same clouds the sky draws) dims its light under the water
   // too: what is seen from below agrees with what is seen on coming up (eased, as a cloud drifts over)
   const wv = liveWeather(), cl = wv.cloud * (wv.rain > 0 ? 1 : 0.85);
-  const veil = cloudAt(s.moonAir[0], s.moonAir[1], s.moonAir[2], U.uTime.value, cl);
+  const veil = (islandSky && cur && look2For(cur.loc) ? cloudVeil : cloudAt)(s.moonAir[0], s.moonAir[1], s.moonAir[2], U.uTime.value, cl);
   moonVeil += (veil - moonVeil) * (Math.abs(veil - moonVeil) > 0.5 && moonVeilAt < 0 ? 1 : 0.35); moonVeilAt = 1;
   U.uMoonVeil.value = moonVeil;
   const n = nk * (airView ? (cur?.loc.land ? 0.95 : 0.85) : 1), moon = s.moonI * (1 - 0.85 * moonVeil), glow = n * (0.8 + 0.2 * moon);
@@ -3242,6 +3244,7 @@ function setQuality(t: Tier, auto = false) {
   document.body.classList.toggle('lowfx', t === 'low' || t === 'lite');   // (no frosted glass behind the panels: re-blurred every frame)
   post.setTier(T);
   U.uA2C.value = T.msaa > 0 && usePost() ? 1 : 0;
+  islandSky?.setTier(t);
   landShadow?.setTier(T.shade, T.shadeRes);   // (look 2: render/land-shadow.ts)
   setGlobeFine(TIER_ORDER.indexOf(t) >= TIER_ORDER.indexOf('medium'));
   // the lightest tier's lighter shading (render/common.ts uLowFx) and texture filtering: what the eye least misses on a small slow GPU
@@ -3963,6 +3966,7 @@ function frameBody(ts: number) {
     post.whiteBalance(air ? 0 : -overSea(camera.position), U.uAbs.value, U.uNight.value, air);
     if (bisect) bisectStep(dt);
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
+    islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND);
     if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) landShadow.update(renderer, oceanScene, cur.group, camera); else { if (on) land2Sky(); landShadow.off(renderer); } }
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)
