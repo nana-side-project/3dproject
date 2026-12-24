@@ -25,9 +25,9 @@ import { Solids } from '../robots/solids';
 export { AIRLIT };
 
 // the floor shader's view of the land: photo, cover, and how to light what is above the water
-export function landUniforms(L: Land) {
+export function landUniforms(L: Land, l2 = false) {
   return { tPhoto: { value: L.near.photo }, tCover: { value: L.near.cover }, uLandHalf: { value: L.near.half },
-    tPhotoF: { value: L.far.photo }, tCoverF: { value: L.far.cover }, uFarHalf: { value: L.far.half }, ...ground2Uniforms() };
+    tPhotoF: { value: L.far.photo }, tCoverF: { value: L.far.cover }, uFarHalf: { value: L.far.half }, ...(l2 ? ground2Uniforms() : {}) };
 }
 // the photo and cover at a point: the close-in square's sharper copy where it reaches, else the island's
 const LAND_TEX = /* glsl */ `
@@ -206,7 +206,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
        alb *= (0.68 + 0.5 * leaf) * mix(0.38, 1.1, smoothstep(0.2, 0.62, vn2(vWp.xz * 0.55 + 3.0)) * 0.7 + smoothstep(0.3, 0.7, cr) * 0.3) * mix(0.55, 1.0, smoothstep(-0.3, 0.8, n.y));   // (crowns in light and shade; the sides of the forest in shade)
        gl_FragColor = vec4(fogIt(airLit(alb * under, n, vWp, 0.5), vWp), mix(1.0, cover, uA2C));
 `}     }`,
-    { uniforms: { ...landUniforms(L), uNear: { value: 0 }, uClear: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uClearN: { value: 0 } }, opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
+    { uniforms: { ...landUniforms(L, l2), uNear: { value: 0 }, uClear: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uClearN: { value: 0 } }, opts: { side: THREE.DoubleSide, alphaToCoverage: true } });
   const canopyMat = l2 ? look2Mat(canopyMat0) : canopyMat0;
   // a grid of step S over +-E1, leaving out what lies inside +-E0 (drawn finer by the other)
   const canopyMesh = (E0: number, E1: number, S: number) => {
@@ -434,15 +434,16 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     }
   };
   // (look 2: the small things on the ground, and what its soft shade is worked out from — looks only)
-  const near2 = (x: number, z: number, y: number, r: number) => ![[64, -147, 9], [333, 66, 5], [405, -285, 5], [-117, -290, 5]].some(([a, b, d]) => Math.hypot(x - a, z - b) < d + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
+  let homes: [number, number][] = [[64, -147], [333, 66], [405, -285], [-117, -290]];   // (until the residents are here: render/open2.ts says)
+  const near2 = (x: number, z: number, y: number, r: number) => !homes.some(([a, b], i) => Math.hypot(x - a, z - b) < (i ? 5 : 9) + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
   const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: near2 }) : null;
-  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length } : null;
+  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][]) => { homes = at; } } : null;
   return {
     bits, open,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
     update(cam: THREE.Vector3, near: number) {
-      forest.update(cam, near); nativeUpdate(cam); bits?.update(cam, performance.now()); (canopyMat.uniforms.uNear as { value: number }).value = near;
+      forest.update(cam, near); nativeUpdate(cam); bits?.update(cam, performance.now(), near); (canopyMat.uniforms.uNear as { value: number }).value = near;
       // under the trees? then the air there is hazy (render/common.ts fogAir)
       const inF = Math.abs(cam.x) < FAR && Math.abs(cam.z) < FAR && cam.y > 0 && can(cam.x, cam.z) > 0.5 && cam.y < top(cam.x, cam.z).y - 0.5 ? 1 : 0;
       U.uHaze.value += (inF - U.uHaze.value) * 0.05;

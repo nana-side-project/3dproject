@@ -1,12 +1,12 @@
 // LAB: the island's ground from close to, from a walker's height and from the air, always from the same places
 // (render/ground2.ts, ocean/ground-bits.ts, render/open2.ts). Each picture also says what it took to draw.
 // Usage (a build served at PORT): node tools/lab/ground.cjs   (env PORT 4174, OUT ground, TAG now, LOOK 2, TIER high,
-//   SIZE 960x540, TIME 12:00, WX clear, ONLY 'close,walk,…', N frames before each picture 5, SEQ 'walk:12' twelve frames of a
+//   SIZE 960x540, TIME 12:00, WX clear, ONLY 'close,walk,…', N frames before each picture 14, SEQ 'walk:12' twelve frames of a
 //   slow move from there, EXTRA '&…' more for the address, REEF 1 to draw the sea's corals too — left out, or each picture takes three times as long; needed for true counts —, HUD 1 to leave the screen's own parts on)
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const E = process.env, OUT = E.OUT || 'ground', TAG = E.TAG || 'now', [W, H] = (E.SIZE || '960x540').split('x').map(Number), t0 = Date.now(), N = +(E.N || 5);
+  const E = process.env, OUT = E.OUT || 'ground', TAG = E.TAG || 'now', [W, H] = (E.SIZE || '960x540').split('x').map(Number), t0 = Date.now(), N = +(E.N || 14);
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch({ executablePath: E.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage();

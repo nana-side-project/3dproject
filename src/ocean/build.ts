@@ -330,7 +330,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
        #else
        gl_FragColor = vec4(col, 1.0);
        #endif` : 'gl_FragColor = vec4(col, 1.0);'}
-     }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land) : {}) }, defines: defs }));
+     }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land, l2) : {}) }, defines: defs }));
   const shoreMat = floorMat(land ? { LAND: 1 } : {});
   let floorMats: THREE.Material | THREE.Material[] = shoreMat;
   if (land) {

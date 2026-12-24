@@ -181,11 +181,11 @@ const KINDS: Kind[] = [
 
 export interface BitsWorld { f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
   /** nothing solid within r of here, and nobody's home or work */ clear: (x: number, z: number, y: number, r: number) => boolean }
-interface Cell { n: number; m: Float32Array; i: Float32Array; at: number }
+interface Cell { n: number; m: Float32Array; i: Float32Array; x: number; z: number }
 
 export class GroundBits {
   private meshes: { k: Kind; mesh: THREE.InstancedMesh; tint: THREE.InstancedBufferAttribute; cells: Map<number, Cell>; tris: number }[] = [];
-  private at = new THREE.Vector3(1e9, 0, 0); private cleared = 0;
+  private at = new THREE.Vector3(1e9, 0, 0); private cleared = 0; private more = false;
   constructor(group: THREE.Group, private w: BitsWorld) {
     quietIds(() => {
       const plain = look2Mat(bitMat()), casts = look2Mat(bitMat(), {});
@@ -220,23 +220,25 @@ export class GroundBits {
         });
       }
     }
-    const c = { n: M.length / 16, m: new Float32Array(M), i: new Float32Array(I), at: 0 }; o.cells.set(key, c); return c;
+    const c = { n: M.length / 16, m: new Float32Array(M), i: new Float32Array(I), x: cx, z: cz }; o.cells.set(key, c); return c;
   }
   /** Each frame: what lies near the camera, gathered again when it has moved on. now: something was felled or built. */
-  update(cam: THREE.Vector3, ms: number) {
+  update(cam: THREE.Vector3, ms: number, near = 85) {
     // (what is solid changes as they fell and build: the ground is looked over afresh every two minutes)
     if (ms - this.cleared > 120000) { this.cleared = ms; for (const o of this.meshes) if (o.k.cast) o.cells.clear(); this.at.x = 1e9; }
-    if ((cam.x - this.at.x) ** 2 + (cam.y - this.at.y) ** 2 + (cam.z - this.at.z) ** 2 < 1.2 * 1.2) return; this.at.copy(cam);
+    if ((cam.x - this.at.x) ** 2 + (cam.y - this.at.y) ** 2 + (cam.z - this.at.z) ** 2 < 1.2 * 1.2 && !this.more) return; this.at.copy(cam); this.more = false; let make = 28;   // (new squares a frame: after a cut they come in over a few frames, and none stalls)
+    const wide = Math.min(1, Math.max(0.6, near / 85));   // (less far on the lower tiers, as the trees)
     const high = cam.y - Math.max(0, this.w.f(cam.x, cam.z));
     this.meshes.forEach((o, ki) => {
-      const { k, mesh, tint } = o, C = k.cell, R = k.R + 1.3, M = mesh.instanceMatrix.array as Float32Array, I = tint.array as Float32Array; let n = 0;
-      if (o.cells.size > 900) o.cells.clear();
+      const { k, mesh, tint } = o, C = k.cell, R = k.R * wide + 1.3, M = mesh.instanceMatrix.array as Float32Array, I = tint.array as Float32Array; let n = 0;
+      if (o.cells.size > 900) for (const [key, c] of o.cells) if (Math.hypot(c.x - cam.x, c.z - cam.z) > 90) o.cells.delete(key);
       if (high < R) for (let j = Math.floor((cam.z - R) / C); j <= Math.floor((cam.z + R) / C); j++) for (let i = Math.floor((cam.x - R) / C); i <= Math.floor((cam.x + R) / C); i++) {
         const dx = Math.max(0, Math.abs((i + 0.5) * C - cam.x) - C / 2), dz = Math.max(0, Math.abs((j + 0.5) * C - cam.z) - C / 2); if (dx * dx + dz * dz > R * R) continue;
+        if (!o.cells.has((i + 32768) * 65536 + (j + 32768)) && --make < 0) { this.more = true; continue; }
         const c = this.cell(o, ki, i, j);
         for (let q = 0; q < c.n && n < k.max; q++) {
-          const ex = c.m[q * 16 + 12] - cam.x, ey = c.m[q * 16 + 13] - cam.y, ez = c.m[q * 16 + 14] - cam.z, far = c.i[q * 4 + 3] + 1.3; if (ex * ex + ey * ey + ez * ez > far * far) continue;
-          for (let b = 0; b < 16; b++) M[n * 16 + b] = c.m[q * 16 + b]; for (let b = 0; b < 4; b++) I[n * 4 + b] = c.i[q * 4 + b]; n++;
+          const ex = c.m[q * 16 + 12] - cam.x, ey = c.m[q * 16 + 13] - cam.y, ez = c.m[q * 16 + 14] - cam.z, far = c.i[q * 4 + 3] * wide + 1.3; if (ex * ex + ey * ey + ez * ez > far * far) continue;
+          for (let b = 0; b < 16; b++) M[n * 16 + b] = c.m[q * 16 + b]; for (let b = 0; b < 4; b++) I[n * 4 + b] = c.i[q * 4 + b]; I[n * 4 + 3] *= wide; n++;
         }
       }
       mesh.count = n; mesh.visible = n > 0;
@@ -259,8 +261,8 @@ export function soilLook(mesh: THREE.Mesh) {
       }
       g.computeVertexNormals(); soilG = g;
       soilM = look2Mat(mat(`varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = position.xz; vR = normalize(modelMatrix[0].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
-        `${AIRLIT}${AIRLIT2}${OPEN2} uniform sampler2D tG2Soil; varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR;
-         void main(){ vec4 t = texture2D(tG2Soil, vL / 1.2); vec2 s = (t.ba - 0.502) * 1.3; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
+        `${AIRLIT}${AIRLIT2}${OPEN2} uniform highp sampler2DArray tG2; varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR;
+         void main(){ vec4 t = texture(tG2, vec3(vL / 1.2, 6.0)); vec2 s = (t.ba - 0.502) * 1.3; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
            vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)), alb = t.r * mix(vec3(0.62, 0.50, 0.39), vec3(0.80, 0.62, 0.46), t.g);
            float e = min(0.67 - abs(vL.x), 0.67 - abs(vL.y)) + (t.r - 0.48) * 0.12; alb = mix(vec3(0.80, 0.71, 0.58), alb, smoothstep(0.0, 0.11, e));
            float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); vec3 c = airLit2(alb, n, vWp, 0.0, vis, op.w * open2Bodies(vWp, n)); gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));

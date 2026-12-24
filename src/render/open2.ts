@@ -15,29 +15,29 @@ import { L2U, look2Level, quietIds, type Cast } from './light2';
 import { LOOK2 } from './look';
 
 export const DIRS = 64, SIDE = 40;
-const GN = 1024, HN = 256, SM = 1024, HALF = 26, DEEP = 80, AIR = [40, 8, 40] as const, LAY = 0.8, MAPN = 256;
+const GN = 1024, HN = 256, SM = 1024, HALF = 26, DEEP = 80, AIR = [40, 8, 40] as const, LAY = 0.8, MAPN = 256, GH = GN + MAPN;   // (GH: the ground's picture with the map above it)
 const WAIT_MS = 20000, LOOK_MS = 1000, FADE = 0.035;
 const dirs = Array.from({ length: DIRS }, (_, i) => { const j = (i * 27) % DIRS, y = (j + 0.5) / DIRS, r = Math.sqrt(1 - y * y), a = j * 2.39996323; return new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a)); });
 // (the residents' bodies as the ground sees them: half their width, their height)
 const SIZE: Record<string, [number, number]> = { dot: [0.24, 1.18], lantern: [0.34, 0.83], kame: [0.44, 0.5], rakko: [0.34, 0.43] };
 
 const O2 = {
-  tOpG: { value: null as THREE.Texture | null }, tOpA: { value: null as THREE.Texture | null }, tOpM: { value: null as THREE.Texture | null },
+  tOpG: { value: null as THREE.Texture | null }, tOpA: { value: null as THREE.Texture | null },   // (the ground's, with the island's map in a corner of it; the air's)
   uOpW: { value: new THREE.Vector4(0, 0, 1 / SIDE, 0) },      // the square: its corner, 1 / its side, how strongly it is used
   uOpY: { value: 0 },                                         // the height of the air grid's lowest layer
   uOpMap: { value: new THREE.Vector4(0, 0, 0, 0) },           // the island's map: its corner, 1 / its side, whether there is one
   uOpB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1000, 0, 1)) }, uOpH: { value: new THREE.Vector4(1, 1, 1, 1) },   // the residents: their middles and half widths; their half heights
 };
-if (LOOK2) { quietIds(() => { const t = () => { const d = new THREE.DataTexture(new Uint8Array([128, 255, 128, 255]), 1, 1, THREE.RGBAFormat); d.needsUpdate = true; return d; }; O2.tOpG.value = t(); O2.tOpA.value = t(); O2.tOpM.value = t(); }); Object.assign(L2U, O2); }   // (so every look-2 material has them: light2.ts look2Mat)
+if (LOOK2) { quietIds(() => { const t = () => { const d = new THREE.DataTexture(new Uint8Array([128, 255, 128, 255]), 1, 1, THREE.RGBAFormat); d.needsUpdate = true; return d; }; O2.tOpG.value = t(); O2.tOpA.value = t(); }); Object.assign(L2U, O2); }   // (so every look-2 material has them: light2.ts look2Mat)
 
 /** For a shader that has AIRLIT2: open2Ground(wp, n) for the ground, open2At(wp, n) for what stands or moves on it. Each: xyz
  *  the side the open sky is on, w how much of it is seen, 0..1. (Every read outside any branch, at a given level.) */
 export const OPEN2 = /* glsl */ `
 #ifndef OPEN2_DEF
 #define OPEN2_DEF
-uniform sampler2D tOpG; uniform sampler2D tOpA; uniform sampler2D tOpM; uniform vec4 uOpW; uniform float uOpY; uniform vec4 uOpMap; uniform vec4 uOpB[4]; uniform vec4 uOpH;
+uniform sampler2D tOpG; uniform sampler2D tOpA; uniform vec4 uOpW; uniform float uOpY; uniform vec4 uOpMap; uniform vec4 uOpB[4]; uniform vec4 uOpH;
 float open2Edge(vec2 u){ vec2 e = smoothstep(vec2(0.5), vec2(0.42), abs(u - 0.5)); return e.x * e.y * uOpW.w; }
-float open2Map(vec2 xz){ return mix(1.0, textureLod(tOpM, (xz - uOpMap.xy) * uOpMap.z, 0.0).r, uOpMap.w); }
+float open2Map(vec2 xz){ return mix(1.0, textureLod(tOpG, clamp((xz - uOpMap.xy) * uOpMap.z, ${(0.5 / MAPN).toFixed(5)}, ${(1 - 0.5 / MAPN).toFixed(5)}) * vec2(${(MAPN / GN).toFixed(5)}, ${(MAPN / GH).toFixed(5)}) + vec2(0.0, ${(GN / GH).toFixed(5)}), 0.0).r, uOpMap.w); }
 vec4 open2At(vec3 wp){
   vec2 u = (wp.xz - uOpW.xy) * uOpW.z; float l = clamp((wp.y - uOpY) / ${LAY.toFixed(2)}, 0.0, ${(AIR[1] - 1).toFixed(1)}), l0 = min(floor(l), ${(AIR[1] - 2).toFixed(1)});
   vec2 q = vec2((clamp(u.x, ${(0.5 / AIR[0]).toFixed(4)}, ${(1 - 0.5 / AIR[0]).toFixed(4)}) + l0) / ${AIR[1].toFixed(1)}, clamp(u.y, 0.0, 1.0));
@@ -48,7 +48,7 @@ vec4 open2At(vec3 wp){
 // what a face turned to n sees of it: less where its own side is the hidden one (never quite none: what hides the sky is lit too)
 float open2Face(vec4 o, vec3 n){ return clamp((o.w + dot(o.xyz, n) + 0.35) / (1.35 + n.y), 0.0, 1.0); }
 vec4 open2Ground(vec3 wp){
-  vec2 u = (wp.xz - uOpW.xy) * uOpW.z; vec4 a = textureLod(tOpG, clamp(u, 0.0, 1.0), 0.0);
+  vec2 u = (wp.xz - uOpW.xy) * uOpW.z; vec4 a = textureLod(tOpG, clamp(u, ${(0.5 / GN).toFixed(5)}, ${(1 - 0.5 / GN).toFixed(5)}) * vec2(1.0, ${(GN / GH).toFixed(5)}), 0.0);
   return mix(vec4(0.0, 1.0, 0.0, 1.0) * open2Map(wp.xz), vec4(a.xyz, min(a.w, 1.0)), open2Edge(u));
 }
 // how much of the sky the residents leave the ground at p (each an ellipsoid standing on it)
@@ -64,13 +64,14 @@ float open2Bodies(vec3 p, vec3 n){
 #endif
 `;
 
-export interface OpenWorld { drawn: (x: number, z: number) => number; can: (x: number, z: number) => number; half: number; near: () => number; felled: () => number }
+export interface OpenWorld { drawn: (x: number, z: number) => number; can: (x: number, z: number) => number; half: number; near: () => number; felled: () => number;
+  /** Where the residents live now (ocean/ground-bits.ts keeps clear of it). */ live: (at: [number, number][]) => void }
 interface Who { id: string; pos: { x: number; y: number; z: number }; sp: { home: [number, number] }; model?: unknown }
 
 export class OpenSky {
   private made = false; private shot!: THREE.WebGLRenderTarget; private sumG!: THREE.WebGLRenderTarget; private sumA!: THREE.WebGLRenderTarget; private showG!: THREE.WebGLRenderTarget; private showA!: THREE.WebGLRenderTarget;
   private cam!: THREE.OrthographicCamera; private still!: THREE.Camera; private tri!: THREE.Mesh; private scene!: THREE.Scene;
-  private gm!: THREE.ShaderMaterial; private am!: THREE.ShaderMaterial; private fg!: THREE.ShaderMaterial; private fa!: THREE.ShaderMaterial;
+  private gm!: THREE.ShaderMaterial; private am!: THREE.ShaderMaterial; private fg!: THREE.ShaderMaterial; private fa!: THREE.ShaderMaterial; private fm!: THREE.ShaderMaterial; private out = true;
   private casts = new Map<string, THREE.ShaderMaterial>(); private ids = new WeakMap<THREE.Material, number>(); private idN = 0;
   private mid = new THREE.Vector3(1e9, 0, 0); private dirN = -1; private fade = 1; private sig = ''; private want = ''; private lookAt = -1e9; private doneAt = -1e9; private shown = false;
   private world: OpenWorld | null = null; private map: Uint8Array | null = null; private mapT: THREE.DataTexture | null = null; private row = 0; private mapFor = -1;
@@ -84,7 +85,7 @@ export class OpenSky {
       const HF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false } as const;
       this.shot = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
       const d = new THREE.DepthTexture(SM, SM, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; this.shot.depthTexture = d;
-      this.sumG = new THREE.WebGLRenderTarget(GN, GN, HF); this.showG = new THREE.WebGLRenderTarget(GN, GN, HF);
+      this.sumG = new THREE.WebGLRenderTarget(GN, GN, HF); this.showG = new THREE.WebGLRenderTarget(GN, GH, HF); this.showG.scissorTest = false;
       this.sumA = new THREE.WebGLRenderTarget(AIR[0] * AIR[1], AIR[2], HF); this.showA = new THREE.WebGLRenderTarget(AIR[0] * AIR[1], AIR[2], HF);
       this.cam = new THREE.OrthographicCamera(-HALF, HALF, HALF, -HALF, 0, DEEP); this.still = new THREE.Camera(); this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.tri = new THREE.Mesh(g); this.tri.frustumCulled = false;
@@ -104,6 +105,7 @@ export class OpenSky {
         p.y = max(p.y, H(q) + 0.3); float k = see(p, 0.012) / ${DIRS.toFixed(1)}; gl_FragColor = vec4(dir * k * 2.0, k); }`, ...add });
       const over = (src: THREE.Texture, f: string) => new THREE.ShaderMaterial({ uniforms: { t: { value: src }, a: { value: 1 } }, vertexShader: vs, fragmentShader: `varying vec2 v; uniform highp sampler2D t; uniform float a; void main(){ ${f} }`, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneMinusConstantAlphaFactor });
       this.fg = over(this.sumG.texture, 'gl_FragColor = textureLod(t, v, 0.0);');
+      this.fm = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: vs, fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor = vec4(textureLod(t, v, 0.0).r); }', depthTest: false, depthWrite: false });
       // (a point of the air inside a trunk or a post knows nothing: it takes over from its neighbours)
       this.fa = over(this.sumA.texture, `vec2 e = vec2(${(1 / (AIR[0] * AIR[1])).toFixed(6)}, ${(1 / AIR[2]).toFixed(6)}); vec4 c = textureLod(t, v, 0.0), n = vec4(0.0), k; float s = 1e-4;
         k = textureLod(t, v + vec2(e.x, 0.0), 0.0); n += k * step(0.05, k.w); s += step(0.05, k.w); k = textureLod(t, v - vec2(e.x, 0.0), 0.0); n += k * step(0.05, k.w); s += step(0.05, k.w);
@@ -159,8 +161,13 @@ export class OpenSky {
     return sum + '/' + n;
   }
   private full(r: THREE.WebGLRenderer, m: THREE.Material, to: THREE.WebGLRenderTarget) { this.tri.material = m; r.setRenderTarget(to); r.render(this.tri, this.still); }
+  // (drawn to pictures of its own, the renderer handed back as it was)
+  private apart(r: THREE.WebGLRenderer, f: () => void) {
+    const keep = r.getRenderTarget(), auto = r.autoClear, bg = new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(bg); r.setClearColor(0, 0); r.autoClear = false;
+    try { f(); } finally { r.setRenderTarget(keep); r.autoClear = auto; r.setClearColor(bg, al); }
+  }
   // the island's own map: how much sky is left under what grows round each place
-  private mapRows(rows: number) {
+  private mapRows(r: THREE.WebGLRenderer, rows: number) {
     const w = this.world!, S = 2 * w.half / MAPN; if (!this.map) {
       const T = quietIds(() => new THREE.DataTexture(this.map = new Uint8Array(MAPN * MAPN).fill(255), MAPN, MAPN, THREE.RedFormat)); T.minFilter = T.magFilter = THREE.LinearFilter; T.unpackAlignment = 1; this.mapT = T;
     }
@@ -169,14 +176,15 @@ export class OpenSky {
       for (let k = 0; k < 6; k++) c += w.can(x + Math.cos(k * 1.047) * 4.5, z + Math.sin(k * 1.047) * 4.5);
       this.map![this.row * MAPN + i] = 255 * (1 - 0.6 * Math.pow(c / 8, 1.2));
     }
-    if (this.row >= MAPN) { this.mapT!.needsUpdate = true; O2.tOpM.value = this.mapT; O2.uOpMap.value.set(-w.half, -w.half, 1 / (2 * w.half), 1); }
+    if (this.row >= MAPN) { this.mapT!.needsUpdate = true; this.make(); this.fm.uniforms.t.value = this.mapT;
+      this.apart(r, () => { this.showG.viewport.set(0, GN, MAPN, MAPN); this.full(r, this.fm, this.showG); }); O2.tOpG.value = this.showG.texture; O2.uOpMap.value.set(-w.half, -w.half, 1 / (2 * w.half), 1); }
   }
   /** Once a frame, before the picture. ms: the clock on the wall. */
   update(r: THREE.WebGLRenderer, root: THREE.Object3D, cam: THREE.Vector3, who: Who[], world: OpenWorld, ms: number) {
     for (let i = 0; i < 4; i++) { const p = who[i], s = p && SIZE[p.id]; if (p && s) { O2.uOpB.value[i].set(p.pos.x, p.pos.y + s[1] * 0.5, p.pos.z, s[0]); O2.uOpH.value.setComponent(i, s[1] * 0.5); } else O2.uOpB.value[i].set(0, -1000, 0, 1); }
-    if (world !== this.world) { this.world = world; this.mapFor = -1; }
-    const f = world.felled(); if (f !== this.mapFor) { this.mapFor = f; this.row = 0; } if (this.row < MAPN) this.mapRows(6 * this.perFrame);
-    const dot = who.find((q) => q.id === 'dot'); if (!dot || !look2Level()) { O2.uOpW.value.w = 0; return; }
+    if (world !== this.world) { this.world = world; this.mapFor = -1; O2.uOpMap.value.w = 0; } if (who.length) world.live(who.map((q) => q.sp.home));
+    const f = world.felled(); if (f !== this.mapFor) { this.mapFor = f; this.row = 0; } if (this.row < MAPN) this.mapRows(r, 6 * this.perFrame);
+    const dot = who.find((q) => q.id === 'dot'); this.out = !dot || !look2Level(); if (this.out || !dot) { O2.uOpW.value.w = 0; return; }
     const W = O2.uOpW.value, [hx, hz] = dot.sp.home;
     if (Math.hypot(hx - this.mid.x, hz - this.mid.z) > 4) {   // (its home, or a new one)
       this.make(); W.set(hx - SIDE / 2, hz - SIDE / 2, 1 / SIDE, 0); this.shown = false; this.dirN = -1; this.sig = ''; this.lookAt = this.doneAt = -1e9;
@@ -192,8 +200,7 @@ export class OpenSky {
       this.want = s;
     }
     if (this.dirN < 0 && this.fade >= 1) return;
-    const keep = r.getRenderTarget(), auto = r.autoClear, bg = new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(bg); r.setClearColor(0, 0); r.autoClear = false;
-    try {
+    this.apart(r, () => {
       if (this.dirN >= 0) {
         if (this.dirN === 0) for (const t of [this.sumG, this.sumA]) { r.setRenderTarget(t); r.clear(true, false, false); }
         for (let q = 0; q < this.perFrame && this.dirN < DIRS; q++, this.dirN++) {
@@ -206,12 +213,12 @@ export class OpenSky {
         if (this.dirN >= DIRS) { this.dirN = -1; this.doneAt = ms; this.fade = 0; this.stats.rounds++; }
       } else {
         // what is shown goes over to what has just been worked out (the first time at once, and is then brought in)
-        const a = this.shown ? Math.min(1, FADE / (1 - this.fade + 1e-6)) : 1; this.fade = this.shown ? Math.min(1, this.fade + FADE / 2) : 1; const k = this.fade >= 1 ? 1 : a;
+        const a = this.shown ? Math.min(1, FADE / (1 - this.fade + 1e-6)) : 1; this.fade = this.shown ? Math.min(1, this.fade + FADE / 2) : 1; const k = this.fade >= 1 ? 1 : a; this.showG.viewport.set(0, 0, GN, GN);
         for (const [m, t] of [[this.fg, this.showG], [this.fa, this.showA]] as const) { m.blendAlpha = k; this.full(r, m, t); }
         O2.tOpG.value = this.showG.texture; O2.tOpA.value = this.showA.texture; this.shown = true;
       }
-    } finally { r.setRenderTarget(keep); r.autoClear = auto; r.setClearColor(bg, al); }
+    });
   }
   /** Each frame after update: the square brought in, once there is one. dt in s. */
-  settle(dt: number) { const W = O2.uOpW.value; if (this.made) W.w = this.shown ? Math.min(1, W.w + dt / 2) : 0; }
+  settle(dt: number) { const W = O2.uOpW.value; if (this.made && !this.out) W.w = this.shown ? Math.min(1, W.w + dt / 2) : 0; }
 }
