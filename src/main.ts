@@ -3714,7 +3714,7 @@ function setPip(on: boolean) {
 // (counted in frames drawn, against the rate they are to be drawn at: DRAW_K)
 let renderScale = 1, rsT0 = 0, rsN = 0, rsGood = 0, rsResize = false;
 // ?draw=30: the island goes on at every refresh of the screen, as ever, and is drawn at every second one (thirty a
-// second, whatever the screen's own rate) — a stream of 30 frames a second shows no more. By the time passed, not by
+// second on a screen of 60, 90 or 120; 25 on one of 50 or 75, 24 on one of 72) — a stream of 30 frames a second shows no more. By the time passed, not by
 // counting: a frame come late is not waited for again. (?draw=60: every one, as ever: for setting the two side by side.)
 const DRAW30 = /[?&]draw=30\b/.test(location.search), DRAW_K = DRAW30 ? 0.5 : 1;   // (DRAW_K: the rate drawn at, as a share of 60 a second)
 // With ?tier= given, the resolution is the tier's own and stays so: a stream, or a measurement, keeps one picture. (With the
