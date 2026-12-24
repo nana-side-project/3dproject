@@ -31,7 +31,7 @@ The real page, `?act=dot`, walking.
 |---|---|
 | Types, build | pass |
 | Life check with `act=dot` (chance, life, save) | pass: equal at +0 h and +12 h |
-| Fast checks | FAST |
+| Fast checks | 109 of 109 pass |
 | Long watch, 1 h | no fault |
 | Acting check, his 376 runs on the real body | **fails**, see below |
 
