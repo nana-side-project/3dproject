@@ -42,14 +42,14 @@ const shot = (q = 0.93) => { draw(); return R3.domElement.toDataURL('image/jpeg'
 /** Numbers of the run: touches, slips, jumps. */
 function report() {
   return actors.map((m, i) => {
-    const id = isle.lives[i].id, L = log.map((r) => r[i]), dt = DT(); let miss = 0, missAt = 0, slip = 0, slipAt = 0, jerk: Record<string, [number, number]> = {}; const touch: string[] = [];
+    const id = isle.lives[i].id, L = log.map((r) => r[i]), dt = DT(); const by: Record<string, [number, number]> = {}; let miss = 0, missAt = 0, slip = 0, slipAt = 0, jerk: Record<string, [number, number]> = {}; const touch: string[] = [];
     const track = (n: string, k: number, get: (r: any) => number[] | undefined) => { const a = get(L[k - 1]), b = get(L[k]), c = get(L[k + 1]); if (!a || !b || !c) return; const e = Math.hypot(a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1], a[2] - 2 * b[2] + c[2]) * (1 / 3600) / (dt * dt); if (!jerk[n] || e > jerk[n][0]) jerk[n] = [e, L[k].t]; };
-    for (let k = 1; k < L.length - 1; k++) { L[k].hands.forEach((h: any, j: number) => { if (h.on && h.miss > miss) { miss = h.miss; missAt = L[k].t; } track('hand' + j, k, (r) => r.hands[j].p); });
+    for (let k = 1; k < L.length - 1; k++) { L[k].hands.forEach((h: any, j: number) => { if (h.on && h.miss > miss) { miss = h.miss; missAt = L[k].t; } if (h.on && h.miss > (by['LR'[j] + ':' + h.on]?.[0] ?? 0.01)) by['LR'[j] + ':' + h.on] = [h.miss, L[k].t]; track('hand' + j, k, (r) => r.hands[j].p); });
       L[k].soles.forEach((p: number[], j: number) => { const o = L[k - 1].soles[j], g = isle.ground(p[0], p[2]); if (p[1] - g < 0.004 && o[1] - isle.ground(o[0], o[2]) < 0.004) { const e = Math.hypot(p[0] - o[0], p[2] - o[2]); if (e > slip) { slip = e; slipAt = L[k].t; } } });
       track('head', k, (r) => r.head); for (const n of Object.keys(L[k].th)) track('thing ' + n, k, (r) => r.th[n]); }
     const spans: Record<string, number[][]> = {}; L.forEach((r) => r.hands.forEach((h: any, j: number) => { const n = 'LR'[j] + ':' + h.on; if (h.on) { const a = spans[n] ??= [], e = a[a.length - 1]; if (e && r.t - e[1] < 0.05) e[1] = r.t; else a.push([r.t, r.t]); } }));
     for (const [n, a] of Object.entries(spans)) touch.push(n + ' ' + a.map((e) => e.map((x) => x.toFixed(1)).join('-')).join(' '));
-    return { id, handMissCm: +(miss * 100).toFixed(1), at: +missAt.toFixed(2), footSlipMm: +(slip * 1000).toFixed(1), slipAt: +slipAt.toFixed(2), jumpsCm: Object.fromEntries(Object.entries(jerk).map(([n, [e, t]]) => [n, `${(e * 100).toFixed(1)} @${t.toFixed(2)}`])), touch };
+    return { id, handMissCm: +(miss * 100).toFixed(1), at: +missAt.toFixed(2), missOver1cm: Object.fromEntries(Object.entries(by).map(([n, [e, t]]) => [n, `${(e * 100).toFixed(1)} @${t.toFixed(2)}`])), footSlipMm: +(slip * 1000).toFixed(1), slipAt: +slipAt.toFixed(2), jumpsCm: Object.fromEntries(Object.entries(jerk).map(([n, [e, t]]) => [n, `${(e * 100).toFixed(1)} @${t.toFixed(2)}`])), touch };
   });
 }
 /** A picture of the run: height of each hand, sole and thing over time, touches marked under them. */

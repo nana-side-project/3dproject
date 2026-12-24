@@ -6,7 +6,7 @@ import type { Chan, Id, Snap, V3 } from '../../../../src/robots/acting/types';
 import { hk, restOf, spring, twoBone, type LimbRest, type Spring } from '../../../../src/robots/acting/math';
 import { Hands } from '../../../../src/robots/acting/hands';
 import type { Props } from '../../../../src/robots/acting/props';
-import { CORE, type Doer } from '../../../../src/robots/acting/jobs';
+import { CORE, lend, type Doer } from '../../../../src/robots/acting/jobs';
 import { CH, stickApply, type StickBody } from './stick';
 
 export interface Part { doer: Doer; play(s: Snap, c: Chan, h: Hands, p: Props): void; /** where the drawn feet should stand for this job, and which way (world) */ stand?(s: Snap): { x: number; z: number; head: number; cap: number } | null }
@@ -50,7 +50,7 @@ export class Mini {
     if (id === 'rakko') { const sw = Math.sin(cy * 6.283); c[CH.bodyZ] += 0.105 * w * sw; c[CH.chestZ] -= 0.12 * w * sw; c[CH.hipX] -= 0.015 * w * sw; c[CH.armLX] -= 0.5; c[CH.armRX] -= 0.5; c[CH.foreL] += 0.4; c[CH.foreR] += 0.4; }
     if (id === 'lantern') { c[CH.drop] += 0.02; }
     if (id === 'kame') { const h = w * Math.max(0, Math.sin(cy * 6.283)); c[CH.drop] -= 0.03 * h; c[CH.bodyX] -= 0.08 * h; c[CH.armLX] += 0.5 * w * Math.cos(cy * 6.283); c[CH.armRX] += 0.5 * w * Math.cos(cy * 6.283); c[CH.neckX] -= 0.15; }
-    this.part.play(s, c, this.hands, this.props);
+    this.part.play(s, c, this.hands, this.props); lend(d, c, this.hands);
     if (id === 'dot') { const lean = (c[CH.bodyX] + c[CH.chestX]) * 0.85; c[CH.armLX] -= lean; c[CH.armRX] -= lean; }
     // 9 springs
     for (let i = 0; i < CORE.length; i++) { const n = CORE[i], h = /^(head|eye|neck)/.test(n) ? d.timing.half.head * (n[0] === 'e' ? 0.4 : 1) : /^chest/.test(n) ? d.timing.half.chest : /^(arm|fore)/.test(n) ? d.timing.half.arms : d.timing.half.body; if (this.first || s.jump) { this.sp[i].x = c[i]; this.sp[i].v = 0; } else spring(this.sp[i], c[i], h, dt); this.shown[i] = this.sp[i].x; }
