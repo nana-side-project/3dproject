@@ -157,21 +157,22 @@ class List {
 }
 export interface Reach { /** Metres to which near and mid are used (default: the model's own), and past which nothing is drawn (default: never). */ near?: number; mid?: number; end?: number }
 const SLACK = 0.06, FADE_MS = 450;
+export const levelOf = (d: number, now: number, at: (d: number) => number) => { const o = (l: number) => (l < 0 ? 99 : l); return now > -2 && o(now) >= o(at(d * (1 - SLACK))) && o(now) <= o(at(d * (1 + SLACK))) ? now : at(d); };
 /** Which level each of some things is drawn at by one camera, and since when: a change is a short cross-fade, screened pixel
  *  by pixel, so that nothing jumps and a view at rest is never screened. A thing that was out of its sight, or a camera
  *  that has leapt, takes the right level at once. */
-class Levels {
+export class Levels {
   lv: Int8Array; was: Int8Array; t0: Float64Array; seen: Float64Array;   // (seen: when last. Not whether the last time: the waterline view draws twice a frame, each half its own)
   busy = false;
   constructor(n: number) { this.lv = new Int8Array(n).fill(-2); this.was = new Int8Array(n).fill(-1); this.t0 = new Float64Array(n).fill(-1e9); this.seen = new Float64Array(n).fill(-1e9); }
-  step(i: number, d: Draw, dist: number, v: Eye) {
+  step(i: number, d: Pick<Draw, 'level'>, dist: number, v: Eye) {
     if (v.cut || v.t - this.seen[i] > 250) { this.lv[i] = d.level(dist, this.lv[i]); this.t0[i] = -1e9; }
     else if (v.t - this.t0[i] >= FADE_MS) { const l = d.level(dist, this.lv[i]); if (l !== this.lv[i]) { this.was[i] = this.lv[i]; this.lv[i] = l; this.t0[i] = v.t; } }
     this.seen[i] = v.t; if (v.t - this.t0[i] < FADE_MS) this.busy = true; return this.lv[i];
   }
   how(i: number, v: Eye) { return Math.max(1e-3, Math.min(1, (v.t - this.t0[i]) / FADE_MS)); }
 }
-interface Eye { t: number; at: THREE.Vector3; zoom: number; cut: boolean }
+export interface Eye { t: number; at: THREE.Vector3; zoom: number; cut: boolean }
 const eyes = new WeakMap<THREE.Camera, Eye>();
 /** One state of a model, in one use, at all its levels. */
 class Draw {
@@ -193,7 +194,7 @@ class Draw {
   /** The level for a thing d metres off (through the lens); -1: past where it is drawn. */
   private at(d: number) { const n = this.lists.length - 1; if (this.to[n] && d > this.to[n]) return -1; let l = 0; while (l < n && d >= this.from[l + 1]) l++; return l; }
   /** The same with some slack: what it is drawn at now stays until it is a good way past the border. */
-  level(d: number, now: number) { const o = (l: number) => (l < 0 ? 99 : l); return now > -2 && o(now) >= o(this.at(d * (1 - SLACK))) && o(now) <= o(this.at(d * (1 + SLACK))) ? now : this.at(d); }
+  level(d: number, now: number) { return levelOf(d, now, (q) => this.at(q)); }
   /** At its level; and for the moment it takes, going out at the one before (f: how much of that has passed). */
   put(l: number, was: number, f: number, M: ArrayLike<number>, o: number, ghost: number) {
     if (f >= 1) { if (l >= 0) this.lists[l].put(M, o, ghost, 1, 0); return; }
@@ -374,8 +375,8 @@ export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) =
 
 /* ---------- each camera, each frame ---------- */
 let lens = 1;
-/** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws. */
-export const models2Views: ((eye: THREE.Vector3, zoom: number, cam: THREE.Camera) => void)[] = [];
+/** Others' own drawing by distance (robots/built2.ts): told where each camera is, just before it draws; v: its turn, for Levels. */
+export const models2Views: ((eye: THREE.Vector3, zoom: number, cam: THREE.Camera, v: Eye) => void)[] = [];
 export { ready as models2Ready };
 /** Just before a camera draws the sea (main.ts). hides: what stands in front of a box, all of it. */
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
@@ -384,7 +385,7 @@ export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolea
   if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
   frustumOf(cam, _f); const zoom = lens, e = eye(), t = performance.now(); let v = eyes.get(cam); if (!v) eyes.set(cam, v = { t: -1e9, at: new THREE.Vector3(1e9, 0, 0), zoom, cut: true });
   v.cut = t - v.t > 500 || t < v.t || v.at.distanceToSquared(e) > 9 || Math.abs(Math.log(zoom / v.zoom)) > 0.15; v.t = t; v.zoom = zoom; v.at.copy(e);
-  for (const f of models2Views) f(e, zoom, cam);
+  for (const f of models2Views) f(e, zoom, cam, v);
   const hot = new Set(stale); stale.clear(); for (const c of crowds) if (c.view(cam, v, _f, zoom, hides)) for (const p of c.parts) hot.add(p.draw);
   if (hot.size) { for (const d of hot) d.begin(); for (const c of crowds) c.lay(hot, v); for (const d of hot) d.end(); }
   for (const p of pools.values()) p.draw.begin();
