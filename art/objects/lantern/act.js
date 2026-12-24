@@ -7,6 +7,7 @@ import { Actor } from '../../../src/robots/acting/actor.ts'
 import { rigOf } from '../../../src/robots/acting/rig.ts'
 import { lantern, glow as light, deed } from '../../../src/robots/acting/lantern.ts'
 import { chart, MARKS } from '../../../src/robots/acting/lantern-jobs.ts'
+import { leg, LEGS } from '../../../src/robots/acting/lantern-body.ts'
 import { plainParts } from '../../../src/robots/acting/plain.ts'
 import { Props, plainTools } from '../../../src/robots/acting/props.ts'
 import { stoneGeo, coconutGeo } from '../../../src/robots/items.ts'
@@ -33,6 +34,10 @@ const SHAPES = {
 const lib = { shape: n => { const f = SHAPES[n]; if (!f) return null; const [geo, mat] = f(); return { geo, mat } }, tool: () => null }
 const ink = M(0xf0ece4), slate = new THREE.Group()
 MARKS.forEach(([x, z], i) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 6), ink); d.position.set(x, .007, z - .11); d.name = 's' + i; slate.add(d); if (i) { const [a, b] = MARKS[i - 1], l = Math.hypot(x - a, z - b), m = new THREE.Mesh(new THREE.BoxGeometry(.003, .002, l), ink); m.position.set((x + a) / 2, .007, (z + b) / 2 - .11); m.rotation.y = Math.atan2(x - a, z - b); m.name = 'l' + (i - 1); slate.add(m) } })
+// The knee of a fore foot at work goes out to the side, clear of the face, and the foot may be turned: asked of actor.ts (notes/lantern.md); shown here as it would be.
+{ const plain = Actor.prototype.solve, I = { fl: 0, fr: 1, hl: 2, hr: 3 }, p = new THREE.Vector3(), q = new THREE.Quaternion(), w = new THREE.Quaternion(), k = [0, 0]
+  if (!location.search.includes('plain')) Actor.prototype.solve = function (L, at, turn, end) { if (!L.yaw || !turn) return plain.call(this, L, at, turn, end); const i = I[L.spec.name], n = this.nodes4 ??= Object.fromEntries(Object.entries(this.body.joints).map(([a, b]) => [a, b.node]).concat(LEGS.map(l => ['JTurn' + l, this.body.root.getObjectByName('JTurn' + l)]))), top = this.body.top; top.updateMatrixWorld(true); top.worldToLocal(p.copy(at)); top.getWorldQuaternion(w).invert(); q.copy(w).multiply(turn)
+    const hand = L.mark.name.startsWith('at_foot'), g = this.parts.hands.goals[i]; if (i < 2) k[i] = Math.min(1, g?.w ?? 0); const s = leg(n, i, p.x, p.y, p.z, i < 2 ? k[i] * .75 : 0, [q.x, q.y, q.z, q.w]); top.updateMatrixWorld(true); return s } }
 const all = [...sharedScenes('lantern'), ...scenes]
 /** Parts with nothing but hands, things, and the scene's own calls: the event, the line, the deed (each held to the same delay as on the island). */
 const parts = (ch, body, host) => {

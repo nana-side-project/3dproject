@@ -27,8 +27,12 @@ function on(mark: string, dy: number, yaw = 0): Spot {
 const Y = { x: 0, y: 0, z: 0, w: 1 };
 const yawQ = (a: number, tilt = 0, roll = 0) => { _q.setFromEuler(_e.set(tilt, a, roll, 'YXZ')); _e.order = 'XYZ'; Y.x = _q.x; Y.y = _q.y; Y.z = _q.z; Y.w = _q.w; return Y; };
 /** Thing `key` lying in the world. */
-const lay = (key: string, shape: string, p: V3, yaw = 0, size = 1, tilt = 0, roll = 0) => { stage?.thing(key, shape).lies(p, yawQ(yaw, tilt, roll), size); };
-const hang = (key: string, shape: string, mark: string, dy: number, yaw = 0, size = 1) => { stage?.thing(key, shape).at(mark, (() => { const s = on(mark, dy, yaw); return s.p; })(), spots[mark].q).scaled(size); };
+const lay = (key: string, shape: string, p: V3, yaw = 0, size = 1, tilt = 0, roll = 0) => { if (!stage) return; const o = keep(key, p, yawQ(yaw, tilt, roll)); stage.thing(key, shape).lies(o.p, o.q, size); };
+/** Thing `key` on a marker of its own body, its middle dy over it. */
+const hang = (key: string, shape: string, mark: string, dy: number, yaw = 0, size = 1) => { if (!stage) return; const s = on(mark, dy, yaw), o = keep(key, s.p, s.q); stage.thing(key, shape).at(mark, o.p, o.q).scaled(size); };
+// (the props read the place later in the update: each thing has a record of its own)
+const kept: Record<string, { p: V3; q: { x: number; y: number; z: number; w: number } }> = {};
+function keep(key: string, p: V3, q: { x: number; y: number; z: number; w: number }) { const o = kept[key] ??= { p: v(), q: { x: 0, y: 0, z: 0, w: 1 } }; o.p.x = p.x; o.p.y = p.y; o.p.z = p.z; o.q.x = q.x; o.q.y = q.y; o.q.z = q.z; o.q.w = q.w; return o; }
 /** Where the open tray is now, in the world. */
 function trayAt(s: Snap, dy: number, out: V3): V3 {
   const n = me.rig?.marks.at_carry?.node as THREE.Object3D | undefined;
@@ -51,7 +55,7 @@ let size = 1, W: Work | null = null, turnOf = 0;
 export function workOf(s: Snap, host: Host): Work | null {
   const g = host.ground(s.tx, s.tz), k = s.kind; W = null;
   if (k === 'fetch') { const it = typeof s.data.n === 'number' ? host.item(s.data.n) : null, f = formOf(s.data.kind === 'coconut' ? 'coconut' : 'stone'); size = it?.s ?? 1; turnOf = it?.ry ?? 0; W = work(s.data.kind === 'coconut' ? 'coconut' : 'stone', v(s.tx, g + f.lies * size, s.tz), f.up * size, 0.62, 0.35); }
-  else if (k === 'stack') { const n = host.next('lantern')?.n ?? Number(s.data.n ?? 0), q = host.slot('cairn', n), x = q?.at.x ?? s.tx + 0.7, z = q?.at.z ?? s.tz, y = host.ground(x, z) + (n ? 0.1 + 0.22 * n - 0.12 * (1 - 0.2 * n) : 0) + 0.056; W = work('cairn', v(x, y, z), 0.085, 0.6, 0.5, n); }
+  else if (k === 'stack') { const n = host.next('lantern')?.n ?? Number(s.data.n ?? 0), q = host.slot('cairn', n), x = q?.at.x ?? s.tx + 0.7, z = q?.at.z ?? s.tz, y = host.ground(x, z) + (n ? 0.1 + 0.22 * (n - 1) + 0.115 * (1.2 - 0.2 * n) : 0) + 0.056; W = work('cairn', v(x, y, z), 0.085, 0.6, 0.5, n); }
   else if (k === 'store' || k === 'lab' && !longLab(s) || k === 'shelve') { const q = host.slot('shelf', 0); W = q ? work('shelf', q.at, 0.1, 0.62, 1.9) : work('ground', v(s.tx, g + 0.1, s.tz), 0.1, 0.62, 0.35); }
   else if (k === 'pit') W = work('pit', v(s.tx, g, s.tz), 0, 0.56, 0.4);
   else if (/^(catcher|tool|stackwood|assemble|wick)$/.test(k) || k === 'lab') W = work(k, v(s.tx, g, s.tz), 0, 0.5, 0.35);
