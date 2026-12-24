@@ -13,10 +13,15 @@ def lobes(th,at,w,h): return sum(h*k*G(th-a,w) for a,k in at)
 K=dict(
  teriha=dict(R=.164,F=.012,H=.28,box=.22,out=lambda t:lobes(t,[(.4,1),(1.7,.8),(2.8,1),(4.1,.9),(5.3,1)],.50,.012),root=lambda t:lobes(t,[(.4,1),(1.7,.8),(2.8,1.05),(4.1,.9),(5.3,1)],.34,.052),bark=(.020,2.6,1.),col=[1,1,1],heart='93603a',sap='dfae74',hs=.70,hinge=.3,seed=1),
  hau=dict(R=.150,F=.012,H=.28,box=.22,out=lambda t:.030*np.cos(2*(t-.5))+lobes(t,[(2.1,-1),(5.2,-1)],.30,.020),root=lambda t:lobes(t,[(.2,1),(.9,.7),(3.5,1),(4.2,.6),(5.4,.5)],.32,.045),bark=(.012,2.0,.8),col=[1.12,1.16,1.22],heart='7d7046',sap='e2c084',hs=.50,hinge=1.9,seed=2,two=.5),
- hasunoha=dict(R=.170,F=.014,H=.28,box=.22,out=lambda t:lobes(t,[(1.,1),(3.6,1)],.8,.004),root=lambda t:lobes(t,[(.9,1),(2.9,.8),(4.8,.9)],.42,.040),bark=(.006,1.4,.40),col=[1.24,1.50,1.86],heart='dcbc7e',sap='f0d9a4',hs=.35,hinge=4.4,seed=3),
- gajumaru=dict(R=.148,F=.008,H=.28,box=.22,out=lambda t:lobes(t,[(.2,1),(1.1,.7),(2.,1.1),(3.,.8),(3.8,1.1),(4.8,.9),(5.6,.7)],.27,.034),root=lambda t:lobes(t,[(.2,1),(1.1,1.3),(2.,1.),(3.,1.2),(3.8,1.),(4.8,1.3),(5.6,1.2)],.24,.034),bark=(.007,1.6,.6),col=[1.02,1.16,1.34],heart='c39a62',sap='e4c690',hs=.55,hinge=2.6,seed=4),
+ hasunoha=dict(R=.170,F=.014,H=.28,box=.22,out=lambda t:lobes(t,[(1.,1),(3.6,1)],.8,.004),root=lambda t:lobes(t,[(.9,1),(2.9,.8),(4.8,.9)],.42,.040),bark=(.006,1.4,.40),col=[1.20,1.55,2.04],heart='dcbc7e',sap='f0d9a4',hs=.35,hinge=4.4,seed=3),
+ gajumaru=dict(R=.148,F=.008,H=.28,box=.22,out=lambda t:lobes(t,[(.2,1),(1.1,.7),(2.,1.1),(3.,.8),(3.8,1.1),(4.8,.9),(5.6,.7)],.27,.034),root=lambda t:lobes(t,[(.2,1),(1.1,1.3),(2.,1.),(3.,1.2),(3.8,1.),(4.8,1.3),(5.6,1.2)],.24,.034),bark=(.007,1.6,.45),col=[1.00,1.23,1.56],heart='c39a62',sap='e4c690',hs=.55,hinge=2.6,seed=4),
  small=dict(R=.096,F=.003,H=.18,box=.11,out=lambda t:lobes(t,[(1.,1),(3.9,.8)],.6,.004),root=lambda t:lobes(t,[(.6,1),(2.6,.8),(4.6,1)],.42,.010),bark=(.006,1.8,.8),col=[1.12,1.16,1.22],heart='8c7a48',sap='dcb878',hs=.45,hinge=.9,seed=5))
 PIC=np.array([0.497,0.266,0.098])   # the mean of the picture `end`, linear: divided out, so that the colours above are the colours seen
+def cutline(P,rad,F,hd,off,w):
+    """slice the flat cut along both sides of the step, so that the step is a straight break and no zigzag; the ring number rides along as height"""
+    m=bmesh.new(); V=[m.verts.new((*p,q)) for p,q in zip(P,rad)]; [m.faces.new([V[i] for i in f]) for f in F]
+    for d in(off-w,off+w): bmesh.ops.bisect_plane(m,geom=m.verts[:]+m.edges[:]+m.faces[:],dist=1e-5,plane_co=(*(hd*d),0),plane_no=(*hd,0))
+    bmesh.ops.remove_doubles(m,verts=m.verts[:],dist=6e-4); bmesh.ops.triangulate(m,faces=m.faces[:]); bmesh.ops.dissolve_degenerate(m,edges=m.edges[:],dist=2e-4); bmesh.ops.triangulate(m,faces=m.faces[:]); m.verts.index_update(); A=np.array([v.co[:] for v in m.verts]); G=[[v.index for v in f.verts] for f in m.faces]; m.free(); return A[:,:2],A[:,2],G
 def build(o):
     for st,S in K.items():
         H,R0,sd=S['H'],S['R'],S['seed']; big=st!='small'; kz=H/.28; ha=S['hinge']; hd=np.array([math.cos(ha),math.sin(ha)]); per=np.array([-hd[1],hd[0]]); col=np.array(S['col']); bd=barkdisp=bark_disp(S['bark'][0],S['bark'][1]); deep=S['bark'][2]; box=S['box']
@@ -47,16 +52,19 @@ def build(o):
             # the cut: rings, a paler sapwood, a darker heart, a thin dark line of inner bark outside
             two=S.get('two'); P=[];Q=[];ce=np.zeros(2)
             for q in rf: xy=edge[:,:2]*q; P.append(xy)
-            P=np.concatenate(P+[ce[None]]); z=face_z(P)+H/2-(.012*kz if l=='shadow' else 0); z[:seg]=edge[:,2]
-            rad=np.concatenate([np.full(seg,q) for q in rf]+[[0.]]); heart,sap=[hexv(S[k])/PIC for k in('heart','sap')]; wob=np.array([nz(p[0]*14,p[1]*14,sd+3.) for p in P])*.10
+            P=np.concatenate(P+[ce[None]])
+            rad=np.concatenate([np.full(seg,q) for q in rf]+[[0.]]); F=[]
+            for r in range(len(rf)-1): F+=[[r*seg+j,r*seg+(j+1)%seg,(r+1)*seg+(j+1)%seg] for j in range(seg)]+[[r*seg+j,(r+1)*seg+(j+1)%seg,(r+1)*seg+j] for j in range(seg)]
+            F+=[[(len(rf)-1)*seg+j,(len(rf)-1)*seg+(j+1)%seg,len(P)-1] for j in range(seg)]
+            if not plain: P,rad,F=cutline(P,rad,F,hd,off,.0035*kz)
+            z=face_z(P)+H/2-(.012*kz if l=='shadow' else 0); rim=rad>.9999; an=np.arctan2(edge[:,1],edge[:,0]); z[rim]=np.interp(np.arctan2(P[rim,1],P[rim,0]),*(q[np.argsort(an)] for q in(an,edge[:,2])),period=2*np.pi)
+            heart,sap=[hexv(S[k])/PIC for k in('heart','sap')]; wob=np.array([nz(p[0]*14,p[1]*14,sd+3.) for p in P])*.10
             if two is None: hr=rad; u0=P/.36*(.17/R0)*.98
             else: c1=np.array([math.cos(two),math.sin(two)])*.072; d1,d2=np.linalg.norm(P-c1,axis=1),np.linalg.norm(P+c1,axis=1); hr=np.minimum(d1,d2)/.105; u0=np.where((d1<d2)[:,None],P-c1,P+c1)/.25
             ca,sa=math.cos(sd*2.3),math.sin(sd*2.3); u0=u0@np.array([[ca,-sa],[sa,ca]])   # no two kinds cracked alike
             k=np.clip((hr+wob-S['hs'])/.10,0,1); cl=(heart*(1-k[:,None])+sap*k[:,None]); ln=(rad>.955)&(rad<.999); cl[rad>=.999]*=.42 if not plain else .8; cl[ln]*=.80
-            d=P@hd-off; cl*=(1-.32*np.exp(-(d/.010)**2))[:,None]   # the step lies in its own shade
-            F=[]
-            for r in range(len(rf)-1): F+=[[r*seg+j,r*seg+(j+1)%seg,(r+1)*seg+(j+1)%seg] for j in range(seg)]+[[r*seg+j,(r+1)*seg+(j+1)%seg,(r+1)*seg+j] for j in range(seg)]
-            F+=[[(len(rf)-1)*seg+j,(len(rf)-1)*seg+(j+1)%seg,len(P)-1] for j in range(seg)]; e=Bag(); e.add(np.column_stack([P,z]),np.array(F),u0+.5,cl)
+            d=P@hd-off; cl*=(1-.20*np.exp(-(d/.008)**2))[:,None]   # the step lies in its own shade
+            e=Bag(); e.add(np.column_stack([P,z]),np.array(F),u0+.5,cl)
             return b,e,edge
         def splinters(e,n,hi,w,seed):
             """the hinge: torn fibres standing in a row, leaning every way, tallest in the middle"""
@@ -75,9 +83,10 @@ def build(o):
             if det>3: st_.out('stalk','stem',smooth=180)
             lb.out('sprout','hau',smooth=180)
         zs=[0,.10,.20,.31,.44,.59,.75,.90]; b,e,_=level('near',52 if big else 40,zs,[1,.965,.90,.70,.45,.2])
-        splinters(e,22 if big else 11,.030,.0065,sd+9); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
+        splinters(e,20 if big else 12,.017,.0052,sd+9); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
         if st=='hau': sprout(6)
         b,e,_=level('mid',22 if big else 18,[0,.20,.55],[1,.94,.5]); splinters(e,9 if big else 6,.030,.012,sd+9); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
         if st=='hau': sprout(3)
-        b,e,_=level('far',11,[0,.35,1.],[1.],plain=True); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
+        b,e,_=level('far',14 if st=='hau' else 18,[0,.35,1.],[1.],plain=True); b.out('bark','bark',smooth=180); e.out('cut','end',smooth=35)
+        if st=='hau': sprout(2)
         b,e,_=level('shadow',11,[0,.35,1.],[1.],.955,True); b.add(np.concatenate(e.v),np.concatenate(e.f),np.concatenate(e.uv)); b.out('cast','bark')
