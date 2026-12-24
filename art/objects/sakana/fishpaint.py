@@ -86,7 +86,7 @@ def _cell(j):
     if name=='tail':   # the skin runs out over the roots of the tail's rays
         n=161; yy=np.repeat(np.linspace(-.11,.11,n)[:,None],3,1); ss=np.full_like(yy,f.end-.014); ss[:,0]-=.004; ss[:,2]+=.004; t=f.tof(ss,yy); u,v=f.aru(ss,t); b=dict(part='body',d=d,f=f,s=ss,y=f.sect(ss,t)[0],t=t,x=ss*0,u=u,v=v); bc=fn(b)[0].mean(1); o=p['out']; st=np.stack([np.interp(p['y'],yy[:,0],bc[:,q]) for q in range(3)],-1); k=1-S(.03,.20+.05*np.cos(p['ray']*6.283),o); c=mix(c,st,k); hg=hg*(1-k*.7)
     nm=bump(hg,d,1.)
-    if name=='body': k=S(.004,.022,p['s'])[...,None]; nm=nm*k+np.array([0,0,1.])*(1-k); nm/=np.linalg.norm(nm,axis=2,keepdims=True)   # smooth round the lips' front, where the picture is squeezed
+    if name=='body': k=S(.012,.036,p['s'])[...,None]; nm=nm*k+np.array([0,0,1.])*(1-k); nm/=np.linalg.norm(nm,axis=2,keepdims=True)   # smooth round the lips' front, where the picture is squeezed
     return key,c.astype(F32),nm.astype(F32)
 def paint(A,fish):
     """fish: {kind: (Fish, painter)}. painter(p) gives colour and height for a part p. Kinds are painted side by side"""
@@ -122,7 +122,7 @@ def skin(p,c,*,rows=(34,14),scale=.10,edge=.16,rim=None,rimk=0,head=.0,lips=None
     # the mouth
     gy=f.gape(s); w=1-S(M['s']*.92,M['s']*1.08,s); lw=M.get('lip',.006)*1.5; li=np.exp(-((y-gy)/lw)**2)*(1-S(M['s']*.95,M['s']*1.35,s))
     if lips is not None: c=mix(c,lips,li*.85)
-    c=mix(c,(.05,.03,.03),np.exp(-((y-gy)/.0028)**2)*w*.92); c=mix(c,(.10,.045,.04),S(-.0078,-.0105,p['s'])); h+=.003*li
+    ln=M.get('line',.0025)*(1-.5*S(M['s']*.35,M['s']*1.05,s)); c=mix(c,(.05,.03,.03),np.exp(-((y-gy)/ln)**4)*w*.92); h+=.003*li
     if nost:
         for q in ((.62,.55),(.50,.62)): nx,ny=E['s']*q[0]+.004,E['y']*q[1]+E.get('nosy',.0); tp,bt,_=f.at(nx); g=np.hypot(s-nx,(y-min(ny,float(tp)*.8)))/.0034; c=c*(1-.75*np.exp(-g**4))[...,None]; h-=.002*np.exp(-g**2)
     # round the eye: a fleshy ring; and the eye itself, for the shapes that have no dome

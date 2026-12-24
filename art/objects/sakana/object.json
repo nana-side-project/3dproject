@@ -279,7 +279,7 @@
  "triangles": {
   "near": 2900,
   "mid": 356,
-  "far": 140,
+  "far": 160,
   "shadow": 0
  },
  "upto": {

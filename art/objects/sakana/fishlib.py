@@ -55,9 +55,9 @@ def normals(P,F,key=None):
     for j in range(3): np.add.at(a,key[F[:,j]],n)
     return unit(a)[key]
 # what each level spends: rings and columns of the body, eye rings and spokes, fin columns (a part of the spec's), rows out along the rays
-LEVEL=dict(near=dict(rings=30,cols=11,eye=(3,14),fc=1.,rows=3,cav=1),mid=dict(rings=9,cols=5,eye=None,fc=.34,rows=1,cav=0),far=dict(rings=5,cols=4,eye=None,fc=.16,rows=1,cav=0))
+LEVEL=dict(near=dict(rings=26,cols=11,eye=(3,14),fc=1.,rows=3,cav=1,lips=1),mid=dict(rings=9,cols=5,eye=None,fc=.34,rows=1,cav=0),far=dict(rings=5,cols=4,eye=None,fc=.16,rows=1,cav=0))
 def body(f,m,uvb,lv,C):
-    Mo=f.M; R,K=C['rings'],C['cols']; e=f.end; q=np.linspace(0,1,R+1); near=C['cav']; a=(.013 if C.get('lips') else .0045) if near else 0; s=a+(e-a)*q**(1.32 if near else 1.45)
+    Mo=f.M; R,K=C['rings'],C['cols']; e=f.end; q=np.linspace(0,1,R+1); near=C['cav']; a=(min(.013,Mo['s']*.36) if C.get('lips') else .0045) if near else 0; s=a+(e-a)*q**(1.32 if near else 1.45)
     if near:   # a ring at the corner of the mouth and two at the gill cover
         for c in (Mo['s'],Mo['s']*1.25,f.gill-.012,f.gill+.006): i=1+np.argmin(abs(s[1:-1]-c)); s[i]=c
         s=np.sort(s)
@@ -69,8 +69,8 @@ def body(f,m,uvb,lv,C):
                 gy=f.gape(min(si,Mo['s'])); tm=float(f.tof(si,gy)); d=.30*min(1.,.35+si/Mo['s']); lo=np.concatenate([np.linspace(-np.pi/2,max(tm-d,-1.5),km),[tm],np.linspace(min(tm+d,1.5),np.pi/2,K-km)]); ts[i]=T*(1-w)+lo*w
     y,x=f.sect(s[:,None],ts); s2=np.repeat(s[:,None],K+1,1); u,v=f.aru(s2,ts); gy=f.gape(s2)
     if near:
-        w=1-S(Mo['s']*.80,Mo['s']*1.12,s2); lip=Mo.get('lip',.006); g=np.zeros(K+1); g[km]=-1; g[km-1]=g[km+1]=.75; op=Mo.get('open',.004)
-        x=x*(1+w*np.where(g<0,-.62,0))+w*np.where(g>0,g*lip*.6,0)*(x>1e-6); up=np.arange(K+1)>km; dn=np.arange(K+1)<km; y=y+w*(up*op*.35-dn*op)*(1-.0*x); x=np.maximum(x,0)
+        w=1-S(Mo['s']*.55,Mo['s']*1.18,s2); lip=Mo.get('lip',.006); g=np.zeros(K+1); g[km]=-1; g[km-1]=g[km+1]=.75; op=Mo.get('open',.004); gv=lambda q:Mo.get('groove',lip*.55)   # (how deep the mouth's line lies)
+        x=x-np.minimum(w*np.where(g<0,gv(0),0),x*.7)+w*np.where(g>0,g*lip*.5,0)*(x>1e-6); up=np.arange(K+1)>km; dn=np.arange(K+1)<km; y=y+w*(up*op*.35-dn*op)*(1-.0*x); x=np.maximum(x,0)
         ge=f.edge(s2,y); cov=S(f.gill-.13,f.gill-.05,s2)*(1-S(-.003,.004,ge))*np.cos(ts)**.5; x=x*(1+.055*cov)
     ed=np.clip(f.edge(s2,y),-.3,.3); jaw=(1-S(Mo['s']*.8,Mo['s']*1.4,s2))*S(gy+.002,gy-.008,y)
     r=lambda t:t/(2*np.pi); n=len(s); P=[];UV=[];B=[]; ix=np.zeros((n,2*K+1),int); c=0
@@ -90,23 +90,17 @@ def body(f,m,uvb,lv,C):
     # the ends: a throat behind the lips, the stock closed
     b0=X[:w]; ctr=b0[[km]]*[0,1,1]; add=[]; 
     if near:
-        cy=np.array([0,f.gape(0),0]); lp=b0*[1,1,0]-cy; inn=cy+lp*[.80,.56,0]; kk=np.array([ring[km]]); inn[km]=inn[km+1]=cy+[b0[km,0]*.5,0,.004]; j=(w-(km-1)-1)%w if False else [i for i in range(km+1,w) if X[i,0]<0 and abs(X[i,1]-X[km,1])<1e-9][0]; inn[j]=cy+[b0[j,0]*.5,0,.004]
-        kj=[km,km+1,j]; uvk=UV[km,1]; dv=UV[:w,1]-uvk; op=Mo.get('open',.004); base=N0
-        def ring_(sy,sx,ds,u,sv,corner):   # one more ring round the front of the lips
-            nonlocal X,UV,B,F,base
-            q=cy+lp*[sx,sy,0]; q[:,1]+=np.where(lp[:,1]>0,op*.22,-op*.30)*(1-sy); q[:,2]=ds+b0[:,2]; q[kj]=cy+b0[kj]*[corner,0,0]+[0,0,b0[km,2]+.0025+ds*.6]; o=len(X); X=np.vstack([X,q]); uu=np.full(w,u); UV=np.vstack([UV,np.column_stack([uu,uvk+dv*sv])]); B=np.vstack([B,B[:w]])
+        # the front: rings that close over the lips as a dome, the mouth's line running round it as a groove
+        cy=np.array([0,f.gape(0),0]); j=[i for i in range(km+1,w) if X[i,0]<0 and abs(X[i,1]-X[km,1])<1e-9][0]; kj=[km,km+1,j]; nb=[km-1,km+2,j-1,j+1]; lp=b0*[1,1,0]-cy; lp[kj]=(b0[kj]+[[np.sign(x)*gv(0) ,0,0] for x in b0[kj,0]])*[1,1,0]-cy; uvk=UV[km,1]; dv=UV[:w,1]-uvk; u0=float(UV[km,0]); a=float(s[0]); dep=a*.96; base=N0; lz=Mo.get('lip',.006)*.30
+        for r_ in ((.965,.86,.68,.42) if C.get('lips') else (.72,)):
+            c_=np.sqrt(1-r_*r_); q=cy+lp*r_; q[:,2]=a-dep*c_-0.; q[kj,0]-=np.sign(q[kj,0])*gv(0)*r_; q[kj,2]+=gv(0)*c_; q[nb,2]-=lz*c_*r_; o=len(X); X=np.vstack([X,q]); UV=np.vstack([UV,np.column_stack([np.full(w,u0*r_**1.5),uvk+dv*r_])]); B=np.vstack([B,B[:w]])
             pr=lambda i:(i if base==N0 else base+i)
-            for a in range(w):
-                if a!=km: p,q_=ring[a],ring[a+1]; F+=[(pr(q_),o+p,pr(p)),(pr(q_),o+q_,o+p)]
+            for a_ in range(w):
+                if a_!=km: p,q_=ring[a_],ring[a_+1]; F+=[(pr(q_),o+p,pr(p)),(pr(q_),o+q_,o+p)]
             base=o
-        if C.get('lips'):
-            u0=float(UV[km,0])
-            for r_,z_,u_ in ((.93,-.0050,.62),(.76,-.0088,.32),(.50,-.0113,.10)): ring_(r_,.35+.65*r_,z_,u0*u_,.55+.45*r_,.35+.65*r_)
-            ring_(.10,.42,-.0116,-.0055,.42,.42)
-        else: ring_(.10,.74,-.0030,-.0055,.50,.74)
-        X=np.vstack([X,cy+[0,0,.010]]); UV=np.vstack([UV,[[-.014,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
-        for a in range(w):
-            if a!=km: F.append((base+ring[a+1],c1,base+ring[a]))
+        X=np.vstack([X,cy+[0,0,a-dep+gv(0)*.8]]); UV=np.vstack([UV,[[0,uvk]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
+        for a_ in range(w):
+            if a_!=km: F.append((base+ring[a_+1],c1,base+ring[a_]))
     else:
         X=np.vstack([X,ctr-[0,0,.002]]); UV=np.vstack([UV,[[0,UV[km,1]]]]); B=np.vstack([B,B[[km]]]); c1=len(X)-1
         for a in range(w):
@@ -140,6 +134,7 @@ def median(f,m,uvb,name,d,sg,C):
     full=C['fc']==1; R=[];H=[];K=[];D=[]; ray=[]; far=C['fc']<.2
     def part(d_,n,s,h,rk,spiny,dip,r0):
         hf=pchip(*zip(*h)); rf=pchip(*zip(*rk)) if isinstance(rk,list) else (lambda t:np.full_like(t,rk)); N=d_['cols'] if full and 'cols' in d_ else n if full else max(2,round(n*C['fc'])); t=np.linspace(0,1,N)
+        if not full and spiny and N<4: pk=(next((q['ray'] for q in d.get('stream',[]) if q['ray']<n),None)); pk=pk/(n-1) if pk is not None else max(h,key=lambda z:z[1])[0]; t=np.array([0,pk,1.]) if .02<pk<.98 else np.array([0,1.])   # the tallest spine stays at every distance
         if spiny and full:
             for i,ti in enumerate(t):
                 R.append(s[0]+(s[1]-s[0])*ti); H.append(float(hf(ti))); K.append(float(rf(np.array(ti)))); D.append(1); ray.append(r0+i)
@@ -161,16 +156,15 @@ def median(f,m,uvb,name,d,sg,C):
     P0=np.column_stack([R*0,yb-sg*sink,R]); P1=np.column_stack([R*0,yb+sg*Hh,R+dx]); nr=C['rows']+(d.get('more',0) if full else 0)
     blade(m,uvb,name,P0,P1,P0[:,[2,1]],P1[:,[2,1]],ray,(1,0,0),2,nr,thick=d.get('thick',.0042),ribs=.55+.45*D,bend=bend)
     for q in d.get('stream',[]):   # a thread that trails on from the tip of a ray
-        if far: break
-        j=int(np.argmin(abs(ray-q['ray']))); a=P1[j]; n=q.get('n',11) if full else 4; e=np.array(q['to'])[::-1]; dr=unit((P1-P0)[j][1:]); l=np.linalg.norm(e-a[1:]); u=np.linspace(0,1,n)[:,None]; p0=a[1:]-dr*q.get('back',.10); p1=a[1:]+dr*l*q.get('stiff',.42); p2=e-np.array([q.get('end',.0),1.])*l*.30; c=(1-u)**3*p0+3*u*(1-u)**2*p1+3*u*u*(1-u)*p2+u**3*e; t=u[:,0]; T=unit(np.gradient(c,axis=0)); w=(q['w']*(1-.80*S(0,1,t))*np.minimum(1,.5+6*t)*np.minimum(1,(1-t)*5+.25)*(1 if full else 1.7))[:,None]; nn=np.column_stack([-T[:,1],T[:,0]]); a,b=c+nn*w,c-nn*w
-        o=np.column_stack([t*0,a]),np.column_stack([t*0,b]); o=[z[:,[0,1,2]] for z in o]; ribbon(m,uvb,name+'s',o[0],o[1],q['ray'],q.get('thick',.0030))
-def ribbon(m,uvb,name,A,B_,ray,thick):
+        j=int(np.argmin(abs(ray-q['ray']))); a=P1[j]; n=q.get('n',11) if full else 3 if far else 4; e=np.array(q['to'])[::-1]; dr=unit((P1-P0)[j][1:]); l=np.linalg.norm(e-a[1:]); u=np.linspace(0,1,n)[:,None]; p0=a[1:]-dr*q.get('back',.10); p1=a[1:]+dr*l*q.get('stiff',.42); p2=e-np.array([q.get('end',.0),1.])*l*.30; c=(1-u)**3*p0+3*u*(1-u)**2*p1+3*u*u*(1-u)*p2+u**3*e; t=u[:,0]; T=unit(np.gradient(c,axis=0)); w=(q['w']*(1-.80*S(0,1,t))*np.minimum(1,.5+6*t)*np.minimum(1,(1-t)*5+.25)*(1 if full else 1.7 if not far else 2.2))[:,None]; w0=w/(1 if full else 3.); nn=np.column_stack([-T[:,1],T[:,0]]); a,b=c+nn*w,c-nn*w; Qs=np.stack([c+nn*w0,c,c-nn*w0],1)[...,::1].reshape(-1,2)
+        o=np.column_stack([t*0,a]),np.column_stack([t*0,b]); o=[z[:,[0,1,2]] for z in o]; ribbon(m,uvb,name+'s',o[0],o[1],q['ray'],q.get('thick',.0030),None if full else Qs)
+def ribbon(m,uvb,name,A,B_,ray,thick,Q=None):
     n=len(A); mid=(A+B_)/2; P=np.stack([A,mid,B_],1).reshape(-1,3); th=np.tile([0,1,0],n)*thick*np.repeat(1-.7*np.arange(n)/(n-1),3); th[:3]=0; th[-3:]=0; F=[]
     for i in range(n-1):
         for k in (0,1): p,q=i*3+k,(i+1)*3+k; F+=[(p,q,q+1),(p,q+1,p+1)]
     F=np.array(F); W=isl(P); nr=normals(W,F); 
     if nr[:,0].sum()<0: nr=-nr; F=F[:,::-1]
-    uv=uvb(name,P[:,[2,1]]); B=np.column_stack([np.full(len(P),float(ray)),np.ones(len(P))]); lean=(isl(P)-isl(np.repeat(mid,3,0))); lean=unit(lean)*.7
+    uv=uvb(name,P[:,[2,1]] if Q is None else Q[:,::-1]); B=np.column_stack([np.full(len(P),float(ray)),np.ones(len(P))]); lean=(isl(P)-isl(np.repeat(mid,3,0))); lean=unit(lean)*.7
     if hasattr(uvb,'tri'): uvb.tri(name,P[:,[2,1]],F,np.column_stack([np.tile([0,.5,1],n),np.repeat(np.arange(n)/(n-1),3)]))
     for sg in (1,-1): m.add(W+nr*sg*(th*L)[:,None],unit(nr*sg+lean),uv,F if sg>0 else F[:,::-1],2,B)
 def tail(f,m,uvb,d,C):
@@ -182,14 +176,14 @@ def tail(f,m,uvb,d,C):
     P1[:,1]+=0; ray=(t+1)/2*d.get('rays',17); blade(m,uvb,'tail',P0,P1,P0[:,[2,1]],P1[:,[2,1]],ray,(1,0,0),1,C['rows']+(1 if C['fc']==1 else 0),thick=d.get('thick',.006),bend=bend)
 def paired(f,m,uvb,name,d,C,fin):
     """pectorals and pelvics: a fan from a short root. fan: [[angle from straight back, up +; deg], length]; open: swing out from the flank, deg; root: its length"""
-    k=np.array(d['fan'],float); g=pchip(k[:,0],k[:,1]) if fin==3 else (lambda q:np.interp(q,k[:,0],k[:,1])); n=d.get('n',11 if fin==3 else 8); n=n if C['fc']==1 else ((4 if fin==3 else 3) if C['fc']>.2 else 2); a=np.linspace(k[0,0],k[-1,0],n); tp=k[np.argmax(k[:,1]),0]; a[1+np.argmin(abs(a[1:-1]-tp)) if n>2 else 0]=tp; ln=g(a); a=np.radians(a); t=np.linspace(-1,1,n)
+    k=np.array(d['fan'],float); g=pchip(k[:,0],k[:,1]) if fin==3 else (lambda q:np.interp(q,k[:,0],k[:,1])); n=d.get('n',(16 if C.get('lips') and 'eye' in C and C['rows']==3 else 11) if fin==3 else 8); n=n if C['fc']==1 else ((4 if fin==3 else 3) if C['fc']>.2 else 2); a=np.linspace(k[0,0],k[-1,0],n); tp=k[np.argmax(k[:,1]),0]; a[1+np.argmin(abs(a[1:-1]-tp)) if n>2 else 0]=tp; ln=g(a); a=np.radians(a); t=np.linspace(-1,1,n)
     s0,y0=d['s'],d['y'] if 'y' in d else float(f.at(d['s'])[1])+d.get('up',.012); rt=d.get('root',.012); op=np.radians(d['open']); tw=np.radians(d.get('tilt',12)); x0=float(f.xof(s0,y0))*(.90 if fin==3 else .55)
     ex=np.array([np.sin(op),0,np.cos(op)]); up=np.array([-np.sin(tw)*np.cos(op)*(1 if fin==3 else -1),np.cos(tw),np.sin(tw)*.3])   # (x out, y up, s back)
     rootdir=np.radians(d.get('rootang',90)); r0=np.stack([np.cos(rootdir)*t*rt,np.sin(rootdir)*t*rt],1); b=r0+np.stack([np.cos(a)*ln,np.sin(a)*ln],1)
     lay=lambda q:np.array([x0,y0,s0])+q[:,[0]]*ex+q[:,[1]]*up; p0,p1=lay(r0),lay(b); 
-    sag=np.zeros((n,3)); sag[:,0]=d.get('cup',.008)
+    sag=np.zeros((n,3)); sag[:,0]=d.get('cup',.013)*(1-.35*t*t)
     rw=(.5-L*s0,x0*L) if fin==3 else (0,0); ray=np.degrees(a)/d.get('step',9.2)
-    for sg in (1,-1): blade(m,uvb,name,p0*[sg,1,1],p1*[sg,1,1],r0,b,ray,np.cross(ex,up)*[sg,1,1],fin,C['rows'] if fin==3 or C['fc']<1 else 2,thick=d.get('thick',.0035),bend=sag*[sg,1,1],rowed=rw if fin==3 else None,shut=1)
+    for sg in (1,-1): blade(m,uvb,name,p0*[sg,1,1],p1*[sg,1,1],r0,b,ray,np.cross(ex,up)*[sg,1,1],fin,(2 if C['rows']==3 else C['rows']) if fin==3 or C['fc']<1 else 2,thick=d.get('thick',.0035),bend=sag*[sg,1,1],rowed=rw if fin==3 else None,shut=1)
 def eye(f,m,uvb,C):
     if not C['eye']: return
     E=f.k['eye']; RG,SG=C['eye']; s,y,r=E['s'],E['y'],E['r']; t=float(f.tof(s,y)); pt=lambda s,t:(lambda q:np.array([q[1],q[0],s]))([float(z) for z in f.sect(s,t)]); c=pt(s,t); ds=unit(pt(s+.004,t)-pt(s-.004,t)); dt=unit(pt(s,t+.02)-pt(s,t-.02)); n=unit(np.cross(dt,ds)); n=n*np.sign(n[0]); n=unit(n*[1,.6,.6]); ds=unit(ds-n*(ds@n)); dt=np.cross(n,ds); dt*=np.sign(dt[1]); bul=E.get('bulge',.50)*.86; c0=c; c=c-n*r*E.get('sink',.16)

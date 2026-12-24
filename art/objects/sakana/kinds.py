@@ -188,7 +188,7 @@ P['nokogiri']=nokogiri
 def fangs(f,m,uvb):
     u,v=f.aru(np.array(.03),np.array(-.6))
     for sg in (1,-1):
-        for s,h,d in ((.018,.017,-1),(.030,.015,1),(.045,.012,-1)): y=float(f.gape(s)); x=float(f.xof(s,y))*.86*sg; cone(m,uvb,f,'tooth',[[x,y-d*.002,s],[x*.98,y+d*h*.5,s+.002],[x*.95,y+d*h,s+.003]],.0026,0,[s*.05,d*.01],4,(s,.0,-.2,0 if d<0 else 1))
+        for s,h,d in ((.017,.013,-1),(.028,.011,1),(.043,.009,-1)): y=float(f.gape(s)); x=float(f.xof(s,y))*.86*sg; cone(m,uvb,f,'tooth',[[x,y-d*.002,s],[x*.98,y+d*h*.5,s+.002],[x*.95,y+d*h,s+.003]],.0026,0,[s*.05,d*.01],4,(s,.0,-.2,0 if d<0 else 1))
 kind('yarai',end=.790,full=.88,wide=.46,extras=[fangs],body=[[0,.014,-.020,.012],[.02,.034,-.040,.025],[.06,.066,-.066,.040],[.12,.098,-.095,.051],[.20,.125,-.120,.057],[.31,.136,-.134,.057],[.43,.122,-.122,.049],[.55,.092,-.094,.036],[.65,.068,-.069,.025],[.73,.057,-.058,.014],[.79,.052,-.053,.004]],
  mouth=dict(s=.115,y=.002,slope=-.42,lip=.006,open=.012),eye=dict(s=.110,y=.040,r=.040,iris=(.84,.86,.78),pupil=.52,rim=(.30,.31,.28),band=(.10,.10,.10)),gill=.245,
  dorsal=[spiny(6,.265,.375,[(0,.045),(.3,.125),(1,.050)],.55,.18),dict(soft=soft(10,.475,.590,[(0,.128),(.2,.125),(.7,.070),(1,.045)],[(0,.5),(1,1.0)]))],
@@ -225,7 +225,7 @@ def akamatsukasa(p):
 P['akamatsukasa']=akamatsukasa
 # ---------- 12 yellowfin goatfish: VIII + 9 in two dorsals, two barbels under the chin, a yellow stripe from eye to tail
 def barbels(f,m,uvb):
-    for sg in (1,-1): y=float(f.at(.050)[1]); x=.010*sg; u,v=f.aru(np.array(.05),np.array(-1.3)); cone(m,uvb,f,'body',[[x,y+.006,.046],[x*1.3,y-.010,.072],[x*1.5,y-.016,.112],[x*1.5,y-.012,.150]],.0048,0,[float(u),float(v)],5,(.05,.78,-.19,1))
+    for sg in (1,-1): y=float(f.at(.050)[1]); x=.010*sg; u,v=f.aru(np.array(.05),np.array(-1.3)); cone(m,uvb,f,'body',[[x,y+.006,.046],[x*1.5,y-.016,.068],[x*1.9,y-.030,.104],[x*2.1,y-.036,.142]],.0046,0,[float(u),float(v)],5,(.05,.78,-.19,1))
 kind('akahimeji',end=.790,full=.86,wide=.42,extras=[barbels],body=[[0,.006,-.022,.012],[.02,.026,-.036,.024],[.06,.058,-.050,.038],[.11,.086,-.062,.049],[.18,.108,-.078,.057],[.29,.118,-.096,.060],[.42,.108,-.098,.053],[.54,.084,-.082,.040],[.65,.056,-.056,.025],[.73,.039,-.040,.013],[.79,.036,-.037,.004]],
  mouth=dict(s=.052,y=-.017,slope=-.18,lip=.006,open=.003),eye=dict(s=.140,y=.045,r=.026,iris=(.86,.80,.72),pupil=.50,rim=(.42,.36,.34)),gill=.232,
  dorsal=[spiny(8,.290,.410,[(0,.040),(.15,.130),(.5,.095),(1,.030)],.55,.28),dict(soft=soft(9,.525,.625,[(0,.080),(.25,.078),(1,.036)],[(0,.6),(1,1.2)]))],
@@ -259,7 +259,7 @@ def hibudai(p):
     c=mix(c,P_,hd*(1-S(-.055,-.020,y+.35*ds))*.55); lp=np.exp(-((s-.046)/.0055)**2); c=mix(c,(.07,.45,.66),lp*.8)
     c,h=skin(p,c,rows=(24,8.6),scale=.08,edge=.05,rim=(.94,.62,.47),rimk=.88,gill=.35,lateral=.0,relief=1.1,lips=None)
     for w,l in ((.0048,d+.012-.42*ds),(.0048,d+.032-.05*ds)): c=mix(c,(.05,.42,.66),np.exp(-(l/w)**2)*(1-S(.075,.095,abs(ds)))*S(1.05,1.25,np.hypot(ds,d)/E['r'])*.85)
-    gy=f.gape(s); bk=(1-S(.021,.026,s))*(1-S(.018,.024,abs(y-gy))); c=mix(c,(.84,.90,.84),bk); c=mix(c,(.55,.66,.62),bk*np.exp(-(((s*150+y*0)%1-.5)/.12)**2)*.25); c=mix(c,(.04,.06,.07),np.exp(-((y-gy)/.0030)**2)*(1-S(.030,.036,s))); return c,h
+    gy=f.gape(s); bk=1-S(.92,1.06,np.hypot(np.maximum(s-.004,0)/.024,(y-gy)/.024)); c=mix(c,(.84,.90,.84),bk); c=mix(c,(.55,.66,.62),bk*np.exp(-(((s*150+y*0)%1-.5)/.12)**2)*.25); c=mix(c,(.04,.06,.07),np.exp(-((y-gy)/.0030)**2)*(1-S(.030,.036,s))); return c,h
 P['hibudai']=hibudai
 # ---------- 14 emperor angelfish: XIV; some 22 yellow lines on blue, a black mask edged bright blue, a black patch behind the gill cover, a cheek spine, yellow tail
 def cheek(f,m,uvb):
