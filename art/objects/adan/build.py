@@ -7,7 +7,7 @@ def blade(bag,o,d,up,L,W,segs,rng,col,tint,droop=.5,fold=.30,snap=None,flat=Fals
     if segs>=4: t=np.array([0,.20,.42,.64,.84,1] if segs==5 else [0,.25,.5,.75,1])
     fs=-1
     if snap: # two rows close together carry the fold, so it bends and does not break
-        w_=.035; t=np.array([0,snap[0]*.55,snap[0]-w_,snap[0]+w_,snap[0]+(1-snap[0])*.5,1]) if segs==5 else np.array([0,snap[0]*.5,snap[0]-w_,snap[0]+w_,1]) if segs==4 else np.array([0,snap[0]-w_*2,snap[0]+w_*2,1]) if segs==3 else np.array([0,snap[0],1]); fs=segs-(3 if segs==5 else 2)
+        w_=.080; t=np.array([0,snap[0]*.55,snap[0]-w_,snap[0]+w_,snap[0]+(1-snap[0])*.5,1]) if segs==5 else np.array([0,snap[0]*.5,snap[0]-w_,snap[0]+w_,1]) if segs==4 else np.array([0,snap[0]-w_,snap[0]+w_,1]) if segs==3 else np.array([0,snap[0],1]); fs=segs-(3 if segs==5 else 2)
     for s in range(segs):
         dt=t[s+1]-t[s]; C.append(C[-1]+d*L*dt); tm=t[s+1]; k=droop*(t[min(s+2,segs)]-t[s])*.5*(.35+1.5*tm); a=k*max(math.hypot(d[0],d[1]),.15)
         if snap: a+=snap[1]*(.5 if s in(fs-1,fs) and segs>2 else 1. if segs==2 and s==0 else 0)
@@ -57,7 +57,7 @@ def wood(bag,lod):
     if near:   # the fruit's stalk; two young ones that have not come down yet, pale at the tip
         v,f,uv,c=tube([(.25,-.02,.545),(.25,-.10,.55),(.235,-.135,.50)],[.007]*3,4,4,uvs=(.12,.4)); bag.add(v,f,uv[:,::-1],c*[.75,.8,.45])
         for a,h,l in((190,.33,.13),(40,.36,.10)):
-            a=math.radians(a); u=V(math.cos(a),math.sin(a),0); q=V((h-.12)/.30*.05,0,h); P=[q+u*.002,q+u*.055-[0,0,l*.35],q+u*.075-[0,0,l]]; v,f,uv,c=tube(P,[.0085,.0085,.0088],5,6,uvs=(.12,.4)); bag.add(v,f,uv[:,::-1],c*np.interp(v[:,2],[q[2]-l,q[2]-l+.03],[1.35,.85])[:,None]*np.array([.95,.78,.58])); bag.add(np.vstack([v[-7:-1],P[-1]-V(0,0,.008)]),[[i,(i+1)%6,6] for i in range(6)],np.zeros((7,2))+.3,np.full((7,3),1.3)*[.95,.78,.58])
+            a=math.radians(a); u=V(math.cos(a),math.sin(a),0); q=V((h-.12)/.30*.05,0,h); P=[q+u*.002,q+u*.055-[0,0,l*.35],q+u*.075-[0,0,l]]; v,f,uv,c=tube(P,[.0085,.0085,.0088],5,6,uvs=(.12,.4)); bag.add(v,f,uv[:,::-1],c*np.interp(v[:,2],[q[2]-l,q[2]-l+.03],[1.35,.85])[:,None]*np.array([.95,.78,.58])); bag.add(np.vstack([v[-7:-1],P[-1]-V(0,0,.020)]),[[i,(i+1)%6,6] for i in range(6)],np.zeros((7,2))+.3,np.full((7,3),1.3)*[.95,.78,.58])
 def head(bag,h,lod,cut,rng):
     P,ax=HEADS[h]; tip=np.array(P[-1],float); ax=unit(ax); t1=unit(np.cross(ax,[.3,.9,.1])); t2=np.cross(ax,t1); near=lod=='near'
     N=dict(near=30,mid=22,far=13,shadow=13)[lod]; low=lod in('far','shadow'); seg=dict(near=5,mid=3,far=2,shadow=2)[lod]; wk=dict(near=1,mid=1.25,far=2.5,shadow=2.3)[lod]; size=[1.0,.98,1.0,.93,.90][h]
@@ -65,14 +65,14 @@ def head(bag,h,lod,cut,rng):
         f=(j+.5)/N; a=j*math.radians(120+7.5*30/N if not low else 137.5)+h*1.7+rng.normal(0,.07); el=-.16+1.52*f**1.25+rng.normal(0,.05); s=t1*math.cos(a)+t2*math.sin(a); d=s*math.cos(el)+ax*math.sin(el); up=ax*math.cos(el)-s*math.sin(el)
         L=size*np.interp(f,[0,.3,.65,1],np.array([.45,.56,.48,.27]))*rng.uniform(.92,1.07); W=np.interp(f,[0,.7,1],[.044,.040,.026])*wk; o=tip+ax*(-.045+.085*f)+s*.014*(1-f*.6); grown=f<.70
         if grown and (cut=='stripped' or cut=='thinned' and j%2==0):
-            if near: blade(bag,o,d,up,.05*rng.uniform(.7,1.3),W*1.1,2,rng,3,np.array([1.15,1.1,.8]),.2,.3,profile=lambda t:np.interp(t,[0,.5,1],[1.2,1.05,.80]),rank=.02)
-            elif lod=='mid': blade(bag,o,d,up,.05,W,2,rng,3,np.array([1.1,1.05,.8]),.2,flat=True,profile=lambda t:np.interp(t,[0,1],[1.2,.8]))
+            if near: blade(bag,o,d,up,.05*rng.uniform(.7,1.3),W*1.1,2,rng,3,np.array([.62,.72,.84])*rng.uniform(.7,1.15),.5,.45,profile=lambda t:np.interp(t,[0,.5,1],[1.1,.85,.40]),rank=.02)
+            elif lod=='mid': blade(bag,o,d,up,.05,W,2,rng,3,np.array([.60,.70,.82]),.4,flat=True,profile=lambda t:np.interp(t,[0,1],[1.2,.8]))
             continue
         old=f<.13; c=3 if old and rng.random()<.35 else 1 if rng.random()<.42 else 0; c=2 if f>.80 else c; q=rng.uniform(.86,1.14)*(.88+.20*f); tint=np.array([1.02,1,.92])*q
         if c==2: tint=np.array([.86,.92,1.0])*q
         if c==3: tint=np.array([.95,1.15,1.15])*q
         if low: spike(bag,o-d*.02,d,up,L*1.02,W,np.interp(f,[0,.40,.45,1],[2.2,1.2,.4,.05]),c,tint,(j*.618+h*.21)%1); continue
-        sn=(rng.uniform(.42,.72),rng.uniform(.6,1.25)) if f<.62 and rng.random()<.46 else None
+        sn=(rng.uniform(.42,.72),rng.uniform(.5,1.1)) if f<.62 and rng.random()<.40 else None
         blade(bag,o,d,up,L*(.88 if sn else 1),W,seg if f<.7 or not near else 3,rng,c,tint,droop=np.interp(f,[0,.5,1],[.75,.85,.28])*rng.uniform(.8,1.25),snap=sn,flat=not near,rank=(j*.618+h*.21)%1,twist=rng.normal(0,.25))
     # the dead ones, folded down along the branch
     for j in range(dict(near=8,mid=5,far=2,shadow=1)[lod]):
@@ -87,7 +87,7 @@ def fruit(bag,at,r,lod):
     # each key: a low six-sided knob on an even spiral
     n=42; g=np.arange(n)+.5; z=1-2*g/n; p=g*2.39996; h=np.sqrt(1-z*z); D=np.stack([np.cos(p)*h,np.sin(p)*h,z],1)
     for d in D:
-        G=np.array(frame(d,d))[:3,:3]; t=np.linspace(0,2*np.pi,5,endpoint=False)+rng.random(); rim=d*.86+(G[:,0]*np.cos(t)[:,None]+G[:,1]*np.sin(t)[:,None])*.31; q=rng.uniform(.8,1.15); w=np.clip(.5-d[2]*.5+rng.normal(0,.15),0,1); cl=np.array([1.15,1.0,.55])*(1-w)+np.array([2.1,.68,.13])*w
+        G=np.array(frame(d,d))[:3,:3]; t=np.linspace(0,2*np.pi,5,endpoint=False)+rng.random(); rim=d*.79+(G[:,0]*np.cos(t)[:,None]+G[:,1]*np.sin(t)[:,None])*.42; q=rng.uniform(.8,1.15); w=np.clip(.5-d[2]*.5+rng.normal(0,.15),0,1); cl=np.array([1.15,1.0,.55])*(1-w)+np.array([2.1,.68,.13])*w
         V_=np.vstack([rim,d*1.10+rng.normal(0,.01,3)]); bag.add(V_*r*[1,1,1.12]+at,[[i,(i+1)%5,5] for i in range(5)],np.tile([[.62,.45]],(6,1)),np.vstack([np.tile(cl*.42,(5,1)),cl*1.12])*q,unit(np.vstack([rim-d*.45,d])))
 def side(o,state,lod,K):
     """to the frozen box by the leaves alone: the trunk's line stays where the crabs know it"""
