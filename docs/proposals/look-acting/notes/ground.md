@@ -59,3 +59,5 @@ Added since:
 - `scripts/shader-check.mjs --look 2` compiles the new look's shaders. Do not change files while it runs.
 
 Left open: the jobs' share of a coil (Lantern) is the plain share of the time; Dot does not try the ground with a foot before a step.
+
+From the others' lists, done: Kamemaru's fins lift once a stroke; he floats from half a metre of water on, as the island has it; his find goes by `thingAt`; a body seen anew stands where it would be by then (a shelf reached unseen); a slow step takes its time (Rakko turning about).
