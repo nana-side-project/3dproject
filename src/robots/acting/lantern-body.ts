@@ -41,30 +41,38 @@ export function trayAt(n: Nodes, out: number, tipX: number, tipZ: number) {
   n.JTray.quaternion.set(...yzx(clamp(tipX, -0.12, 0.12) * free, 0, clamp(tipZ, -0.1, 0.1) * free, q));
 }
 /** The three petals of a fore foot: 0 shut to a flat sole, 1 wide open. */
-export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.1, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
+export function petals(n: Nodes, l: string, open: number) { if (!n['JToeA' + l]) return; rx(-clamp(open, -0.45, 1) * 1.2, qa); for (let j = 0; j < 3; j++) { ry(j === 0 ? 0 : j === 1 ? 2.0943951 : -2.0943951, qc); n['JToe' + 'ABC'[j] + l].quaternion.set(...mul(qc, qa, q)); } }
 /** Channels to joints. n: joints by name. */
 export function apply(c: Float32Array, n: Readonly<Record<string, NodeLike>>) {
   const by = HIP + c[at.by];
   yzx(c[at.brx], c[at.bry], c[at.brz], qb); n.JBody.position.set(c[at.bx], by, c[at.bz]); n.JBody.quaternion.set(...qb);
   box(n, c[at.tx], c[at.ty], c[at.tz]); dotAt(n, c[at.dx], c[at.dy]); n.JHandleBack.quaternion.set(...rx(c[at.handle], q)); trayAt(n, c[at.tray], c[at.trx], c[at.trz]);
   for (let i = 0; i < 4; i++) {
-    const l = LEGS[i], k = at['x' + l], sx = SX[i], sz = SZ[i], R = legs[i];
-    back(qb, c[k] - c[at.bx], c[k + 1] - by, c[k + 2] - c[at.bz], f); let dx = f[0] - sx * HIPX, dy = f[1], dz = f[2] - sz * HIPX;
-    // the leg never quite straight: the last few percent of its reach are eased
-    const want = Math.hypot(dx, dy, dz), full = A + B, soft = 0.03 * full, h = full - soft; let d = want > h ? h + soft * (1 - Math.exp(-(want - h) / soft)) : want; d = clamp(d, B - A + 2e-3, full - 1e-4); R.short = want - d;
-    dx /= want; dy /= want; dz /= want;
-    const x = (A * A - B * B + d * d) / (2 * d), r = Math.sqrt(Math.max(0, A * A - x * x)), pole = c[k + 5];
-    let px = sx * (0.42 + 0.9 * pole), py = 0.6 - 0.25 * pole, pz = sz * 0.42 * (1 - 0.7 * pole); const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const m = Math.hypot(px, py, pz) || 1;
-    const kx = (dx * x + px / m * r) / A, ky = (dy * x + py / m * r) / A, kz = (dz * x + pz / m * r) / A;   // the thigh's direction
-    let yaw = Math.atan2(kx, kz), pitch = -Math.acos(clamp(-ky, -1, 1));
-    if (kx * sx + kz * sz * 0.6 < 0 && Math.hypot(kx, kz) < 0.34) { yaw = Math.atan2(-kx, -kz); pitch = -pitch; }
-    mul(ry(yaw, qa), rx(pitch, qc), qd); back(qd, dx * d - kx * A, dy * d - ky * A, dz * d - kz * A, v);
-    const knee = Math.acos(clamp(-v[1] / B, -1, 1)), turn = knee < 1e-3 ? 0 : Math.atan2(-v[0], -v[2]);
-    R.yaw = yaw; R.pitch = pitch; R.turn = turn; R.knee = knee;
-    n['JHip' + l].quaternion.set(...ry(yaw, q)); n['JThigh' + l].quaternion.set(...rx(pitch, q)); n['JTurn' + l].quaternion.set(...ry(turn, q)); n['JShin' + l].quaternion.set(...rx(knee, q));
+    const l = LEGS[i], k = at['x' + l], sx = SX[i], sz = SZ[i];
+    back(qb, c[k] - c[at.bx], c[k + 1] - by, c[k + 2] - c[at.bz], f);
     // the sole lies as the ground does (or as the hand is held), whatever the leg above it does
-    mul(qd, ry(turn, qa), qc); mul(qc, rx(knee, qa), qd); mul(qb, qd, qa); qa[0] = -qa[0]; qa[1] = -qa[1]; qa[2] = -qa[2];
-    yzx(c[k + 3], Math.atan2(sx, sz) + (i < 2 ? c[at['yaw' + l]] : 0), c[k + 4], qc); n['JFoot' + l].quaternion.set(...mul(qa, qc, q));
+    yzx(c[k + 3], Math.atan2(sx, sz) + (i < 2 ? c[at['yaw' + l]] : 0), c[k + 4], qw); qu[0] = -qb[0]; qu[1] = -qb[1]; qu[2] = -qb[2]; qu[3] = qb[3]; mul(qu, qw, qs);
+    leg(n, i, f[0], f[1], f[2], c[k + 5], qs);
     if (i < 2) petals(n, l, c[at['open' + l]]);
   }
+}
+const qw: Q4 = [0, 0, 0, 1], qu: Q4 = [0, 0, 0, 1], qs: Q4 = [0, 0, 0, 1];
+/** One leg (0 fl, 1 fr, 2 hl, 3 hr) with its ankle at (fx, fy, fz) and its foot turned by `sole`, both in the frame of the cradle (JBody).
+ *  pole 0: the knee up and out, as it stands; 1: out to the side, clear of the face (a fore foot at work). Returns how far it falls short (m). */
+export function leg(n: Nodes, i: number, fx: number, fy: number, fz: number, pole: number, sole: Readonly<Q4>): number {
+  const l = LEGS[i], sx = SX[i], sz = SZ[i], R = legs[i]; let dx = fx - sx * HIPX, dy = fy, dz = fz - sz * HIPX;
+  // the leg never quite straight: the last few percent of its reach are eased
+  const want = Math.hypot(dx, dy, dz) || 1e-6, full = A + B, soft = 0.03 * full, h = full - soft; let d = want > h ? h + soft * (1 - Math.exp(-(want - h) / soft)) : want; d = clamp(d, B - A + 2e-3, full - 1e-4); R.short = Math.max(0, want - d);
+  dx /= want; dy /= want; dz /= want;
+  const x = (A * A - B * B + d * d) / (2 * d), r = Math.sqrt(Math.max(0, A * A - x * x));
+  // (the higher it reaches, the higher the knee: the shin comes down on what it holds)
+  let px = sx * (0.42 + 0.9 * pole), py = 0.6 - 0.25 * pole + 1.5 * pole * clamp((dy * want + 0.16) / 0.3, 0, 1), pz = sz * 0.42 * (1 - 0.7 * pole); const e = px * dx + py * dy + pz * dz; px -= e * dx; py -= e * dy; pz -= e * dz; const m = Math.hypot(px, py, pz) || 1;
+  const kx = (dx * x + px / m * r) / A, ky = (dy * x + py / m * r) / A, kz = (dz * x + pz / m * r) / A;   // the thigh's direction
+  let yaw = Math.atan2(kx, kz), pitch = -Math.acos(clamp(-ky, -1, 1));
+  if (kx * sx + kz * sz * 0.6 < 0 && Math.hypot(kx, kz) < 0.34) { yaw = Math.atan2(-kx, -kz); pitch = -pitch; }
+  mul(ry(yaw, qa), rx(pitch, qc), qd); back(qd, dx * d - kx * A, dy * d - ky * A, dz * d - kz * A, v);
+  const knee = Math.acos(clamp(-v[1] / B, -1, 1)), turn = knee < 1e-3 ? 0 : Math.atan2(-v[0], -v[2]);
+  R.yaw = yaw; R.pitch = pitch; R.turn = turn; R.knee = knee;
+  n['JHip' + l].quaternion.set(...ry(yaw, q)); n['JThigh' + l].quaternion.set(...rx(pitch, q)); n['JTurn' + l].quaternion.set(...ry(turn, q)); n['JShin' + l].quaternion.set(...rx(knee, q));
+  mul(qd, ry(turn, qa), qc); mul(qc, rx(knee, qa), qd); qa[0] = -qd[0]; qa[1] = -qd[1]; qa[2] = -qd[2]; qa[3] = qd[3]; n['JFoot' + l].quaternion.set(...mul(qa, sole as Q4, q)); return R.short;
 }

@@ -33,7 +33,7 @@ const goal = (): HandGoal => ({ w: 0, turn: 1, on: '', p: { x: 0, y: 0, z: 0 }, 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const _p = V(), _y = V(), _z = V(), _q = Q(), _q2 = Q(), _s = V(), _w = V(), set = (o: V3, v: V3) => { o.x = v.x; o.y = v.y; o.z = v.z; };
 const FADE: Record<string, number> = { dot: 0.25, rakko: 0.22, lantern: 0.45, kame: 0.7 };
-interface Way { key: string; age: number; from: THREE.Vector3; turn: THREE.Quaternion; asked: boolean; u: number; free: number }
+interface Way { key: string; age: number; from: THREE.Vector3; turn: THREE.Quaternion; asked: boolean; u: number; free: number; held: boolean; out: number }
 
 /** From here up (m over the ground) bending brings a hand no nearer. */
 const HIGH = 0.5;
@@ -43,7 +43,7 @@ export class JobHands implements Hands {
   readonly short: V3 = { x: 0, y: 0, z: 0 };
   /** Set by the props: where things are. */
   places: Places | null = null;
-  private way: Way[] = [0, 1, 2].map(() => ({ key: '', age: 9, from: V(), turn: Q(), asked: false, u: 0, free: 9 }));
+  private way: Way[] = [0, 1, 2].map(() => ({ key: '', age: 9, from: V(), turn: Q(), asked: false, u: 0, free: 9, held: false, out: 0 }));
   private dt = 0; private root: THREE.Object3D; private mark: (THREE.Object3D | null)[]; private fade: number; private scale: number;
   constructor(readonly rig: Rig) {
     const b = rig as Body; this.root = b.root; this.scale = b.scale; this.mark = [b.arms[0]?.mark ?? null, b.arms[1]?.mark ?? null, (rig.marks.at_nose?.node as THREE.Object3D) ?? null]; this.fade = FADE[rig.id];
@@ -52,13 +52,22 @@ export class JobHands implements Hands {
   begin(dt: number, jump: boolean) {
     this.dt = dt; const s = this.short, k = Math.exp(-dt * 1.2); s.x *= k; s.y *= k; s.z *= k; if (jump) s.x = s.y = s.z = 0;
     this.way.forEach((w, i) => {
-      const g = this.goals[i], m = this.mark[i]; if (jump) { w.key = ''; w.age = 9; w.free = 9; }
+      const g = this.goals[i], m = this.mark[i]; if (jump) { w.key = ''; w.age = 9; w.free = 9; w.held = false; w.out = 0; }
       if (!jump && g.w > 0.99 && w.u > 0.8 && w.asked && m && i < 2) {
         _p.set(g.p.x, g.p.y, g.p.z); if (g.on) (this.rig as Body).node(g.on)?.localToWorld(_p); this.root.worldToLocal(_p).multiplyScalar(this.scale);
         m.getWorldPosition(_w); this.root.worldToLocal(_w).multiplyScalar(this.scale); _p.sub(_w); if (_p.length() > 0.004 && _p.length() < 0.5) { const e = Math.min(1, dt * 12); s.x += _p.x * e; s.y += _p.y * e; s.z += _p.z * e; }
       }
       if (!w.asked) { w.key = ''; w.free += dt; } else w.free = 0; w.asked = false; w.age += dt;
     });
+  }
+  /** Last of the layers: a hand let go does not drop its turn at once, it eases out of where it was (place and turn together). */
+  letGo() {
+    for (const i of [0, 1] as const) {
+      const w = this.way[i], g = this.goals[i], m = this.mark[i], T = this.fade * 1.4; if (w.asked) { w.held = true; continue; } if (g.w > 0 || !m || !w.held) { w.held = false; continue; }
+      if (w.out === 0) { m.getWorldPosition(w.from); this.root.worldToLocal(w.from); m.getWorldQuaternion(w.turn); w.turn.premultiply(this.root.getWorldQuaternion(_q).invert()); }
+      w.out += this.dt; if (w.out >= T) { w.held = false; w.out = 0; continue; }
+      g.w = 1 - sm5(0, 1, w.out / T); g.turn = 1; g.on = 'root'; set(g.p, w.from); set(g.along, _y.set(0, 1, 0).applyQuaternion(w.turn)); set(g.out, _z.set(0, 0, 1).applyQuaternion(w.turn)); g.shape = 'open'; g.close = 0; g.claims = false;
+    }
   }
   clear() { for (const g of this.goals) { g.w = 0; g.claims = false; g.on = ''; g.turn = 1; g.close = 0; g.shape = 'open'; } }
   /** Send a hand. u: how far along its way (0..1, on the job's clock); arc: metres its way bows upward; gap: how far off the place it stops until the last fifth of the way. */
@@ -75,7 +84,7 @@ export class JobHands implements Hands {
       if (n) { n.worldToLocal(_p); _q.invert(); _y.applyQuaternion(_q); _z.applyQuaternion(_q); }
     }
     if (w.key !== t.key) { w.key = t.key; w.age = 0; if (m) { m.getWorldPosition(w.from); this.root.worldToLocal(w.from); m.getWorldQuaternion(w.turn); this.root.getWorldQuaternion(_q); w.turn.premultiply(_q.invert()); } }
-    w.asked = true; w.u = u;
+    w.asked = true; w.u = u; w.out = 0;
     const e = sm5(0, 1, Math.min(u, w.age > this.fade ? 1 : u < 1 ? 1 : w.age / this.fade));
     g.w = 1; g.claims = false; g.shape = t.shape; g.close = e >= 1 ? Math.min(1, g.close + 1) : 0;
     if (e >= 1) { if (on === '') { _s.copy(_p); this.root.worldToLocal(_s); if (_s.y * this.scale >= HIGH) { on = 'root'; _p.copy(_s); if (oriented) { this.root.getWorldQuaternion(_q).invert(); _y.applyQuaternion(_q); _z.applyQuaternion(_q); } } } g.on = on; set(g.p, _p); g.turn = oriented ? 1 : 0; if (oriented) { set(g.along, _y); set(g.out, _z); } g.claims = t.claim; return; }
@@ -83,9 +92,12 @@ export class JobHands implements Hands {
     const f = on ? (this.rig as Body).node(on) : null; if (f) { f.localToWorld(_p); f.getWorldQuaternion(_q); if (oriented) { _y.applyQuaternion(_q); _z.applyQuaternion(_q); } }
     if (t.out) _p.addScaledVector(_z, -gap * (1 - sm5(0.8, 1, u)) * Math.min(1, u * 3));
     this.root.worldToLocal(_p); _s.copy(w.from).lerp(_p, e); _s.y += arc / this.scale * Math.sin(Math.PI * e); const far = (on === '' || on === 'root') && _s.y * this.scale < HIGH;   // (something above him Dot stands up to: he does not bend)
+    // (on its way a hand never asks for more than its arm has: it keeps a bent elbow and comes along the edge of its reach)
+    if (!far && side < 2 && this.rig.id === 'dot') { const a = (this.rig as Body).arms[side], top = a.span * 0.94 / this.scale; a.up.getWorldPosition(_w); this.root.worldToLocal(_w); _s.sub(_w); const l = _s.length(); if (l > top) _s.multiplyScalar(1 + (top / l - 1) * (1 - sm5(0.75, 1, e))); _s.add(_w); }
     g.on = far ? '' : 'root'; if (far) this.root.localToWorld(_s); set(g.p, _s);   // (in the world, so that the hips and back come along from the start of the way)
-    g.turn = oriented ? 1 : 0;
-    if (oriented) { frameOf(_q2, _y, _z); this.root.getWorldQuaternion(_q); _q2.premultiply(_q.invert()); _q.copy(w.turn).slerp(_q2, sm5(0.1, 0.95, e)); if (far) _q.premultiply(this.root.getWorldQuaternion(_q2)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }
+    g.turn = oriented ? 1 : 1 - e;
+    if (!oriented) { _q.copy(w.turn); if (far) _q.premultiply(this.root.getWorldQuaternion(_q2)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }   // (a turn it had is given up along the way, not at once)
+    else { frameOf(_q2, _y, _z); this.root.getWorldQuaternion(_q); _q2.premultiply(_q.invert()); _q.copy(w.turn).slerp(_q2, sm5(0.1, 0.95, e)); if (far) _q.premultiply(this.root.getWorldQuaternion(_q2)); set(g.along, _y.set(0, 1, 0).applyQuaternion(_q)); set(g.out, _z.set(0, 0, 1).applyQuaternion(_q)); }
   }
   /** Both hands to two grips of a thing: the first for the left. */
   both(thing: string, g: readonly Grip[], u = 1, arc = 0) { this.to(L, onThing(thing, g[0]), u, arc); this.to(R, onThing(thing, g[1] ?? g[0]), u, arc); }

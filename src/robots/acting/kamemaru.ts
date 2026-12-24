@@ -31,7 +31,7 @@ const inSlot = (t: number, len: number) => { slot.n = Math.floor(t / len); slot.
 // Green turtles go with both sides at once (their tracks show the flipper marks side by side, a loggerhead's by turns). The
 // flippers press, the body heaves forward and drops; then it lies still while they reach ahead. The island moves him evenly, so
 // the shell runs ahead of that point and falls back to it: `lead`. CYCLE is as long as his flippers can hold one place of sand.
-const CYCLE = 0.34, AHEAD = 0.05, PUSH0 = 0.05, PUSH1 = 0.55;
+const CYCLE = 0.34, AHEAD = 0.07, PUSH0 = 0.05, PUSH1 = 0.55;
 const leadAt = (ph: number) => CYCLE * (sm(PUSH0, PUSH1, ph) - ph) - 0.2 * CYCLE - AHEAD;
 /** The hind paddles press with them, over the middle of the push (they are too short for all of it), and swing ahead after: back (+) 0 .. */
 const HIND = 0.128, hindAt = (ph: number) => { const x = CYCLE * sm(PUSH0, PUSH1, ph); return ph < PUSH1 ? Math.asin(clamp((x - CYCLE / 2) / HIND, -0.62, 0.62)) : lerp(0.67, -0.67, sm(PUSH1 + 0.03, 0.97, ph)); };
@@ -39,7 +39,7 @@ const hindUp = (ph: number) => { const x = Math.abs(CYCLE * sm(PUSH0, PUSH1, ph)
 
 /* ---------- the swimming stroke: down 20%, in under him 19, back 19, up 28, rest 14 (survey-animals.md [13]) ---------- */
 interface Key { at: number; up: number; back: number; twist: number }
-const STROKE: readonly Key[] = [{ at: 0, up: 0.74, back: -0.3, twist: 0 }, { at: 0.2, up: -0.28, back: -0.12, twist: 0.42 }, { at: 0.39, up: -0.12, back: 0.42, twist: 0.12 }, { at: 0.58, up: 0.2, back: 0.86, twist: -0.12 }, { at: 0.86, up: 0.7, back: 0.05, twist: -0.42 }, { at: 1, up: 0.74, back: -0.3, twist: 0 }];
+const STROKE: readonly Key[] = [{ at: 0, up: 0.74, back: -0.3, twist: 0 }, { at: 0.2, up: -0.66, back: -0.05, twist: 0.42 }, { at: 0.39, up: -0.4, back: 0.5, twist: 0.12 }, { at: 0.58, up: 0.12, back: 0.9, twist: -0.12 }, { at: 0.86, up: 0.7, back: 0.05, twist: -0.42 }, { at: 1, up: 0.74, back: -0.3, twist: 0 }];
 const st = { up: 0, back: 0, twist: 0 };
 function stroke(ph: number, o = st) {
   ph -= Math.floor(ph); let i = 0; while (i < STROKE.length - 2 && ph >= STROKE[i + 1].at) i++;
@@ -57,8 +57,8 @@ function beat(c: Chan, ph: number, size: number, mid: number) {
 function wings(c: Chan, k: number, up: number, back: number) { for (const s of [0, 1]) { c[K.flUpL + s] += up * k; c[K.flBackL + s] += back * k; c[K.wristUpL + s] -= 0.3 * k; c[K.tipUpL + s] -= 0.12 * k; } }
 
 /* ---------- what he keeps between updates: the drawing's own, never read by the island ---------- */
-interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; x: number; z: number; run: number; feet: V3[]; up: V3[]; air: number[] }
-const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, x: 0, z: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0] };
+interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[] }
+const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0] };
 const resetMem = () => { M.stroke = M.lead = M.amp = M.was = M.speed = M.afloat = M.v = M.pitch = M.roll = M.run = 0; M.gx.x = M.gx.v = M.gz.x = M.gz.v = 0; };
 
 /* ---------- the breath of a dive (46 s: up 14, at the top 18, down 12; the island moves him, R:3846) ---------- */
@@ -77,36 +77,91 @@ function shoreBreath(s: Snap, c: Chan, lying: boolean) {
 }
 
 /* ---------- the thing he finds: from the sand over his head to the notch behind it ---------- */
-// The way is given on the body: points where the thing rests, each on a joint, with the way out of the skin there. The thing is a
-// ball of radius r for this; it always lies on him, whatever the neck does. q: 0 at the snout, 1 in the notch behind the head.
-interface Rest { on: string; p: V3; n: V3 }
-const WAY: readonly Rest[] = [
-  { on: 'JHead', p: { x: 0, y: -0.085, z: 0.142 }, n: { x: 0, y: -0.1, z: 1 } },      // the snout, low
-  { on: 'JHead', p: { x: 0, y: 0.04, z: 0.135 }, n: { x: 0, y: 0.5, z: 0.87 } },        // over the beak, between the eyes
-  { on: 'JHead', p: { x: 0, y: 0.13, z: 0 }, n: { x: 0, y: 1, z: 0.05 } },              // the crown: only on the way
-  { on: 'JNeckB', p: { x: 0, y: 0.09, z: -0.01 }, n: { x: 0, y: 0.93, z: -0.1 } },    // the neck
-  { on: 'JBody', p: { x: 0, y: 0.150, z: 0.392 }, n: { x: 0, y: 0.80, z: 0.60 } },      // the notch: neck below, shell's edge behind
-];
+// The thing is a ball of radius r for this. It lies in the notch between the back of his head and the slope of the shell, and
+// comes there (and leaves again) rolling over the head: always on him, whatever the neck does. q: 0 at the snout, 1 in the notch.
+const NOTCH = { y: 0.15, z: 0.392, ny: 0.8, nz: 0.6 }, HEAD_R = 0.134, FRONT = 1.75;
+const ROUND: readonly (readonly [string, number])[] = [['JNeckB', 0.07], ['JNeckC', 0.068], ['JHead', HEAD_R - 0.004]];
 /** How big around the thing is that he carries (m), by the island's list of what the sea brings (residents.ts DRIFT). */
 export const FIND_R: readonly number[] = [0.12, 0.085, 0.05, 0.036];
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-/** Where the middle of the thing is, in the world, q of the way from the snout to the notch. The joints must be up to date. */
+/** Its middle in the world, q of the way from the snout to the notch. The joints must be up to date. */
 export function onHim(rig: Rig, q: number, r: number, out: THREE.Vector3) {
-  const f = clamp(q) * (WAY.length - 1), i = Math.min(WAY.length - 2, Math.floor(f)), u = f - i; out.set(0, 0, 0);
-  // (a smooth way through the points)
-  const w = [0, 0, 0, 0], u2 = u * u, u3 = u2 * u; w[0] = -0.5 * u3 + u2 - 0.5 * u; w[1] = 1.5 * u3 - 2.5 * u2 + 1; w[2] = -1.5 * u3 + 2 * u2 + 0.5 * u; w[3] = 0.5 * u3 - 0.5 * u2;
-  for (let k = 0; k < 4; k++) { const R = WAY[Math.min(WAY.length - 1, Math.max(0, i - 1 + k))], o = nodeOf(rig.joints[R.on]) ?? nodeOf(rig.joints.JNeck).getObjectByName(R.on)!; o.getWorldQuaternion(_q); _p.set(R.p.x, R.p.y, R.p.z); _n.set(R.n.x, R.n.y, R.n.z).normalize(); _p.addScaledVector(_n, r); o.localToWorld(_p); out.addScaledVector(_p, w[k]); }
-  return out;
+  const shell = nodeOf(rig.joints.JBody), top = nodeOf(rig.joints.JNeck), head = nodeOf(rig.joints.JHead).getWorldPosition(_a);
+  // (in the notch: out of the shell, the neck and the head, whichever way they are just now)
+  shell.localToWorld(out.set(0, NOTCH.y + NOTCH.ny * r, NOTCH.z + NOTCH.nz * r));
+  for (let k = 0; k < 4; k++) {
+    shell.worldToLocal(_b.copy(out)); _b.y -= 0.03; const e = Math.sqrt((_b.x / (0.4 + r)) ** 2 + (_b.y / (0.262 + r)) ** 2 + (_b.z / (0.475 + r)) ** 2); if (e < 1 && e > 0.2) { _b.multiplyScalar(1 / e); _b.y += 0.03; out.copy(shell.localToWorld(_b)); }
+    for (const [n, R] of ROUND) { const o = top.getObjectByName(n); if (!o) continue; o.getWorldPosition(_p); _b.subVectors(out, _p); const d = _b.length(); if (d < R + r && d > 1e-5) out.addScaledVector(_b, (R + r - d) / d); }
+  }
+  if (q > 0.999) return out;
+  // (on its way: round the head from behind over the top to the snout, in the upright plane he looks along)
+  _n.set(0, 0, 1).applyQuaternion(shell.getWorldQuaternion(_q)); _n.y = 0; _n.normalize(); _b.subVectors(out, head); const back = Math.atan2(_b.dot(_n), _b.y), far = _b.length(), th = lerp(FRONT, back, q), rho = lerp(HEAD_R + r, far, sm(0.35, 1, q)), side = _b.addScaledVector(_n, -_b.dot(_n)); side.y = 0;
+  out.copy(head).addScaledVector(_n, Math.sin(th) * rho).addScaledVector(side, sm(0.5, 1, q)); out.y += Math.cos(th) * rho; return out;
 }
 /** Shares of the way over `find` (6 s) and `shelve` (4 s), for the thing: where it is and how far. */
 export interface Held { lies: number; q: number; push: number; put: number; spin: number }
 const held: Held = { lies: 0, q: 1, push: 0, put: 0, spin: 0 };
 export function heldOf(s: Snap): Held | null {
   const u = s.p * 6, v = s.p * 4;
-  if (s.kind === 'find' && s.arrived) { held.push = sm(1.75, 2.5, u); held.lies = 1 - sm(2.75, 3.1, u); held.q = lerp(sm(3.0, 3.7, u) * 0.3, 1, sm5(3.65, 4.75, u)); held.put = 0; }
-  else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.06, sm5(1.5, 2.65, v)); held.put = sm(2.6, 3.3, v); }
+  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(2.75, 3.1, u); held.q = 0.2 * sm(3.1, 3.7, u) + 0.8 * sm5(3.55, 4.75, u); held.put = 0; }
+  else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.12, sm5(1.1, 2.2, v)); held.put = sm(1.8, 2.3, v); held.push = sm(2.9, 3.3, v); }
   else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1; } else return null;
   held.spin = 0; return held;
+}
+
+const _lie = new THREE.Vector3();
+/** The middle of the thing he finds, carries or shelves, in the world, for whoever draws it; false: nothing of his. After the joints are set. */
+export function thingAt(rig: Rig, s: Snap, w: Work | null, host: Host, out: THREE.Vector3): boolean {
+  const h = heldOf(s); if (!h) return false; const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1; onHim(rig, h.q, r, out);
+  const fx = Math.sin(M.head), fz = Math.cos(M.head), nose = nodeOf(rig.marks.at_nose).getWorldPosition(_n);
+  if (s.t < 0.5) M.pushed = 0;
+  if (h.lies > 0) { M.pushed = Math.max(M.pushed, clamp((nose.x - s.tx) * fx + (nose.z - s.tz) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - s.y - r) ** 2)), 0, 0.14)); const x = s.tx + fx * M.pushed, z = s.tz + fz * M.pushed; out.lerp(_lie.set(x, host.ground(x, z) + r, z), h.lies); }
+  out.y = Math.max(out.y, host.ground(out.x, out.z) + r);
+  // (on the board it stops at the near edge; the snout pushes it to its place)
+  if (h.put > 0 && w) { const y = w.at.y + r, at = clamp((nose.x - w.at.x) * fx + (nose.z - w.at.z) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - y) ** 2)), -0.08, 0); M.pushed = Math.max(h.put < 1 ? -0.08 : M.pushed, at); const k = lerp(h.put < 1 ? -0.08 : M.pushed, 0, h.push); out.lerp(_lie.set(w.at.x + fx * k, y, w.at.z + fz * k), h.put);
+    // (over the near edge of the board it rolls, never through it)
+    const e = -0.15 - ((out.x - w.at.x) * fx + (out.z - w.at.z) * fz); if (e < r) out.y = Math.max(out.y, w.at.y + (e < 0 ? r : Math.sqrt(r * r - e * e))); }
+  return true;
+}
+
+/* ---------- where his blades lie ---------- */
+// The shared part gives the clock of the stroke; when a blade is down and where it lies he works out himself. It is put where
+// the arm can use it for the whole stroke, however he turns and goes meanwhile (in a turn he goes half sideways), it stays where
+// it lies, and when the arm runs out before the stroke does it is lifted at once, not dragged. All in the shell's own frame:
+// out to its side and forward of its shoulder.
+interface Blade { x: number; y: number; z: number; o: number; f: number; v: number; down: boolean; used: boolean; ready: boolean }
+const blade = (): Blade => ({ x: 0, y: 0, z: 0, o: 0, f: 0, v: 1, down: true, used: true, ready: false }), BLADES = [blade(), blade()], SHOULDER = { x: 0.28, z: 0.22 }, REST = { o: 0.22, f: -0.075 }, NEAR = 0.215, FAR = 0.255, DUTY = 0.6, WIDE = 0.37, _flat = { x: 0, y: 1, z: 0 };
+/** Which fore-flippers bear on the sand now: left, right. */
+export const planted = [true, true];
+let turnWas = 0, headWas = 0, phWas = 0;
+const within = (o: number, f: number, k: 0 | 1) => { const r = Math.hypot(o, f), q = r > FAR ? FAR / r : r < NEAR ? NEAR / r : 1; return (k ? f : o) * q; };
+function plant(g: Ground, s: Snap, dt: number) {
+  if (s.jump) { headWas = g.head; turnWas = 0; } const d = Math.atan2(Math.sin(g.head - headWas), Math.cos(g.head - headWas)) / dt; headWas = g.head; turnWas += (d - turnWas) * (1 - Math.exp(-dt / 0.1));
+  const cs = Math.cos(g.head), sn = Math.sin(g.head), ph = g.walk.phase, going = s.speed > 0.022, half = 0.5 * DUTY * CYCLE / Math.max(0.05, Math.min(Math.hypot(s.speed, turnWas * WIDE), 0.374)), th = s.head - g.head, shelf = s.kind === 'shelve' && s.arrived && s.t < 6, RO = shelf ? 0.17 : REST.o, RF = shelf ? 0 : REST.f, new_ = ph < phWas; phWas = ph;
+  for (const q of [0, 1]) {
+    const m = q ? -1 : 1, F = g.walk.feet.find((i) => i.name === (q ? 'fr' : 'fl')) as { p: V3; to?: V3; n?: V3; down: boolean } | undefined; if (!F) continue; const at = F.down || !F.to ? F.p : F.to;
+    const B = BLADES[q], a = M.feet[q], n = M.up[q], bx = m * SHOULDER.x, bz = SHOULDER.z + M.lead, sx = g.x + bx * cs + bz * sn, sz = g.z - bx * sn + bz * cs;
+    if (!B.ready || s.jump) { B.ready = true; B.down = true; B.v = 1; B.used = ph >= DUTY; B.x = sx + m * REST.o * cs + REST.f * sn; B.z = sz - m * REST.o * sn + REST.f * cs; }
+    if (new_ || ph < DUTY) B.used = false;
+    if (B.down) {
+      const dx = B.x - sx, dz = B.z - sz; B.o = (dx * cs - dz * sn) * m; B.f = dx * sn + dz * cs; const r = Math.hypot(B.o, B.f), other = BLADES[1 - q];
+      // (going: at the end of the stroke, or when the arm runs out. Standing: when it lies badly, one after the other)
+      if (going ? ph >= DUTY && !B.used || ph > 0.2 && (missed[q] > 0.001 || r < 0.178 || B.o < 0.12) : other.down && (s.arrived || Math.abs(turnWas) > 0.1) && (Math.hypot(B.o - RO, B.f - RF) > (shelf ? 0.03 : Math.abs(turnWas) > 0.1 ? 0.06 : 0.09) || missed[q] > 0.02) && !(shelf && s.t > 0.9)) { B.down = false; B.v = 0; if (ph >= DUTY) B.used = true; }
+    }
+    if (!B.down) {
+      // where it will land, seen from the shell as it will lie then: so that half a stroke later it is right beside the shoulder
+      let o = RO, f = RF, rate = dt / (shelf ? 0.35 : 0.5);   // (at a shelf: in under the shoulders, to push himself up)
+      if (going) {
+        const vo = Math.sin(th) * s.speed * m, vf = Math.cos(th) * s.speed, w = turnWas * half, X = (SHOULDER.x + 0.205), Z = SHOULDER.z + 0.05, c1 = Math.cos(w), s1 = Math.sin(w) * m;
+        o = X * c1 + Z * s1 + vo * half - SHOULDER.x; f = Z * c1 - X * s1 + vf * half - SHOULDER.z; o = Math.max(0.185, o); f = clamp(f, -0.1, 0.17); const o1 = within(o, f, 0); f = within(o, f, 1); o = o1;
+        const left = ph >= DUTY ? 1 - ph : 1 - ph + 0; rate = Math.max(0, 1 - B.v) * Math.min(1, dt * Math.min(Math.hypot(s.speed, turnWas * WIDE), 0.374) / CYCLE / Math.max(1e-3, left)); if (new_) rate = 1;
+      }
+      const k = B.v >= 1 ? 1 : clamp((sm(0, 1, B.v + rate) - sm(0, 1, B.v)) / Math.max(1e-3, 1 - sm(0, 1, B.v))); B.v = Math.min(1, B.v + rate); if (B.v > 0.999) B.v = 1; B.o += (o - B.o) * (B.v >= 1 ? 1 : k); B.f += (f - B.f) * (B.v >= 1 ? 1 : k);
+      const out = B.v < 1 ? swell(B.v, 0.05, 0.5, 0.5, 0.95) * 0.05 : 0, lx = m * (B.o + out); B.x = sx + lx * cs + B.f * sn; B.z = sz - lx * sn + B.f * cs; if (B.v >= 1) B.down = true;
+    }
+    const t = F.n ?? _flat; a.x = B.x; a.z = B.z; const y = at.y - (t.x * (B.x - at.x) + t.z * (B.z - at.z)) / Math.max(0.3, t.y); if (B.down && (B.v >= 1 || s.jump)) { if (B.v !== 2) { B.y = y; B.v = 2; } } a.y = B.down ? B.y : lerp(B.y, y, sm(0.1, 0.8, B.v)); if (F.n) { n.x = t.x; n.y = t.y; n.z = t.z; }
+    const high = B.down ? 0 : swell(B.v, 0, 0.35, 0.5, 1); a.y += 0.055 * high; M.air[q] = high; planted[q] = B.down;
+  }
 }
 
 /* ---------- the character ---------- */
@@ -127,8 +182,8 @@ const quietLegs = (c: Chan) => { c[CH.fore] = 0; };
 
 function bask(s: Snap, c: Chan) {
   // contented: neck long on the sand, eyes shut, hind paddles fanned out wide
-  quietLegs(c); const k = sm(0, 5, s.t); lie(c, k); c[K.neckOut] += 0.6 * k; c[N] += 0.35 * k * (hk(31, Math.floor(s.t / 140)) < 0.5 ? 1 : -1) * sm(0, 3, s.t % 140);
-  for (const q of [0, 1]) { c[K.hindBackL + q] -= 0.85 * k; c[K.hindFanL + q] -= 0.4 * k; c[K.flBackL + q] -= 0.22 * k; } c[CH.lids] = Math.max(c[CH.lids], sm(4, 6.5, s.t)); shoreBreath(s, c, true);
+  quietLegs(c); const k = sm(0, 5, s.t); lie(c, k); c[K.neckOut] += 0.75 * k; c[N] += 0.3 * k * (hk(31, Math.floor(s.t / 140)) < 0.5 ? 1 : -1) * sm(0, 3, s.t % 140);
+  for (const q of [0, 1]) { c[K.hindBackL + q] -= 0.85 * k; c[K.hindFanL + q] -= 0.4 * k; c[K.flBackL + q] -= 0.3 * k; c[K.wristUpL + q] += 0.05 * k; } c[CH.lids] = Math.max(c[CH.lids], sm(4, 6.5, s.t)); shoreBreath(s, c, true);
 }
 function starving(s: Snap, c: Chan) {
   // no strength: the neck half out and low, now and then up a little and down again; eyes open; stopped in the middle of a stroke
@@ -139,14 +194,15 @@ function starving(s: Snap, c: Chan) {
 function asleep(s: Snap, c: Chan, bottom: number, afloat: number) {
   // first the lids, then the neck in three steps; the flippers along the shell; the head to one side
   quietLegs(c); const t = s.t, k = (sm(3, 5, t) + sm(6, 8, t) + sm(9, 11.5, t)) / 3, a = Math.floor(s.now / 900), side = hk(51, a) < 0.5 ? 1 : -1;
-  c[CH.lids] = Math.max(c[CH.lids], sm(0.5, 3, t)); lie(c, k * (1 - 0.8 * afloat)); c[N] += 0.62 * side * k; c[HR] += 0.1 * side * k;
+  c[CH.lids] = Math.max(c[CH.lids], sm(0.5, 3, t)); lie(c, k * (1 - 0.8 * afloat)); c[K.neckOut] -= 0.95 * k * (1 - afloat); c[N] += 0.78 * side * k; c[HR] += 0.12 * side * k;   // (drawn in close to the shell, laid to one side)
+ 
   for (const q of [0, 1]) { c[K.flBackL + q] += 0.92 * k; c[K.hindBackL + q] += 0.4 * k; } wings(c, afloat * k, 0.2, -0.5);
   if (!s.wet) shoreBreath(s, c, true); else void bottom;
 }
 function graze(s: Snap, c: Chan) {
   // a mouthful: looks to the next tuft, neck down, two to four tugs sideways, head up, swallows with a stretch of the neck
   quietLegs(c); const len = 7.6, q = inSlot(s.t, len), n = q.n, u = q.u, at = (hk(61, n) * 2 - 1) * 0.55, was = (hk(61, n - 1) * 2 - 1) * 0.55, tugs = 2 + Math.floor(hk(62, n) * 3), end = 2.5 + tugs * 0.62, down = swell(u, 0.9, 2.2, end, end + 1), t = u - 2.5, on = t > 0 && t < tugs * 0.62 ? 1 : 0;
-  c[N] += lerp(was, at, sm(0, 1.3, u)); c[K.neckDown] += 0.95 * down; c[K.neckUp] += 0.32 * (1 - down); c[HP] += 0.42 * down; c[K.neckOut] += 0.5 * down;
+  c[N] += lerp(was, at, sm(0, 1.3, u)); c[K.neckDown] += 0.95 * down; c[K.neckUp] += 0.32 * (1 - down); c[HP] += 0.62 * down; c[K.neckOut] += 0.35 * down; c[CH.bodyPitch] += 0.05 * down;
   if (on) { const w = Math.sin(Math.PI * (t / 0.62 % 1)), d = Math.floor(t / 0.62) % 2 ? 1 : -1; c[N] += 0.24 * w * d; c[HR] += 0.22 * w * d; c[K.neckOut] -= 0.5 * w; }
   const sw = swell(u, end + 1, end + 1.6, end + 1.9, end + 2.9); c[K.throat] += sw; c[K.neckOut] += 0.35 * sw; c[HP] -= 0.12 * sw;
   // one flipper steadies him on the bottom, the other sweeps the sand a little
@@ -175,7 +231,7 @@ function swims(s: Snap, c: Chan) {
   stroke(M.stroke - 0.06, lag); c[CH.bodyY] += -0.02 * lag.up * size; c[CH.bodyPitch] += clamp(-Math.atan2(s.rise, Math.max(0.25, s.speed)), -0.5, 0.45) * 0.75 + 0.05 * (lag.up - 0.25) * size;
   // he banks into a turn, the inner hind paddle down as a rudder
   c[CH.bodyRoll] -= clamp(s.turn * 0.75, -0.45, 0.45) * go; c[N] += clamp(s.turn * 0.5, -0.4, 0.4) * go; const t = clamp(s.turn * 0.8, -0.5, 0.5) * go; c[K.hindUpL] += 0.3 - t; c[K.hindUpR] += 0.3 + t; c[K.hindBackL] += 0.35 * go; c[K.hindBackR] += 0.35 * go;
-  c[K.neckOut] += 0.5 * go; c[K.neckUp] += 0.14; if (go < 0.5 && !s.look) c[N] += 0.6 * lookAbout(s, 9, 71) * (1 - go);
+  c[K.neckOut] += 0.9 * go; c[K.neckDown] += 0.16 * go; c[HP] -= 0.05 * go; c[K.neckUp] += 0.14 * (1 - go); if (go < 0.5 && !s.look) c[N] += 0.6 * lookAbout(s, 9, 71) * (1 - go);
 }
 /** In water too shallow to float him: on the sand still, but it bears less and less; the tips of the flippers push. */
 function shallows(s: Snap, c: Chan, k: number) {
@@ -191,13 +247,14 @@ function find(s: Snap, c: Chan) {
   const u = s.p * 6, look = 1 - sm(1.1, 1.8, u), touch = swell(u, 1.0, 1.75, 2.75, 3.4), up = swell(u, 3.0, 3.75, 4.3, 5.2);
   c[K.neckDown] += 0.62 * swell(u, 0.2, 1, 1.2, 1.9) + 0.92 * touch; c[HP] += 0.3 * look + 0.05 * touch; c[K.neckOut] += -0.3 * swell(u, 0.4, 1.2, 1.4, 1.9) + 1.0 * sm(1.7, 2.5, u) * (1 - sm(2.9, 3.5, u));
   // the snout under it, the neck up once, the head thrown slowly back: it rolls down behind
-  c[HP] += 0.25 * swell(u, 2.5, 2.8, 2.9, 3.2) - 1.0 * up; c[K.neckUp] += 0.62 * up; c[K.neckOut] -= 0.4 * up; c[CH.bodyPitch] -= 0.05 * up;
+  c[HP] += 0.25 * swell(u, 2.5, 2.8, 2.9, 3.2) - 1.0 * up; c[K.neckUp] += 0.42 * up; c[CH.bodyPitch] -= 0.05 * up;
   if (u > 4.9) { c[K.neckOut] += 0.7 * sm(4.8, 5.6, u); c[K.neckUp] += 0.04; c[HP] += 0.02; } c[CH.lids] = Math.max(c[CH.lids], blink(u, 4.9));
 }
 function shelve(s: Snap, c: Chan) {
-  const v = s.p * 4, rear = swell(v, 0.1, 1.15, 3.1, 4.0), nod = swell(v, 1.75, 2.45, 3.15, 3.9), press = swell(v, 2.6, 3.1, 3.2, 3.8);
-  // the fore-flippers push the front of him up, the neck rises under the thing and lifts it to the board; the head goes down before it, and gives it the last hand's width
-  c[CH.bodyPitch] -= 0.42 * rear; c[CH.bodyY] += 0.115 * rear; c[CH.bodyZ] += 0.02 * rear; c[K.neckUp] += 0.95 * swell(v, 0.7, 1.7, 3.0, 3.8); c[HP] += 0.12 * nod; c[K.neckOut] += 0.5 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.2));
+  const v = s.p * 4, rear = swell(v, 0, 1.15, 3.3, 4.2), nod = swell(v, 0.7, 1.5, 2.2, 2.9), press = swell(v, 2.3, 3.0, 3.15, 3.7);
+  // the fore-flippers push the front of him up, till the notch is higher than the board; the neck lies out before it like a bridge, he nods, it rolls
+  // over his head onto the board; the snout gives it the last hand's width
+  c[CH.bodyPitch] -= 0.46 * rear; c[CH.bodyY] += 0.13 * rear; c[K.neckUp] += 0.12 * (1 - rear) + 0.75 * swell(v, 3.3, 3.9, 4, 4.7); c[K.neckDown] += 0.62 * nod; c[HP] += -0.1 * rear + 0.55 * nod - 0.1 * press; c[K.neckOut] += -0.5 * (1 - swell(v, 0.9, 1.6, 3.2, 3.6)) - 0.35 * swell(v, 0.9, 1.6, 2.4, 3) + 1.15 * press; c[CH.lids] = Math.max(c[CH.lids], blink(v, 3.3));
 }
 
 export const DEEDS: readonly Deed[] = [
@@ -228,7 +285,7 @@ export const kame: Character = {
   timing: { delay: 0.9, half: { head: 0.45, chest: 0.6, arms: 0.3, body: 0.4 }, over: 0, hold: 1.5, pick: [0.2, 0.45, 0.55, 0.88], put: [0.15, 0.6, 0.75, 0.9], deeds: [180, 360], answer: 'exchange' },
   // (no heave of the shared kind: it swings to and fro evenly. His own is in `lead`)
   gait: { cycle: CYCLE, loaded: CYCLE, duty: 0.6, lift: 0.055, sway: 0, turnRate: 0.7, order: ['fl+fr+hl+hr'], inset: 0.9, pace: 0.22 },
-  reach: { stand: { nose: STEP, shelf: 0.75 }, up: 0.6, forward: 0.8, low: 0, hands: 1, ease: 0.06 },
+  reach: { stand: { nose: STEP, shelf: 0.81 }, up: 0.6, forward: 0.8, low: 0, hands: 1, ease: 0.06 },
   limits: {}, channels: [...BASE, ...OWN], deeds: DEEDS,
   signs: [
     { row: 'Looks at you', marker: 'at_crown', from: { x: 0, y: 0.378, z: 0.585 }, to: { x: 0, y: 0.56, z: 0.46 }, heldFor: 2 },
@@ -240,17 +297,17 @@ export const kame: Character = {
   work(s: Snap, host: Host): Work | null {
     if (s.kind !== 'find' && s.kind !== 'shelve') return null;
     const y = host.ground(s.tx, s.tz), shelf = s.kind === 'shelve', sl = shelf ? host.slot('shelf', Math.max(0, s.findKind)) : null, at = sl?.at ?? { x: s.tx, y: y + (shelf ? 0.55 : 0.1), z: s.tz };
-    return { thing: s.kind, at, q: sl?.q ?? { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: at, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: FIND_R[s.findKind] ?? 0.1, as: 'under' }], mark: null, count: 0, tool: null, stand: shelf ? 0.75 : STEP + 0.1, cap: 0.35, appears: 'now' };
+    return { thing: s.kind, at, q: sl?.q ?? { x: 0, y: 0, z: 0, w: 1 }, grips: [{ p: at, along: { x: Math.cos(s.head), y: 0, z: -Math.sin(s.head) }, out: { x: 0, y: 1, z: 0 }, r: FIND_R[s.findKind] ?? 0.1, as: 'under' }], mark: null, count: 0, tool: null, stand: shelf ? 0.81 : STEP + (FIND_R[s.findKind] ?? 0.1), cap: 0.35, appears: 'now' };
   },
 
   ground(g: Ground, s: Snap, c: Chan) {
     if (s.jump) resetMem(); const dt = Math.max(1e-4, s.dt), w = g.walk, afloat = s.wet ? sm(0.3, 0.75, s.depth) : 0, bottom = s.wet ? s.under : 0;
-    M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.x = g.x; M.z = g.z;
+    M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.head = g.head;
     // the stroke goes with the way he makes: quicker with speed and going up; its clock stands still while he does
     if (s.wet) M.stroke = (M.stroke + dt * lerp(0.17, 0.3, clamp((s.speed + 1.2 * Math.max(0, s.rise)) / 0.85))) % 100;
     // (the shared part plants the feet; how a flipper goes to its place is his own: apply() below. So `feet` is never asked for)
-    c[CH.feet] = 0; for (const q of [0, 1]) { const f = w.feet.find((i) => i.name === (q ? 'fr' : 'fl')) as { p: V3; n?: V3; down: boolean; v?: number } | undefined; if (!f) continue; const a = M.feet[q], b = M.up[q], air = f.down ? 0 : swell(f.v ?? 0, 0.05, 0.5, 0.5, 0.95) * 0.055 * (q ? -1 : 1); a.x = f.p.x + Math.cos(g.head) * air; a.y = f.p.y; a.z = f.p.z - Math.sin(g.head) * air;   // (on its way forward it swings out, not folded through under him)
-      if (f.n) { b.x = f.n.x; b.y = f.n.y; b.z = f.n.z; } M.air[q] = f.down ? 0 : swell(f.v ?? 0, 0, 0.3, 0.6, 1); }
+    c[CH.feet] = 0; plant(g, s, dt);
+    if (bottom > 0.8) c[CH.bodyY] -= 0.075 * sm(0.8, 1, bottom);   // (the island keeps him that much over the sand he lies on)
     c[K.tilt] = s.wet ? Math.max(1 - afloat, bottom) : 1;
     // the heave. Its size grows and goes with the ground covered, so that the shell is never drawn going back
     const ds = s.speed * dt; if (!s.wet || afloat < 0.5) { const goal = s.togo > 0.001 ? clamp(s.togo / 0.4) : s.speed > 0.02 ? 1 : M.amp; M.amp = s.togo > 0.001 && goal < M.amp ? goal : Math.min(Math.max(goal, M.amp), M.amp + ds / 0.4); if (s.arrived && s.speed < 0.02) M.amp *= Math.exp(-dt / 0.5); } else M.amp = Math.max(0, M.amp - ds / 0.4);
@@ -293,7 +350,7 @@ export const kame: Character = {
   load(s: Snap, c: Chan) {
     // the thing lies in the notch behind his head: the neck low and long before it, the shell kept level, nothing quick
     if ((s.kind === 'find' || s.kind === 'shelve') && s.arrived) return;
-    c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += 0.55; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
+    c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 0.55, sm(0.1, 1, s.togo)) : 0.55; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
   },
 
   face(s: Snap, c: Chan, tint: Tint) {
@@ -351,7 +408,7 @@ export const kame: Character = {
   },
 };
 /** The deep nod: up a little first, then down the depth of his head, held at the bottom with the eyes shut, and up. 3 s. */
-function nod(t: number, c: Chan) { const a = swell(t, 0, 0.6, 0.7, 1.2), b = swell(t, 0.7, 1.7, 2.0, 3.2); c[K.neckUp] += 0.55 * a + 0.35 * swell(t, 2.6, 3.4, 3.6, 4.6); c[K.neckUp] *= 1 - 0.9 * b; c[K.neckDown] += 0.95 * b; c[HP] += 0.3 * b; c[CH.lids] = Math.max(c[CH.lids], swell(t, 1.3, 1.7, 2.1, 2.7)); }
+function nod(t: number, c: Chan) { const a = swell(t, 0, 0.5, 0.6, 1.0), b = swell(t, 0.6, 1.0, 2.3, 3.0); c[K.neckUp] += 0.55 * a + 0.35 * swell(t, 2.6, 3.4, 3.6, 4.6); c[K.neckUp] *= 1 - 0.9 * b; c[K.neckDown] += 0.95 * b; c[HP] += 0.3 * b; c[CH.lids] = Math.max(c[CH.lids], swell(t, 1.3, 1.7, 2.1, 2.7)); }
 
 /* ---------- channels to joints ---------- */
 const X = new THREE.Vector3(1, 0, 0);
@@ -369,8 +426,9 @@ function partsOf(rig: Rig): PartsOf {
   seen.set(rig, p); return p;
 }
 // A flipper to its place on the sand. It is one long blade: it lies flat whichever way it reaches, bends within its own plane at
-// the wrist (which goes ahead), and the shoulder gives the last three centimetres. The far part follows the sand.
-const D = new THREE.Vector3(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(), W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), GIVE = 0.04;
+// the wrist (which goes ahead), and the shoulder gives the last three centimetres. The far part follows the sand;
+// where the arm is too short (he pushes himself up at the shelf) he stands on the ends of them.
+const D = new THREE.Vector3(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), B = new THREE.Vector3(), Z = new THREE.Vector3(), W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), GIVE = 0.07;
 /** How far each blade stayed from its place at the last update (m). For the check. */
 export const missed = [0, 0];
 function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
@@ -382,15 +440,15 @@ function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
     Z.crossVectors(D, U).multiplyScalar(m).normalize().addScaledVector(U, 0.12).addScaledVector(D, -0.12 * D.dot(U)).normalize();
     E.copy(D).multiplyScalar(x).addScaledVector(Z, r); frameOf(W1, E, U).multiply(g.qa); B.copy(D).multiplyScalar(d).sub(E); frameOf(W2, B, U).multiply(g.qb); const slope = -Math.asin(clamp(B.dot(U) / g.lb, -1, 1));
     S.fl.quaternion.slerp(W1, w); S.fl.position.copy(g.at).lerp(F, w); _q.copy(W1).invert().multiply(W2); S.wrist.quaternion.slerp(_q, w);
-    turn(S.tip, 0, 0, m * clamp(c[K.tipUpL + s] + w * (slope - g.slope) * (1 - M.air[s]) - w * 0.3 * M.air[s], -0.65, 0.65));
+    turn(S.tip, 0, 0, m * clamp(c[K.tipUpL + s] + w * (slope - g.slope) * (1 - M.air[s]) * (1 - clamp(missed[s] / 0.03)) - w * 0.3 * M.air[s], -0.65, 0.65));
   }
 }
 // how the neck bends: the pitch of each of its three parts against the body when it is all the way up and all the way down, the
 // share of a turn each has taken, and how far each slides (y, z) as it goes up
-const RAISE = [-0.55, -1.12, -1.42], LOWER = [0.3, 0.74, 0.7], SHARE = [0.4, 0.75, 1], SLIDE = [[0, 0.05], [0.03, 0.03], [0.055, 0.01], [0.09, 0.0]] as const, OUT = [0.05, 0.035, 0.015, 0];
+const RAISE = [-0.5, -0.9, -0.95], LOWER = [0.3, 0.74, 0.7], SHARE = [0.4, 0.75, 1], SLIDE = [[0, 0.05], [0.03, 0.03], [0.055, 0.01], [0.09, 0.0]] as const, OUT = [0.05, 0.035, 0.015, 0];
 const _w = [new THREE.Quaternion(), new THREE.Quaternion()], _inv = new THREE.Quaternion();
 function neck(c: Chan, P: PartsOf) {
-  const u = clamp(c[K.neckUp] + Math.max(0, -c[CH.neckPitch]) / 1.1, 0, 1.08), d = clamp(c[K.neckDown] + Math.max(0, c[CH.neckPitch]) / 0.8), out = clamp(c[K.neckOut] + c[CH.neckSlide] / 0.1, -0.5, 1.15), yaw = clamp(c[CH.neckYaw], -1.25, 1.25), three = !!P.neck[1];
+  const u = clamp(c[K.neckUp] + Math.max(0, -c[CH.neckPitch]) / 1.1, 0, 1), d = clamp(c[K.neckDown] + Math.max(0, c[CH.neckPitch]) / 0.8), out = clamp(c[K.neckOut] + c[CH.neckSlide] / 0.1, -0.5, 1.15), yaw = clamp(c[CH.neckYaw], -1.25, 1.25), three = !!P.neck[1];
   let was = _w[0].identity(), now = _w[1];
   for (let i = 0; i < 4; i++) {
     const o = P.neck[i]; if (!o) continue; const j = three ? i : i === 0 ? 1 : 3;
