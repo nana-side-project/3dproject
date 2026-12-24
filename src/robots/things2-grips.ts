@@ -35,7 +35,7 @@ export const GRIPS: Record<string, Grips> = {
   'nawa/rope': coil(0.118, 0.016, 0.01), 'nawa/smooth': coil(0.078, 0.009, 0.004), 'nawa/fuzzy': coil(0.076, 0.009, 0.006), 'yashi-seni/wet': lying(0.07, 0.002, 0.002, 0, 0, 0.012), 'yashi-seni/dry': lying(0.07, 0.006, 0.004, 0, 0, 0.025), 'yashi-gara': lying(0.05, 0.025, 0.024, 0, 0, 0.026),
   'adan-ha/fresh': lying(0.15, 0.007, 0.006, 0, 0, 0.016), 'adan-ha/drying': lying(0.15, 0.004, 0.005, 0, 0, 0.016), 'adan-ha/dry': lying(0.15, 0.010, 0.005, 0, 0, 0.016), 'adan-ha/strips': lying(0.15, 0.003, 0.004, 0, 0, 0.008),
   // (the axe's edge looks along +y, the hoe's blade along -y; the hammer strikes with its end)
-  'dot-dogu/hammer': tool(0, 0.09, -0.01, 0.01, v(0, 0, 0.22)), 'dot-dogu/axe': tool(0, 0.16, -0.01, 0.01, v(0, 0.09, 0.28)), 'dot-dogu/hoe': tool(0, 0.24, 0.01, 0.01, v(0, -0.036, 0.44)),
+  'dot-dogu/hammer': tool(0, 0.09, -0.01, 0.01, v(0, -0.05, 0.17)), 'dot-dogu/axe': tool(0, 0.16, -0.01, 0.01, v(0, 0.09, 0.329)), 'dot-dogu/hoe': tool(0, 0.24, 0.01, 0.01, v(0, -0.036, 0.6)),
 };
 export const gripsOfThing = (f: Fit): Grips | null => GRIPS[`${f.id}/${f.state}`] ?? GRIPS[f.id] ?? null;
 /** What the residents carry (residents.ts ItemKind, r.holding), and what else a hand takes up in the plays: which model. The
