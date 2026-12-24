@@ -128,10 +128,12 @@ def roots(base,r,n,seed,reach=2.6,drop=.045,h=.05,size=.62):
     rng=np.random.default_rng(seed); o=[]; b=np.array(base,float)
     for i in range(n): a=i/n*6.283+rng.uniform(-.35,.35); q=reach*rng.uniform(.75,1.2)*r; u=np.array([math.cos(a),math.sin(a),0]); o.append((b+[0,0,-b[2]+h*rng.uniform(.8,1.3)]+u*r*.35,[*(b[:2]+u[:2]*q),-drop],r*size,r*size*.5))
     return o
-def settle(o,state,box,z0,foot,at,lods=('near','mid','far','shadow')):
-    """the finished shape's crown eased onto the box (x0,x1,y0,y1,top), its foot cut level at `foot`; the shadow a hair inside"""
+def settle(o,state,box,z0,foot,at,lods=('near','mid','far','shadow'),again=0):
+    """the finished shape's crown eased onto the box (x0,x1,y0,y1,top), its foot cut level at `foot`; the shadow a hair inside. again: ease it so many times more (needed where the crown hangs low, near z0)"""
     for l in lods:
-        ms=o.meshes(state,l); P=[np.array([v.co[:] for v in q.data.vertices]) for q in ms]; A=np.concatenate(P); b=box if l!='shadow' else (box[0]*.97,box[1]*.97,box[2]*.97,box[3]*.97,z0+(box[4]-z0)*.98); B=stretch(A,b,z0,at); f=B[:,2]<foot+.004
+        ms=o.meshes(state,l); P=[np.array([v.co[:] for v in q.data.vertices]) for q in ms]; A=np.concatenate(P); b=box if l!='shadow' else (box[0]*.97,box[1]*.97,box[2]*.97,box[3]*.97,z0+(box[4]-z0)*.98); B=stretch(A,b,z0,at)
+        for _ in range(again): B=stretch(B,b,z0,at)
+        f=B[:,2]<foot+.004
         if f.any() and l!='shadow': B[:,2]=np.maximum(B[:,2],foot); B[np.argmin(A[:,2]),2]=foot
         B=np.round(B*4096)/4096
         k=(B.max(0)-B.min(0))/(A.max(0)-A.min(0)); print(f'  {state}/{l}: eased by {np.round(k,3)}, '+', '.join(f"{q.name.split('.')[0]} {len(q.data.polygons)}" for q in ms)); i=0
