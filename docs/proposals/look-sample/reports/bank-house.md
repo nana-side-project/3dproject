@@ -29,3 +29,7 @@ Lines are those of `src/robots/residents.ts` (R) and `src/robots/house.ts` (H) o
 5. **The lattice is not drawn behind its clay.** Its old mesh stays visible: the door logic reads it.
 6. **Everything made inside `quietIds`/`quietly`**, so that no id is drawn from the world's chance.
 7. Until a model is there, or if one fails, today's shape of that structure stays.
+
+## Whose are the pieces in the hands, on the bench and in flight
+
+`look/bank-items` lists them too. Both layers go by `userData.record`: this one writes `'built'` and leaves alone any mesh that carries another mark, so a mesh is never drawn twice. It draws whatever has the geometry of a hut, house or pier piece; everything else in the hands is the other worker's.
