@@ -32,7 +32,7 @@ export class Gaze {
     if (q.w > 0 && (q.w > w || !to)) { to = q.p; w = q.w; share = 1; key = q.key; }
     if (!to && s.look) { to = s.look; w = 0.8; key = 'look'; }
     // (on the way: the thing it goes to in the last second and a half; before that, the way itself, and into a bend)
-    if (!to && s.speed > 0.02 && s.goal) { const near = s.togo < s.speed * 1.5 + 0.1; if (near) { _v.set(s.tx, this.host.ground(s.tx, s.tz), s.tz); w = 0.8; key = 'goal'; } else { const m = s.bendIn < s.speed ? s.bendIn + 1.5 : 3; const h = s.head + (s.bendIn < s.speed ? s.bendBy * 0.6 : 0) + 0.12 * noise(s.now * 0.35, 3 + s.id.length); _v.set(s.x + Math.sin(h) * m, s.y + this.rig.height * 0.55, s.z + Math.cos(h) * m); w = 0.5; key = 'way'; } to = _v; }
+    if (!to && s.speed > 0.02 && s.goal) { const near = s.togo < s.speed * 1.5 + 0.1; if (near) { _v.set(s.tx, this.host.ground(s.tx, s.tz), s.tz); w = 0.8; key = 'goal'; if (s.id === 'dot') _v.y = Math.max(_v.y, s.y + 0.85 - 0.42 * Math.max(0.3, s.togo)); /* (never straight down between his own feet: from afar that is a hanging head) */ } else { const m = s.bendIn < s.speed ? s.bendIn + 1.5 : 3; const h = s.head + (s.bendIn < s.speed ? s.bendBy * 0.6 : 0) + 0.12 * noise(s.now * 0.35, 3 + s.id.length); _v.set(s.x + Math.sin(h) * m, s.y + this.rig.height * 0.55, s.z + Math.cos(h) * m); w = 0.5; key = 'way'; } to = _v; }
     this.k += ((to ? w : 0) - this.k) * (1 - Math.exp(-s.dt / 0.12)); if (s.jump) this.k = to ? w : 0;
     if (to) {
       const b = this.rig as Body; b.node('at_look').getWorldPosition(_e); const h = this.root(s), dx = to.x - _e.x, dy = to.y - _e.y, dz = to.z - _e.z, cs = Math.cos(h), sn = Math.sin(h), x = dx * cs - dz * sn, z = dx * sn + dz * cs;
