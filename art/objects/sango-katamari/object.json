@@ -1,0 +1,74 @@
+{
+ "id": "sango-katamari",
+ "lane": "J",
+ "name": "塊状サンゴ (massive corals: brain dome, Porites)",
+ "builder": "src/ocean/models.ts:188 brainCoralGeoDetail, :202 poritesGeo (light: :81, poritesGeo(22, 9))",
+ "note": "Unit colonies: the island scales and tints them. _ATIP is today's aTip: the height over .7 (brain) and over .85 (porites), the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file.",
+ "states": {
+  "brain": {
+   "frozen": {
+    "min": [
+     -1.02008,
+     0,
+     -1.00242
+    ],
+    "max": [
+     1.03308,
+     0.73227,
+     1.04007
+    ],
+    "tol": 0.01
+   }
+  },
+  "porites": {
+   "frozen": {
+    "min": [
+     -0.89087,
+     0,
+     -1.24301
+    ],
+    "max": [
+     1.12675,
+     1.03686,
+     1.15939
+    ],
+    "tol": 0.01
+   },
+   "triangles": {
+    "mid": 374
+   }
+  }
+ },
+ "old": {
+  "brain": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO_HI.brain[0]",
+   "tint": "a88c4d"
+  },
+  "porites": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO_HI.brain[1]",
+   "tint": "9e8c5c"
+  }
+ },
+ "triangles": {
+  "near": 2400,
+  "mid": 598,
+  "far": 60,
+  "shadow": 150
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 2,
+ "bytes": 1000000,
+ "stage": {
+  "scale": 1,
+  "sample": "Rock"
+ },
+ "sources": [
+  "brain and pits pictures: own (sango-eda/pictures.py)",
+  "shapes: own"
+ ]
+}
