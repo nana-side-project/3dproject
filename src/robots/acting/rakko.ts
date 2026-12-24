@@ -75,11 +75,12 @@ const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone'
 /** The thing on its way between where it lies (world) and its chest: e 0 there .. 1 here, over a small arc. */
 function between(kind: string, at: V3, lift: number, e: number, yaw: number) {
   const [oy, oz] = HOLD(kind); worldOf('at_hug', 0, oy, oz, _a); const n = nodeAt('at_hug'); if (n) n.getWorldQuaternion(_q); else _q.identity(); _q.multiply(_r.setFromEuler(_e.set(-Math.PI / 2, 0, 0)));
-  _q0.setFromAxisAngle(_b.set(0, 1, 0), yaw); _q0.slerp(_q, e); held.kind = kind; held.on = ''; held.p.x = lerp(at.x, _a.x, e); held.p.y = lerp(at.y + lift, _a.y, e) + 0.03 * Math.sin(Math.PI * e); held.p.z = lerp(at.z, _a.z, e); held.q.x = _q0.x; held.q.y = _q0.y; held.q.z = _q0.z; held.q.w = _q0.w;
+  _q0.setFromAxisAngle(_b.set(0, 1, 0), yaw); _q0.slerp(_q, e); held.kind = kind; held.on = ''; held.p.x = lerp(at.x, _a.x, e); held.p.y = Math.max(at.y + lift, lerp(at.y + lift, _a.y, e) + 0.03 * Math.sin(Math.PI * e));   // (its chest may still be lower than the thing: never into the sand)
+  held.p.z = lerp(at.z, _a.z, e); held.q.x = _q0.x; held.q.y = _q0.y; held.q.z = _q0.z; held.q.w = _q0.w;
 }
 
 /* ---------- last of all: what is held goes over from one place to the next, shoulders give, paws lie in line with their arms ---------- */
-const hold0 = { kind: '', on: '', p: new THREE.Vector3(), d: new THREE.Vector3(), t: 9 }, shrug = [0, 1].map(() => [0, 1, 2].map(() => ({ x: 0, v: 0 }) as Spring)), GIVE = 0.034, ARM = 0.128, OVER = 0.3;
+const hold0 = { kind: '', on: '', p: new THREE.Vector3(), d: new THREE.Vector3(), t: 9 }, shrug = [0, 1].map(() => [0, 1, 2].map(() => ({ x: 0, v: 0 }) as Spring)), GIVE = 0.034, ARM = 0.128, OVER = 0.2;
 const _t = new THREE.Vector3(), _s = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Quaternion();
 interface Was { p: THREE.Vector3; q: THREE.Quaternion; e: THREE.Vector3; d: THREE.Vector3; w: number; eff: number; off: boolean; g: number; pole: THREE.Vector3 | null; t: THREE.Vector3; ask: number; first: boolean }
 const was: Was[] = [0, 1].map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Vector3(), d: new THREE.Vector3(0, -1, 0), w: 0, eff: 0, off: false, g: 0, pole: null, t: new THREE.Vector3(), ask: 1, first: false }));
@@ -351,9 +352,10 @@ function seastone(s: Snap, c: Chan, h: Hands) {
 function thinking(s: Snap, c: Chan, h: Hands) {
   if (wet(s)) { onBack(c, s, 0.65); spinTo = wrap(s.now * 0.45); spinHalf = 0.5; for (const L of LEGS) c[L[4]] += 0.25 * Math.sin(s.now * 1.1 + L[5]); }
   else {   // up, awake: the head on one side, eyes up and away, one paw rubs its chin, weight from one foot to the other
-    const t = s.now, w = Math.sin(t * 0.55), rub = Math.sin(t * 5.2) * sm(0.1, 0.5, Math.sin(t * 0.8)), side = Math.sin(t * 0.23 + 1) > 0 ? 1 : -1;
-    rise(c, 1); c[B.bodyRoll] += 0.07 * w; c[B.bodyYaw] += 0.10 * w; c[B.chestPitch] += 0.16; c[B.headRoll] += 0.26 * side; c[B.headPitch] -= 0.30 + 0.06 * noise(t * 0.5, 2); c[B.headYaw] += (0.42 + 0.12 * noise(t * 0.4, 9)) * side; c[B.eyeY] -= 0.5; c[I.whisk] += 0.4;
-    if (!s.holding) { paw(h, 0, 'at_chin', 0.010, -0.020 + 0.006 * rub, 0.012 + 0.008 * rub, 1, false, 1, [-0.3, 0.55, 0.75, 0, 0.8, -0.6]); paw(h, 1, 'at_hug', 0.012, -0.01, 0.022, 1, false, 1, PALM.chest); } return;
+    // round and round: up and to one side · a look at its own paw · up to the other side, the paw tapping its chin meanwhile
+    const T = 3.6, n = Math.floor(s.now / T), x = s.now / T - n, side = n % 2 ? 1 : -1, over = sm5(0, 0.22, x), dn = plateau(x, 0.60, 0.72, 0.86, 0.98), sd = lerp(-side, side, over), rub = Math.max(0, Math.sin(s.now * 9)) * plateau(x, 0.2, 0.26, 0.5, 0.58);
+    rise(c, 1); c[B.bodyRoll] += 0.09 * sd; c[B.bodyYaw] += 0.14 * sd; c[B.chestPitch] += 0.14 + 0.10 * dn; c[B.headRoll] += 0.28 * sd * (1 - 0.6 * dn); c[B.headPitch] += -0.24 + 0.62 * dn + 0.05 * rub; c[B.headYaw] += 0.50 * sd * (1 - 0.9 * dn); c[B.eyeY] -= 0.5 * (1 - 2 * dn); c[I.whisk] += 0.4 + 0.6 * dn;
+    if (!s.holding) { paw(h, 0, 'at_chin', 0.010, -0.020 - 0.004 * rub, 0.010 + 0.016 * rub, 1, false, 1, [-0.3, 0.55, 0.75, 0, 0.8, -0.6]); paw(h, 1, 'at_hug', 0.012, -0.01, 0.022, 1, false, 1, PALM.chest); } return;
   }
   c[B.headRoll] += 0.14; paw(h, 0, 'at_chest', 0.016, 0.012, 0.03, 1, false, 1, PALM.chest); paw(h, 1, 'at_chest', -0.016, 0.008, 0.03, 1, false, 1, PALM.chest);
 }
@@ -415,7 +417,7 @@ export const rakko: Character = {
     const k = wk = g.walk.k, a = TAU * (g.walk.phase - this.gait.duty / 2), S = Math.sin(a), C = Math.cos(a);
     c[B.bodyRoll] += 0.105 * C * k; c[B.bodyYaw] += 0.07 * S * k; c[I.waistYaw] += -0.10 * S * k; c[I.waistRoll] += -0.05 * C * k; c[B.chestRoll] += -0.08 * C * k; c[B.chestYaw] += 0.035 * S * k; c[B.headRoll] += 0.02 * C * k; c[I.tailYaw] += -0.26 * Math.sin(a - 0.7) * k; c[I.tailPitch] += 0.10 + 0.05 * Math.cos(2 * a) * k; c[I.tail2Pitch] += 0.08;
     c[B.bodyY] += 0.006 * Math.cos(2 * a) * k; c[B.chestPitch] += 0.02 * Math.cos(2 * a + 0.8) * k; c[B.headPitch] += -0.03 * k;
-    c[B.bodyYaw] += 0; c[I.waistYaw] += clamp(s.turn * 0.10, -0.25, 0.25); c[B.chestYaw] += clamp(s.turn * 0.10, -0.25, 0.25); c[B.headYaw] += clamp(s.turn * 0.18, -0.45, 0.45) + (s.bendIn < 0.4 ? clamp(s.bendBy, -0.5, 0.5) * (1 - s.bendIn / 0.4) * 0.6 : 0);
+    c[B.bodyYaw] += 0; /* (chest and waist do not lead a turn: the forepaws stand, and its arms are short) */ c[B.headYaw] += clamp(s.turn * 0.18, -0.45, 0.45) + (s.bendIn < 0.4 ? clamp(s.bendBy, -0.5, 0.5) * (1 - s.bendIn / 0.4) * 0.6 : 0);
     // in shallow water the seat begins to float while the paws still walk
     if (s.wet) { c[B.bodyPitch] += 0.12 * afloat; c[B.headPitch] -= 0.2 * afloat; }
     if (dryAge < 0.9 + 0.25 && dryAge > 0.25) shake(c, (dryAge - 0.25) / 0.9);
@@ -470,7 +472,7 @@ export const rakko: Character = {
     switch (name) {
       case 'greet': up(); c[B.headPitch] -= 0.14 * k; c[I.whisk] += 0.8 * k; break;
       case 'yes': { const x = Math.min(1, u / Math.max(0.2, m * 2)); if (x < 1) { const q = Math.max(0, Math.sin(x * TAU * 2 - 0.4)); c[B.headPitch] += 0.42 * q; c[B.neckPitch] += 0.1 * q; } break; }
-      case 'ask': { up(); const bob = Math.sin(u * TAU * 2.5) * k; c[B.bodyRoll] -= 0.08 * k; c[B.chestPitch] += 0.10 * k; c[B.headPitch] -= 0.26 * k; c[B.headRoll] += (0.36 + 0.06 * bob) * k; c[I.whisk] += 0.8 * k; c[I.lidLow] = 0;
+      case 'ask': { up(); const bob = Math.sin(u * TAU * 2.5) * k; c[B.bodyRoll] -= 0.08 * k; c[B.bodyPitch] += (0.08 + 0.07 * bob) * k; c[B.chestPitch] += (0.12 + 0.10 * bob) * k; c[B.headPitch] -= (0.24 + 0.05 * bob) * k; c[B.headRoll] += 0.40 * k; c[I.whisk] += 0.8 * k; c[I.lidLow] = 0;
         const q = k * (dry ? sm(0.35, 0.8, upNow) : 1); if (!full && q > 0) paw(h, 1, 'at_hug', -0.085, 0.035 + 0.022 * bob, 0.115, q, false, 1, [0.25, 0.25 + 0.25 * bob, 0.94, 0, 0.96, -0.25]); }   // (looks up at them, one paw well out, open, up and down)
         break;   // (leans to them, one paw well out)
       case 'no': up(); c[B.bodyPitch] -= 0.16 * k; c[B.chestPitch] -= 0.16 * k; c[B.headPitch] += 0.34 * k; { const q = Math.sin(clamp((u - 0.05) / 0.62) * TAU * 2) * (u < 0.67 ? 1 : 0); c[B.headYaw] += 0.72 * q; c[B.bodyYaw] += 0.10 * q; c[B.headRoll] -= 0.10 * q; } if (!full) for (const i of [0, 1] as const) paw(h, i, 'at_chest', i ? -0.026 : 0.026, 0.035, 0.008, k, false, 1); break;   // (leans back from it, paws in under the scarf)
