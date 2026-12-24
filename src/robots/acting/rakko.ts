@@ -459,7 +459,7 @@ export const rakko: Character = {
     c[I.whisk] += 0.12 * Math.sin(s.now * 2.3) * (0.5 + 0.5 * noise(s.now * 0.3, 4)); void tint;
     // (a paw let go turns flat first, then goes down)
     if (!s.jump && !wet(s) && Math.max(c[I.up], upNow) > 0.3) for (const Z of was) if (Z.off && Z.eff > 0.3) c[B.fore] = 0;
-    if (hands && !wet(s)) { const u = Math.max(c[I.up], s.jump ? 0 : upNow); if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands && rollTo > 1) restPaws(hands, 1);
+    if (hands && !wet(s)) { const u = Math.max(c[I.up], s.jump ? 0 : upNow); if (u > 0.3) { c[B.fore] = 0; restPaws(hands, 1); } } else if (hands) { const q = rollTo > 1 ? 1 : sm(0.5, 2.2, Math.abs(wrap(roll.x))); if (q > 0) restPaws(hands, q); }
   },
   gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
     hands = h; let u = clamp(age / g.dur); const m = g.main, left = s.line ? s.line.dur - s.line.age : 9, k = plateau(u, 0, m, 0.8, 1) * sm(0, 0.55, left), dry = !wet(s), full = !!s.holding, up = () => { if (dry) rise(c, k); };
