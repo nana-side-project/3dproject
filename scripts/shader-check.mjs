@@ -4,6 +4,8 @@
 // shader (2026-10-07) reached the site that way.
 // Each sea opens twice: without the screen's finish (?nopost: the materials only) and with it (composite, bloom, AO —
 // the finish the live stream draws with; 2026-10-17, the nature team: it had never been compiled by any check).
+// And none reads more than sixteen textures in its fragment part: Windows (ANGLE/D3D11) and many others allow no more, while
+// the software GL here allows 32 and says nothing (2026-12-24: look 2's ground had 21).
 // Usage: node scripts/shader-check.mjs [--all] [--tier low|high|both] [--post off|on|both] [--look 2]
 //   (default: the island, Kayama and the reef; both tiers; both)
 import { spawn } from 'node:child_process';
@@ -17,7 +19,7 @@ const ALL = ['planet', 'pointlobos', 'gbr', 'miyako', 'maldives', 'pacific', 'ka
 const seas = args.includes('--all') ? ALL : ['planet', 'kayama', 'gbr'];
 const tiers = { low: ['low'], high: ['high'], both: ['low', 'high'] }[arg('--tier', 'both')];
 const posts = { off: [false], on: [true], both: [false, true] }[arg('--post', 'both')];
-const look = arg('--look', '');   // (the new light and sky, render/look.ts: ?look=2)
+const look = arg('--look', '');
 const port = 5300 + Math.floor(Math.random() * 400);
 // (its own process group: stopping npx alone left vite serving after the check)
 const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -25,6 +27,27 @@ const stop = () => { try { process.kill(-vite.pid, 'SIGTERM'); } catch { /* gone
 process.on('exit', stop);
 await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('vite did not start')), 60000); vite.stdout.on('data', (d) => { if (String(d).includes('Local')) { clearTimeout(t); ok(); } }); });
 
+// (in the page: each program's fragment part linked again with a vertex part that only hands on what it takes in, so that what
+// is counted is the fragment part's own; only those with more than sixteen in all need it)
+const samplers = () => {
+  const r = window.seaglass?.renderer; if (!r) return { n: 0, over: ['no renderer to count by'] };
+  const gl = r.getContext(), S = new Set([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.SAMPLER_2D_ARRAY_SHADOW, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D]);
+  const count = (p) => { const names = []; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(p, i); if (S.has(u.type)) for (let k = 0; k < u.size; k++) names.push(u.name); } return names; };
+  let most = 0; const over = [];
+  for (const { program: p } of r.info.programs) {
+    let names = count(p);
+    if (names.length > 16) {
+      const fs = gl.getAttachedShaders(p)?.find((s) => gl.getShaderParameter(s, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER), src = fs && gl.getShaderSource(fs);
+      if (src) {
+        const outs = [...src.matchAll(/^\s*((?:flat\s+)?)(?:in|varying)\s+([^;]+);/gm)].map((m) => `${m[1]}out ${m[2]};`), seen = new Set(), one = [...src.matchAll(/(?:^|[;\n])\s*(flat\s+)?(?:varying|in)\s+((?:highp|mediump|lowp)\s+)?(float|int|uint|[iu]?vec[234]|mat[234])\s+([^;]+);/g)].flatMap((m) => m[4].split(',').map((v) => `${m[1] || ''}out ${m[3]} ${v.trim()};`)).filter((l) => !seen.has(l) && seen.add(l));
+        const vs = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs, `#version 300 es\nprecision highp float; precision highp int;\n${(one.length ? one : outs).join('\n')}\nvoid main(){ gl_Position = vec4(0.0); }`); gl.compileShader(vs);
+        const q = gl.createProgram(); gl.attachShader(q, vs); gl.attachShader(q, fs); gl.linkProgram(q); if (gl.getProgramParameter(q, gl.LINK_STATUS)) names = count(q); else names = names.concat('(not linked alone: ' + gl.getProgramInfoLog(q) + ')'); gl.deleteProgram(q); gl.deleteShader(vs);
+      }
+    }
+    most = Math.max(most, names.length); if (names.length > 16) over.push(`${names.length} textures in one fragment shader: ${names.join(' ')}`);
+  }
+  return { n: most, over };
+};
 const exe = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const b = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
@@ -33,14 +56,15 @@ for (const post of posts) for (const tier of tiers) for (const sea of seas) {
   p.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && /WebGLProgram|Shader Error|VALIDATE_STATUS|Program Info Log/.test(t)) errs.push(t.split('\n').filter((l) => /ERROR|Material Type|^> /.test(l.trim()) || /^>/.test(l)).slice(0, 8).join(' | ')); });
   p.on('pageerror', (e) => errs.push('page: ' + e.message));
   const t0 = Date.now();
-  let loaded = true;
+  let loaded = true, most = 0;
   try {
-    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}${look ? `&look=${look}` : ''}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
+    await p.goto(`http://127.0.0.1:${port}/?debug${post ? '' : '&nopost'}&nopip&tier=${tier}${look ? '&look=' + look : ''}#${sea}`, { timeout: 240000, waitUntil: 'commit' });
     await p.waitForFunction(() => !!window.seaglass?.cur?.loc, null, { timeout: 300000 });
     await p.waitForTimeout(6000);   // (a few frames drawn: what is first drawn compiles then)
+    const c = await p.evaluate(samplers); most = c.n; errs.push(...c.over);
   } catch (e) { loaded = false; errs.push('did not load: ' + e.message.split('\n')[0]); }
   const ok = loaded && !errs.length; if (!ok) bad++;
-  console.log(`${sea} (${tier}${post ? ', finish' : ''}): ${ok ? 'ok' : 'FAIL'} ${((Date.now() - t0) / 1000).toFixed(0)} s${errs.length ? '\n  ' + [...new Set(errs)].slice(0, 5).join('\n  ') : ''}`);
+  console.log(`${sea} (${tier}${post ? ', finish' : ''}): ${ok ? 'ok' : 'FAIL'}, at most ${most} textures, ${((Date.now() - t0) / 1000).toFixed(0)} s${errs.length ? '\n  ' + [...new Set(errs)].slice(0, 5).join('\n  ') : ''}`);
   await ctx.close();
 }
 await b.close(); stop();
