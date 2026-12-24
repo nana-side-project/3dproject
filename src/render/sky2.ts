@@ -70,9 +70,10 @@ export function sky2Colours(q: Sky2State) {
   const moon = q.moonI * (1 - 0.5 * q.moonVeil) * night;
   // under full cloud there is no blue and no sunset left, only how much light comes through: grey, a little cool, a
   // little lighter low down where the cloud thins; under a storm darker, and greener-grey
+  // (a gale's cloud is thicker than a plain rain's: a step darker)
   // (and it goes with how high the sun stands above it: a grey noon is bright, a grey late afternoon is not)
   const high = Math.pow(sat(Math.sin((Math.min(el, 60) + 9) * Math.PI / 180) / 0.9336), 0.9);
-  const lum = mix(0.0042, 0.36, high * ss(-12, 3, el)) * mix(1, 0.42, storm * ss(-6, 12, el)) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
+  const lum = mix(0.0042, 0.36, high * ss(-12, 3, el)) * mix(1, 0.42, storm * ss(-6, 12, el)) * (1 - 0.3 * ss(1.35, 1.9, S2WX.wave) * oc) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
   const g: V3 = [lum * (0.90 + 0.16 * warm), lum * (0.985 - 0.02 * warm), lum * (1.14 - 0.12 * warm + 0.35 * night)];
   const M: V3[] = [[.0034, .0088, .0270], [.0042, .0102, .0275], [.0042, .0102, .0275], [.0085, .0165, .0350], [.0085, .0165, .0350]];
   const out = [U.uS2Z.value, U.uS2Ms.value, U.uS2Mf.value, U.uS2Hs.value, U.uS2Hf.value], gk = [0.80, 0.92, 0.88, 1.16, 1.06];
@@ -115,7 +116,7 @@ export function sky2Cpu(d: V3, out: V3, flash = 0): V3 {
   return out;
 }
 /** The weather as this sky shows it: the world's own, arriving over half a minute (render/sky2-frame.ts). */
-export const S2WX = { cloud: 0, rain: 0 };
+export const S2WX = { cloud: 0, rain: 0, wave: 1, murk: 0, bed: 1 };   // (bed: how much more or less light the sea's bottom is to have than it is drawn with, for that light steps with the weather)
 const SUN = { value: new THREE.Vector3(0, 1, 0) };
 /** (the sun's direction uniform is render/common.ts's own: handed over, not imported, for common.ts imports this file) */
 export function sky2Sun(v: { value: THREE.Vector3 }) { SUN.value = v.value; }
@@ -160,7 +161,7 @@ vec3 skyFull2(vec3 d, float disks){
   // (under full cloud the same two reads, unstretched, are the swags and hollows of its underside)
   float under = smoothstep(0.5, 0.95, oc); vec2 cq = (oc > 0.5 ? vec2(cd.x * 0.21 + cd.y * 0.085, cd.y * 0.12 - cd.x * 0.05) + 0.022 * vec2(sin(cd.y * 1.7 + 0.8 * cd.x), sin(cd.x * 1.3)) : vec2(cd.x * 0.075, cd.y * 0.17)) - vec2(uTime * (oc > 0.5 ? 0.0011 : 0.00012), 0.0);
   float c1 = textureLod(tS2Ci, cq, 0.0).r, c2 = textureLod(tS2Ci, cq * 2.7 + vec2(0.31, c1 * 0.06), 0.0).g;
-  float ci = smoothstep(0.56, 1.0, c1 * 0.72 + c2 * 0.36) * smoothstep(0.015, 0.16, h) * (1.0 - smoothstep(0.0, 0.5, oc)) * 0.40 * smoothstep(0.42, 0.62, textureLod(tS2Ci, cq.yx * vec2(1.3, 0.8) + 0.5, 0.0).r);
+  float ci = smoothstep(0.56, 1.0, c1 * 0.72 + c2 * 0.36) * smoothstep(0.015, 0.16, h) * (1.0 - smoothstep(0.0, 0.5, oc)) * 0.40 * smoothstep(0.38, 0.8, textureLod(tS2Ci, cq.yx * vec2(1.3, 0.8) + 0.5, 0.0).r * 0.8 + c1 * 0.2) * (1.0 - 0.45 * smoothstep(0.35, 0.8, h));   // (which patches of the sky have any: by a wide, soft edge; and fainter overhead, where it is looked at from below and its hair shows as stripes)
   vec3 cic = uS2Cs * (0.62 + 0.9 * pow(mu, 6.0)) + uS2Ca * 0.55 + uS2Cm * (0.5 + 1.6 * pow(mm, 10.0));
   c = mix(c, cic, ci * 0.8);
   if (disks > 0.5) {

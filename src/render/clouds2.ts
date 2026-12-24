@@ -12,6 +12,7 @@ import { CN, CN_COLS, CN_PAD, CN_SIZE, cloudNoise, cn3 } from './cloud-noise';
 import { S2U } from './sky2';
 
 const BASE = 0.75, TOP = 2.7, SIG = 15.0;   // (km; how thick the cloud is to light, per km)
+const HURRY = 12;   // (frames a sky changed under us is drawn anew in)
 const WIND = 0.0075, EVO = 0.00022;        // (km a second; how fast they change shape)
 const sat = (x: number) => Math.min(1, Math.max(0, x)), ss = (a: number, b: number, x: number) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** How much of the sky stands under cloud, by the weather's own figure. */
@@ -143,21 +144,28 @@ export class Clouds2 {
   private draw(r: THREE.WebGLRenderer, x0: number, x1: number) {
     const t = this.rt[this.k]; t.scissorTest = true; t.scissor.set(x0, 0, x1 - x0, this.hgt); t.viewport.set(0, 0, this.w, this.hgt); r.setRenderTarget(t); r.render(this.sc, this.cam);
   }
-  /** Once a frame: the next strip; or all of it at once when the sky has changed under it (a sea opened, the clock turned). */
-  update(r: THREE.WebGLRenderer, t: number, sun: THREE.Vector3, moon: THREE.Vector3, moonI: number, cloud: number) {
+  /** Once a frame: the next strip. When the sky has changed under it (turned: the clock put to another hour, a long time
+   *  gone by) the sky being drawn is begun anew and done in HURRY frames, the old one standing meanwhile, and then takes its
+   *  place; all of it in one frame only when there is none to show yet (a sea first opened), or for a still (atOnce). */
+  update(r: THREE.WebGLRenderer, t: number, sun: THREE.Vector3, moon: THREE.Vector3, moonI: number, cloud: number, turned = false) {
     const keep = r.getRenderTarget(), auto = r.autoClear; r.autoClear = false;
     if (!this.made) this.first(r);
-    const n = this.strips, far = !this.ready || Math.abs(t - this.at[this.k]) > 30 || Math.abs(cloud - this.cloud) > 0.3 || (sun.y > -0.2 && sun.dot(this.sun) < 0.985) || (sun.y < 0 && moon.dot(this.moon) < 0.985);
-    if (far) {
+    const gap = Math.abs(t - this.at[this.k]) > 30, far = !this.ready || (!this.hurry && (turned || gap || (sun.y > -0.2 && sun.dot(this.sun) < 0.985) || (sun.y < 0 && moon.dot(this.moon) < 0.985)));
+    if (far && (!this.ready || this.atOnce)) {
       this.k = 0; this.begin(t, sun, moon, moonI, cloud); for (let i = 0; i < 32; i++) this.draw(r, this.w * i / 32, this.w * (i + 1) / 32); /* (in pieces: no single draw long enough for a slow GPU to be reset over) */ this.at[1] = this.at[2] = t; S2U.tS2A.value = S2U.tS2B.value = this.rt[0].texture;
-      this.a = this.b = 0; this.k = 1; this.begin(t, sun, moon, moonI, cloud); this.ready = true; this.stats.whole++; this.stats.skies++;
+      this.a = this.b = 0; this.k = 1; this.begin(t, sun, moon, moonI, cloud); this.ready = true; this.hurry = false; this.stats.whole++; this.stats.skies++;
     } else {
+      if (far) { this.hurry = true; if (gap) this.at[this.a] = this.at[this.b] = t; this.begin(t, sun, moon, moonI, cloud); }   // (after a long time the old one is shown where it stood, not carried off by the wind)
+      const n = this.hurry ? HURRY : this.strips;
       this.draw(r, Math.floor(this.w * this.strip / n), Math.floor(this.w * (this.strip + 1) / n));
-      if (++this.strip >= n) { this.b = this.a; this.a = this.k; this.k = [0, 1, 2].find((i) => i !== this.a && i !== this.b)!; this.stats.skies++; this.begin(t, sun, moon, moonI, cloud); }
+      if (++this.strip >= n) { this.b = this.hurry ? this.k : this.a; this.a = this.k; this.hurry = false; this.k = [0, 1, 2].find((i) => i !== this.a && i !== this.b)!; this.stats.skies++; this.begin(t, sun, moon, moonI, cloud); }
     }
     S2U.tS2A.value = this.rt[this.a].texture; S2U.tS2B.value = this.rt[this.b].texture;
-    const x = this.strip / n; S2U.uS2T.value.set(x * x * (3 - 2 * x), (this.at[this.a] - t) * WIND, (this.at[this.b] - t) * WIND, 0);
+    const x = this.strip / this.strips; if (!this.hurry) this.fade = x * x * (3 - 2 * x);   // (held where it was while a new sky is hurried)
+    S2U.uS2T.value.set(this.fade, (this.at[this.a] - t) * WIND, (this.at[this.b] - t) * WIND, 0);
     r.autoClear = auto; r.setRenderTarget(keep);
   }
+  /** Every changed sky drawn in one frame, however long that takes: for pictures taken a few frames after the clock is set. */
+  atOnce = false; private hurry = false; private fade = 0;
   private a = 0; private b = 0;
 }
