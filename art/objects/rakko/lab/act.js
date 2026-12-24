@@ -22,10 +22,10 @@ window.sceneNames = () => scenes.map(s => s.name)
 function start(name, o) {
   const sc = all.find(s => s.name === name); if (!sc) throw Error('no scene ' + name)
   const b = bodies.new, wetS = sc.water !== undefined; setPose('new', {}); const g = b.root.children[0]; g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.setScalar(1)
-  const [ox, oz] = o.at ?? (sc.name === 'shore' ? [.3, -1.2] : wetS ? [.3, -14] : [.1, -.6]); OFF.set(ox, wetS ? SEA - sc.water : heightAt(ox, oz), oz); b.root.position.copy(OFF); b.root.rotation.y = 0; b.root.updateMatrixWorld(true)
+  const [ox, oz] = o.at ?? (sc.name === 'shore' ? [.3, -3.2] : wetS ? [.3, -14] : [.1, -.6]); const beach = sc.name === 'shore'; OFF.set(ox, wetS && !beach ? SEA - sc.water : heightAt(ox, oz), oz); b.root.position.copy(OFF); b.root.rotation.y = 0; b.root.updateMatrixWorld(true)
   // the body where rigOf looks for it: at the world's origin; the stage's offset is put on afterwards
   kit.remove(b.root); b.root.position.set(0, 0, 0); B = rigOf(g, 'rakko'); kit.add(b.root); if (group) b.root.remove(group)
-  const flat = !sc.ground && !sc.slope; W = new World(flat && !wetS ? { ...sc, ground: (x, z) => heightAt(ox + x, oz + z) - OFF.y } : sc); people.clear(); A?.parts.deeds.stop(W.snap); A = new Actor(rakko, B, W.host, makeParts(rakko, B, W.host)); group = A.parts.props.group; group.traverse(o => { o.frustumCulled = false; o.castShadow = o.receiveShadow = true }); b.root.add(group); now = name; W.shore = wetS && sc.name === 'shore'
+  const flat = !sc.ground && !sc.slope; W = new World(beach ? { ...sc, water: SEA - OFF.y, ground: (x, z) => heightAt(ox + x, oz + z) - OFF.y } : flat && !wetS ? { ...sc, ground: (x, z) => heightAt(ox + x, oz + z) - OFF.y } : sc); people.clear(); A?.parts.deeds.stop(W.snap); A = new Actor(rakko, B, W.host, makeParts(rakko, B, W.host)); group = A.parts.props.group; group.traverse(o => { o.frustumCulled = false; o.castShadow = o.receiveShadow = true }); b.root.add(group); now = name; W.shore = wetS && sc.name === 'shore'
 }
 function step(dt) {
   const s = W.snap; W.step(dt); if (W.shore) { const h = W.ground(s.x, s.z); s.depth = Math.max(0, W.sc.water - h); s.wet = h < W.sc.water + .05; s.y = s.wet ? W.sc.water : h }

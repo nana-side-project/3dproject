@@ -71,7 +71,7 @@ function clasp(h: Hands, w = 1, gap = 0, l = 1, r = 1) {
 }
 const setHeld = (kind: string, on: string, x: number, y: number, z: number, pitch = 0, yaw = 0, rl = 0) => { held.kind = kind; held.on = on; held.p.x = x; held.p.y = y; held.p.z = z; const q = euler(pitch, yaw, rl); held.q.x = q.x; held.q.y = q.y; held.q.z = q.z; held.q.w = q.w; };
 /** Where a thing rides before its chest: marker at_hug, its y toward the head, its z out of the chest. */
-const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.045 : -0.02, sizeOf(k)[1] - 0.024] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
+const HOLD = (k: string): readonly [number, number] => HEAVY(k) ? [k === 'stone' || k === 'seastone' ? -0.032 : -0.02, sizeOf(k)[1] - 0.024] : [0.0, Math.max(0, sizeOf(k)[1] - 0.022)];   // (at_hug lies .024 off the fur)
 /** The thing on its way between where it lies (world) and its chest: e 0 there .. 1 here, over a small arc. */
 function between(kind: string, at: V3, lift: number, e: number, yaw: number) {
   const [oy, oz] = HOLD(kind); worldOf('at_hug', 0, oy, oz, _a); const n = nodeAt('at_hug'); if (n) n.getWorldQuaternion(_q); else _q.identity(); _q.multiply(_r.setFromEuler(_e.set(-Math.PI / 2, 0, 0)));
@@ -216,7 +216,7 @@ const WHAT = (s: Snap): string => s.holding || (s.kind === 'gather' || s.kind ==
 function take(s: Snap, c: Chan, h: Hands) {
   // sniff · one paw touches · both close · up before its chest · to the nose, turned once · settled (sheet 4.4)
   const [a, b, g, l] = TIMING.rakko.pick, kind = WHAT(s), heavy = sizeOf(kind)[2], u = s.p, end = g + (l - g) * (1 + 0.4 * heavy), y = place.y + sizeOf(kind)[1] * 1.2;
-  const e = sm5(g + 0.02 * heavy, lerp(g, end, 0.62), u), late = heavy > 0.5 ? 0.14 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
+  const e = sm5(g + 0.02 * heavy, lerp(g, end, heavy > 0.5 ? 0.86 : 0.62), u), late = heavy > 0.5 ? 0.22 : 0, down = 1 - sm(lerp(g, end, 0.4 + late), lerp(g, end, 0.8 + late), u), up = sm(lerp(g, end, 0.35 + late), end + late * (end - g), u);
   c[I.low] += down; c[I.up] += up; c[B.fore] = u < a * 1.5 ? 1 : 0;
   c[B.neckPitch] += 0.10 * down; c[B.headPitch] += 0.34 * down; c[B.headRoll] += 0.16 * plateau(u, 0, a, b * 0.7, b); c[I.whisk] += 0.8 * plateau(u, 0, a * 0.6, g, l);
   // rolled toward it with both paws, hips and knees up under it (a log)
@@ -458,7 +458,7 @@ export const rakko: Character = {
     const f = s.line?.frame as { ok?: boolean; held?: boolean; why?: string } | null | undefined; let name = ALIAS[g.name] ?? g.name;
     if (name === 'ok' && (f?.ok === false || f?.held === false)) name = 'not'; if (g.name === 'handover') name = s.line?.act === 'received' ? 'take' : 'give';
     const why = name === 'no' ? WHY[f?.why ?? ''] : undefined; if (why) { const b = clamp((u - 0.5) / 0.5); if (b > 0) { if (dry) rise(c, sm(0, 0.55, left)); reason(why, plateau(b, 0, 0.3, 0.75, 1), b, s, c); return; } u = clamp(u * 2 * 0.8); if (u > 0.4 && dry) rise(c, 1); }
-    const wide = name === 'not' || name === 'unknown' ? 1 : 0, out = (i: 0 | 1, q: number) => { q *= dry ? sm(0.35, 0.8, upNow) : 1; if (!full && q > 0) paw(h, i, 'at_hug', (0.075 + 0.045 * wide) * (i ? -1 : 1), 0.03 - 0.02 * wide, 0.045 + 0.02 * wide, q, false, 1, [0.2 + 0.5 * wide, 0.2, 0.96 - 0.3 * wide, 0, 0.9, 0.3]); };
+    const wide = name === 'not' || name === 'unknown' ? 1 : 0, out = (i: 0 | 1, q: number) => { q *= dry ? sm(0.35, 0.8, upNow) : 1; if (!full && q > 0) paw(h, i, 'at_hug', (0.075 + 0.045 * wide) * (i ? -1 : 1), 0.03 - 0.02 * wide, 0.045 + 0.02 * wide, q, false, 1, [0.2 + 0.25 * wide, 0.2, 0.96 - 0.1 * wide, 0, 0.9, 0.3]); };
     switch (name) {
       case 'greet': up(); c[B.headPitch] -= 0.14 * k; c[I.whisk] += 0.8 * k; break;
       case 'yes': { const x = Math.min(1, u / Math.max(0.2, m * 2)); if (x < 1) { const q = Math.max(0, Math.sin(x * TAU * 2 - 0.4)); c[B.headPitch] += 0.42 * q; c[B.neckPitch] += 0.1 * q; } break; }
@@ -490,7 +490,7 @@ export const rakko: Character = {
         if (e.kind === 'gone' || e.kind === 'failed') { const k = plateau(a, 0, 0.2, 0.95, 1.25); c[I.low] += 0.9 * k; if (still) digging(c, a / 1.0, 2); noseAlong(c, plateau(a, 0.95, 1.2, 2.0, 2.25), (a - 0.95) / 1.3); }
         { const t0 = e.kind === 'gone' || e.kind === 'failed' ? 2.2 : 0, k = plateau(a, t0, t0 + 0.3, t0 + 1.7, t0 + 2.1); if (still) rise(c, 0.75 * k); c[B.headYaw] += 0.85 * Math.sin(clamp((a - t0 - 0.2) / 1.6) * TAU) * k; } break;
       case 'empty': if (e.size > 0 && !dry) {   // upright in the water to its chest: one look at the open paws, and at once head up and round
-        const k = plateau(a, 0, 0.45, 2.6, 3.1); if (k > 0) { rollTo = 0; rise(c, k); c[B.bodyY] = lerp(c[B.bodyY], -0.62, k); c[B.bodyZ] += 0.12 * k; for (const L of LEGS) { c[L[0]] = 0.4 + 0.3 * Math.sin(s.now * 5 + L[5]); c[L[2]] = 0.6; } const lk = plateau(a, 0.35, 0.55, 1.0, 1.25); c[B.headPitch] += 0.62 * lk - 0.12 * (1 - lk) * k; c[B.headYaw] += 0.9 * Math.sin(clamp((a - 1.2) / 1.5) * TAU) * k; for (const i of [0, 1] as const) paw(h, i, 'at_hug', i ? -0.04 : 0.04, 0.03, 0.02, k, false, 1, [0, 0.3, 0.95, 0, 0.95, -0.3]); } } break;
+        const k = plateau(a, 0, 0.45, 2.6, 3.1); if (k > 0) { rollTo = 0; rise(c, k); c[B.bodyY] = lerp(c[B.bodyY], -0.55, k); c[B.bodyZ] += 0.12 * k; for (const L of LEGS) { c[L[0]] = 0.4 + 0.3 * Math.sin(s.now * 5 + L[5]); c[L[2]] = 0.6; } const lk = plateau(a, 0.35, 0.55, 1.0, 1.25); c[B.headPitch] += 0.62 * lk - 0.12 * (1 - lk) * k; c[B.headYaw] += 0.9 * Math.sin(clamp((a - 1.2) / 1.5) * TAU) * k; for (const i of [0, 1] as const) paw(h, i, 'at_hug', i ? -0.04 : 0.04, 0.03, 0.02, k, false, 1, [0, 0.3, 0.95, 0, 0.95, -0.3]); } } break;
       case 'weak': if (!dry) { const k = plateau(a, 0.2, 0.9, 5, 6); rollTo = Math.PI; onBack(c, s, 0.1); c[B.headPitch] -= 0.15 * k; for (const L of LEGS) { c[L[0]] -= 0.80 * k; c[L[1]] += 0.40 * k; c[L[2]] += 0.12 * k; c[L[3]] += 0.5 * k; } c[I.tailPitch] -= 0.2 * k; for (const i of [0, 1] as const) { const p = i ? I.pawR : I.pawL, el = i ? I.elbowR : I.elbowL; c[p] = lerp(c[p], -0.5, k); c[el] = lerp(c[el], 0.6, k); paw(h, i, 'JChest', i ? -0.17 : 0.17, -0.05, 0.10, k, false, 0.6, [0.7, 0, 0.7, 0, -1, 0]); } } break;
       case 'woke': if (!dry) { const k = plateau(a, 0, 0.5, 2.0, 2.4); onBack(c, s, 0.9); c[B.headYaw] += 0.7 * Math.sin(clamp((a - 0.5) / 1.4) * TAU) * k; if (a > 2.2) rollTo = Math.PI + TAU * sm5(2.2, 3.8, a); } else { rise(c, plateau(a, 0.2, 0.7, 2.2, 2.8)); c[B.headYaw] += 0.7 * Math.sin(clamp((a - 0.6) / 1.4) * TAU); } break;
       case 'done': case 'laid': case 'steps-done': case 'note': c[B.headPitch] -= 0.10 * plateau(a, 0, 0.12, 0.3, 0.6); break;   // (let go, and already off)
