@@ -11,6 +11,7 @@ import { loadModelFile, quietly } from '../../../../src/render/model-file';
 import { World, type Scene } from '../../../../scripts/fixtures/acting/shared';
 import { CAST, OWN_SCENES } from 'virtual:cast';
 import { bindProps, doll, LIFT } from './dolls';
+import { SHEETS } from './sheets';
 import { FILMS, FROM_TESTS, type Film } from './scenes';
 import { NAMES, furniture, geo, lib, matOf, mats, stage } from './world';
 
@@ -109,4 +110,4 @@ async function strip(urls: string[], cols: number, notes: string[], title: strin
 }
 /** What one hand was asked and where it came, at a time: for the maker. */
 function ask(t: number) { return log.length ? cast.map((c, i) => { const r = log.reduce((a, b) => Math.abs(b[i].t - t) < Math.abs(a[i].t - t) ? b : a)[i]; return { id: c.id, t: r.t, kind: r.kind, hands: r.hands, ask: r.ask, root: r.root, ch: r.ch }; }) : null; }
-(window as any).film = { ask, list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };
+(window as any).film = { ask, sheets: SHEETS, list: () => FILMS.map((s) => ({ name: s.name, about: s.about })), load, to, shot, report, trace, strip };

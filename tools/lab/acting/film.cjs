@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Strips and films of the residents' acting: docs/proposals/look-acting/FILM.md
 //   node tools/lab/acting/film.cjs list
+//   node tools/lab/acting/film.cjs sheet <dot|lantern|rakko|kame> [--n 7] [--out dir]
 //   node tools/lab/acting/film.cjs <film…> [--strip] [--film] [--shade] [--trace] [--at 10] [--side 0] [--stick] [--doll] [--grey] [--out dir]
 const path = require('path'), fs = require('fs'), http = require('http'), { spawn } = require('child_process'), os = require('os');
 const root = path.resolve(__dirname, '../../..'), a = process.argv.slice(2), flag = (n) => a.includes('--' + n), val = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
@@ -25,6 +26,14 @@ const png = (u) => Buffer.from(u.split(',')[1], 'base64');
 async function open(browser, url, bad) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } }); page.on('pageerror', (e) => bad.push(String(e.stack || e))); page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) bad.push(m.text()); });
   await page.goto(url); await page.waitForFunction(() => window.film, null, { timeout: 30000 }); return page;
+}
+/** All the states of one resident as black shapes, mixed and numbered, from two sides; what each is, in a file beside it. */
+async function sheet(browser, url, id, out) {
+  const bad = [], rows = (await (async () => { const p = await open(browser, url, bad), r = await p.evaluate((i) => window.film.sheets[i], id); await p.close(); return r; })()); if (!rows) throw Error('sheet of whom? dot lantern rakko kame');
+  let seed = +val('n', 7) * 7919 + 1; const mix = rows.map((r) => ({ r, k: (seed = seed * 16807 % 2147483647) })).sort((a, b) => a.k - b.k).map((x) => x.r), urls = Array(mix.length * 2), q = mix.map((_, i) => i);
+  const run = async () => { const p = await open(browser, url, bad); while (q.length) { const i = q.shift(), [film, t] = mix[i]; for (const [k, side] of [[0, 0], [1, 1.2]]) { await p.evaluate((v) => window.film.load(v), { film, at: 15, zoom: 5, w: 120, h: 90, shade: true, side, slope: 0, stick: flag('stick'), doll: false, grey: false, why: false, hz: 60 }); urls[i * 2 + k] = await p.evaluate((t) => { window.film.to(t); return window.film.shot(); }, t); } } await p.close(); };
+  await Promise.all([run(), run(), run()]); const p = await open(browser, url, bad), u = await p.evaluate(([u, n]) => window.film.strip(u, 6, n, ''), [urls, urls.map((_, i) => i % 2 ? '' : String(1 + i / 2))]); await p.close();
+  fs.writeFileSync(path.join(out, `sheet-${id}.jpg`), png(u)); fs.writeFileSync(path.join(out, `sheet-${id}-key.txt`), mix.map((r, i) => `${i + 1}  ${r[2]}  (${r[0]} ${r[1]} s)`).join('\n') + '\n'); if (bad.length) { console.error(bad.slice(0, 4).join('\n')); process.exitCode = 1; }
 }
 async function one(browser, url, scene, out) {
   const bad = [], page = await open(browser, url, bad);
@@ -58,6 +67,7 @@ async function one(browser, url, scene, out) {
   try {
     const p = await browser.newPage(); p.on('pageerror', (e) => { console.error(String(e.stack || e)); process.exitCode = 1; }); await p.goto(s.url); await p.waitForFunction(() => window.film, null, { timeout: 20000 }); const list = await p.evaluate(() => window.film.list()); await p.close();
     if (words[0] === 'list' || !words.length) { for (const x of list) console.log(x.name.padEnd(30), x.about); return; }
+    if (words[0] === 'sheet') { const out = path.resolve(val('out', path.join(root, 'tools/lab/acting/out'))); fs.mkdirSync(out, { recursive: true }); for (const id of words.slice(1)) await sheet(browser, s.url, id, out); return; }
     const names = words, out = path.resolve(val('out', path.join(root, 'tools/lab/acting/out'))); fs.mkdirSync(out, { recursive: true });
     const todo = list.filter((x) => names.some((n) => n === 'all' || n === x.name || n.endsWith('*') && x.name.startsWith(n.slice(0, -1)))); if (!todo.length) throw Error(`no such film: ${names.join(' ')} (film.cjs list)`);
     const q = todo.map((x) => x.name), run = async () => { while (q.length) { const n = q.shift(); try { console.log(JSON.stringify(await one(browser, s.url, n, out), null, 1)); } catch (e) { console.error(n, e.stack || e); process.exitCode = 1; } } };
