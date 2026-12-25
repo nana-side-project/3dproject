@@ -339,8 +339,8 @@ const hhmm = (ms: number) => { const h = localHour(ms); return `${Math.floor(h)}
 const KEY = 'seaglass.residents.v1';
 /** Dot's bench by the raft: its parts made (1–3: a support, the other, the top), where its middle is and the way Dot faces
  *  at it, where its top is, the logs shaped there and the raft's pieces fitted there, whether the piece in hand has been
- *  fitted, and when it was done. In the save only once its first part stands: none is an island without it (n 0, no place). */
-export interface BeachBench { n: number; at: [number, number]; face: number; plank: 'none' | 'beach' | 'house'; made: number; fitted: number; fit?: 1; doneAt?: number }
+ *  fitted, whether its top is in Dot's hands (in the save only), and when it was done. In the save only once its first part stands: none is an island without it (n 0, no place). */
+export interface BeachBench { n: number; at: [number, number]; face: number; plank: 'none' | 'beach' | 'house'; made: number; fitted: number; fit?: 1; held?: 1; doneAt?: number }
 
 const _lv = new THREE.Vector3();
 export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: string[], options: { lanternStudy?: boolean } = {}): Residents {
@@ -1177,8 +1177,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // (science on #221, 12/25). Used from the making of the first raft on (the owner, 12/25), and at every mending after a storm.
   // Two logs, brought one at a time (one sawn across and each half split: four short legs; one split in two for the top), and
   // four metres of rope to tie the top. (Science had three. Logs are what he waits for on the shore just then: with a third
-  // the first raft came five hours later and the first crossing a day.) Until the raft is to be made nothing of it is: no step offered, no place looked for, nothing drawn, nothing in
-  // the save. No draw of the island's chance is made for it at any time.
+  // the first raft came five hours later and the first crossing a day.) Until the raft is to be made nothing of it is: no step
+  // offered, no place looked for, nothing drawn, nothing in the save. Then the raft's own search is made a little sooner than
+  // its first piece would have made it (raftPlaced); no other draw of the island's chance is made for the bench.
   const shoreV = village as typeof village & { beachBench?: BeachBench };
   const SHORE_N = 2, SHORE_ROPE = 4, SHORE_TOP = 0.437, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
   /** Its solids as its parts stand (along its length, radius): the legs at one end, at the other, the top between. */
@@ -1206,26 +1207,31 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return out;
   })();
   const SHORE_GROUND = 1.6;   // (m up, at the least: science still weighs this one, #221 12/25 08:58)
+  const shoreLevel = (x: number, z: number) => { const g = L.h(x, z); return g >= SHORE_GROUND && g >= tideTop(loc) + 0.25 && Math.hypot(L.h(x + 1, z) - L.h(x - 1, z), L.h(x, z + 1) - L.h(x, z - 1)) / 2 <= 0.12; };
   /** What science asked of the place (#221, 12/25): the ground 1.6 m up or more, its slope 0.12 or less, 1.6 m clear all
-   *  round, the sea within 35 m; in shade 16 of the 36 hours or more, if there is such a place (12/25 10:55);
-   *  the sea seen over the plants in five directions. */
-  function shoreGood(x: number, z: number, shaded = true): boolean {
-    const g = L.h(x, z); if (g < SHORE_GROUND || g < tideTop(loc) + 0.25) return false;
-    if (Math.hypot(L.h(x + 1, z) - L.h(x - 1, z), L.h(x, z + 1) - L.h(x, z - 1)) / 2 > 0.12) return false;
+   *  round, the sea within 35 m and seen over the plants in five directions; and, if there is such a place (12/25 10:55), in
+   *  shade (shoreShady). */
+  function shoreGood(x: number, z: number): boolean {
+    if (!shoreLevel(x, z)) return false; const g = L.h(x, z);
     if (T.vegH) { if (T.vegH(x, z, 0.6) > 0.45) return false; for (let a = 0; a < 6.28; a += 0.4) for (const q of [0.8, 1.6]) if (T.vegH(x + Math.cos(a) * q, z + Math.sin(a) * q, 0) > 0.45) return false; }
     if (solids.hit(x, z, { r: 1.6, y0: 0, y1: 1, step: 0.1 }, g)) return false;
     let sea = false; for (let r = 1; r <= 35 && !sea; r++) for (let a = 0; a < 6.28 && !sea; a += 0.1) sea = L.h(x + Math.cos(a) * r, z + Math.sin(a) * r) < 0;
     if (!sea) return false;
-    const trees: Solid[] = []; if (shaded) solids.each(x, z, 30, (s) => { if (s.kind === 'trunk' && s.y1 - s.y0 > 4) trees.push(s); });
+    let open = 0; for (let a = 0; a < 360 && open < 5; a += 10) { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
+      for (let r = 1.5; r < 60; r += 0.75) { const u = x + c * r, v = z + s * r, h = L.h(u, v); if (h < 0) { open++; break; } if ((T.vegH?.(u, v) ?? 0) + h > g + 1.2) break; } }
+    return open >= 5;
+  }
+  /** The trees that may shade a place within `rad` of (x, z). */
+  const shoreTrees = (x: number, z: number, rad: number) => { const out: Solid[] = []; solids.each(x, z, rad + 30, (s) => { if (s.kind === 'trunk' && s.y1 - s.y0 > 4) out.push(s); }); return out; };
+  /** In the shade of the trees as they stand, 16 of the 36 hours or more. */
+  function shoreShady(x: number, z: number, trees: Solid[]): boolean {
+    const g = L.h(x, z);
     let shade = 0; for (const [ux, uy, uz] of SHORE_SUN) if (trees.some((t) => {
       const h = t.y1 - t.y0 - 0.3, dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz > 900) return false;
       const cy = t.y0 + 0.3 + 0.65 * h - (g + 0.8), rx = 0.38 * h, ry = 0.33 * h, a = (ux * ux + uz * uz) / rx / rx + uy * uy / ry / ry, b = -2 * ((ux * dx + uz * dz) / rx / rx + uy * cy / ry / ry), c = (dx * dx + dz * dz) / rx / rx + cy * cy / ry / ry - 0.8;
       return b * b - 4 * a * c > 0 && b < 0;
     })) shade++;
-    if (shaded && shade < 16) return false;
-    let open = 0; for (let a = 0; a < 360 && open < 5; a += 10) { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
-      for (let r = 1.5; r < 60; r += 0.75) { const u = x + c * r, v = z + s * r, h = L.h(u, v); if (h < 0) { open++; break; } if ((T.vegH?.(u, v) ?? 0) + h > g + 1.2) break; } }
-    return open >= 5;
+    return shade >= 16;
   }
   const shoreSites = () => { const r = village.raft, out: [number, number, number][] = []; for (let x = Math.ceil(r.x - 20); x <= r.x + 20; x++) for (let z = Math.ceil(r.z - 20); z <= r.z + 20; z++) { const d = Math.hypot(x - r.x, z - r.z); if (d <= 20) out.push([x, z, d]); } return out.sort((a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1]); };
   /** Where it stands: of the metre squares within 20 m of the raft, the nearest that will do (then the westmost, the
@@ -1238,33 +1244,43 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const c16 = Array.from({ length: 16 }, (_, k) => [Math.cos(k * Math.PI / 8), Math.sin(k * Math.PI / 8)]);
     const sea = (x: number, z: number) => L.h(x, z) < 0 && (!T.water || ['sea', 'lagoon'].includes(T.water(x, z))), home = byId.dot.sp.home;
     const raft: [number, number] = [v.raft.x, v.raft.z], up: [number, number] = [raft[0] + (hut.position.x - raft[0]) * 0.45, raft[1] + (hut.position.z - raft[1]) * 0.45];   // (where it lies, and hauled up)
-    const pool = v.huskHost?.sites?.pool, trees = v.sailHost?.sites?.trees ?? [], pile = stonePile();
+    const pool = v.huskHost?.sites?.pool, sails = v.sailHost?.sites?.trees ?? [], pile = stonePile();
     const away: [number, number, number][] = [[...benchStand(), 30], ...[raft, up].flatMap(([x, z]) => [[x, z, 4], [x + 1.2, z, 4]] as [number, number, number][]),
-      ...(pool ? [[pool.x, pool.z, 6], [pool.stand?.[0] ?? pool.x, pool.stand?.[1] ?? pool.z, 6]] as [number, number, number][] : []), ...trees.map((t) => [t.x, t.z, 4] as [number, number, number]),
+      ...(pool ? [[pool.x, pool.z, 6], [pool.stand?.[0] ?? pool.x, pool.stand?.[1] ?? pool.z, 6]] as [number, number, number][] : []), ...sails.map((t) => [t.x, t.z, 4] as [number, number, number]),
       ...PLOTS.map((pl) => [pl.x, pl.z, 4] as [number, number, number]), ...(v.nest.at ? [[...v.nest.at, 4] as [number, number, number]] : []), ...(v.kameBed ? [[...v.kameBed, 4] as [number, number, number]] : []),
       ...Object.values(v.settle?.homes ?? {}).map(([x, z]) => [x, z, 4] as [number, number, number]), ...cairnSpots.map((q) => [q[0], q[1], 4] as [number, number, number]), ...(pile ? [[...pile, 4] as [number, number, number]] : [])];
     const loaded = { ...BODY.dot, r: Math.max(BODY.dot.r, 0.38) }, foot = (x: number, z: number) => { const c = walkCost(x, z); return isFinite(c) && solids.hit(x, z, loaded, G(x, z)) ? Infinity : c; };
-    const fits = (x: number, z: number, shaded: boolean): ShoreAt | null => {
-      if (away.some(([ax, az, d]) => Math.hypot(ax - x, az - z) < d)) return null;
-      { const p = pierLocal(x, z), [px, pz] = along(Math.min(10, Math.max(-6, p.t))); if (Math.hypot(px - x, pz - z) < 6) return null; }
-      if (!shoreGood(x, z, shaded)) return null;
+    const room = (x: number, z: number) => {
+      if (away.some(([ax, az, d]) => Math.hypot(ax - x, az - z) < d)) return false;
+      { const p = pierLocal(x, z), [px, pz] = along(Math.min(10, Math.max(-6, p.t))); if (Math.hypot(px - x, pz - z) < 6) return false; }
+      return true;
+    };
+    const stands = (x: number, z: number): ShoreAt | null => {   // (how it stands there, and the way to it)
       let sx = 0, sz = 0; for (const d of [6, 9, 12, 15, 18, 24, 30]) for (const [a, b] of c16) if (sea(x + a * d, z + b * d)) { sx += a; sz += b; }
       const n = Math.hypot(sx, sz); if (n < 0.5) return null; sx /= n; sz /= n;
       const st: [number, number] = [x + sx * 0.6, z + sz * 0.6]; if (!findPath(home[0], home[1], st[0], st[1], foot)) return null;
       return { x, z, face: Math.atan2(-sx, -sz) };
     };
-    let at: ShoreAt | null = null, shaded = true; const sites = shoreSites(); for (shaded of [true, false]) { for (const [x, z] of sites) if ((at = fits(x, z, shaded))) break; if (at) break; }   // (in shade if it can be; else in the open)
-    shoreSpot = { raft: key, at, shaded: !!at && shaded }; return at;
+    const trees = shoreTrees(v.raft.x, v.raft.z, 21); let at: ShoreAt | null = null, shaded = false;   // (the nearest in shade; if there is none, the nearest in the open)
+    for (const [x, z] of shoreSites()) { if (!shoreLevel(x, z) || !room(x, z)) continue; const shady = shoreShady(x, z, trees); if ((at && !shady) || !shoreGood(x, z)) continue; const p = stands(x, z); if (!p) continue; at = p; if ((shaded = shady)) break; }
+    shoreSpot = { raft: key, at, shaded }; return at;
   }
-  /** The raft to be made and laid nowhere yet: its place is settled now, before its first piece, by the same search as that
-   *  piece would have made (raftAt: the island's chance, a stretch of shore near home). As it means to work beside it, a spot
-   *  with room for the bench in the shade is looked for: the search made again till it has found eight; with none among them the
-   *  first with room in the open, or else the first found, and no bench. Tried again ten minutes on if no shore is found. A raft with a place is never moved. */
+  /** The raft to be made and laid nowhere yet: its place is settled now, before its first piece, by the search that piece would
+   *  have made (raftAt: the island's chance, a stretch of shore near home) — once, as that piece would. It means to work
+   *  beside it, so a spot with room for the bench in the shade is wanted: where there is none by the first, the search is made
+   *  again by a stream of its own (no draw of the island's chance is made for the bench's sake), till eight are found; with
+   *  none among them the first with room in the open, or else the first found, and no bench. Tried again ten minutes on if no
+   *  shore is found. A raft with a place is never moved. */
   const RAFT_TRIES = 8; let raftTried = -Infinity;
   function raftPlaced(r: Resident) {
     if (r.id !== 'dot' || Number.isFinite(village.raft.x) || !raftShort() || voyaging || storm() || knowsPrep(r) || clockMs - raftTried < 600e3) return;
-    raftTried = clockMs; let first: [number, number] | null = null, open: [number, number] | null = null;
-    for (let k = 0, found = 0; k < RAFT_TRIES * 4 && found < RAFT_TRIES; k++) { village.raft.x = village.raft.z = NaN; const at = raftAt(); if (at) { found++; first ??= at; if (shorePlace()) { if (shoreSpot!.shaded) return; open ??= at; } } }   // (the search finds no shore about one time in two)
+    raftTried = clockMs; let first = raftAt(), open: [number, number] | null = null; const chance = Math.random, own = mulberry32(Math.floor(clockMs / 1000));
+    try {
+      for (let k = 0, found = 0, at = first; k < RAFT_TRIES * 4 && found < RAFT_TRIES; k++) {
+        if (k) { village.raft.x = village.raft.z = NaN; Math.random = own; at = raftAt(); }   // (the search finds no shore about one time in two)
+        if (at) { found++; first ??= at; if (shorePlace()) { if (shoreSpot!.shaded) return; open ??= at; } }
+      }
+    } finally { Math.random = chance; }
     first = open ?? first; if (first) { village.raft.x = first[0]; village.raft.z = first[1]; }
   }
   /** Whether it would make it now (or go on with it): the raft wanted and not whole (pieces put by are to be
@@ -1278,9 +1294,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!b && !Object.keys(v.map.reached).length && localHour(clockMs) >= SHORE_BY) return false;
     const at = shoreAt(); return !!at && !setAside(dot, ...shoreStand(at));
   }
-  /** Whether the piece in its hands is to be fitted at the bench by the raft before it is lashed. (Rain, dusk, the top taken
+  /** Whether the piece in its hands is to be fitted at the bench by the raft before it is lashed. (The first has no neighbour
+   *  to be held to, and is lashed as it is. Rain, dusk, the top taken
    *  home, no way there: it is lashed as it is, as it always was.) */
-  const fitWanted = (r: Resident) => { const b = shoreV.beachBench; return r.id === 'dot' && r.holding === 'piece' && !!b && !b.fit && shoreTopOn() && raftShort() && shoreFine() && !setAside(r, ...shoreStand(shoreAt()!)); };
+  const fitWanted = (r: Resident) => { const b = shoreV.beachBench; return r.id === 'dot' && r.holding === 'piece' && village.raft.parts > 0 && !!b && !b.fit && shoreTopOn() && raftShort() && shoreFine() && !setAside(r, ...shoreStand(shoreAt()!)); };
   const pieceNew = () => { if (shoreV.beachBench) delete shoreV.beachBench.fit; };   // (another piece in hand, or none)
   /** Which bench a log in hand is shaped at: the one by the raft only when it stands, the log is for the raft (as done('craft')
    *  has it), and it is nearer than the hut's; else the hut's, as ever. */
@@ -1307,7 +1324,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function topTask(r: Resident): Task | null { const to = topWanted(r); return to ? task('topget', to === 'house' ? shoreStand(shoreAt()!) : benchStand(), 'pick', 5, { data: { to } }) : null; }
   function topPut(r: Resident, to: 'house' | 'beach' = shoreFine() && !prepActive() ? 'beach' : 'house'): Task | null {
     if (to === 'beach' && setAside(r, ...shoreStand(shoreAt()!))) to = 'house';
-    return task('topput', to === 'house' ? benchStand() : shoreStand(shoreAt()!), 'work', to === 'house' ? 5 : 25, { data: { to, ...(to === 'beach' ? { face: shoreAt()!.face } : {}) } });
+    return task('topput', to === 'house' ? benchStand() : shoreStand(shoreAt()!), 'work', to === 'house' ? 5 : 25, { data: { to, ...(to === 'beach' ? { face: shoreAt()!.face } : knowsPrep(r) ? { prep: 1 } : {}) } });   // (prep: before a typhoon it has heard of; else rain or dusk on the way back with it)
   }
   // (drawn once its first part stands, made in a stream of ids of its own: the island's chances are left as they were)
   let shoreG: THREE.Group | null = null, shoreHalfG: THREE.BufferGeometry | null = null;
@@ -1972,7 +1989,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     // (the bench's top in hand, stopped on the way: it is taken on before anything else; and the raft to be made and with no
     // place yet, its place is settled — as its first piece would — before anything is said of a bench beside it)
-    if (r.id === 'dot') { if (r.holding === 'benchtop') return topPut(r); raftPlaced(r); }
+    if (r.id === 'dot') { if (r.holding === 'benchtop') { if ((shoreV.beachBench?.n ?? 0) >= SHORE_N) return topPut(r); r.holding = ''; } raftPlaced(r); }
     { const t = agentTask(r); if (t !== undefined) return t; }
     switch (r.id) {
       case 'dot': {
@@ -3188,7 +3205,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       }
       case 'topput': {
         const b = shoreV.beachBench; if (!b || r.holding !== 'benchtop') { tk.failed = 'unavailable'; break; }
-        r.holding = ''; b.plank = tk.data.to; drawShoreBench(); note(r, 'shorebench', {}, b.plank === 'house' ? '台風に備えて、浜の作業台の天板を家へ運んだ' : '天板を浜の作業台に戻して、縛った'); break;
+        r.holding = ''; b.plank = tk.data.to; drawShoreBench(); note(r, 'shorebench', {}, b.plank === 'house' ? (tk.data.prep ? '台風に備えて、浜の作業台の天板を家へ運んだ' : '浜の作業台の天板を、家の作業台の脇に置いた') : '天板を浜の作業台に戻して、縛った'); break;
       }
       case 'craft':
         r.stats.wood = 0; if (tk.data?.shore && shoreV.beachBench) shoreV.beachBench.made++; pieceNew();
@@ -4041,7 +4058,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       r.task = task('shelter', at, r.sp.living ? 'sleep' : 'idle', 1e9, r.sp.living ? { wet: true } : {}); r.blocked = 0;
     }
     // (rain, or too dark to see by: no work at the bench by the raft — what is in hand is kept: science on #221, 12/25)
-    if (r.task?.data?.shore && !shoreFine()) { report(r, r.task, 'interrupted', wetNow() ? '雨' : '暗くなった'); r.task = null; }
+    if ((r.task?.data?.shore || ((r.task?.kind === 'topget' || r.task?.kind === 'topput') && r.task.data?.to === 'beach')) && !shoreFine()) { report(r, r.task, 'interrupted', wetNow() ? '雨' : '暗くなった'); r.task = null; }
     if (r.task?.kind === 'shelter' && !storm() && !(r.task.data?.worn && r.stuck) && !(r.task.data?.rain && (wetNow() || ((r.wear ?? 0) > 0.3 && !meetHours(hr))))) r.task = null;   // (out of the rain: it stays to dry; worn, until it has)
     // (an animal's meal is not cut by its bedtime: Kamemaru grazing when the night comes eats, then sleeps — kame-fix.log)
     if (!r.task || (sleepTime(r, hr) !== (r.task.kind === 'sleep') && r.task.kind !== 'approach' && r.task.kind !== 'shelter' && r.task.kind !== 'voyage' && !(r.sp.living && ['forage', 'eat', 'groom', 'graze'].includes(r.task.kind)))) {
@@ -4230,8 +4247,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       localStorage.setItem(saveKey, JSON.stringify({
         ...(study ? { lanternStudy: study.serialize() } : {}),
         minds: Object.fromEntries(Object.entries(agents).map(([id, a]) => [id, a.save()])),
-        at: Date.now(), clockMs, islandEpoch: islandEpoch(), visited: [...visited], cairns: cairnSpots, bonds, talks: talks.slice(-160), items: items.save(), patches, beds, trees: TREES.map((t) => (t.down ? 1 : 0)), plots: PLOTS.map((pl) => [pl.s, pl.at]), village, lab, lastFireAt, drift: drift.kind >= 0 ? drift : null,
-        list: list.map((r) => ({ id: r.id, pos: [r.pos.x, r.pos.z], head: r.head, battery: r.battery, hunger: r.hunger, sleepy: r.sleepy, body: r.body, stats: r.stats, today: r.today, diary: r.diary.slice(-800), holding: r.holding, photos: r.photos?.slice(-40), dayBase: r.dayBase, wear: r.wear, wearLv: r.wearLv, stuck: r.stuck })),
+        at: Date.now(), clockMs, islandEpoch: islandEpoch(), visited: [...visited], cairns: cairnSpots, bonds, talks: talks.slice(-160), items: items.save(), patches, beds, trees: TREES.map((t) => (t.down ? 1 : 0)), plots: PLOTS.map((pl) => [pl.s, pl.at]), village: byId.dot.holding === 'benchtop' && shoreV.beachBench ? { ...shoreV, beachBench: { ...shoreV.beachBench, held: 1 } } : village, lab, lastFireAt, drift: drift.kind >= 0 ? drift : null,
+        list: list.map((r) => ({ id: r.id, pos: [r.pos.x, r.pos.z], head: r.head, battery: r.battery, hunger: r.hunger, sleepy: r.sleepy, body: r.body, stats: r.stats, today: r.today, diary: r.diary.slice(-800), holding: r.holding === 'benchtop' ? '' : r.holding, photos: r.photos?.slice(-40), dayBase: r.dayBase, wear: r.wear, wearLv: r.wearLv, stuck: r.stuck })),
       }));
     } catch (e) { /* storage full or blocked: they live on in memory */ }
   }
@@ -4267,7 +4284,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     showCatcher();
     // (the bench by the raft: none in a save from before it, and none made up — a value that is no place, left out)
     { const b = shoreV.beachBench; if (b) { if (!Array.isArray(b.at) || ![b.at[0], b.at[1], b.n].every(Number.isFinite) || b.n < 1) delete shoreV.beachBench;
-      else { b.n = Math.min(SHORE_N, Math.floor(b.n)); for (const k of ['made', 'fitted', 'face'] as const) if (!Number.isFinite(b[k])) b[k] = 0; b.plank = b.n < SHORE_N ? 'none' : b.plank === 'house' ? 'house' : 'beach'; } } }
+      else { b.n = Math.min(SHORE_N, Math.floor(b.n)); for (const k of ['made', 'fitted', 'face'] as const) if (!Number.isFinite(b[k])) b[k] = 0; b.plank = b.n < SHORE_N ? 'none' : b.plank === 'house' ? 'house' : 'beach'; } }
+      // (its top in hand: said by the bench, the hands saved empty — a program from before the bench knows no such thing to hold,
+      // and would never have let go of it. Back from there with something else in hand by now: it was put down at home)
+      const dot = byId.dot, held = !!b?.held || dot.holding === 'benchtop', on = shoreV.beachBench; if (dot.holding === 'benchtop') dot.holding = '';
+      if (on) delete on.held; if (held && on && on.n >= SHORE_N) { if (dot.holding) on.plank = 'house'; else dot.holding = 'benchtop'; } }
     if (s.lab) Object.assign(lab, s.lab);
     else for (const l of (s.village?.store ?? []) as LotView[]) lab.lots[l.lotId] = l;   // (saved before the ledger: the shelf as it was)
     delete (village as any).store;
@@ -4351,7 +4372,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       deck: '桟橋の板を運んでいる', find: '浜の見慣れないものを、調べに行っている', shelve: '見つけたものを小屋の棚へ運んでいる', chop: '若木のところへ向かっている',
       till: '畑へ向かっている', plant: '畑へ種をまきに行っている', harvest: '畑へ収穫に行っている', fire: circleMorning ? '朝の集まりへ向かっている' : '焚き火へ向かっている',
       gather: r.id === 'dot' && !hutDone ? '小屋の部材にする流木を拾いに行っている' : r.id === 'rakko' && forDot ? 'ドットに渡す流木を、拾いに行っている' : '流木を拾いに行っている',
-      collect: '貝殻を拾いに行っている', fetch: forOil ? '油をとるヤシの実を、拾いに行っている' : coconut ? 'たくわえるヤシの実を、拾いに行っている' : '石を拾いに行っている', craft: atShore ? '木を浜の作業台へ運んでいる' : '流木を作業台へ運んでいる', shorebench: '浜に作業台を作る木を運んでいる', offer: '部材を、筏に当てに運んでいる', fit: '部材を浜の作業台へ運んでいる', topget: tk?.data?.to === 'house' ? '浜の作業台の天板を、取りに行っている' : '浜の作業台の天板を、家へ取りに行っている', topput: tk?.data?.to === 'house' ? '台風に備えて、天板を家へ運んでいる' : '天板を浜の作業台へ運んでいる',
+      collect: '貝殻を拾いに行っている', fetch: forOil ? '油をとるヤシの実を、拾いに行っている' : coconut ? 'たくわえるヤシの実を、拾いに行っている' : '石を拾いに行っている', craft: atShore ? '木を浜の作業台へ運んでいる' : '流木を作業台へ運んでいる', shorebench: '浜に作業台を作る木を運んでいる', offer: '部材を、筏に当てに運んでいる', fit: '部材を浜の作業台へ運んでいる', topget: tk?.data?.to === 'house' ? '浜の作業台の天板を、取りに行っている' : '浜の作業台の天板を、家へ取りに行っている', topput: tk?.data?.to === 'house' ? (tk.data.prep ? '台風に備えて、天板を家へ運んでいる' : '天板を家へ運んでいる') : '天板を浜の作業台へ運んでいる',
       place: '削った部材を小屋へ運んでいる', review: '削った部材を小屋へ運んでいる', pile: '貝殻を運んでいる', stack: '石を石積みへ運んでいる', show: '見つけた貝殻を見せに行っている',
       chart: '水平線の見える浜へ向かっている', lash: '部材を筏へ運んでいる', voyage: '筏へ向かっている', lab: '棚へ向かっている',
       shelter: '雨風をよけに、屋根の下へ向かっている',
@@ -4377,7 +4398,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       fire: circleMorning ? '朝の集まりで、今日の仕事を話している' : '焚き火を囲んで話している', gather: '流木を拾い上げている', collect: '並べる貝殻を、浜で拾っている',
       fetch: coconut ? 'ヤシの実を拾い上げている' : '石を拾い上げている',
       shorebench: '筏のそばに、作業台を作っている', offer: '部材を筏に当てて、削る所を見ている', fit: '浜の作業台で、部材を筏に合わせている', topget: '作業台の天板を持ち上げている', topput: tk?.data?.to === 'house' ? '天板を、家の作業台の脇に置いている' : '浜の作業台に、天板を縛っている',
-      craft: atShore ? '浜の作業台で、筏の部材を削っている' : hutDone ? (forPier ? '桟橋の板に、流木を削っている' : forRaft ? '筏の部材に、流木を削っている' : '作業台で流木を部材に削っている') : `小屋の部材に、流木を削っている（${r.stats.built + 1}本目）`, place: placeLine,
+      craft: atShore ? '浜の作業台で、筏の部材を削っている' : hutDone ? (forPier ? '桟橋の板に、流木を削っている' : forRaft ? '筏の部材に、木を削っている' : '作業台で木を部材に削っている') : `小屋の部材に、流木を削っている（${r.stats.built + 1}本目）`, place: placeLine,
       pile: '拾った貝殻を、浜の山に並べている', stack: '石を積み上げている' };
     // (what it is doing now, from how its walk is going, not from what it means to do once there: held up on the
     // way, or still on its way, says so; only once there does it say it is doing it)
@@ -5219,7 +5240,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return out;
   };
   Object.assign(res, { keptOff, built2, builtOld: { stack: () => stackG, wall: () => wallG, hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
-  (res as any).shoreHost = { place: shorePlace, wanted: shoreWanted, fits: () => fitWanted(byId.dot), topWanted: () => topWanted(byId.dot), fine: shoreFine, good: shoreGood, raftAt, craftAt, stand: shoreStand, drawn: () => shoreG?.children.filter((m) => m !== benchLog && m !== benchPiece && m.visible).length ?? 0, group: () => shoreG, draw: drawShoreBench, onHouse: () => benchLog.parent === bench };   // (the bench by the raft, for checks)
+  (res as any).shoreHost = { place: shorePlace, wanted: shoreWanted, fits: () => fitWanted(byId.dot), topWanted: () => topWanted(byId.dot), fine: shoreFine, good: shoreGood, raftAt, settle: () => { raftTried = -Infinity; raftPlaced(byId.dot); }, craftAt, stand: shoreStand, drawn: () => shoreG?.children.filter((m) => m !== benchLog && m !== benchPiece && m.visible).length ?? 0, group: () => shoreG, draw: drawShoreBench, onHouse: () => benchLog.parent === bench };   // (the bench by the raft, for checks)
   (res as any).huskDev = huskDev;
   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
   (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)
