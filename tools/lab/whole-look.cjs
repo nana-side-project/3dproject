@@ -64,10 +64,11 @@ const MOMENTS = { noon: [12, 0, 'clear'], ten: [10, 0, 'clear'], after: [15, 30,
         __guard.paint = !!pic; const I = s.renderer.info, keep = I.autoReset; I.autoReset = false; for (let k = 0; k < (pic ? 2 : 0); k++) { aim(); s.advance(1, 0.02); } C.by = {}; C.what.clear(); I.reset(); aim(); s.advance(1, 0.02); const all = [I.render.calls, Math.round(I.render.triangles)]; I.autoReset = keep;
         let url = ''; if (pic) { const cv = document.createElement('canvas'), src = s.renderer.domElement; cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); url = cv.toDataURL('image/png').split(',')[1]; } __guard.paint = false;
         const l = [...C.what], best = (j) => l.sort((a, b) => b[1][j] - a[1][j]).slice(0, top).map(([k, v]) => `${v[0]}/${Math.round(v[1] / 100) / 10}k ${k}`);
-        return { url, all, by: Object.fromEntries(Object.entries(C.by).map(([k, v]) => [k, v[0] + '/' + Math.round(v[1] / 1000) + 'k'])), tris: best(1), draws: best(0), light: [s.U.uAirSun.value.y, s.U.uMoonI.value, s.U.uCloud.value, s.U.uRain.value].map((v) => +v.toFixed(2)), mem: { ...I.memory } };
+        const e = s.camera.matrixWorld.elements, way = [e[12], e[13], e[14]].map((v) => +v.toFixed(2)), off = Math.hypot(way[0] - q.pos[0], way[1] - q.pos[1], way[2] - q.pos[2]);
+        return { away: off > 1.5 ? `  THE CAMERA IS ELSEWHERE: ${way}, asked ${q.pos.map((v) => +v.toFixed(2))}` : '', url, all, by: Object.fromEntries(Object.entries(C.by).map(([k, v]) => [k, v[0] + '/' + Math.round(v[1] / 1000) + 'k'])), tris: best(1), draws: best(0), light: [s.U.uAirSun.value.y, s.U.uMoonI.value, s.U.uCloud.value, s.U.uRain.value].map((v) => +v.toFixed(2)), mem: { ...I.memory } };
       }, { q, h: MOMENTS[m][0], mi: MOMENTS[m][1], W, H, top: +(E.TOP || 0), pic: E.PICTURES !== '0' });
       if (r.url) fs.writeFileSync(`${OUT}/${TAG}-${m}-${name}.png`, Buffer.from(r.url, 'base64'));
-      said(`${m} ${name}: ${r.all[0]} draws, ${(r.all[1] / 1e6).toFixed(2)} M  ${JSON.stringify(r.by)} sun moon cloud rain ${r.light} pictures ${r.mem.textures}  (${((Date.now() - t) / 1000).toFixed(0)} s)`);
+      said(`${m} ${name}: ${r.all[0]} draws, ${(r.all[1] / 1e6).toFixed(2)} M  ${JSON.stringify(r.by)} sun moon cloud rain ${r.light} pictures ${r.mem.textures}  (${((Date.now() - t) / 1000).toFixed(0)} s)${r.away}`);
       if (E.TOP) console.log('   most triangles: ' + r.tris.join('\n                   ') + '\n   most draws:     ' + r.draws.join('\n                   '));
     }
     const g = await p.evaluate('__guard.errors.slice(0, 5)'); if (g.length) console.log('IN THE PAGE', g.join('\n')); if (errs.size) console.log('SAID', [...errs].join('\n').slice(0, 4000)); await p.context().close();

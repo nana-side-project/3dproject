@@ -64,6 +64,13 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 - Each shared picture once on the graphics card. Shaders are made ready and pictures sent up before the model is first shown.
 - The wind, for files with sway. Soft shade from the file's own, and from what stands about.
 
+## One weather, one shadow, one kept ground
+
+- A shader of look 2 takes rain from `s2Wet()` and overcast from `s2Cloud()` (src/render/sky2.ts), never from `uRain` / `uCloud`: those jump, these ease, and ground, models, reef and sea change together.
+- The near shadow square is read and filled only `NEAR2` metres along the light (src/render/light2.ts): beyond that the far square stands in. A larger number draws the island into it when the sun is low.
+- Nothing small is laid where the residents live: `keptOff()` (src/robots/residents.ts) gives floors, plots, fire and ways, main.ts hands it to the shore every 128 frames.
+- The reef files' brightness is made up in one table, `NOW` in src/render/reef2.ts (now/first of docs/proposals/look-sample/reports/j-reef2.md). A file made again: change its number there.
+
 ## Do not
 
 - No mirrored placing (a negative scale): faces turn inside out. The kit has separate states for that (`side_r`).
@@ -80,6 +87,8 @@ NODE_PATH=$(npm root -g) ONLY=home,yard OUT=/tmp/look node tools/lab/models2-loo
 #   AT='bench:61,-143,4,1.6,0.8'   looking at x,z from 4 m back, 1.6 m up, yaw .8     TIME=18:20 WX=rain
 #   EXTRA='&models=0' today's shapes in the same light       EXTRA='&models=iwa,adan' only those files
 ```
+
+The whole look, place by place (home, the house from four sides, wood, beach, waterline, under water; noon, evening, rain, night), with draws and triangles by pass and what they come from: `tools/lab/whole-look.cjs` (its head says how; `live` stays on, so it says so when a timed sight has taken the camera).
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
