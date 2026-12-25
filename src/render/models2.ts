@@ -185,6 +185,12 @@ class Draw {
       for (const p of s[l]) { const mat = stuffMat(p.stuff, use), geo = placed(p); q.add(geo, mat, root!, `${label} ${l}`).userData.decor = true; this.ps.push({ geo, mat }); box.union(geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!)); }
       this.lists.push(q); this.from.push(this.from.length ? at[i] : 0); this.to.push(reach.end ?? 0);
     });
+    const off = model.sway && s.far.length && this.lists.length > 1 ? further(s.far) : null;
+    if (off) {
+      const q = new List(true), d = at[2] * OFF; this.to[this.to.length - 1] = d;
+      for (const p of off) { const mat = stuffMat(p.stuff, use); q.add(p.geo, mat, root!, `${label} off`).userData.decor = true; this.ps.push({ geo: p.geo, mat }); }
+      this.lists.push(q); this.from.push(d); this.to.push(reach.end ?? 0);
+    }
     box.getCenter(this.c); this.r = box.getSize(new THREE.Vector3()).length() / 2 + (model.sway ? 0.05 : 0);
     this.shade = s.shadow.map((p) => ({ geo: placed(p), mat: castStuff(model.sway) }));
     void ready(this.ps).then(() => { this.live = true; });
@@ -204,18 +210,34 @@ class Draw {
 }
 // (a crown's shadow does not tell its leaves one by one: every second leaf is left out and those that stay are as much
 // larger. A leaf is a small piece joined to nothing else; stems and branches stay whole)
-function fewer(P: Float32Array, I: number[]) {
+function fewer(P: Float32Array, I: number[], widest = 0.4) {
   const n = P.length / 3, up = new Int32Array(n).map((_, i) => i), top = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   const spot = new Map<string, number>(); for (let i = 0; i < n; i++) { const k = `${P[i * 3].toFixed(4)},${P[i * 3 + 1].toFixed(4)},${P[i * 3 + 2].toFixed(4)}`, o = spot.get(k); if (o === undefined) spot.set(k, i); else up[top(i)] = top(o); }
   for (let t = 0; t < I.length; t += 3) { const a = top(I[t]); up[top(I[t + 1])] = a; up[top(I[t + 2])] = top(a); }
   const by = new Map<number, number[]>(); for (let i = 0; i < n; i++) { const r = top(i); let l = by.get(r); if (!l) by.set(r, l = []); l.push(i); }
   const wide = (l: number[]) => { let w = 0; for (let j = 0; j < 3; j++) { let a = Infinity, b = -Infinity; for (const i of l) { a = Math.min(a, P[i * 3 + j]); b = Math.max(b, P[i * 3 + j]); } w = Math.max(w, b - a); } return w; };
-  const small = [...by].filter(([, l]) => l.length <= 40 && wide(l) < 0.4); if (small.length < 60) return;
+  const small = [...by].filter(([, l]) => l.length <= 40 && wide(l) < widest); if (small.length < 60) return false;
   const gone = new Set<number>(); small.forEach(([r, l], q) => {
     if (q & 1) { gone.add(r); return; }
     for (let j = 0; j < 3; j++) { let m = 0; for (const i of l) m += P[i * 3 + j]; m /= l.length; for (const i of l) P[i * 3 + j] = m + (P[i * 3 + j] - m) * 1.38; }
   });
-  let k = 0; for (let t = 0; t < I.length; t += 3) if (!gone.has(top(I[t]))) { I[k++] = I[t]; I[k++] = I[t + 1]; I[k++] = I[t + 2]; } I.length = k;
+  let k = 0; for (let t = 0; t < I.length; t += 3) if (!gone.has(top(I[t]))) { I[k++] = I[t]; I[k++] = I[t + 1]; I[k++] = I[t + 2]; } I.length = k; return true;
+}
+// A big plant's far shape once more, for further off still (OFF times as far as the far one begins): of its leaves every
+// second one, larger, by the same rule. Null: it is light enough, or has no leaves of the kind
+const OFF = 1.8, farG = new WeakMap<Piece, THREE.BufferGeometry>();
+function further(ps: Piece[]): { geo: THREE.BufferGeometry; stuff: Stuff }[] | null {
+  if (ps.reduce((n, p) => n + (p.geo.index?.count ?? 0) / 3, 0) < 500) return null; let any = false;
+  const out = ps.map((p) => {
+    const g = placed(p); let q = farG.get(p);
+    if (!q) {
+      const a = g.getAttribute('position'), P = new Float32Array(a.count * 3), I = Array.from(g.index!.array); for (let i = 0; i < a.count; i++) for (let j = 0; j < 3; j++) P[i * 3 + j] = a.getComponent(i, j);
+      q = !p.stuff.sway || !fewer(P, I, 1.2) ? g : quietly(() => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, k === 'position' ? new THREE.BufferAttribute(P, 3) : g.attributes[k]); n.setIndex(I); n.computeBoundingBox(); n.computeBoundingSphere(); return n; });
+      farG.set(p, q);
+    }
+    any ||= q !== g; return { geo: q, stuff: p.stuff };
+  });
+  return any ? out : null;
 }
 // (close by, a plant's shadow shows its leaves: there it is thrown by the middle level, its pieces as one)
 const leafG = new Map<string, THREE.BufferGeometry>();
