@@ -1,0 +1,8 @@
+["kame","wander",390.8,99.2,4,"",1.54,"17.5 s to free"]
+["rakko","collect",-120.5,-300.2,5.78,"",1.35,"38.1 s to free"]
+["kame","watch",418.5,113.7,10.71,"",1.46,"14.4 s to free"]
+["rakko","pile",-120.4,-339.2,23.57,"blocked",2.15,"still there after 60 s, off by 0.11"]
+["rakko","pile",-120.6,-339,23.67,"",2.23,"46.4 s to free"]
+["kame","bask",419.7,111.8,29.69,"",1.23,"15.8 s to free"]
+["rakko","visit",-113.6,-270.4,58.34,"",1.52,"10.6 s to free"]
+done 7

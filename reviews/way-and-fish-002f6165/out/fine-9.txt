@@ -1,0 +1,7 @@
+["rakko","photo",-81.8,-217.4,2.99,"",1.13,"14.4 s to free"]
+["kame","wander",401.2,120,9.15,"blocked",1.43,"still there after 60 s, off by 0.20"]
+["rakko","forage",-80.8,-218.2,13.23,"",2.45,"11.5 s to free"]
+["rakko","pile",-120.4,-339.3,26.99,"blocked",2.17,"still there after 60 s, off by 0.12"]
+["rakko","pile",-120.9,-338.3,27.08,"",2.23,"10.4 s to free"]
+["rakko","collect",-81.2,-218.8,47.02,"",1.15,"9.9 s to free"]
+done 6

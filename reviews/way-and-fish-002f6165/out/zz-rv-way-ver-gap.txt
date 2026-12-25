@@ -1,0 +1,51 @@
+dot [ -58.8, -165.6 ] got away 51.1s looking 1.2 
+    0.0s looking/-/bad0 @-58.8,-165.6 b0.0
+    1.2s undefined/20/bad0 @-58.8,-165.6 b0.0
+    4.3s undefined/19/bad0 @-57.7,-164.4 b0.0
+    5.8s undefined/18/bad0 @-56.9,-164.1 b0.0
+    6.6s undefined/17/bad0 @-56.4,-164.1 b0.0
+    11.4s undefined/16/bad0 @-54.5,-166.1 b0.0
+lantern [ -58.8, -165.6 ] got away 56.2s looking 1.2 
+    0.0s looking/-/bad0 @-58.8,-165.6 b0.0
+    1.2s undefined/21/bad0 @-58.8,-165.6 b0.0
+    4.5s undefined/20/bad0 @-57.1,-163.5 b0.0
+    5.5s undefined/19/bad0 @-56.6,-162.9 b0.0
+    7.2s undefined/18/bad0 @-55.6,-161.9 b0.0
+    8.3s undefined/17/bad0 @-54.9,-161.6 b0.0
+    11.9s undefined/16/bad0 @-53.6,-162.2 b0.0
+rakko [ -58.8, -165.6 ] GIVEN UP undefined 104.5s looking 0.0 
+    0.0s undefined/17/bad0 @-58.8,-165.6 b0.0
+    4.6s undefined/-/bad0 @-58.4,-164.2 b0.0
+    5.0s undefined/17/bad0 @-58.3,-164.2 b0.0
+    5.3s undefined/-/bad0 @-58.3,-164.1 b0.0
+    5.5s undefined/13/bad0 @-58.2,-164.0 b0.0
+    5.7s undefined/-/bad0 @-58.2,-164.0 b0.0
+    5.9s undefined/13/bad0 @-58.1,-163.9 b0.0
+    6.1s undefined/-/bad0 @-58.1,-163.9 b0.0
+    6.3s undefined/13/bad0 @-58.1,-163.9 b0.0
+    6.5s undefined/-/bad0 @-58.0,-163.8 b0.0
+    6.8s undefined/13/bad0 @-58.0,-163.8 b0.0
+    6.9s undefined/-/bad0 @-57.9,-163.7 b0.0
+    7.3s undefined/13/bad0 @-57.9,-163.7 b0.0
+    7.4s undefined/-/bad0 @-57.8,-163.6 b0.0
+kame [ -58.8, -165.6 ] got away 217.2s looking 0.0 
+    0.0s undefined/19/bad0 @-58.8,-165.6 b0.0
+    7.1s undefined/-/bad0 @-58.4,-164.2 b0.0
+    7.4s undefined/13/bad0 @-58.3,-164.1 b0.0
+    7.5s undefined/-/bad0 @-58.3,-164.1 b0.0
+    7.7s undefined/13/bad0 @-58.3,-164.1 b0.0
+    7.8s undefined/-/bad0 @-58.3,-164.1 b0.0
+    8.1s undefined/13/bad0 @-58.2,-164.0 b0.0
+    8.3s undefined/-/bad0 @-58.2,-164.0 b0.0
+    8.5s undefined/13/bad0 @-58.2,-164.0 b0.0
+    8.7s undefined/-/bad0 @-58.2,-164.0 b0.0
+    8.8s undefined/13/bad0 @-58.1,-163.9 b0.0
+    9.0s undefined/-/bad0 @-58.1,-163.9 b0.0
+    9.1s undefined/13/bad0 @-58.1,-163.9 b0.0
+    9.2s undefined/-/bad0 @-58.1,-163.9 b0.0
+dot plain: arrived 48 
+lantern plain: got away 620 
+dot plain: got away 620 
+lantern plain: arrived 48 
+lantern plain: GIVEN UP undefined 1 [[-42.5,-165.5]]
+dot plain: GIVEN UP undefined 1 [[-43.1,-172.8]]

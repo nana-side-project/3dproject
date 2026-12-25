@@ -1,0 +1,4 @@
+[ 80.2, -78.2 ] keep false given up went no way world s 0.1 wall s 0.5 begun 0 frames >150ms 1 worst 498 median of those 498
+[ 80.2, -78.2 ] keep true given up went no way world s 0.1 wall s 0.4 begun 0 frames >150ms 1 worst 387 median of those 387
+[ 2.62, -105.55 ] keep false given up went no way world s 0.1 wall s 0.0 begun 0 frames >150ms 0 worst 1 median of those undefined
+[ 2.62, -105.55 ] keep true given up went no way world s 0.1 wall s 0.0 begun 0 frames >150ms 0 worst 1 median of those undefined

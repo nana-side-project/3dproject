@@ -1,0 +1,2 @@
+lantern standing dt 0.05 world 300.1 s task given up went undefined moved 113.7 looking frames 23 longest 1.2s searches begun 1 frames>100ms 0 worst 77 mean 0.2 lantern walked 0.0
+lantern walking dt 0.05 world 300.1 s task given up went undefined moved 115.2 looking frames 27 longest 1.4s searches begun 3 frames>100ms 0 worst 91 mean 0.5 lantern walked 234.9

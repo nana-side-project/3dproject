@@ -1,0 +1,15 @@
+gbr parrot pat 10 edge undefined bands undefined model undefined c3 undefined schools 3
+gbr sergeant pat 25 edge 1 bands undefined model undefined c3 [0.05,0.05,0.06] schools 5
+miyako sergeant pat 25 edge 1 bands undefined model undefined c3 [0.05,0.05,0.06] schools 5
+miyako hibudai pat 10 edge undefined bands undefined model undefined c3 undefined schools 4
+miyako gomamongara pat 10 edge undefined bands undefined model trigger c3 [0.82,0.62,0.14] schools undefined
+kayama sergeant pat 25 edge 1 bands undefined model undefined c3 [0.05,0.05,0.06] schools 5
+kayama hibudai pat 10 edge undefined bands undefined model undefined c3 undefined schools 4
+kayama gomamongara pat 10 edge undefined bands undefined model trigger c3 [0.82,0.62,0.14] schools undefined
+kayama oyabiccha pat 25 edge 0 bands 3 model undefined c3 [0.05,0.05,0.06] schools 5
+maldives gomamongara pat 10 edge undefined bands undefined model trigger c3 [0.82,0.62,0.14] schools undefined
+maldives oyabiccha pat 25 edge 0 bands 3 model undefined c3 [0.05,0.05,0.06] schools 5
+redsea gomamongara pat 10 edge undefined bands undefined model trigger c3 [0.82,0.62,0.14] schools undefined
+redsea oyabiccha pat 25 edge 0 bands 3 model undefined c3 [0.05,0.05,0.06] schools 5
+carnatic gomamongara pat 10 edge undefined bands undefined model trigger c3 [0.82,0.62,0.14] schools undefined
+galapagos panamicsergeant pat 25 edge 0 bands 5 model undefined c3 [0.05,0.05,0.06] schools 6

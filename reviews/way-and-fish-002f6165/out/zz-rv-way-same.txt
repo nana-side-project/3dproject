@@ -1,0 +1,12 @@
+{
+  pairs: 413,
+  buck: [ 45, 179, 188, 1 ],
+  searches: 426,
+  none: 20,
+  diff: 0,
+  wideOnly: 0,
+  gridOnly: 7,
+  msMain: 81647,
+  msNew: 9913
+}
+[]

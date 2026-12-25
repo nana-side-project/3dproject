@@ -1,0 +1,10 @@
+pat 6 on main mean 0.250
+fw 0.005 | px per unit 200 | code 0.360 | box 0.360 | on z>.25 (head) 0.00
+fw 0.0114 | px per unit 88 | code 0.360 | box 0.360 | on z>.25 (head) 0.00
+fw 0.02 | px per unit 50 | code 0.360 | box 0.360 | on z>.25 (head) 0.00
+fw 0.03 | px per unit 33 | code 0.360 | box 0.360 | on z>.25 (head) 0.00
+fw 0.05 | px per unit 20 | code 0.360 | box 0.360 | on z>.25 (head) 0.00
+fw 0.08 | px per unit 13 | code 0.362 | box 0.356 | on z>.25 (head) 0.00
+fw 0.12 | px per unit 8 | code 0.368 | box 0.350 | on z>.25 (head) 0.00
+fw 0.2 | px per unit 5 | code 0.380 | box 0.343 | on z>.25 (head) 0.00
+fw 0.3 | px per unit 3 | code 0.395 | box 0.331 | on z>.25 (head) 0.05

@@ -1,0 +1,15 @@
+stop after 2 fps 20 keep false end true | arrived 63.2s | looking 0.0 begun 0 | off at end 1.8 went arrived
+stop after 3 fps 20 keep false end true | arrived 54.1s | looking 0.0 begun 0 | off at end 1.8 went arrived
+stop after 3.8 fps 20 keep false end true | arrived 55.1s | looking 0.0 begun 0 | off at end 1.8 went arrived
+stop after 7 fps 20 keep false end true | arrived 55.4s | looking 0.0 begun 0 | off at end 1.8 went arrived
+natural, walks 40 m fps 20 keep false end false | given up 300.1s | looking 35.6 begun 78 | off at end 6.6 went undefined
+natural, walks 40 m fps 30 keep false end false | given up 33.1s | looking 0.8 begun 1 | off at end 116.3 went blocked
+natural, walks 40 m fps 60 keep false end false | given up 30.8s | looking 0.5 begun 2 | off at end 117.2 went blocked
+natural, walks 40 m fps 20 keep true end false | given up 31.2s | looking 1.2 begun 1 | off at end 116.7 went blocked
+natural, walks 40 m fps 30 keep true end false | given up 300.0s | looking 1.0 begun 2 | off at end 4.5 went undefined
+natural, walks 40 m fps 60 keep true end false | given up 29.6s | looking 0.5 begun 2 | off at end 118.4 went blocked
+natural, walks 40 m fps 20 keep true end true | given up 29.2s | looking 1.2 begun 1 | off at end 118.4 went blocked
+natural, walks 40 m fps 30 keep true end true | arrived 293.0s | looking 3.0 begun 4 | off at end 1.8 went arrived
+natural, walks 40 m fps 60 keep true end true | given up 29.5s | looking 0.5 begun 2 | off at end 118.0 went blocked
+natural, one always walking fps 20 keep true end true | given up 29.2s | looking 1.2 begun 1 | off at end 118.4 went blocked
+ring fps 20 keep true end true | given up 9.0s | looking 8.9 begun 1 | off at end 180.8 went no way

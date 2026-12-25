@@ -1,0 +1,3 @@
+natural spot, Lantern asks Dot dt 0.050 world 0.1 s (wall clock 0 s) task given up | went no way | moved 0.0 | looking 0.0 s, longest 0.0s | searches begun 0 | frames>100ms 0 worst 3 mean 3.2 | walker walked 0.0
+natural spot, 60 fps dt 0.017 world 0.0 s (wall clock 0 s) task given up | went no way | moved 0.0 | looking 0.0 s, longest 0.0s | searches begun 0 | frames>100ms 0 worst 4 mean 3.5 | walker walked 0.0
+Dot walled round, Lantern asks dt 0.050 world 0.1 s (wall clock 1 s) task given up | went no way | moved 0.0 | looking 0.0 s, longest 0.0s | searches begun 0 | frames>100ms 1 worst 1368 mean 1367.5 | walker walked 0.0

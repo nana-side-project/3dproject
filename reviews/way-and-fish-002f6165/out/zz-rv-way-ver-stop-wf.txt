@@ -1,0 +1,14 @@
+from [ 52, -125 ] dot walked 0.0 stopped at 0.1 | arrived 35.0s asker walked 19.9 nearest 1.72 at end 1.72 looking 0.0
+from [ 52, -125 ] dot walked 1.0 stopped at 1.7 | arrived 23.8s asker walked 18.8 nearest 1.79 at end 1.79 looking 0.0
+from [ 52, -125 ] dot walked 2.0 stopped at 3.4 | arrived 22.9s asker walked 18.1 nearest 1.79 at end 1.79 looking 0.0
+from [ 52, -125 ] dot walked 3.0 stopped at 5.1 | arrived 22.1s asker walked 17.4 nearest 1.77 at end 1.77 looking 0.0
+from [ 52, -125 ] dot walked 3.8 stopped at 6.4 | arrived 21.6s asker walked 17.1 nearest 1.78 at end 1.78 looking 0.0
+from [ 52, -125 ] dot walked 5.0 stopped at 8.3 | arrived 19.9s asker walked 15.7 nearest 1.78 at end 1.78 looking 0.0
+from [ 52, -125 ] dot walked 7.0 stopped at 11.7 | arrived 17.3s asker walked 13.7 nearest 1.76 at end 1.76 looking 0.0
+from [ 80.2, -78.2 ] dot walked 0.0 stopped at 0.1 | arrived 52.1s asker walked 41.3 nearest 1.78 at end 1.78 looking 0.0
+from [ 80.2, -78.2 ] dot walked 1.0 stopped at 1.7 | arrived 52.2s asker walked 41.7 nearest 1.78 at end 1.78 looking 0.0
+from [ 80.2, -78.2 ] dot walked 2.0 stopped at 3.4 | given up 300.1s asker walked 50.6 nearest 2.44 at end 2.46 looking 0.0
+from [ 80.2, -78.2 ] dot walked 3.0 stopped at 5.0 | given up 300.1s asker walked 50.7 nearest 3.35 at end 3.36 looking 0.0
+from [ 80.2, -78.2 ] dot walked 3.8 stopped at 6.4 | given up 300.1s asker walked 50.7 nearest 4.12 at end 4.14 looking 0.0
+from [ 80.2, -78.2 ] dot walked 5.0 stopped at 8.3 | arrived 53.9s asker walked 42.7 nearest 1.77 at end 1.77 looking 0.0
+from [ 80.2, -78.2 ] dot walked 7.0 stopped at 11.7 | given up 300.1s asker walked 51.7 nearest 3.15 at end 3.17 looking 0.0

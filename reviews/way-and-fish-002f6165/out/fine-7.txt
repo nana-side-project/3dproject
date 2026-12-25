@@ -1,0 +1,9 @@
+["rakko","pile",-120.8,-301.6,0.33,"blocked",1.49,"still there after 60 s, off by 0.10"]
+["rakko","pile",-121.4,-300.6,0.43,"",2.32,"10.8 s to free"]
+["lantern","fire",186.1,-259.1,1.02,"arrived",2.21,"4.4 s to free"]
+["lantern","explore",222,-185.7,16.49,"",3.26,"4.1 s to free"]
+["kame","watch",400.7,119.6,29.15,"arrived",1.36,"still there after 60 s, off by 1.86"]
+["rakko","collect",153.8,-46.2,33.69,"",1.98,"9.4 s to free"]
+["rakko","collect",122.9,-259.1,47.69,"",2.45,"11.4 s to free"]
+["lantern","rest",159.2,-176.3,49.62,"",5.6,"4 s to free"]
+done 8

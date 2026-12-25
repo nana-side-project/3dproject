@@ -1,0 +1,4 @@
+warm dt 0.0500 frame1 1844 later: n 0 p50 0 p95 0 max 0 over33 0 atonce 0 {"dot":"no way@1f/0.05s"}
+one dt 0.0167 frame1 1484 later: n 0 p50 0 p95 0 max 0 over33 0 atonce 0 {"dot":"no way@1f/0.02s"}
+four dt 0.0167 frame1 6635 later: n 0 p50 0 p95 0 max 0 over33 0 atonce 0 {"dot":"no way@1f/0.02s","lantern":"no way@1f/0.02s","rakko":"no way@1f/0.02s","kame":"no way@1f/0.02s"}
+four dt 0.0500 frame1 6629 later: n 0 p50 0 p95 0 max 0 over33 0 atonce 0 {"dot":"no way@1f/0.05s","lantern":"no way@1f/0.05s","rakko":"no way@1f/0.05s","kame":"no way@1f/0.05s"}
