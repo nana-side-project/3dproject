@@ -39,7 +39,7 @@ Object.defineProperty(globalThis, 'document', { configurable: true, value: { cre
 let bad = 0;
 const want = (what: string, ok: boolean, got = '') => { if (!ok) bad++; console.log(`${what}: ${got} — ${ok ? 'PASS' : 'FAIL'}`); };
 const WX = { ok: true, at: 0, cloud: 0.7, rain: 0, code: 2, wind: 3, windDir: 90, gust: 5, pressure: 1012, typhoon: false, source: 'test', record: { station: 'test', at: '' } };
-const RAFTS: [number, number][] = [[75, -81]], CELLS: [[number, number], string][] = [[[59, -84], '73,-88'], [[75, -81], '73,-88'], [[71, -80], '73,-88'], [[22, -102], '17,-110'], [[-35.3, -144], '-28,-154'], [[59.2, -78.9], '73,-88'], [[123, -70], 'none']];
+const RAFTS: [number, number][] = [[75, -81]], CELLS: [[number, number], string][] = [[[59, -84], '73,-88'], [[75, -81], '73,-88'], [[71, -80], '73,-88'], [[22, -102], '17,-110'], [[-35.3, -144], '-28,-154'], [[59.2, -78.9], '73,-88'], [[123, -70], '125,-74'], [[91, -78], '91,-84'], [[49.28, -76.73], 'none']];
 /** The island as it is found (or as the save has it), with the hut up, an island seen, rope in store and no raft yet, its place at `raft`. */
 function island(raft?: [number, number]) {
   const O: any = buildOcean(loc), R = O.residents, V = R.village, dot = R.list.find((r: any) => r.id === 'dot'), cam = new THREE.Vector3();
@@ -67,15 +67,16 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
   const { V, dot, R, H } = A, noon = sim, none = (what: string, set: () => void, back: () => void) => { set(); R.update(0.001, sim, new THREE.Vector3()); dot.holding = 'wood'; const o = A.step(), [, n] = draws(() => H.wanted()); dot.holding = ''; const o2 = A.step(); back(); return !o && !o2 && n === 0 ? '' : what; };
   const seen = V.map.seen, wrong = [
     none('hut not up', () => { dot.stats.built = 23; }, () => { dot.stats.built = 24; }), none('no island seen', () => { V.map.seen = {}; }, () => { V.map.seen = seen; }),
-    none('raft whole', () => { V.raft.parts = 6; }, () => { V.raft.parts = 0; }), none('pieces enough', () => { V.spare = 2; V.raft.parts = 4; }, () => { V.spare = 0; V.raft.parts = 0; }),
+    none('raft whole', () => { V.raft.parts = 6; }, () => { V.raft.parts = 0; }),
     none('typhoon', () => R.setWeather({ ...WX, typhoon: true }), () => R.setWeather(WX)), none('rain', () => R.setWeather({ ...WX, rain: 2 }), () => R.setWeather(WX)),
     none('too late in the day to cross yet', () => { sim = Date.parse('2026-10-07T14:00:01+09:00'); }, () => { sim = noon; }),
     none('dark', () => { sim += 13 * 3.6e6; }, () => { sim = noon + 24 * 3.6e6; }),
   ].filter(Boolean);
-  { const at = (t: string, reached: any) => { sim = Date.parse(`2026-10-07T${t}+09:00`); V.map.reached = reached; R.update(0.001, sim, new THREE.Vector3()); dot.holding = 'wood'; const w = H.wanted(); dot.holding = ''; return w; }, was = V.map.reached, r = [at('13:59:58', {}), at('14:00:01', {}), at('14:00:01', { sopunu: 1 })]; V.map.reached = was; sim = noon + 24 * 3.6e6;
+  { const at = (t: string, reached: any) => { sim = Date.parse(`2026-10-07T${t}+09:00`); V.map.reached = reached; R.update(0.001, sim, new THREE.Vector3()); dot.holding = 'wood'; const w = H.wanted(); dot.holding = ''; return w; }, was = V.map.reached, r = [at('13:59:58', {}), at('14:00:01', {}), at('14:00:01', { sopunu: 1 })]; V.spare = 2; V.raft.parts = 4; const put = at('13:00:00', {}); V.spare = 0; V.raft.parts = 0; V.map.reached = was; sim = noon + 24 * 3.6e6;
+    want('1 pieces put by enough for the raft: wanted all the same, to fit them', put, `${put}`);
     want('1 begun by two in the afternoon, until the first crossing is made', r.join() === 'true,false,true', r.join()); }
   R.update(0.001, sim, new THREE.Vector3()); Object.assign(V.raft, { parts: 0, hauled: false }); const s = saved(R);
-  want('1 before it is wanted: not offered, no draw, nothing drawn, no field in the save', !wrong.length && !H.group() && !('beachBench' in s.village), wrong.join(', ') || `eight states, from ${new Date(noon + 9 * 3.6e6).toISOString().slice(0, 16)}`);
+  want('1 before it is wanted: not offered, no draw, nothing drawn, no field in the save', !wrong.length && !H.group() && !('beachBench' in s.village), wrong.join(', ') || `seven states, from ${new Date(noon + 9 * 3.6e6).toISOString().slice(0, 16)}`);
 }
 { // 2
   const top = tideTop(loc), said: string[] = []; let ok = true;
@@ -90,7 +91,7 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
 }
 { // 3
   const { V, dot, H, R } = A; dot.holding = ''; dot.task = null; const o = A.step(); dot.holding = 'wood'; const ready = A.step();
-  const told = o?.ready === false && o.needs === '流木を持っていること' && ready && ready.ready !== false && ready.label === '筏のそばの浜に、部材を筏に合わせて削る作業台を作る（1/2。木2本と縄4m）';
+  const told = o?.ready === false && o.needs === '木を持っていること' && ready && ready.ready !== false && ready.label === '筏のそばの浜に、部材を筏に合わせて削る作業台を作る（1/2。木2本と縄4m）';
   const p = at(A); give(A, 'wood', 'shorebench:build'); await A.run(20); const kept = dot.task?.kind === 'shorebench' && dot.task.arrived && !V.beachBench && dot.holding === 'wood' && !H.group(); dot.task = null;
   const ns: string[] = []; let noRope = false;
   for (let k = 1; k <= 2; k++) {
@@ -130,7 +131,7 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
     const up = [raft[0] + (h.x - raft[0]) * 0.45, raft[1] + (h.z - raft[1]) * 0.45], ways = [raft, up, H.stand(p), R.pierHost.landing()].map((q: any) => !!findPath(60, -142, q[0], q[1], cost)); ok &&= ways.every(Boolean); said.push(`${cell}: ${ways.filter(Boolean).length}/4`); }
   want('7 the ways to the raft, to where it is hauled up, to the bench and to the pier are open', ok, said.join(', '));
 }
-for (const [name, raft] of [['5', null], ['9', [123, -70]]] as [string, [number, number] | null][]) { // 5 and 9: by habit alone, the first raft
+for (const [name, raft] of [['5', null], ['9', [49.28, -76.73]]] as [string, [number, number] | null][]) { // 5 and 9: by habit alone, the first raft
   store.clear(); sim = Date.parse('2026-10-08T09:40:00+09:00'); const I = island(raft ?? RAFTS[0]), V = I.V; V.house.rope = 0; if (!raft) { V.raft.x = NaN; V.raft.z = NaN; }
   I.dot.stats.built = 23; await I.run(5); const early = Number.isFinite(V.raft.x) && !raft; I.dot.stats.built = 24;
   const orig = Math.random; if (!raft) { let k = 0; const one = mulberry32(3); Math.random = () => { k++; return one(); }; }   // (a stream of its own: the place its raft gets is the same each time this check is run)
