@@ -69,7 +69,7 @@ const EXACT: Record<string, string> = {
   '次に空を眺める場所を確かめている': 'checking where to watch the sky next', '気になる場所へ歩いている': 'walking to a place that caught its interest',
   '水面で転がりながら毛づくろいしている': 'rolling at the surface, grooming', '沖で仰向けに浮かんでいる': 'floating on its back offshore', '泳ぎながら柱を立てている': 'swimming, raising a post',
   '筏の部材に、流木を削っている': 'shaping driftwood into a raft log',
-  '流木を浜の作業台へ運んでいる': 'carrying driftwood to the workbench on the beach', '浜に作業台を作る流木を運んでいる': 'bringing driftwood for a workbench on the beach',
+  '木を浜の作業台へ運んでいる': 'carrying wood to the workbench on the beach', '浜に作業台を作る木を運んでいる': 'bringing wood for a workbench on the beach',
   '筏のそばに、作業台を作っている': 'building a workbench beside the raft', '浜の作業台で、筏の部材を削っている': 'shaping a raft log at the workbench on the beach',
   '部材を、筏に当てに運んでいる': 'taking a log to try against the raft', '部材を筏に当てて、削る所を見ている': 'holding a log to the raft, seeing where to trim',
   '部材を浜の作業台へ運んでいる': 'carrying a log to the workbench on the beach', '浜の作業台で、部材を筏に合わせている': 'trimming a log at the beach workbench to fit the raft',
