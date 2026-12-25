@@ -1,0 +1,15 @@
+{
+ "id": "hamasasage", "lane": "H", "name": "ハマササゲ, Vigna marina (one plant of the field)",
+ "builder": "src/robots/residents.ts (PLOTS: crops), src/robots/things2-table.ts (dressPlot)",
+ "note": "One of the four plants of a plot, foot in the soil at the origin, at its true size in every state: the island must not scale it. g12 to g100: the plant at so much of its growth, each with more leaves, runners, flowers and pods than the one before. sown: the pressed place where a seed went in. dry, dry-young: what a storm leaves. It fills a square of +-.298 and may be turned by quarter turns: four of them stay within the plot's 1.15 m.",
+ "states": {
+  "sown": { "without": ["shadow"] },
+  "g12": {}, "g25": {}, "g37": {}, "g50": {}, "g60": {}, "g75": {}, "g88": {}, "g100": {}, "dry-young": {}, "dry": {}
+ },
+ "triangles": { "near": 2150, "mid": 760, "far": 90, "shadow": 68 },
+ "upto": { "near": 4.2, "mid": 10.5 },
+ "materials": 3, "bytes": 1000000, "anchors": {}, "sway": "plant",
+ "textures": { "mame": 512 },
+ "stage": { "sample": "Scaevola", "cam": { "fill": 0.8 } },
+ "sources": [ "leaf picture: own (paint.py)", "shape: own, after the sizes, colours and stages the project's science team gave" ]
+}
