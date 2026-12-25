@@ -17,7 +17,7 @@ import { AIRLIT } from '../render/airlit';
 import { AIRLIT2, look2Mat, quietIds } from '../render/light2';
 import { OPEN2 } from '../render/open2';
 import { frustumOf, inView } from './plant-cull';
-import { ground2Uniforms } from '../render/ground2';
+import { ground2Uniforms, SAND2 } from '../render/ground2';
 
 type Rnd = () => number;
 const rnd = (a: number): Rnd => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -48,7 +48,7 @@ class Shape {
 const mul = (c: V, k: number): V => [c[0] * k, c[1] * k, c[2] * k];
 // a pebble or a worn bit of coral: a lump, flat beneath, half buried
 function pebble() {
-  const S = new Shape(), r = rnd(11), R = 7, L = 3;
+  const S = new Shape(), r = rnd(11), R = 7, L = 2;
   const top = S.v([0, 0.62, 0], [0, 1, 0], [1, 1, 1], 0, 0);
   for (let l = 1; l <= L; l++) for (let k = 0; k < R; k++) { const a = (k + l * 0.5) / R * 6.283, e = l / L, q = Math.sin(e * 1.75) * (0.88 + r() * 0.24), y = Math.cos(e * 1.75) * 0.62; S.v([Math.cos(a) * q, y, Math.sin(a) * q], [0, 1, 0], mul([1, 1, 1], 0.72 + 0.28 * Math.max(0, y) / 0.62 + r() * 0.05), 0, 0); }
   for (let k = 0; k < R; k++) S.tri(top, 1 + (k + 1) % R, 1 + k);
@@ -94,7 +94,7 @@ function coral() {
 }
 // a dry leaf of the beach forest, curled: eight facets a side of its midrib
 function dryLeaf() {
-  const S = new Shape(), N = 5;
+  const S = new Shape(), N = 4;
   for (let i = 0; i <= N; i++) { const t = i / N, z = t * 2 - 1, w = 0.46 * Math.pow(Math.max(0, 1 - Math.abs(z) ** 2.3), 0.72) * (1 - 0.14 * z), y = 0.05 + 0.20 * z * z + 0.10 * z; for (const s of [-1, 0, 1]) S.v([s * w, y + (s ? 0.42 * w * (0.6 + 0.4 * z) : 0), z], [0, 1, 0], mul([1, 1, 1], s ? 1 : 1.12), 1, 0, z, s); }
   for (let i = 0; i < N; i++) for (const s of [0, 1]) { const a = i * 3 + s; S.tri(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
   S.smooth();
@@ -121,7 +121,7 @@ function tuft(n: number, seg: number, seed: number, wide: number, thin: number) 
 }
 // beach morning glory: runners along the sand, a leaf on a stalk every hand's breadth (two-lobed, like a goat's foot), and
 // a few pink flowers (m: its true size, about 2.6 m from end to end)
-function vine(seed: number) {
+function vine(seed: number, rows = 5) {
   const S = new Shape(), r = rnd(seed);
   const leaf = (at: V, yaw: number, L: number, col: V) => {
     const from = S.p.length / 3, tilt = 0.12 + r() * 0.35, ca = Math.cos(yaw), sa = Math.sin(yaw), rot = (x: number, y: number, z: number): V => { const Y = y * Math.cos(tilt) - z * Math.sin(tilt), Z = y * Math.sin(tilt) + z * Math.cos(tilt); return [at[0] + x * ca - Z * sa, at[1] + Y, at[2] + x * sa + Z * ca]; };
@@ -130,8 +130,8 @@ function vine(seed: number) {
     for (const s of [-1, 1]) { const e = edge.map(([x, z]) => S.v(rot(s * x * L, x * L * 0.30, z * L), [0, 1, 0], col, 1, 0.3, z * 2 - 1, s)); const T = (a: number, b: number, c: number) => (s > 0 ? S.tri(a, c, b) : S.tri(a, b, c)); T(mid[0], e[0], e[1]); T(mid[0], e[1], mid[1]); T(mid[1], e[1], e[2]); T(mid[1], e[2], e[3]); T(mid[1], e[3], mid[2]); T(mid[2], e[3], e[4]); }
     S.smooth(from); for (let k = from; k < S.p.length / 3; k++) if (S.n[k * 3 + 1] < 0) for (let j = 0; j < 3; j++) S.n[k * 3 + j] *= -1;
   };
-  for (let q = 0; q < 5; q++) {
-    let x = -1.25 + r() * 0.5, z = (q - 2) * 0.27 + (r() - 0.5) * 0.2, a = (r() - 0.5) * 0.5; const P: V[] = [], n = 13;
+  for (let q = 0; q < rows; q++) {
+    let x = -1.25 + r() * 0.5, z = (q - (rows - 1) / 2) * 0.27 + (r() - 0.5) * 0.2, a = (r() - 0.5) * 0.5; const P: V[] = [], n = 13;
     for (let i = 0; i < n; i++) { P.push([x, 0.012 + 0.018 * Math.abs(Math.sin(i * 1.7 + q)), z]); a += (r() - 0.5) * 0.5 - z * 0.12; x += Math.cos(a) * 0.19; z += Math.sin(a) * 0.19; }
     tube(S, P, P.map((_, i) => 0.0065 * (1 - 0.6 * i / n)), [0.50, 0.29, 0.17], 4);
     for (let i = 1; i < n; i++) for (const s of r() < 0.9 ? [-1, 1] : [r() < 0.5 ? -1 : 1]) {
@@ -175,7 +175,7 @@ const bitMat = () => mat(
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */
-interface Kind { geo: () => THREE.BufferGeometry; cell: number; R: number; max: number; cast?: boolean; put: (x: number, z: number, r: Rnd, G: Ground, out: Put) => void; tries: number;
+interface Kind { name: string; geo: () => THREE.BufferGeometry; cell: number; R: number; max: number; /** it throws a shadow: with this much of it (blades come one after another) */ cast?: number; put: (x: number, z: number, r: Rnd, G: Ground, out: Put) => void; tries: number;
   /** at the foot of a shrub: what gathers there. at(x, z): the ground there (null: not to lie there); R: how wide the shrub is */ foot?: (s: Shrub, r: Rnd, at: (x: number, z: number, clear?: number) => Ground | null, out: Put) => void }
 export interface Shrub { x: number; z: number; r: number }
 type Put = (x: number, z: number, s: number, tint: V, tilt?: number, sink?: number, sy?: number) => void;
@@ -188,22 +188,25 @@ const onSand = (G: Ground) => G.sand * (1 - G.can) * (1 - G.rock) * sm(0.95, 1.2
 // (round a shrub: at an angle and so far out of its middle, in its own widths)
 const round = (s: Shrub, r: Rnd, a0: number, a1: number): [number, number] => { const a = r() * 6.283, q = s.r * (a0 + (a1 - a0) * r()); return [s.x + Math.cos(a) * q, s.z + Math.sin(a) * q]; };
 const KINDS: Kind[] = [
-  { geo: pebble, cell: 4, R: 13, max: 2600, tries: 90, put: (x, z, r, G, o) => { const s = 0.006 + 0.011 * -Math.log(1 - r() * 0.97); if (r() < onSand(G) * (0.10 + 0.75 * drift(x, z) ** 3)) o(x, z, s, vary(r() < 0.8 ? pick(PALE, r) : pick(GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); } },
-  { geo: shell, cell: 4, R: 13, max: 700, tries: 14, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.08 + 0.9 * drift(x + 40, z) ** 3)) o(x, z, 0.015 + r() * 0.022, vary(pick(PALE, r), r, 0.12), 0.5, 0.12); } },
-  { geo: coral, cell: 4, R: 15, max: 700, tries: 12, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.06 + 0.9 * drift(x, z + 70) ** 3)) o(x, z, 0.018 + r() * 0.036, vary(pick(PALE, r), r, 0.14), 0.2, 0.3); } },
-  { geo: dryLeaf, cell: 4, R: 17, max: 2600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); },
+  { name: 'pebble', geo: pebble, cell: 4, R: 13, max: 4200, tries: 90, put: (x, z, r, G, o) => { const s = 0.007 + 0.012 * -Math.log(1 - r() * 0.97); if (r() < onSand(G) * (0.10 + 0.75 * drift(x, z) ** 3)) o(x, z, s, vary(r() < 0.8 ? pick(PALE, r) : pick(GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); } },
+  { name: 'shell', geo: shell, cell: 4, R: 13, max: 1000, tries: 14, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.08 + 0.9 * drift(x + 40, z) ** 3)) o(x, z, 0.015 + r() * 0.022, vary(pick(PALE, r), r, 0.12), 0.5, 0.12); } },
+  { name: 'coral', geo: coral, cell: 4, R: 15, max: 700, tries: 12, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.06 + 0.9 * drift(x, z + 70) ** 3)) o(x, z, 0.018 + r() * 0.036, vary(pick(PALE, r), r, 0.14), 0.2, 0.3); } },
+  { name: 'leaf', geo: dryLeaf, cell: 4, R: 17, max: 3600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); },
     foot: (s, r, at, o) => { for (let k = 0; k < 22; k++) { const [x, z] = round(s, r, 0.35, 1.5); if (at(x, z)) o(x, z, 0.036 + r() * 0.032, vary(r() < 0.86 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); } } },
-  { geo: twig, cell: 4, R: 17, max: 500, tries: 7, put: (x, z, r, G, o) => { if (G.h > 0.95 && r() < sm(0.2, 0.7, G.can) * 0.55 + sm(0.1, 0.5, G.edge) * 0.05) o(x, z, 0.10 + r() * 0.24, vary([0.40, 0.31, 0.23], r, 0.5), 0.15, 0.05); } },
-  { geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 460, cast: true, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
+  { name: 'twig', geo: twig, cell: 4, R: 17, max: 500, tries: 7, put: (x, z, r, G, o) => { if (G.h > 0.95 && r() < sm(0.2, 0.7, G.can) * 0.55 + sm(0.1, 0.5, G.edge) * 0.05) o(x, z, 0.10 + r() * 0.24, vary([0.40, 0.31, 0.23], r, 0.5), 0.15, 0.05); } },
+  { name: 'tuft', geo: () => tuft(20, 3, 71, 1, 0.0185), cell: 8, R: 42, max: 760, cast: 0.35, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
     foot: (s, r, at, o) => { for (let k = 0, n = 3 + Math.floor(r() * 5), a = r() * 6.283; k < n; k++) { a += r() < 0.6 ? 0.22 + r() * 0.2 : 1.2 + r() * 1.5; const q = s.r * (0.86 + 0.26 * r()), x = s.x + Math.cos(a) * q, z = s.z + Math.sin(a) * q; if (at(x, z, 0)) o(x, z, 0.20 + r() * 0.20, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.35); } } },
-  { geo: () => tuft(9, 2, 72, 1.5, 0.022), cell: 4, R: 16, max: 3000, tries: 90, put: (x, z, r, G, o) => { const w = Math.max(0, 1 - G.sand * 1.6 - G.rock * 1.5) * (1 - sm(0.2, 0.6, G.can)) * sm(0.9, 1.2, G.h); if (w > 0.05 && r() < w * (0.35 + 0.65 * drift(x * 2, z * 2))) o(x, z, 0.07 + r() * 0.10, vary([0.95, 1, 0.9], r, 0.3), 0.15, 0.02); } },
-  { geo: () => vine(5), cell: 8, R: 48, max: 150, cast: true, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
+  { name: 'blades', geo: () => tuft(9, 2, 72, 1.5, 0.022), cell: 4, R: 16, max: 3000, tries: 90, put: (x, z, r, G, o) => { const w = Math.max(0, 1 - G.sand * 1.6 - G.rock * 1.5) * (1 - sm(0.2, 0.6, G.can)) * sm(0.9, 1.2, G.h); if (w > 0.05 && r() < w * (0.35 + 0.65 * drift(x * 2, z * 2))) o(x, z, 0.07 + r() * 0.10, vary([0.95, 1, 0.9], r, 0.3), 0.15, 0.02); } },
+  { name: 'vine', geo: () => vine(5), cell: 8, R: 38, max: 170, cast: 0.4, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
     foot: (s, r, at, o) => { if (r() < 0.42) { const [x, z] = round(s, r, 1.35, 1.7), G = at(x, z, 0.75); if (G && G.h > 1.15 && G.sand > 0.6) o(x, z, 0.8 + r() * 0.3, vary([1, 1, 1], r, 0.16), 0, 0, 1); } } },
-  { geo: stone, cell: 8, R: 46, max: 220, cast: true, tries: 0, put: () => {},
+  { name: 'creeper', geo: () => vine(8, 2), cell: 8, R: 24, max: 60, cast: 1, tries: 0, put: () => {} },   // (two runners of the same: ocean/yard2.ts)
+  { name: 'boulder', geo: stone, cell: 8, R: 46, max: 320, cast: 1, tries: 0, put: () => {},
     foot: (s, r, at, o) => { if (r() < 0.6) { const a = r() * 6.283, big = 0.13 + r() * 0.17; for (let k = 0, n = 1 + Math.floor(r() * 2.6); k < n; k++) { const b = a + k * 0.42, q = s.r * (0.95 + 0.1 * r()) + big * 0.4, x = s.x + Math.cos(b) * q, z = s.z + Math.sin(b) * q; if (at(x, z, 0.05)) o(x, z, big * (k ? 0.35 + r() * 0.3 : 1), vary(r() < 0.75 ? [1.12, 1.1, 1.06] : [0.86, 0.84, 0.82], r, 0.16), 0.3, 0.12, 0.8 + r() * 0.4); } } } },
 ];
 
-export interface BitsWorld { f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
+/** One more thing in a square: where, how large, its colour, how it lies (ocean/yard2.ts). */
+export interface Extra { x: number; z: number; s: number; tint: V; tilt: number; sink: number; sy: number }
+export interface BitsWorld { extra?: (kind: string) => Extra[] | undefined; f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
   /** nothing solid within r of here, and nobody's home or work */ clear: (x: number, z: number, y: number, r: number) => boolean;
   /** the shrubs that stand apart on the sand, whose middle is in this square */ shrubs?: (x0: number, z0: number, x1: number, z1: number) => Shrub[];
   /** somewhere they live, work or walk: nothing at all lies there */ kept: (x: number, z: number) => boolean }
@@ -230,7 +233,7 @@ export class GroundBits {
         mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.decor = true; group.add(mesh);
         g.computeBoundingSphere(); const all = new Float32Array(k.max * 16), tints = new Float32Array(k.max * 4); let shade: THREE.InstancedMesh | null = null;
         if (k.cast) {   // (on no layer a camera looks at: only the shadows' own, render/land-shadow.ts)
-          const q = new THREE.BufferGeometry(), t = new THREE.InstancedBufferAttribute(tints, 4); for (const a in g.attributes) if (a !== 'aI') q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); q.setAttribute('aI', t); t.setUsage(THREE.DynamicDrawUsage);
+          const q = new THREE.BufferGeometry(), t = new THREE.InstancedBufferAttribute(tints, 4); for (const a in g.attributes) if (a !== 'aI') q.setAttribute(a, g.attributes[a]); q.setIndex(k.cast < 1 ? Array.from(g.index!.array).slice(0, Math.round(g.index!.count / 3 * k.cast) * 3) : g.index); q.setAttribute('aI', t); t.setUsage(THREE.DynamicDrawUsage);
           shade = new THREE.InstancedMesh(q, casts, 1); shade.instanceMatrix = new THREE.InstancedBufferAttribute(all, 16); shade.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           shade.count = 0; shade.visible = false; shade.frustumCulled = false; shade.matrixAutoUpdate = false; shade.layers.disableAll(); shade.userData.decor = shade.userData.l2Near = true; group.add(shade);
         }
@@ -274,6 +277,7 @@ export class GroundBits {
         const q = rnd(cellSeed(Math.round(b.x * 50), Math.round(b.z * 50), ki + 80));
         o.k.foot(b, q, (x, z, clear) => { const h = w.f(x, z); if (h < 0.7 || w.kept(x, z) || (clear !== undefined && !w.clear(x, z, h, clear))) return null; return { h, can: w.can(x, z), sand: w.sand(x, z), rock: w.rock(x, z), edge, clear: () => true }; }, lay(q));
       }
+      const more = w.extra?.(o.k.name); if (more) { const x0 = i * C, z0 = j * C, q = rnd(cellSeed(i, j, ki + 120)), put = lay(q); for (const e of more) if (e.x >= x0 && e.x < x0 + C && e.z >= z0 && e.z < z0 + C) put(e.x, e.z, e.s, e.tint, e.tilt, e.sink, e.sy); }
       for (let t = 0; t < o.k.tries; t++) {
         const x = (i + r()) * C, z = (j + r()) * C, h = w.f(x, z), q = rnd(cellSeed(i * 131 + t, j, ki + 40));   // (its own numbers: how many one uses never shifts the next)
         if (h < 0.5 || w.kept(x, z)) continue;
@@ -326,25 +330,37 @@ export class GroundBits {
 }
 
 /* ---------- the field's dug soil ---------- */
-let soilG: THREE.BufferGeometry | null = null, soilM: THREE.ShaderMaterial | null = null;
-/** A dug plot drawn as earth heaped into rows, crumbling away at its edge, in place of its flat brown slab (the slab's own
- *  mesh, its place and when it is seen are as they were: robots/residents.ts PLOTS). */
+let soilM: THREE.ShaderMaterial | null = null;
+/** The plots' slabs, dug or not (seen: dug). */
+export const soils: THREE.Mesh[] = [];
+/** A dug plot drawn as earth heaped into rows, crumbling away into the sand round it, in place of its flat brown slab (the
+ *  slab's own mesh, its place and when it is seen are as they were: robots/residents.ts PLOTS). */
 export function soilLook(mesh: THREE.Mesh) {
   quietIds(() => {
-    if (!soilG) {
-      const N = 28, W = 1.34, g = new THREE.PlaneGeometry(W, W, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), z = p.getZ(i), wob = 0.03 * Math.sin(x * 9.1 + z * 3) + 0.02 * Math.sin(z * 17 + x * 5), e = Math.min(W / 2 - Math.abs(x) + wob, W / 2 - Math.abs(z) + wob);
-        p.setY(i, -0.045 + 0.085 * sm(0, 0.13, e) + 0.024 * Math.cos(z / 1.2 * 4 * 6.2832 + 0.5 * Math.sin(x * 3)) * sm(0.04, 0.16, e) + 0.007 * Math.sin(x * 31 + z * 7) * Math.sin(z * 37 - x * 11));
-      }
-      g.computeVertexNormals(); soilG = g;
-      soilM = look2Mat(mat(`varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = position.xz; vR = normalize(modelMatrix[0].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
-        `${AIRLIT}${AIRLIT2}${OPEN2} uniform highp sampler2DArray tG2; varying vec3 vWp; varying vec3 vN; varying vec2 vL; varying vec2 vR;
-         void main(){ vec4 t = texture(tG2, vec3(vL / 1.2, 6.0)); vec2 s = (t.ba - 0.502) * 1.3; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
-           vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)), alb = t.r * mix(vec3(0.62, 0.50, 0.39), vec3(0.80, 0.62, 0.46), t.g);
-           float e = min(0.67 - abs(vL.x), 0.67 - abs(vL.y)) + (t.r - 0.48) * 0.12; alb = mix(vec3(0.80, 0.71, 0.58), alb, smoothstep(0.0, 0.11, e)) * mix(vec3(1.0), vec3(0.80, 0.825, 0.87), s2Wet());
-           float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); vec3 c = airLit2(alb, n, vWp, 0.0, vis, op.w * open2Bodies(vWp, n)); gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
+    if (!soilM) {
+      soilM = look2Mat(mat(`attribute float aE; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = vec3(position.xz, aE); vR = normalize(modelMatrix[0].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+        `${AIRLIT}${AIRLIT2}${OPEN2} uniform highp sampler2DArray tG2; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying vec2 vR;
+         void main(){ vec2 q = vL.xy + vWp.xz * 0.13; vec4 t = texture(tG2, vec3(q / 1.2, 6.0)), b = texture(tG2, vec3(q.yx / 0.37 + 0.3, 6.0)), k = texture(tG2, vec3(q / 0.8 + 0.6, 1.0)); vec2 s = (t.ba - 0.502) * 1.4 + (b.ba - 0.502).yx * 1.5 + (k.ba - 0.502) * 2.6; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
+           vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)); float up = clamp(vN.y, 0.0, 1.0);
+           vec3 alb = clamp((0.5 * t.r + 0.5 * b.r) * 2.5 - 0.72 + (k.r - 0.5) * 0.35, 0.09, 1.0) * mix(vec3(0.54, 0.405, 0.295), vec3(0.76, 0.585, 0.44), clamp(t.g * 0.7 + b.g * 0.3, 0.0, 1.0)) * mix(0.72, 1.06, smoothstep(0.72, 0.99, up));
+           float e = vL.z + (b.r - 0.48) * 0.16 + (t.g - 0.4) * 0.05; alb = mix(mix(${SAND2}, alb, 0.72), alb, smoothstep(-0.03, 0.06, e)) * mix(vec3(1.0), vec3(0.84, 0.845, 0.86), s2Wet());
+           float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); float oc = op.w * open2Bodies(vWp, n); vec3 c = airLit2(alb, n, vWp, 0.0, vis, oc); float am = l2Amb, wt = s2Wet(); c = l2Sheen(c, n, vWp, 0.45, wt * 0.4, vis, oc); l2Amb = am; gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
     }
-    mesh.geometry = soilG; mesh.material = soilM!; mesh.userData.soil = true;
+    mesh.geometry = heaped(mesh, null); mesh.material = soilM!; mesh.userData.soil = true; soils.push(mesh);
   });
+}
+// one plot's earth (each its own: no two crumble alike), laid on the sand as it slopes there; aE: how far in from its edge
+function heaped(mesh: THREE.Mesh, f: ((x: number, z: number) => number) | null) {
+  const N = 36, W = 1.56, g = new THREE.PlaneGeometry(W, W, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute, E = new Float32Array(p.count), G = mesh.parent?.position, a = mesh.parent?.rotation.y ?? 0, c = Math.cos(a), s = Math.sin(a), k = (G?.x ?? 0) * 3.1 + (G?.z ?? 0) * 5.7, y0 = (G?.y ?? 0) + mesh.position.y;
+  const no = (x: number, z: number, q: number) => Math.sin(x * q + 1.7 * Math.sin(z * q * 0.7 + k) + k) * Math.sin(z * q * 1.1 + 1.3 * Math.sin(x * q * 0.8 - k) + k * 1.7);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), rim = 0.075 * no(x, z, 5) + 0.05 * no(x, z, 12) + 0.028 * no(x, z, 29), cor = Math.hypot(Math.max(0, Math.abs(x) - 0.42), Math.max(0, Math.abs(z) - 0.42)), e = 0.195 - cor + rim;
+    const wx = (G?.x ?? 0) + x * c + z * s, wz = (G?.z ?? 0) - x * s + z * c, ground = f ? f(wx, wz) - y0 : -0.01, rows = Math.cos((z + 0.05 * no(x, z, 3.1) + 0.03 * no(x, z, 9)) / 0.36 * 6.2832 + k), up = 0.55 + 0.6 * no(x, z, 4.3) + 0.35 * no(x, z, 11);
+    E[i] = e; p.setY(i, ground + 0.07 * sm(-0.045, 0.15, e) - 0.035 * (1 - sm(-0.09, -0.02, e)) + (0.026 * rows * up + 0.014 * no(x, z, 17) + 0.022 * Math.max(0, no(x + 3, z, 37)) * Math.max(0, no(x, z + 1, 23) + 0.3) + 0.007 * no(x, z, 61)) * sm(-0.02, 0.14, e));
+  }
+  g.setAttribute('aE', new THREE.BufferAttribute(E, 1)); g.computeVertexNormals(); return g;
+}
+/** The dug plots' earth laid on the sand as it is drawn (once each). */
+export function shapeSoil(f: (x: number, z: number) => number) {
+  for (const m of soils) if (m.visible && m.parent && !m.userData.laid) quietIds(() => { m.userData.laid = true; m.geometry.dispose(); m.geometry = heaped(m, f); });
 }

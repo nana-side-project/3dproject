@@ -22,10 +22,13 @@ import soilU from '../assets/tex/g2_soil.webp';
 
 // the pictures, each a layer of ONE texture: a shader may read sixteen textures in all on Windows (ANGLE/D3D11), and the
 // ground has the seabed's and the land's others to carry. (url, and its mean, shown until it has come)
-const PICS: [string, number, number][] = [[sandU, 0.736, 0.42], [trodU, 0.5, 0], [litterU, 0.445, 0.45], [rootsU, 0.155, 0], [turfU, 0.4, 0.63], [crownsU, 0.56, 0.55], [soilU, 0.48, 0.4]];
-const array = (N: number, data: Uint8Array<ArrayBuffer>) => { const t = new THREE.DataArrayTexture(data, N, N, PICS.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const PICS: [string, number, number][] = [[sandU, 0.736, 0.42], [trodU, 0.5, 0], [litterU, 0.445, 0.45], [rootsU, 0.155, 0], [turfU, 0.4, 0.63], [crownsU, 0.56, 0.55], [soilU, 0.48, 0.4]], LAYERS = PICS.length + 1, YL = PICS.length;   // (and one layer more, no picture: the map of the ground about the house, yardMap below)
+/** The dry sand's colour as others blend into it (ocean/ground-bits.ts). */
+export const SAND2 = 'vec3(0.80, 0.665, 0.53)';
+const array = (N: number, data: Uint8Array<ArrayBuffer>) => { const t = new THREE.DataArrayTexture(data, N, N, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const mean = (k: number) => [PICS[k][1] * 255, PICS[k][2] * 255, 128, 128];
-const T = quietIds(() => { if (!LOOK2) return {}; const t = array(1, new Uint8Array(PICS.flatMap((_, k) => mean(k)))); t.needsUpdate = true; return { tG2: { value: t } }; }) as { tG2: { value: THREE.DataArrayTexture } };
+const YSIDE = 46;   // (m: the yard's map, 4.5 cm a point)
+const T = quietIds(() => { if (!LOOK2) return {}; const t = array(1, new Uint8Array([...PICS.flatMap((_, k) => mean(k)), 0, 0, 0, 0])); t.needsUpdate = true; return { tG2: { value: t }, uG2Yard: { value: new THREE.Vector4(0, 0, 1 / YSIDE, 0) } }; }) as { tG2: { value: THREE.DataArrayTexture }; uG2Yard: { value: THREE.Vector4 } };
 
 // one grey picture of four squares → the four channels of one layer
 async function load(k: number, out: Uint32Array) {
@@ -40,11 +43,12 @@ async function load(k: number, out: Uint32Array) {
 }
 const SIZE = 1024; let asked = false, here = 0;
 async function loadAll() {
-  const out = new Uint32Array(SIZE * SIZE * PICS.length);
+  const out = new Uint32Array(SIZE * SIZE * LAYERS);
   // (one after another, so that no frame has two to unpack; one that will not come is asked for again, and is else left at its mean)
   for (let k = 0; k < PICS.length; k++) for (let t = 0; ; t++) {
     try { await load(k, out); break; } catch { if (t > 2) { const [a, b, c, d] = mean(k).map(Math.round); out.fill((a | (b << 8) | (c << 16) | (d << 24)) >>> 0, k * SIZE * SIZE, (k + 1) * SIZE * SIZE); break; } await new Promise((ok) => setTimeout(ok, 3000)); }
   }
+  if (yard) out.set(new Uint32Array(yard.buffer), YL * SIZE * SIZE);
   quietIds(() => {
     const t = array(SIZE, new Uint8Array(out.buffer)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     T.tG2.value.dispose(); T.tG2.value = t; here = PICS.length;
@@ -54,6 +58,20 @@ async function loadAll() {
 export function ground2Uniforms() {
   if (LOOK2 && !asked && typeof document !== 'undefined') { asked = true; loadAll(); }
   return T;
+}
+/** The ground about the house (ocean/yard2.ts): four things, 0..1, in one more layer of the ground's texture — the ground's
+ *  shader has no texture to spare. 0: earth spilled about the plots; 1: worn by feet; 2: leaves gathered; 3: ash. Painted anew
+ *  when they have built, dug or moved. paint(what, x, z, r, f): f over what lies within r of (x, z), the larger value kept. */
+let yard: Uint8Array | null = null;
+export function yardMap(at: [number, number], draw: (paint: (what: 0 | 1 | 2 | 3, x: number, z: number, r: number | [number, number], f: (x: number, z: number) => number) => void) => void) {
+  if (!LOOK2) return; yard ??= new Uint8Array(SIZE * SIZE * 4); yard.fill(0); const Y = yard, S = YSIDE / SIZE, x0 = at[0] - YSIDE / 2, z0 = at[1] - YSIDE / 2;
+  draw((what, x, z, r, f) => {
+    const [rx, rz] = typeof r === 'number' ? [r, r] : r, i0 = Math.max(0, Math.floor((x - rx - x0) / S)), i1 = Math.min(SIZE - 1, Math.ceil((x + rx - x0) / S)), j0 = Math.max(0, Math.floor((z - rz - z0) / S)), j1 = Math.min(SIZE - 1, Math.ceil((z + rz - z0) / S));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = 255 * f(x0 + (i + 0.5) * S, z0 + (j + 0.5) * S), k = (j * SIZE + i) * 4 + what; if (v > Y[k]) Y[k] = v; }
+  });
+  T.uG2Yard.value.set(x0, z0, 1 / YSIDE, 1);
+  const t = T.tG2.value, d = t.image as { data: Uint8Array; width: number }; if (d.width !== SIZE) return;   // (the pictures are not here yet: it goes with them)
+  d.data.set(Y, YL * SIZE * SIZE * 4); t.addLayerUpdate(YL); t.needsUpdate = true;
 }
 /** How many of the pictures are here (LAB). */
 export const ground2Ready = () => here;
@@ -69,7 +87,9 @@ uniform highp sampler2DArray tG2;
 `;
 export const GROUND2_HEAD = /* glsl */ `
 ${G2_TWICE}
+uniform vec4 uG2Yard;
 vec2 g2Slope;   // (the ground's slope at the last point asked: landNormal)
+vec2 g2Rain;    // (how wet the open ground is with rain; how much of it stands in a puddle: landLit)
 `;
 /** In landAlbedo, instead of its own sand, grass, litter and rock: p, wp, ph, cv, fw and pl are given; gives a, landW, landCan,
  *  sandW and g2Slope. */
@@ -90,17 +110,31 @@ export const GROUND2_ALBEDO = /* glsl */ `
   sandW = max(sandW, 1.0 - hi) * (1.0 - rockW * 0.6);
   float litterW = canE * max(0.0, 1.0 - sandW * 0.7 - rockW);
   // (each looked up only where there is some of it: nothing below asks for the others)
-  if (sandW > 0.0) {
+  // (the ground about the house, as it is lived on: yardMap)
+  vec2 yu = (p - uG2Yard.xy) * uG2Yard.z; vec4 yd = vec4(0.0);
+  if (uG2Yard.w > 0.5 && abs(yu.x - 0.5) < 0.495 && abs(yu.y - 0.5) < 0.495) yd = textureGrad(tG2, vec3(yu, 7.0), gx * uG2Yard.z, gy * uG2Yard.z);
+  // (the leaves' share of what is sand and leaves: a metre and more from bare sand to a floor of them)
+  float wander = (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.22, sl = sandW + litterW;
+  float leafC = smoothstep(0.02, 0.95, cv.r + wander * smoothstep(0.0, 0.12, cv.r) * 0.9) * (1.0 - 0.6 * smoothstep(0.35, 1.0, cv.g + wander * 0.6));
+  leafC = max(leafC, litterW / max(sl, 1e-3) * smoothstep(0.35, 0.75, cv.r + wander * 0.5));
+  float lived = uG2Yard.w * (1.0 - smoothstep(0.34, 0.49, length(yu - 0.5)));   // (and a few blown about the yard, more here, fewer there)
+  leafC = max(leafC, lived * 0.4 * smoothstep(0.42, 0.85, n1 * 0.45 + n2 * 0.35 + n3 * 0.2)); leafC = max(leafC, yd.b * (0.75 + wander * 0.8)) * hi * (1.0 - 0.9 * smoothstep(0.1, 0.6, yd.g));
+  litterW = sl * step(0.01, leafC);
+  if (sl > 0.0) {
     G2TWICE(1.0, p / 5.0, gx / 5.0, gy / 5.0, n1, tT)
     tB = textureGrad(tG2, vec3(qB, 1.0), qBx, qBy);   // (the walked sand's shapes once more, six times as large: low heaps and hollows)
   }
   if (litterW > 0.0) {
     G2TWICE(2.0, p / 1.6, gx / 1.6, gy / 1.6, n2, tL)
+    // (a second kind among them, smaller and turned: patches of the one, patches of the other)
+    vec4 tM = textureGrad(tG2, vec3(g2r * p / 0.93 + 0.37, 2.0), g2r * gx / 0.93, g2r * gy / 0.93); tM.ba = ((tM.ba - 0.502) * g2r) * 0.8 + 0.502;
+    tL = mix(tL, tM, smoothstep(0.46, 0.54, n3 * 0.55 + n2 * 0.45 + (tM.r - tL.r) * 0.35));
     tR = textureGrad(tG2, vec3(q5, 3.0), q5x, q5y);
   }
   if (grassW > 0.0) tG = textureGrad(tG2, vec3(p / 1.5, 4.0), gx / 1.5, gy / 1.5);   // (once: the island has only patches of it)
-  float sl = sandW + litterW, lq = litterW / max(sl, 1e-3);
-  lq = smoothstep(0.0, 1.0, (lq - 0.5) * 1.9 + 0.5 + (tL.r - 0.44) * 1.3 * (1.0 - abs(lq * 2.0 - 1.0)) - (tT.r - 0.5) * 0.5);
+  // (which leaves lie there: each has a tone of its own, tL.g; the more are to lie, the more tones do. Far off, their share)
+  float lone = smoothstep(1.0 - leafC, 1.06 - leafC, tL.g + 0.02) * smoothstep(0.17, 0.30, tL.r), farL = smoothstep(0.004, 0.02, fw);
+  float lq = mix(max(lone, smoothstep(0.62, 0.98, leafC + (tL.r - 0.44) * 0.3)), leafC * leafC, farL * 0.8) * step(0.01, leafC);
   litterW = sl * lq; sandW = sl - litterW;
   float gs = grassW + sandW, gq = grassW / max(gs, 1e-3);
   gq = smoothstep(0.0, 1.0, (gq - 0.5) * 1.7 + 0.5 + (tG.r - 0.4) * 1.6 * (1.0 - abs(gq * 2.0 - 1.0)));
@@ -109,11 +143,20 @@ export const GROUND2_ALBEDO = /* glsl */ `
   sandW /= wsum; grassW /= wsum; litterW /= wsum; rockW /= wsum;
   // sand: warm coral white; walked on in places; by the water smoothed over by it
   float dryH = smoothstep(0.55, 1.2, wp.y), trod = dryH * mix(0.45, 1.0, smoothstep(0.3, 0.6, n1));
-  vec3 sand = mix(vec3(0.88, 0.75, 0.625), vec3(0.835, 0.732, 0.64), tS.g) * mix(1.0, tS.r / 0.736, 0.85);
-  sand *= (1.0 + (tT.r - 0.5) * 0.44 * trod) * (1.0 + (tB.r - 0.5) * 0.2) * mix(vec3(1.0), ph / max(pl, 0.05), 0.1);
-  sand = mix(sand, vec3(0.93, 0.87, 0.79), tT.g * 0.55 * dryH);
+  vec3 sand = mix(vec3(0.835, 0.695, 0.553), vec3(0.79, 0.665, 0.54), tS.g) * mix(1.0, tS.r / 0.736, 0.6);
+  sand *= (1.0 + (tT.r - 0.5) * 0.15 * trod) * (1.0 + (tB.r - 0.5) * 0.3) * (0.93 + 0.14 * smoothstep(0.25, 0.75, n1 * 0.6 + n2 * 0.4)) * mix(vec3(1.0), ph / max(pl, 0.05), 0.06);
+  sand = mix(sand, vec3(0.90, 0.81, 0.69), tT.g * 0.6 * dryH);
+  // where they walk it is pressed and a little darker; earth from the plots, ash about the fire, dust of leaves under the shrubs
+  vec4 tE = vec4(0.48, 0.4, 0.502, 0.502); float earth = 0.0, ash = 0.0, worn = smoothstep(0.15, 0.75, yd.g + (n3 - 0.5) * 0.5);
+  if (yd.r + yd.a > 0.0) {
+    tE = textureGrad(tG2, vec3(p / 0.9, 6.0), gx / 0.9, gy / 0.9);
+    earth = smoothstep(0.42, 0.98, yd.r * 1.12 + (tE.r - 0.48) * 1.5 + (n3 - 0.5) * 0.55 + (tS.r - 0.736) * 0.8); ash = smoothstep(0.2, 1.0, yd.a + (tE.g - 0.4) * 0.5 + (n3 - 0.5) * 0.5) * step(0.01, yd.a);
+    sand = mix(sand, clamp(tE.r * 2.1 - 0.53, 0.1, 1.0) * mix(vec3(0.54, 0.405, 0.295), vec3(0.76, 0.585, 0.44), tE.g), earth * 0.94);
+    sand = mix(sand, vec3(0.30, 0.27, 0.245) * (0.75 + 0.5 * tE.r), ash * 0.62);
+  }
+  sand *= mix(1.0, mix(0.90, 1.07, worn), lived) * mix(vec3(1.0), vec3(0.80, 0.745, 0.69), yd.b * 0.55 * (1.0 - lq));
   // the forest floor: leaves, thinner where it is swept bare, roots across it
-  vec3 litter = tL.r * mix(vec3(0.86, 0.70, 0.55), vec3(1.02, 0.77, 0.50), tL.g) * (0.86 + 0.28 * n1);
+  vec3 litter = tL.r * mix(mix(vec3(0.76, 0.63, 0.51), vec3(1.02, 0.78, 0.52), smoothstep(0.1, 0.6, tL.g)), vec3(1.14, 0.99, 0.72), smoothstep(0.6, 0.95, tL.g)) * (0.86 + 0.28 * n1);
   float bareL = tR.r * (1.0 - smoothstep(0.34, 0.6, tL.r)) * 0.8;
   litter = mix(litter, vec3(0.3, 0.235, 0.175) * (0.8 + 0.5 * tS.r), bareL);
   litter = mix(litter, vec3(0.40, 0.325, 0.25) * (0.55 + 0.7 * tL.r), tR.g * 0.85);
@@ -125,11 +168,15 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   // rain: the open ground darkens, sand most (render/sky2.ts: the weather as this sky shows it)
-  a *= mix(vec3(1.0), vec3(0.80, 0.825, 0.87), s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW));
+float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.83, 0.835, 0.85), rainW);
+  // (and stands in the hollows: where the walked sand's shapes, large and small, lie lowest)
+  float pud = 0.0; if (s2Wet() > 0.0) pud = s2Wet() * (1.0 - smoothstep(0.415, 0.45, tB.r * 0.62 + tT.r * 0.26 + n2 * 0.12 - 0.03 * worn)) * sandW * dryH * (1.0 - earth);
+  a = mix(a, a * vec3(0.70, 0.71, 0.72), pud); g2Rain = vec2(rainW * (sandW + 0.5 * litterW), pud);
   landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
   // (the wide heaps only under a light from high up: a low one would lay their backs in shade, like that of leaves where no tree stands)
-  g2Slope = sandW * (sS * 0.38 * mix(0.35, 1.0, dryH) + sT * 1.15 * trod + sB * 0.6 * smoothstep(0.05, 0.35, uL2Dir.y)) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8;
+  vec2 sE = (tE.ba - 0.502) * 2.0;
+  g2Slope = (1.0 - pud) * (sandW * (mix(sS * 0.75 * mix(0.35, 1.0, dryH) * (1.0 - 0.35 * worn) + sT * 1.6 * trod, sE * 1.1, earth) + sB * 0.6 * smoothstep(0.05, 0.35, uL2Dir.y)) + litterW * (sL * 1.25 * (1.0 - bareL * 0.6) + sR * 1.6) + grassW * sG * 0.9 + rockW * rn * 0.8);
 `;
 
 /* ---------- the forest's surface from afar ---------- */

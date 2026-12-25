@@ -66,7 +66,7 @@ float open2Bodies(vec3 p, vec3 n){
 `;
 
 export interface OpenWorld { drawn: (x: number, z: number) => number; can: (x: number, z: number) => number; half: number; near: () => number; felled: () => number;
-  /** Where the residents live now (ocean/ground-bits.ts keeps clear of it). */ live: (at: [number, number][], offs?: number[][]) => void }
+  /** Where the residents live now (ocean/ground-bits.ts keeps clear of it). */ live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => void }
 interface Who { id: string; pos: { x: number; y: number; z: number }; sp: { home: [number, number] }; model?: unknown }
 
 export class OpenSky {

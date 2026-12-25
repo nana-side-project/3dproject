@@ -109,3 +109,12 @@ LATE=25,9 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' np
 ```
 
 `draw=60` is needed on both sides: without it the look-off page lowers its resolution when frames are slow, and the new targets take 80 draws of chance. `LATE` holds the first page back by the frames look 2 needs more to load (compare the two frame counts printed).
+
+## 家のまわりの地面 / The ground about the house (look 2)
+
+- `src/ocean/yard2.ts` lays what gathers about Dot's home, in groups: half-sunk stones with grass at the foot, bleached branches, husks, creepers, drifts of shells and leaves, shoots round the stumps, low plants where the wood thins out. The places come from the place itself (a hash). It reads `keptOff` (residents.ts), the solids and the island's own things, and writes nothing the world knows. What is higher than a sole stands only within 0.6 m of something solid, or it is a tuft, a creeper or a low plant.
+- The small things among them go into the draws of `src/ocean/ground-bits.ts` (`extra`), the models by `many`.
+- `yardMap` (src/render/ground2.ts) paints four things into an eighth layer of the ground's own texture, since the ground's shader has all its sixteen: earth spilled about the plots, ways worn by feet, leaves gathered, ash about the fire. 46 m square, 4.5 cm a point, painted again only when they build, dig or fell.
+- The dug plots are heaped by `soilLook` / `shapeSoil` (ground-bits.ts), each on the sand as it slopes there. The model `hatake` is no longer drawn.
+- Rain: `g2Rain` (how wet, how much of a puddle) goes from the ground's colour to its light (`landLit`, shore.ts). Puddles stand where the walked sand's shapes lie lowest.
+- LAB: `seaglass.cur.shore.yard.stats()` says how many of each, and how long laying and painting took.
