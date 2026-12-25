@@ -27,6 +27,7 @@ const O2 = {
   uOpW: { value: new THREE.Vector4(0, 0, 1 / SIDE, 0) },      // the square: its corner, 1 / its side, how strongly it is used
   uOpY: { value: 0 },                                         // the height of the air grid's lowest layer
   uOpMap: { value: new THREE.Vector4(0, 0, 0, 0) },           // the island's map: its corner, 1 / its side, whether there is one
+  uOpL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },   // plants left out before the camera: where, how wide, how much (open2Thin)
   uOpB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -1000, 0, 1)) }, uOpH: { value: new THREE.Vector4(1, 1, 1, 1) },   // the residents: their middles and half widths; their half heights
 };
 if (LOOK2) { quietIds(() => { const t = () => { const d = new THREE.DataTexture(new Uint8Array([128, 255, 128, 255]), 1, 1, THREE.RGBAFormat); d.needsUpdate = true; return d; }; O2.tOpG.value = t(); O2.tOpA.value = t(); }); Object.assign(L2U, O2); }   // (so every look-2 material has them: light2.ts look2Mat)
@@ -36,7 +37,9 @@ if (LOOK2) { quietIds(() => { const t = () => { const d = new THREE.DataTexture(
 export const OPEN2 = /* glsl */ `
 #ifndef OPEN2_DEF
 #define OPEN2_DEF
-uniform sampler2D tOpG; uniform sampler2D tOpA; uniform vec4 uOpW; uniform float uOpY; uniform vec4 uOpMap; uniform vec4 uOpB[4]; uniform vec4 uOpH;
+uniform sampler2D tOpG; uniform sampler2D tOpA; uniform vec4 uOpW; uniform float uOpY; uniform vec4 uOpMap; uniform vec4 uOpB[4]; uniform vec4 uOpH; uniform vec4 uOpL[4];
+// (under a plant left out before the camera, as if most of it were not there)
+vec4 open2Lift(vec4 o, vec2 p){ float k = 0.0; for (int i = 0; i < 4; i++) k = max(k, uOpL[i].w * smoothstep(uOpL[i].z * 1.7, uOpL[i].z * 0.7, distance(p, uOpL[i].xy))); return vec4(o.xyz * (1.0 - 0.5 * k), mix(o.w, max(o.w, 0.86), k * 0.85)); }
 float open2Edge(vec2 u){ vec2 e = smoothstep(vec2(0.5), vec2(0.42), abs(u - 0.5)); return e.x * e.y * uOpW.w; }
 float open2Map(vec2 xz){ return mix(1.0, textureLod(tOpG, clamp((xz - uOpMap.xy) * uOpMap.z, ${(0.5 / MAPN).toFixed(5)}, ${(1 - 0.5 / MAPN).toFixed(5)}) * vec2(${(MAPN / GN).toFixed(5)}, ${(MAPN / GH).toFixed(5)}) + vec2(0.0, ${(GN / GH).toFixed(5)}), 0.0).r, uOpMap.w); }
 vec4 open2At(vec3 wp){
@@ -44,13 +47,13 @@ vec4 open2At(vec3 wp){
   vec2 q = vec2((clamp(u.x, ${(0.5 / AIR[0]).toFixed(4)}, ${(1 - 0.5 / AIR[0]).toFixed(4)}) + l0) / ${AIR[1].toFixed(1)}, clamp(u.y, 0.0, 1.0));
   vec4 a = mix(textureLod(tOpA, q, 0.0), textureLod(tOpA, q + vec2(${(1 / AIR[1]).toFixed(4)}, 0.0), 0.0), l - l0);
   float m = open2Map(wp.xz), k = open2Edge(u) * smoothstep(${((AIR[1] + 0.5) * LAY).toFixed(2)}, ${((AIR[1] - 1) * LAY).toFixed(2)}, wp.y - uOpY);
-  return mix(vec4(0.0, m, 0.0, m), vec4(a.xyz, min(a.w, 1.0)), k);
+  return open2Lift(mix(vec4(0.0, m, 0.0, m), vec4(a.xyz, min(a.w, 1.0)), k), wp.xz);
 }
 // what a face turned to n sees of it: less where its own side is the hidden one (never quite none: what hides the sky is lit too)
 float open2Face(vec4 o, vec3 n){ return clamp((o.w + dot(o.xyz, n) + 0.35) / (1.35 + n.y), 0.0, 1.0); }
 vec4 open2Ground(vec3 wp){
   vec2 u = (wp.xz - uOpW.xy) * uOpW.z; vec4 a = textureLod(tOpG, clamp(u, ${(0.5 / GN).toFixed(5)}, ${(1 - 0.5 / GN).toFixed(5)}) * vec2(1.0, ${(GN / GH).toFixed(5)}), 0.0);
-  return mix(vec4(0.0, 1.0, 0.0, 1.0) * open2Map(wp.xz), vec4(a.xyz, min(a.w, 1.0)), open2Edge(u));
+  return open2Lift(mix(vec4(0.0, 1.0, 0.0, 1.0) * open2Map(wp.xz), vec4(a.xyz, min(a.w, 1.0)), open2Edge(u)), wp.xz);
 }
 // how much of the sky the residents leave the ground at p (each an ellipsoid standing on it)
 float open2Bodies(vec3 p, vec3 n){
@@ -64,6 +67,9 @@ float open2Bodies(vec3 p, vec3 n){
 }
 #endif
 `;
+
+/** The plants left out before the camera now (ocean/ghost.ts): their soft shade thins as they do. The four that matter most. */
+export function open2Thin(l: readonly { x: number; z: number; r: number; g: number }[]) { for (let i = 0; i < 4; i++) { const p = l[i]; if (p) O2.uOpL.value[i].set(p.x, p.z, p.r, p.g); else O2.uOpL.value[i].w = 0; } }
 
 export interface OpenWorld { drawn: (x: number, z: number) => number; can: (x: number, z: number) => number; half: number; near: () => number; felled: () => number;
   /** Where the residents live now (ocean/ground-bits.ts keeps clear of it). */ live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => void }

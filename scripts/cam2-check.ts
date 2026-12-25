@@ -1,0 +1,39 @@
+// Headless check of the stream's camera of look 2 (docs/look-camera.md — pure: src/live/cam2.ts):
+//   A open ground: three quarters from the front, head, middle and feet in sight, clear of the ground
+//   B a trunk where it would stand and one on the way: neither taken; nor when the resident walks behind one
+//   C sea to one side, a wood to the other: the sea behind, as long as the face still shows
+//   D a resident that turns its head at its work: the camera stands still, not even trembling
+//   E a better side found: not before the view has been held HOLD s; not while a line is being said; a wide one is a cut
+//   F one that walks by trunks: the lens never in one, no jump but at a cut
+//   G shut in all round: nowhere (today's camera is used)
+//   H the search draws no chance, and gives the same answer again
+//   I the residents are only read
+// Usage: npx tsx --import ./scripts/node-assets.mjs scripts/cam2-check.ts
+import { Camera2, HOLD, turn, type World2 } from '../src/live/cam2';
+import type { Solid, Who } from '../src/live/fleet';
+
+let bad = 0; const want = (what: string, ok: boolean, got: unknown = '') => { if (!ok) bad++; console.log(`${what}: ${got} ${ok ? 'ok' : 'FAIL'}`); };
+const solids = (list: Solid[]) => ({ each: (x: number, z: number, rad: number, f: (s: Solid) => void) => { for (const s of list) if (Math.abs(s.x - x) < rad + s.r && Math.abs(s.z - z) < rad + s.r) f(s); } });
+const trunk = (x: number, z: number, r = 0.3): Solid => ({ x, z, r, y0: 0, y1: 9, kind: 'trunk' });
+const who = (head = 0): Who & { pos: { x: number; y: number; z: number }; head: number } => ({ id: 'dot', pos: { x: 0, y: 1, z: 0 }, head, sp: { living: false } });
+const world = (o: Partial<World2> = {}): World2 => ({ h: () => 1, over: () => -1e9, ...o }), deg = 180 / Math.PI;
+let drawn = 0; const chance = Math.random; Math.random = () => { drawn++; return chance(); };
+const best = (r: Who, w: World2) => new Camera2(() => w).best(r) as any;
+{ const r = who(0.7), f = best(r, world()), a = Math.abs(turn(f.a, r.head)) * deg, s = new Camera2(() => world()).step(r, 0.02)!;
+  want('A the face shows, three quarters from the front', a >= 20 && a <= 65 && f.parts.face > 0.9 && s.y >= 1.4, `${a.toFixed(0)}° from its face, ${f.d} m, ${f.up} m up`); }
+{ const r = who(), free = best(r, world()), at = (k: number) => trunk(Math.sin(free.a) * free.d * k, Math.cos(free.a) * free.d * k), on = best(r, world({ solids: solids([at(0.5)]) })), in1 = best(r, world({ solids: solids([at(1)]) }));
+  const d = (f: any, t: Solid) => Math.hypot(Math.sin(f.a) * f.d - t.x, Math.cos(f.a) * f.d - t.z);
+  want('B a trunk on the way, or where it would stand: from elsewhere', Math.abs(turn(on.a, free.a)) > 0.05 && d(in1, at(1)) > 0.6, `${(turn(on.a, free.a) * deg).toFixed(0)}° round; ${d(in1, at(1)).toFixed(2)} m from the trunk`); }
+{ const sea = world({ h: (x) => (x > 8 ? -2 : 1), over: (x) => (x < -6 ? 9 : -1e9) }), f = best(who(0), sea);
+  want('C the sea behind it, not the wood', Math.sin(f.a) < -0.1 && f.parts.sea > 0.05 && f.parts.face > 0.5, `sea ${f.parts.sea.toFixed(2)}, face ${f.parts.face.toFixed(2)}`); }
+{ const r = who(), c = new Camera2(() => world()); let p = c.step(r, 0.05)!, most = 0; for (let k = 0; k < 400; k++) { r.head = 0.35 * Math.sin(k * 0.4); const q = c.step(r, 0.05)!; most = Math.max(most, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)); p = q; }
+  want('D its head turning at its work: the camera stands still', most < 1e-6 && c.stats.cuts + c.stats.glides === 0, `${most.toExponential(1)} m a frame at most, ${c.stats.cuts} cuts`); }
+{ const go = (talking: boolean) => { const r = who(), c = new Camera2(() => world()); let t = 0; for (; t < 4; t += 0.05) c.step(r, 0.05); r.head = Math.PI; for (; t < 40 && !(c.stats.cuts + c.stats.glides); t += 0.05) c.step(r, 0.05, [], talking); return { t, c: c.stats.cuts }; }, a = go(false), b = go(true);
+  want('E its back turned: another side, once the view has been held; never in a line said', a.t > HOLD * 0.6 && a.t < 30 && a.c === 1 && b.t >= 40, `after ${a.t.toFixed(1)} s, a cut; while a line is said: none in ${b.t.toFixed(0)} s`); }
+{ const T: Solid[] = []; for (let k = 0; k < 40; k++) T.push(trunk(((k * 7.3) % 16) - 8, k * 1.7 - 4)); const free = T.filter((s) => Math.abs(s.x) > 0.8), S = solids(free), r = who(0), c = new Camera2(() => world({ solids: S })); let p: any = null, cuts = 0, inside = 0, jump = 0;
+  for (let k = 0; k < 1200; k++) { r.pos.z += 0.9 * 0.05; const q = c.step(r, 0.05)!; if (!q) continue; if (free.some((s) => Math.hypot(s.x - q.x, s.z - q.z) < s.r)) inside++; if (p && c.stats.cuts === cuts) jump = Math.max(jump, Math.hypot(q.x - p.x, q.z - p.z)); cuts = c.stats.cuts; p = q; }
+  want('F walking through trunks: never in one, no jump but at a cut', !inside && jump < 0.35, `in one ${inside} frames; ${(jump / 0.05).toFixed(1)} m/s at most; ${c.stats.cuts} cuts and ${c.stats.glides} glides in a minute`); }
+{ const ring: Solid[] = []; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; ring.push(trunk(Math.cos(a) * 2, Math.sin(a) * 2, 0.45)); } const c = new Camera2(() => world({ solids: solids(ring) })); want('G shut in all round: nowhere', c.best(who()) === null && c.step(who(), 0.05) === null); }
+{ const w = world({ plants: () => [[{ x: 2, z: 2, y0: 1, y1: 3, r: 0.8 }]] }), a = JSON.stringify(best(who(0.3), w)), b = JSON.stringify(best(who(0.3), w)); want('H no chance drawn, the same answer again', drawn === 0 && a === b, `${drawn} draws`); }
+{ const r = who(0.3), before = JSON.stringify(r), c = new Camera2(() => world()); Object.freeze(r); Object.freeze(r.pos); for (let k = 0; k < 100; k++) c.step(r, 0.05, [r]); want('I the resident is only read', JSON.stringify(r) === before); }
+console.log(bad ? `FAIL (${bad})` : 'all ok'); process.exit(bad ? 1 : 0);

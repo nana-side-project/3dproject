@@ -6,6 +6,9 @@
 //  - Who casts: every mesh whose material says so (light2.ts look2Mat), with its own vertex shader — so it sways, bends
 //    and hides as it is drawn. The plants stand by the thousand in meshes packed with what each camera sees
 //    (ocean/plant-cull.ts): here they are taken from the lists of all of them, and nothing is packed for the light.
+//  - A plant left out before the camera (ocean/ghost.ts) lets most of the light through too: its shadow breaks up into
+//    flecks and all but goes, at the pace the plant itself does (THIN, thinMat). In the near square only, which holds all of the
+//    view that is close enough to be stood in the way of.
 //  - The near square: the plants near it gathered (light2.ts look2Plants), the trees in their coarser shape; of these only
 //    what can throw its shadow into the view: a caster is followed down the light's way to the ground, and left out when
 //    all of that is out of sight, or further along the light than the near square is read (NEAR2: a low sun looks down the
@@ -16,7 +19,6 @@
 //    the old (SPREAD frames), then takes its place at once; after a cut, or a leap of the clock, all of it in one frame.
 //    What moves is not in it: not the residents, nor a thing until it has stood still a while. The wind is left out.
 //  - The two are drawn by one light, the far one's, so that a shadow does not break where the one gives way to the other.
-//  - A plant seen through (ocean/ghost.ts) still casts: its shadow would otherwise come and go with the camera.
 //  - The look only: nothing here is read by the world; three.js's ids come from a stream of their own.
 import * as THREE from 'three';
 import { U } from './common';
@@ -39,8 +41,20 @@ const CAST_FS = 'void main(){}';
  *  tree's shadow is long, so little that its end moves a hand's width or two. */
 const turnOf = (y: number) => Math.min(0.003, Math.max(2e-4, 0.25 * y * y / 8));
 
-interface Row { src: THREE.InstancedMesh; plant: { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry }; all: { n: number; mat: Float32Array; ver: number } }
-interface Proxy { mesh: THREE.InstancedMesh; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; eye: THREE.Vector3; view: number; seen: number }
+const THIN = 0.86;                    // how much of the light a plant left out lets by
+const uGo = { value: new THREE.Vector2() };   // (where the near square's texels lie on the light's own grid: the flecks stay put as the view moves)
+/** A caster that lets light by in flecks a hand or so across, as much as its instance colour's red says. */
+function thinned(m: THREE.ShaderMaterial): THREE.ShaderMaterial {
+  m.vertexShader = m.vertexShader.replace(/void\s+main\s*\(\s*\)\s*\{/, `varying float vThin; void main(){\n#ifdef USE_INSTANCING_COLOR\nvThin = instanceColor.r;\n#else\nvThin = 0.0;\n#endif\n`);
+  m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, `varying float vThin; uniform vec2 uGo;
+    float thH(vec2 p){ return fract(52.9829189 * fract(dot(mod(p, 289.0), vec2(0.06711056, 0.00583715)))); }
+    float thN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(thH(i), thH(i + vec2(1.0, 0.0)), f.x), mix(thH(i + vec2(0.0, 1.0)), thH(i + vec2(1.0, 1.0)), f.x), f.y); }
+    void main(){ { vec2 q = gl_FragCoord.xy + uGo; float k = clamp(thN(q / 9.0) * 0.65 + thN(q / 4.0 + 17.0) * 0.35, 0.0, 1.0); if (smoothstep(0.12, 0.88, k) < vThin * ${THIN.toFixed(2)}) discard; }\n`);
+  m.uniforms = { ...m.uniforms, uGo }; return m;
+}
+
+interface Row { src: THREE.InstancedMesh; plant: { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry }; all: { n: number; mat: Float32Array; ver: number; col?: Float32Array; painted?: number } }
+interface Proxy { mesh: THREE.InstancedMesh; thin: THREE.InstancedMesh | null; painted: number; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; eye: THREE.Vector3; view: number; seen: number }
 interface Thing { mesh: THREE.Mesh; hash: number; since: number; wait: number; seen: number; x: number; z: number; r: number }
 interface Bin { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; a: Float32Array; n: number; tris: number; wide: number; hi: number; mesh: THREE.InstancedMesh | null }
 /** A far square: where, by which light, in which part of the map, and what stood there. */
@@ -99,12 +113,12 @@ export class LandShadow {
   }
   // the material a caster is drawn into the map with: its own vertex shader, and nothing (or its cut-out) for the rest.
   // calm: with no wind, for the square that is kept (a shadow caught at the end of its sway would jump when drawn again)
-  private castMat(src: THREE.ShaderMaterial, inst: boolean, calm = false) {
+  private castMat(src: THREE.ShaderMaterial, inst: boolean, calm = false, thin = false) {
     const c = src.userData.l2Cast as Cast; let id = this.ids.get(src);
     if (id === undefined) { id = this.idN++; this.ids.set(src, id); }
-    const key = (c.shared ? 'v' + src.vertexShader.length : 'm' + id) + (inst ? 'i' : '') + (calm ? 'c' : '');   // (the residents' sixty colours cast alike)
+    const key = (c.shared ? 'v' + src.vertexShader.length : 'm' + id) + (inst ? 'i' : '') + (calm ? 'c' : '') + (thin ? 't' : '');   // (the residents' sixty colours cast alike)
     let m = this.mats.get(key);
-    if (!m) { m = quietIds(() => new THREE.ShaderMaterial({ uniforms: calm ? { ...src.uniforms, uTime: { value: 0 }, uWind: { value: new THREE.Vector4() } } : src.uniforms, defines: { ...src.defines }, vertexShader: src.vertexShader, fragmentShader: c.frag ?? CAST_FS, side: THREE.DoubleSide, colorWrite: false })); this.mats.set(key, m); }
+    if (!m) { m = quietIds(() => new THREE.ShaderMaterial({ uniforms: calm ? { ...src.uniforms, uTime: { value: 0 }, uWind: { value: new THREE.Vector4() } } : src.uniforms, defines: { ...src.defines }, vertexShader: src.vertexShader, fragmentShader: c.frag ?? CAST_FS, side: THREE.DoubleSide, colorWrite: false })); if (thin) thinned(m); this.mats.set(key, m); }
     return m;
   }
   /** Off for this frame (under the water, no sea with land): the painted shade is used throughout. */
@@ -168,7 +182,7 @@ export class LandShadow {
       // size however the camera turns or zooms, so its texels stay the same size too
       const tan = Math.tan(cam.fov * Math.PI / 360) * Math.sqrt(1 + cam.aspect * cam.aspect), fwd = cam.getWorldDirection(this.f); this.look(cam, fwd);
       const rad = R[0], reach = tan >= 1 ? rad / tan : 2 * rad / (1 + tan * tan); this.c.copy(cam.position).addScaledVector(fwd, Math.min(tan >= 1 ? reach : rad, rad));
-      const oc = this.cams[0], [u, v] = this.aim(this.c, Z, 0, oc.matrixWorld); oc.matrixWorldInverse.copy(oc.matrixWorld).invert();
+      const oc = this.cams[0], [u, v] = this.aim(this.c, Z, 0, oc.matrixWorld), tx = 2 * R[0] / this.size; uGo.value.set(Math.round(u / tx) % 7225, Math.round(v / tx) % 7225); oc.matrixWorldInverse.copy(oc.matrixWorld).invert();
       (L2U.uL2M.value[0] as THREE.Matrix4).multiplyMatrices(this.bias, oc.projectionMatrix).multiply(oc.matrixWorldInverse);
       live.forEach((m, i) => { m.material = this.castMat(mats[i], !!(m as THREE.InstancedMesh).isInstancedMesh); });
       this.gather(plants, u, v); this.into(r, 0, true);
@@ -271,15 +285,15 @@ export class LandShadow {
     for (const { src, plant, all } of rows) {
       const key = src.id; let p = P.get(key);
       const cap = Math.max(src.instanceMatrix.count, all.n), geo = plant.lo ?? src.geometry;
-      if (p && p.mesh.instanceMatrix.count < all.n) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(key); p = undefined; }
+      if (p && p.mesh.instanceMatrix.count < all.n) { this.drop(p); P.delete(key); p = undefined; }
       if (!p) {
         const mesh = quietIds(() => new THREE.InstancedMesh(geo, this.castMat(plant.mat, true), cap)); mesh.frustumCulled = false; mesh.layers.set(LAYER[0]); mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
-        p = { mesh, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), eye: new THREE.Vector3(1e9, 0, 0), view: -1, seen: 0 }; P.set(key, p); sc.add(mesh);
+        p = { mesh, thin: null, painted: -1, ver: -1, n: -1, at: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), eye: new THREE.Vector3(1e9, 0, 0), view: -1, seen: 0 }; P.set(key, p); sc.add(mesh);
       }
       p.seen = this.frame;
-      if (p.ver !== all.ver || p.n !== all.n || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP ** 2 || p.eye.distanceToSquared(this.eye) > STEP ** 2 || p.dir.dot(this.dir) < 0.9998) {   // (the eye itself too: along the light it moves without the square moving)
-        p.ver = all.ver; p.n = all.n; p.at.set(u, v, 0); p.dir.copy(this.dir); p.eye.copy(this.eye); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
-        const a = all.mat, b = p.mesh.instanceMatrix.array as Float32Array; let k = 0;
+      if (p.painted !== (all.painted ?? 0) || p.ver !== all.ver || p.n !== all.n || p.view !== this.view || (p.at.x - u) ** 2 + (p.at.y - v) ** 2 > STEP ** 2 || p.eye.distanceToSquared(this.eye) > STEP ** 2 || p.dir.dot(this.dir) < 0.9998) {   // (the eye itself too: along the light it moves without the square moving)
+        p.ver = all.ver; p.painted = all.painted ?? 0; p.n = all.n; p.at.set(u, v, 0); p.dir.copy(this.dir); p.eye.copy(this.eye); p.view = this.view; p.mesh.matrixWorld.copy(src.matrixWorld);
+        const a = all.mat, b = p.mesh.instanceMatrix.array as Float32Array; let k = 0, kt = 0;
         const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!), wide = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), hi = bb.max.y;
         for (let j = 0; j < all.n; j++) {
           const o = j * 16, sx = Math.hypot(a[o], a[o + 1], a[o + 2]), sy = Math.hypot(a[o + 4], a[o + 5], a[o + 6]), h = hi * sy * 0.5, rr = reach + Math.hypot(wide * sx * 1.2, h);
@@ -288,12 +302,19 @@ export class LandShadow {
           // (its shadow, from where it stands down to the sea's level, must come by where the near square is read)
           const along = x * this.dir.x + y * this.dir.y + z * this.dir.z - mid, long = (y + h + 2) / this.dir.y; if (along < -deep - rr + reach - STEP || along - long > deep + rr - reach + STEP) continue;
           if (!this.shows(x, y, z, Math.hypot(wide * sx * 1.2, h) + STEP + 1)) continue;   // (1: as far as the wind leans it)
+          const g = all.col ? all.col[j] : 0;
+          if (g > 0 && kt < 32) {   // (seen through, or on its way: apart, with how much)
+            const t = p.thin ??= quietIds(() => { const m = new THREE.InstancedMesh(geo, this.castMat(plant.mat, true, false, true), 32); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(96), 3); m.frustumCulled = false; m.layers.set(LAYER[0]); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; sc.add(m); return m; });
+            for (let q = 0; q < 16; q++) (t.instanceMatrix.array as Float32Array)[kt * 16 + q] = a[o + q]; (t.instanceColor!.array as Float32Array)[kt++ * 3] = g; continue;
+          }
           for (let q = 0; q < 16; q++) b[k * 16 + q] = a[o + q]; k++;
         }
+        if (p.thin) { const t = p.thin; t.count = kt; t.visible = kt > 0; t.matrixWorld.copy(src.matrixWorld); if (kt) t.instanceMatrix.needsUpdate = t.instanceColor!.needsUpdate = true; }
         p.mesh.count = k; p.mesh.visible = k > 0; p.mesh.instanceMatrix.clearUpdateRanges(); p.mesh.instanceMatrix.addUpdateRange(0, k * 16); if (k) p.mesh.instanceMatrix.needsUpdate = true;
       }
       this.stats.plants += p.mesh.count;
     }
-    for (const [k, p] of P) if (p.seen !== this.frame) { sc.remove(p.mesh); p.mesh.dispose(); P.delete(k); }
+    for (const [k, p] of P) if (p.seen !== this.frame) { this.drop(p); P.delete(k); }
   }
+  private drop(p: Proxy) { for (const m of [p.mesh, p.thin]) if (m) { this.scenes[0].remove(m); m.dispose(); } }
 }

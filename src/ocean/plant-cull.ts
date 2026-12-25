@@ -13,6 +13,7 @@
 //  - What is drawn, never what is there: until a camera has drawn it, and for a ray cast at it, a mesh holds all its plants.
 //    No random draws, no places changed; the numbers kept for collision and for walking round are not from here.
 import * as THREE from 'three';
+import { LOOK2 } from '../render/look';
 
 /** How far the wind can lean any part of a plant from where it stands (m), above what both shaders can reach at uWind's
  *  worst (forest.ts, shore.ts: scripts/plant-cull-check.ts works it out). */
@@ -120,7 +121,8 @@ class Stand {
   }
 }
 
-export type PlantList = { readonly n: number; readonly mat: Float32Array; readonly ver: number };
+/** (col, painted: how much each is seen through, ocean/ghost.ts, and how many times that has changed.) */
+export type PlantList = { readonly n: number; readonly mat: Float32Array; readonly ver: number; readonly col?: Float32Array; readonly painted?: number };
 const stands = new WeakMap<THREE.Object3D, Stand>(), others = new WeakMap<THREE.Object3D, PlantList>();
 /** The plants another way of drawing keeps (render/models2.ts), under a mesh that stands for them. */
 export const standAs = (mesh: THREE.Object3D, list: PlantList) => { others.set(mesh, list); };
@@ -161,7 +163,7 @@ export function makePlantCull(eye: THREE.Vector3, zoom: { value: number }) {
      *  of it, for this camera (the ground; the sea's underside, from under the water: reef-cull.ts). */
     view(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
       // (how far off things look goes by the viewer's lens: a long one brings them near. A sun's flat camera leaves it be)
-      if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) zoom.value = this.on && this.lod ? LENS / cam.projectionMatrix.elements[5] : 0;
+      if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) zoom.value = this.on && this.lod ? lensZoom(LENS / cam.projectionMatrix.elements[5]) : 0;
       for (const m of surf) { m.frustumCulled = this.on; m.visible = !(this.on && hides?.(m.geometry.boundingBox!)); }
       if (!this.on) { for (const s of all) s.whole(); return; }
       frustumOf(cam, f);
@@ -187,3 +189,6 @@ export function makePlantCull(eye: THREE.Vector3, zoom: { value: number }) {
 export type PlantCull = ReturnType<typeof makePlantCull>;
 /** The lens the far versions' distances are for (1 / tan of half the drone camera's upright angle). */
 export const LENS = 1 / Math.tan(THREE.MathUtils.degToRad(60) / 2);
+/** Look 2 is filmed with lenses of 40 to 50 degrees near a resident (live/cam2.ts): these bring the plants' near shapes in only
+ *  a little sooner, or a picture with one bush close to would take half as many triangles again. A long lens counts in full. */
+export const lensZoom = (z: number) => (LOOK2 && z < 1 ? (z > 0.6 ? 1 - (1 - z) * 0.4 : z * 1.4) : z);
