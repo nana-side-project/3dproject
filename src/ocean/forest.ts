@@ -332,15 +332,16 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
   let modelN = 0; const room: number[] = new Array(G * 2).fill(0);
   const casting = (g: number) => (g < SHRUB && bank[g]?.caster(model(g).state as string)) || { geo: geosCast[g], mat: treeMat };
   const rays = models ? geos.map((g, i) => new RayToday(g, geosLo[i], treeMat, () => shownAs(i))) : [];   // (a ray meets today's shapes)
+  // (three.js draws an id for each mesh from the world's dice: with the models other meshes are made than today, so theirs
+  // come from a stream of their own, and what today's would have drawn is drawn all the same — and when it would have been:
+  // about today's camera, not where the picture of look 2 is taken from)
+  const asToday = (on: { trees: Tree[]; under: Tree[] }[], hi: boolean[]) => {
+    const c: Tree[][] = Array.from({ length: G * 2 }, () => []); on.forEach((q, i) => { const o = hi[i] ? 0 : G; for (const t of q.trees) if (standing(t)) c[t.g + o].push(t); for (const t of q.under) if (!clears.length || !cleared(t.x, t.z)) c[t.g + o].push(t); });
+    c.forEach((l, g) => { const k = l.length, made = k > room[g]; if (made) { room[g] = Math.max(16, Math.ceil(k * 1.4)); THREE.MathUtils.generateUUID(); } rays[g % G].holds(g < G ? 0 : 1, () => l.map((t) => t.m), made); });
+  };
   const fill = (on: { trees: Tree[]; under: Tree[] }[], hi: boolean[]) => {
     const by: Tree[][] = meshes.map(() => []), off: Tree[][] = meshes.map(() => []), ghostList: GhostPlant[] = [];
     on.forEach((c, i) => { const o = hi[i] ? 0 : G, put = (t: Tree) => (o && shownAs(t.g) ? off[t.g] : by[t.g + o]).push(t); for (const t of c.trees) if (standing(t)) put(t); for (const t of c.under) if (!clears.length || !cleared(t.x, t.z)) put(t); });
-    // (three.js draws an id for each mesh from the world's dice: with the models other meshes are made than today, so theirs
-    // come from a stream of their own, and what today's would have drawn is drawn all the same)
-    if (models) {
-      const c: Tree[][] = Array.from({ length: G * 2 }, () => []); on.forEach((q, i) => { const o = hi[i] ? 0 : G; for (const t of q.trees) if (standing(t)) c[t.g + o].push(t); for (const t of q.under) if (!clears.length || !cleared(t.x, t.z)) c[t.g + o].push(t); });
-      c.forEach((l, g) => { const k = l.length, made = k > room[g]; if (made) { room[g] = Math.max(16, Math.ceil(k * 1.4)); THREE.MathUtils.generateUUID(); } rays[g % G].holds(g < G ? 0 : 1, () => l.map((t) => t.m), made); });
-    }
     let n = 0;
     by.forEach((list, g) => {
       const nigh = list.length; if (off[g].length) list = list.concat(off[g]);   // (those far off, which today would have in their coarser shape, come last)
@@ -366,7 +367,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     count = n;
     if (ghosts) ghosts.setMoving(ghostList);
   };
-  let count = 0, key = '', felledN = 0;
+  let count = 0, key = '', keyToday = '', felledN = 0;
   let near = 85;
   return {
     get count() { return count; },
@@ -395,13 +396,17 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       }
     },
     // which cells to draw: those reaching within `near` of the camera (the canopy surface fills in beyond)
-    update(cam: THREE.Vector3, r: number) {
+    update(cam: THREE.Vector3, r: number, today = cam) {
       near = r;
-      const R0 = r + CELL * 0.75, i0 = Math.floor((cam.x - R0) / CELL), i1 = Math.floor((cam.x + R0) / CELL), j0 = Math.floor((cam.z - R0) / CELL), j1 = Math.floor((cam.z + R0) / CELL);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (hyp((i + 0.5) * CELL - cam.x, (j + 0.5) * CELL - cam.z) < R0) cellAt(i, j);
-      const on: { trees: Tree[]; under: Tree[] }[] = [], hi: boolean[] = []; let k2 = '';
-      for (const [k, c] of cells) { const d = hyp(c.cx - cam.x, c.cz - cam.z), LOD = r * 0.45; if (d < R0) { on.push(c); hi.push(d < LOD); k2 += k + (d < LOD ? 'h;' : 'l;'); } }
-      if (k2 !== key) { key = k2; fill(on, hi); }
+      const about = (cam: THREE.Vector3) => {
+        const R0 = r + CELL * 0.75, i0 = Math.floor((cam.x - R0) / CELL), i1 = Math.floor((cam.x + R0) / CELL), j0 = Math.floor((cam.z - R0) / CELL), j1 = Math.floor((cam.z + R0) / CELL);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (hyp((i + 0.5) * CELL - cam.x, (j + 0.5) * CELL - cam.z) < R0) cellAt(i, j);
+        const on: { trees: Tree[]; under: Tree[] }[] = [], hi: boolean[] = []; let k2 = '';
+        for (const [k, c] of cells) { const d = hyp(c.cx - cam.x, c.cz - cam.z), LOD = r * 0.45; if (d < R0) { on.push(c); hi.push(d < LOD); k2 += k + (d < LOD ? 'h;' : 'l;'); } }
+        return { on, hi, k2 };
+      };
+      if (models) { const t = about(today), k = t.k2 + felledN; if (k !== keyToday) { keyToday = k; asToday(t.on, t.hi); } }
+      const { on, hi, k2 } = about(cam); if (k2 !== key) { key = k2; fill(on, hi); }
     },
     // is there a trunk within r of (x, z)? (for those planning a way on foot: robots/residents.ts)
     trunkNear(x: number, z: number, r: number) {

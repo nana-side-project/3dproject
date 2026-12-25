@@ -292,6 +292,7 @@ export interface Residents {
   onEvent: (kind: string, text: string, r: Resident, meta?: { milestone?: string; trial?: TrialMeta }) => void;   // (meta.milestone: the first time this kind of thing happened on the island — world/milestones.ts; meta.trial: kind 'trial', one begun or how one came out)
   onSay: (r: Resident, text: string) => void;   // someone starts saying something (for its voice)
   gibber(id: string, text: string): string;      // what it is saying, in the island's own letters and how they sound (HTML)
+  eyeOf(r: Resident): { eye: THREE.Vector3; look?: THREE.Vector3 };   // where its eyes are, and nothing else: asking `sense` is counted in the save, with what it could do now
   sense(r: Resident): Sense;                       // what it sees and what it is up to, for its own point of view
   body(r: Resident): Body;
   mind(r: Resident): Agent | null;                 // its own mind (ADR 0004), if it has one
@@ -4506,7 +4507,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         mind: agentOf(r) ? { goal: agentOf(r)!.goal, why: agentOf(r)!.why, calls: agentOf(r)!.calls, results: agentOf(r)!.results.slice(-6), knowledge: agentOf(r)!.knowledge.slice(-6) } : null,
       };
     },
-    sense(r) {
+    eyeOf(r) {
       const EYE: Record<string, number> = { dot: 0.9, kame: 0.46, lantern: 0.88, rakko: 0.62 };
       const fx = Math.sin(r.head), fz = Math.cos(r.head);
       const eye = new THREE.Vector3(r.pos.x + fx * 0.2, r.wet ? Math.max(waterTop(r.pos.x, r.pos.z) + 0.32, r.pos.y + 0.3) : r.pos.y + EYE[r.id] * r.sp.scale, r.pos.z + fz * 0.2);
@@ -4520,6 +4521,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         en.getWorldPosition(eye);
         look = new THREE.Vector3(0, 0, 1).transformDirection(en.matrixWorld);
       }
+      return { eye, look };
+    },
+    sense(r) {
+      const { eye, look } = res.eyeOf(r);
       const marks: Mark[] = [], near = (x: number, z: number, d: number) => Math.hypot(x - r.pos.x, z - r.pos.z) < d;
       const tk = r.task, tgt = tk && tk.data;
       const NAME: Record<string, string> = { wood: '流木', shell: '貝殻', stone: '石' };
