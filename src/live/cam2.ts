@@ -36,6 +36,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), 
 const LENS: [number, number][] = [[3.5, 46], [4.6, 40], [5.4, 50]], SMALL = 0.8;
 /** Seconds between two looks for a better place for the one filmed; and for each of the others in turn, so that a cut finds its way ready. */
 const EACH = 1, ROUND = 2.5;
+/** And the one for a pair of hands at work: closer in the picture, what stands about left out. */
+const CLOSE: [number, number] = [3.5, 35];
 const UPS = [0.95, 1.45, 2.1], WAYS = 24;
 /** Nearer than this to something that cannot be gone through, the lens does not go (m, past its own size). */
 export const CLEAR = 0.35;
@@ -83,8 +85,9 @@ export class Search {
     const k = this.small ? SMALL : 1;
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
     if (keep) this.list.push({ ...keep, score: 0, parts: null as unknown as Parts });
-    for (let n = 0; n < WAYS; n++) for (const [d, fov] of LENS) for (const up of UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
+    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, ...LENS] : LENS) for (const up of UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
   }
+  private busy() { return !this.small && (this.r as { act?: string }).act === 'work'; }
   /** The camera's place for a way to stand (null: it cannot be there). */
   place(s: Stand, ox = 0, oz = 0) {
     const x = this.x + ox + Math.sin(s.a) * s.d, z = this.z + oz + Math.cos(s.a) * s.d, gr = Math.max(this.land.h(x, z), 0), y = this.g + s.up;
@@ -119,7 +122,7 @@ export class Search {
       const x = o.pos.x - p.x, z = o.pos.z - p.z, d = Math.hypot(x, z), h = headOf(o); if (d > 14 || Math.abs(o.pos.y - this.g) > 2) continue; const w = turn(Math.atan2(x, z), c.a + Math.PI), half = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9);
       if (d < 0.9 || (d < c.d - 0.2 && through(p.x, p.y, p.z, this.x, this.g + midOf(this.r), this.z, { x: o.pos.x, z: o.pos.z, r: 0.4, y0: this.g, y1: this.g + h }, 0.3))) with2 -= 1; else if (Math.abs(w) < half * 1.05) with2 += d < c.d * 0.7 ? -0.6 : d < 9 ? 0.12 : 0.05; }
     // (one that works with its hands at something before it: nearer, from a little higher, over the board's edge, and from its right, where the work lies open)
-    const job = !this.small && (this.r as { act?: string }).act === 'work' ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.1 : 0) + (c.d < 4 ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) : 0;
+    const job = this.busy() ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) : 0;
     // (and not over a roof: it fills the foot of the picture)
     const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 1.1) ? 0.9 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
