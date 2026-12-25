@@ -228,8 +228,7 @@ void main(){
   E *= mix(vec3(1.0 - 0.45 * tr), 1.0 - tr + tr * through, sunny);
   float occ = clamp(V + g * 0.6 + dot(nb, vec3(0.5)), 0.0, 1.0);
   vec3 amb = A * E + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
-  vec3 lm = lamp(vec3(1.0), vWp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
-  lm = A * pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 1.15;
+  vec3 lm = l2Lamps(A, vWp, n);
   #ifdef M_WARM
   lm += A * 2.2 * vec3(1.0, 0.32, 0.03);
   #endif

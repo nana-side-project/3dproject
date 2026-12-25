@@ -184,12 +184,7 @@ vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
   vec3 key = uL2Sun * (max(nl, 0.0) * A + trans * 0.55 * max(-nl, 0.0) * A * vec3(1.15, 1.2, 0.7)) * vs
            + uL2Moon * A * (max(nm, 0.0) + trans * 0.4 * max(-nm, 0.0)) * vm;
   vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.035) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.6, 1.0, occ);
-  // (the lamps, the fire, the residents' lights: worked out as they are for the rest of the sea, on white, and decoded —
-  // at night, alone, they are as bright as they were)
-  // (the lamps were set by eye in display colours: their strength made linear with a softer curve, so a pool of light
-  // fades out as far as it did, and their hue kept between the two, so a fire is orange and not red)
-  vec3 lm = lamp(vec3(1.0), wp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
-  lm = A * pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 1.15;
+  vec3 lm = l2Lamps(A, wp, n);   // (the lamps, the fires: render/fire2-light.ts)
   vec3 c = key + amb + lm;
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5);
   return l2Enc(c);

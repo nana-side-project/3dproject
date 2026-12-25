@@ -24,6 +24,7 @@ import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss,
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
 import { LOOK2, look2For } from './render/look';
+import { fire2Out } from './render/fire2-light';
 import { ground2Ready } from './render/ground2';
 import { OpenSky } from './render/open2';
 import { sea2Enter, sea2Frame, sea2Mats, sea2Split, sea2Stats, sea2Steps, sea2Things, sea2View } from './render/sea2';
@@ -2506,7 +2507,7 @@ function enterOcean(oc: Ocean, writeUrl = true) {
   }
   watch.r = null; watch.pov = false; pov.hide(); document.body.classList.remove('pov', 'pov-ui');
   for (const l of U.uLights.value) l.w = 0;   // (only the island's residents carry lights)
-  U.uFire.value.w = 0;   // (only the island has a fire)
+  U.uFire.value.w = 0; fire2Out();   // (only the island has a fire)
   if (oc.residents) {
     oc.residents.onEvent = (k: string, text: string, r: any, meta?: { milestone?: string; trial?: any }) => { seaLog('robot', text, () => r.pos); liveUi?.event(k, text, r, meta); if (meta?.trial) rehearsal?.trial(r.id, meta.trial); };
     // their voices, when the camera is close enough to hear them

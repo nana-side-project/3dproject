@@ -12,6 +12,7 @@ import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
 import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
 import { LOOK2 } from '../render/look';
+import { makeFire2 } from './fire2';
 import { OPEN2 } from '../render/open2';
 import { soilLook } from '../ocean/ground-bits';
 import * as D2 from './things2-table';
@@ -890,6 +891,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const sm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false });
     steam = [0, 1, 2].map((k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), sm); m.position.set(0, 0.5 + k * 0.18, 0); boilG!.add(m); return m; });
     idlePot = potMesh(0xb0603a, 1.0); const ip = atHut(2.4, -3.0); idlePot.position.set(ip.x, L.h(ip.x, ip.z), ip.z); idlePot.visible = false; craftG.add(idlePot);
+    fire2?.hide(...steam);
     if (T2) D2.dressCraft(T2, { stack: stackG, logs: stackLogs, heap: heapG, firePot, glow: potGlow, boil: boilG, steam, idle: idlePot });
   }
   const _hc = new THREE.Color();
@@ -2472,7 +2474,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       lampG = new THREE.Group(); group.add(lampG);
       const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.04, 14), smat(0xa8653c, 0.05)); dish.position.y = 0.02; lampG.add(dish); if (T2) D2.dressLamp(T2, lampG, dish);
       flame = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.95, depthWrite: false })); flame.scale.set(1, 1.8, 1); flame.position.set(0.05, 0.08, 0); flame.visible = false; lampG.add(flame);
-      const tex = haloTex(); halo = [[0.32, 0.9], [1.9, 0.32]].map(([sz, op]) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(sz, sz, 1); h.position.set(0.05, 0.09, 0); h.userData.op = op; h.visible = false; lampG!.add(h); return h; });
+      const tex = haloTex(); halo = [[0.32, 0.9], [1.9, 0.32]].map(([sz, op]) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.set(sz, sz, 1); h.position.set(0.05, 0.09, 0); h.userData.op = op; h.visible = false; lampG!.add(h); return h; }); fire2?.hide(flame, ...halo);
       const w = atHut(0.9, -0.9); lampG.position.set(w.x, L.h(w.x, w.z) + 0.75, w.z);   // (on the hut's shelf board, under its roof)
     }
     lampG.visible = true;
@@ -3271,6 +3273,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     r.task = null;
   }
+  const fire2 = LOOK2 ? makeFire2(group, PIT, solids) : null; fire2?.hide(...flames, sparksM);   // (look 2: the fire and its light, robots/fire2.ts; today's go on, not drawn)
   if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
@@ -4830,6 +4833,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     lastSpeaker = asker.id;
   }
+  /** Who stands about, for the shadows they throw away from the fire (look 2): as they are drawn, from the ground to over the head. */
+  const _ff = new THREE.Vector3(), WIDE: Record<string, number> = { dot: 0.23, lantern: 0.27, kame: 0.36, rakko: 0.19 };
+  function* fireFolk() { for (const r of list) if (r.model.root.visible || acting?.ready[r.id as 'dot']) { const y = r.pos.y, top = acting?.drawnHead(r.id as 'dot', _ff) ? _ff.y - y + (r.id === 'dot' ? 0.2 : 0.1) : (BODY[r.id]?.y1 ?? 0.8); yield { id: r.id, x: r.pos.x, y, z: r.pos.z, r: WIDE[r.id] ?? 0.25, h: Math.max(0.3, top) }; } }
   // Dot at work, the piece flying into place, the chips, a newly fitted piece settling
   let fieldT = 0;
   function animateWork(dt: number) {
@@ -4853,6 +4859,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     fireK += (lit - fireK) * Math.min(1, dt * 0.5);
     flames.forEach((f, k) => { const s = fireK * (0.8 + 0.3 * Math.sin(tt * (7 + k) + k * 2) + 0.15 * Math.sin(tt * 13.7 + k)); f.scale.set(s, s * (1 + 0.3 * Math.sin(tt * 9 + k)), s); f.visible = fireK > 0.02; f.rotation.y = tt * (0.5 + k * 0.2); });
     U.uFire.value.set(PIT.x, PIT.y + 0.5, PIT.z, fireK * (1.6 + 0.35 * Math.sin(tt * 11) + 0.2 * Math.sin(tt * 17.3)));
+    fire2?.update({ k: fireK, craft, hour: hr, evening: fireHours(hr), boil: !!boilG?.visible, heap: !!heapG?.visible, lamp: flame?.visible && lampG?.visible ? flame : null, who: fireFolk() });
     if (fireK > 0.3 && Math.random() < dt * 6) { const sp = sparks.find((x) => x.t > 2); if (sp) { sp.p.set(PIT.x + (Math.random() - 0.5) * 0.2, PIT.y + 0.4, PIT.z + (Math.random() - 0.5) * 0.2); sp.v.set((Math.random() - 0.5) * 0.3, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.3); sp.t = 0; } }
     { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1); let n = 0;
       for (const sp of sparks) { if (sp.t > 2) continue; sp.t += dt; sp.p.addScaledVector(sp.v, dt); sp.v.x += Math.sin(tt * 3 + sp.p.y * 4) * dt * 0.3; sc.setScalar(Math.max(0, 1 - sp.t / 2)); sparksM.setMatrixAt(n++, m.compose(sp.p, q, sc)); }

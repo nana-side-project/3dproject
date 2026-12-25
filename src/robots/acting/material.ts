@@ -112,7 +112,7 @@ vec3 actorLight(vec3 A, vec3 n, vec3 wp, float vis, float occ){
   float nl = dot(n, uAirSun), nm = dot(n, uAirMoon), vs = mix(vis, 1.0, uL2Dir.w), vm = mix(1.0, vis, uL2Dir.w);
   vec3 key = uL2Sun * A * (max(nl, 0.0) + TRANS * 0.55 * max(-nl, 0.0) * vec3(1.15, 1.2, 0.7)) * vs + uL2Moon * A * (max(nm, 0.0) + TRANS * 0.4 * max(-nm, 0.0)) * vm;
   vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
-  vec3 lm = lamp(vec3(1.0), wp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4); lm = A * pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 1.15;
+  vec3 lm = l2Lamps(A, wp, n);
   vec3 c = key + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm;
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5); return l2Enc(c);
 }
