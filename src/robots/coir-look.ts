@@ -24,7 +24,7 @@ const u = (id: string, ...k: string[]) => draw(SEED, id, 'look', ...k);
 // three.js draws Math.random for every id it gives (four per uuid). Made in here, those draws come from a stream of the
 // look's own, keyed by what is being made, and the world's Math.random is handed back untouched.
 let made = 0;
-function quiet<T>(what: string, f: () => T): T {
+export function quiet<T>(what: string, f: () => T): T {
   const keep = Math.random; let n = 0; const key = `${what}#${made++}`;
   Math.random = () => draw(SEED, 'three-ids', key, String(n++));
   try { return f(); } finally { Math.random = keep; }
