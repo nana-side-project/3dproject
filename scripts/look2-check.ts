@@ -84,9 +84,16 @@ for (const [name, T] of Object.entries(TIERS)) {
 // --- the far square
 let time = U.uTime.value = 1000, looked = 0, farMin = 1e9; const f = oc.loc.f, S = shadow.stats.far, plan = look2Far.get(group)!, at = new THREE.Vector3(61, 0, -146);
 let mover: THREE.Object3D | null = null;
-const go = (sec = 0.05, n = 1) => { for (let i = 0; i < n; i++) { if (mover) mover.position.x += 0.05; U.uTime.value = time += sec; const front = shadow.front?.slot, busy = shadow.job; farWiped = []; farDrawn = []; shadow.update(r, oceanScene, group, cam, f); if (front !== undefined && (busy || shadow.job)) for (const s of [...farWiped, ...farDrawn]) assert.notEqual(s, front, 'the far square in use is left alone while the next is drawn'); } };
+const go = (sec = 0.05, n = 1) => { for (let i = 0; i < n; i++) { if (mover) mover.position.x += 0.05; U.uTime.value = time += sec; const front = shadow.front?.slot, busy = shadow.job && shadow.job.far !== shadow.front; farWiped = []; farDrawn = []; shadow.update(r, oceanScene, group, cam, f); if (front !== undefined && (busy || shadow.job && shadow.job.far !== shadow.front)) for (const s of [...farWiped, ...farDrawn]) assert.notEqual(s, front, 'the far square in use is left alone while the next is drawn'); } };
 const put = (x: number, z: number, yaw = 0) => { cam.position.set(x, Math.max(0, f(x, z)) + 2, z); cam.quaternion.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ')); cam.updateMatrixWorld(); };
 const wipe = () => { farPlants = []; farThings = []; }, finish = (why: string, act: () => void) => { const was = S.made; wipe(); act(); go(0.05, 90); assert.equal(S.made, was + 1, `drawn anew once: ${why}`); assert.equal(S.why.replace('!', ''), why); };
+// (right after a cut: at least every plant whose foot or crown is in the view, as far as the square reaches)
+const first = () => {
+  const o = shadow.front, X = new THREE.Vector3(0, 0, 1).cross(o.dir).normalize(), Y = new THREE.Vector3().crossVectors(o.dir, X), got = new Set(farPlants), F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorld.clone().invert())); let n = 0, all = 0;
+  plan.each(o.at.x, o.at.z, 100, (geo, _m, a, k) => { all++; p.set(a[k + 12], a[k + 13] + 0.5, a[k + 14]); if (!F.containsPoint(p)) return; const q = p.clone().sub(o.at); if (Math.abs(q.dot(X)) > 100 || Math.abs(q.dot(Y)) > 100) return; n++; assert.ok(got.has(geo.id + ':' + Float32Array.from(Array.prototype.slice.call(a, k, k + 16)).join()), 'a plant in the view is not in the far square after a cut'); });
+  assert.ok(got.size < all, `the rest later: ${got.size} of ${all}`); firsts.push(`${got.size} of ${all} (${n} in the view)`);
+};
+const firsts: string[] = [];
 const whole = () => {   // (the one in use holds every plant that may throw its shadow in it, once)
   const o = shadow.front, inv = new THREE.Matrix4(), X = new THREE.Vector3(0, 0, 1).cross(o.dir).normalize(), Y = new THREE.Vector3().crossVectors(o.dir, X); void inv;
   const got = new Set(farPlants); assert.equal(got.size, farPlants.length, 'no plant twice'); let n = 0;
@@ -94,7 +101,7 @@ const whole = () => {   // (the one in use holds every plant that may throw its 
     if (Math.abs(p.dot(X)) < 105 && Math.abs(p.dot(Y)) < 105 && p.length() < 105) assert.fail(`a plant ${p.length().toFixed(0)} m off is not in the far square`); });
   assert.equal(n, farPlants.length, 'nothing in it but the plants that stand there'); farMin = Math.min(farMin, n);
 };
-U.uAirSun.value.set(0.35, 0.85, 0.3).normalize(); wipe(); put(at.x, at.z); shadow.setTier(0, 0); shadow.setTier(TIERS.high.shade, TIERS.high.shadeRes); go(); assert.equal(shadow.job, null, 'the first is drawn at once'); whole();
+U.uAirSun.value.set(0.35, 0.85, 0.3).normalize(); wipe(); put(at.x, at.z); shadow.setTier(0, 0); shadow.setTier(TIERS.high.shade, TIERS.high.shadeRes); go(); assert.ok(shadow.front, 'the first is drawn at once'); first(); go(0.05, 12); assert.equal(shadow.job, null, 'and all of it soon after'); whole();
 { // (and those plants are the ones the island shows: every tree of the meshes near the camera is among them)
   const have = new Set<string>(); plan.each(at.x, at.z, 5000, (_g, _m, a, k) => { have.add(Float32Array.from(Array.prototype.slice.call(a, k, k + 16)).join()); }); let trees = 0, not = 0;
   group.traverseVisible((o) => { const im = o as THREE.InstancedMesh, st = look2Plants.has(im) && standOf(im); if (!st) return; im.geometry.computeBoundingBox(); const h = im.geometry.boundingBox!.max.y; for (let i = 0; i < st.n; i++) { const tall = h * Math.hypot(st.mat[i * 16 + 4], st.mat[i * 16 + 5], st.mat[i * 16 + 6]); if (tall < 3) continue; trees++; if (!have.has(st.mat.slice(i * 16, i * 16 + 16).join())) not++; } });
@@ -110,7 +117,7 @@ finish('light', () => { U.uAirSun.value.set(0.355, 0.85, 0.3).normalize(); });
   assert.ok(farThings.includes(box) && !farThings.includes(goes) && !farThings.includes(held), 'what stands is in it; what moves, and what a resident carries, is not');
   finish('things', () => { group.remove(box); }); assert.ok(!farThings.includes(box)); was = S.made; go(0.05, 60); wipe(); group.remove(goes, who); mover = null; go(0.05, 60); assert.equal(S.made, was, 'what moves comes and goes without its being drawn anew'); }
 finish('minute', () => { go(1, 62); });
-finish('cut', () => { put(at.x + 80, at.z); go(); assert.equal(shadow.job, null, 'after a cut at once'); }); whole();
+finish('cut', () => { put(at.x + 80, at.z); go(); assert.equal(shadow.front.at.x, at.x + 80, 'after a cut at once'); first(); go(0.05, 12); assert.equal(shadow.job, null, 'and all of it soon after'); }); whole();
 finish('sun or moon', () => { U.uAirSun.value.set(0.3, -0.5, 0.3).normalize(); U.uAirMoon.value.set(-0.4, 0.6, 0.2).normalize(); U.uMoonI.value = 1; L2U.uL2Moon.value.set(1, 1, 1); }); whole();
 assert.ok(packed > 0 && packed < stood * 0.7, `the views' own meshes hold a part of the plants: ${packed} of ${stood}`);
 assert.ok(drawn > 0 && kept > 20 && kept < all * 0.8, `the shadows gather some plants, and not all: ${kept} of ${all}`);
@@ -119,4 +126,4 @@ group.traverse((o: any) => { if (o.material && !Array.isArray(o.material) && !se
 const more = look2Others(seen); assert.ok(more.length >= 6, `the other tiers' shaders: ${more.length}`);
 shadow.setTier(0, 0); Math.random = own;
 assert.equal(taken, 0, `the look took ${taken} draws from the world's Math.random`);
-console.log(`look 2: no draws from the world's stream; ${kept} of ${all} plants gathered for the near square, ${checked} points of those left out all out of sight; the far square kept (${farMin} plants or more in it, ${looked} left out all outside), drawn anew when it must be; ${more.length} shaders made ready`);
+console.log(`look 2: no draws from the world's stream; ${kept} of ${all} plants gathered for the near square, ${checked} points of those left out all out of sight; the far square kept (${farMin} plants or more in it, ${looked} left out all outside), drawn anew when it must be, after a cut first what the view needs: ${firsts.join(', ')}; ${more.length} shaders made ready`);

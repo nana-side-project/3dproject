@@ -70,6 +70,7 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 
 - A shader of look 2 takes rain from `s2Wet()` and overcast from `s2Cloud()` (src/render/sky2.ts), never from `uRain` / `uCloud`: those jump, these ease, and ground, models, reef and sea change together.
 - The near shadow square is read and filled only `NEAR2` metres along the light (src/render/light2.ts): beyond that the far square stands in. A larger number draws the island into it when the sun is low.
+- In the first frame after a cut only what throws its shadow into the view is drawn into the far square; the rest follows over eight frames (`REST_IN`, src/render/land-shadow.ts). About the house that frame went from up to 3.1 M triangles to 2.5 M at most.
 - Nothing small is laid where the residents live: `keptOff()` (src/robots/residents.ts) gives floors, plots, fire and ways, main.ts hands it to the shore every 128 frames.
 - The reef files' brightness is made up in one table, `NOW` in src/render/reef2.ts (now/first of docs/proposals/look-sample/reports/j-reef2.md). A file made again: change its number there.
 

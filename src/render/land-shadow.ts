@@ -16,7 +16,7 @@
 //  - The far square lies about the ground under the camera, whichever way it looks: turning needs nothing drawn. It is drawn
 //    again when the camera has gone AWAY m, the light has turned a step, a tree was felled or has grown, or a thing that
 //    stands still was put there or taken away; and once a MINUTE all the same. A new one is drawn a part a frame beside
-//    the old (SPREAD frames), then takes its place at once; after a cut, or a leap of the clock, all of it in one frame.
+//    the old (SPREAD frames), then takes its place at once; after a cut, or a leap of the clock, what the view needs in one frame and the rest in the next eight.
 //    What moves is not in it: not the residents, nor a thing until it has stood still a while. The wind is left out.
 //  - The two are drawn by one light, the far one's, so that a shadow does not break where the one gives way to the other.
 //  - The look only: nothing here is read by the world; three.js's ids come from a stream of their own.
@@ -31,6 +31,7 @@ const DEPTH = DEPTH2, BACK = DEPTH / 2;        // the depth the light looks thro
 const STEP = 2.5;                     // the near square's plants are gathered again when it has moved this far
 const TURN = 0.1, TURNED = Math.cos(TURN * 0.8);   // ... or the view has turned (rad: gathered for a view wider by this)
 const AWAY = 12, CUT = 45;            // the far square is drawn anew when the camera is this far from its middle; at once, past CUT
+const REST_IN = 8;                    // (the rest of one drawn at once: over so many)
 const SPREAD = 28, MINUTE = 60;       // over how many frames; and how long one is kept at most (s)
 const STILL = 1.5, REST = 2;          // a thing stands still after this long (s); for things alone, no sooner than this after the last
 const LONGER = 2, LONGEST = 240;      // ... and one that stood and stirs again must stand so many times as long the next time (s, at most)
@@ -56,10 +57,10 @@ function thinned(m: THREE.ShaderMaterial): THREE.ShaderMaterial {
 interface Row { src: THREE.InstancedMesh; plant: { mat: THREE.ShaderMaterial; lo?: THREE.BufferGeometry }; all: { n: number; mat: Float32Array; ver: number; col?: Float32Array; painted?: number } }
 interface Proxy { mesh: THREE.InstancedMesh; thin: THREE.InstancedMesh | null; painted: number; ver: number; n: number; at: THREE.Vector3; dir: THREE.Vector3; eye: THREE.Vector3; view: number; seen: number }
 interface Thing { mesh: THREE.Mesh; hash: number; since: number; wait: number; seen: number; x: number; z: number; r: number }
-interface Bin { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; a: Float32Array; n: number; tris: number; wide: number; hi: number; mesh: THREE.InstancedMesh | null }
+interface Bin { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; a: Float32Array; n: number; tris: number; wide: number; hi: number; mesh: THREE.InstancedMesh | null; first: number }
 /** A far square: where, by which light, in which part of the map, and what stood there. */
 interface Far { at: THREE.Vector3; dir: THREE.Vector3; moon: boolean; slot: number; M: THREE.Matrix4; ver: number; sig: number; t: number }
-interface Job { far: Far; world: THREE.Matrix4; inv: THREE.Matrix4; step: number; b: number; i: number; begun: boolean }
+interface Job { far: Far; world: THREE.Matrix4; inv: THREE.Matrix4; step: number; b: number; i: number; begun: boolean; first: boolean }
 
 export class LandShadow {
   private rt: THREE.WebGLRenderTarget | null = null; private size = 0;
@@ -173,7 +174,7 @@ export class LandShadow {
       if (n > 1) {
         this.at.set(cam.position.x, Math.max(0, ground(cam.position.x, cam.position.z)), cam.position.z); if (!(this.at.y < 1e4)) this.at.y = 0;
         const plan = look2Far.get(root), why = this.why(byMoon, plan, now);
-        if (why) { this.begin(byMoon, plan, now, why[0] === '!'); st.far.why = why; }
+        if (why) { if (why[0] === '!') { this.dir.copy(this.want); this.look(cam, cam.getWorldDirection(this.f)); } this.begin(byMoon, plan, now, why[0] === '!'); st.far.why = why; }
         if (this.job) this.part(r, scene, tiny);
         const far = this.front!; this.dir.copy(far.dir); (L2U.uL2M.value[1] as THREE.Matrix4).copy(far.M); L2U.uL2Far.value = far.slot;
       }
@@ -239,18 +240,20 @@ export class LandShadow {
     const Z = this.want, oc = this.cams[1], far: Far = { at: this.at.clone(), dir: Z.clone(), moon, slot: this.front ? 3 - this.front.slot : 1, M: new THREE.Matrix4(), ver: plan?.ver ?? 0, sig: this.standing(this.at, now), t: now };
     this.axes(Z); const world = new THREE.Matrix4(), [u, v] = this.aim(far.at, Z, 1, world), inv = world.clone().invert(), X = this.X, Y = this.Y;
     far.M.multiplyMatrices(this.bias, oc.projectionMatrix).multiply(inv);
-    for (const b of this.bins.values()) b.n = 0;
+    for (const b of this.bins.values()) b.n = b.first = 0;
     // (as far off as a tall tree's shadow can come from, the light as low as it is)
     plan?.each(far.at.x, far.at.z, R[1] + Math.min(60, 11 * Math.sqrt(1 - Z.y * Z.y) / Z.y), (geo, mat, m, o) => {
       let b = this.bins.get(geo);
-      if (!b) { const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!); this.bins.set(geo, b = { geo, mat, a: new Float32Array(16 * 64), n: 0, tris: geo.index!.count / 3, wide: Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), hi: bb.max.y, mesh: null }); }
+      if (!b) { const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!); this.bins.set(geo, b = { geo, mat, a: new Float32Array(16 * 64), n: 0, first: 0, tris: geo.index!.count / 3, wide: Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), hi: bb.max.y, mesh: null }); }
       const sx = Math.hypot(m[o], m[o + 1], m[o + 2]), h = b.hi * Math.hypot(m[o + 4], m[o + 5], m[o + 6]) * 0.5, rr = R[1] + Math.hypot(b.wide * sx * 1.2, h), x = m[o + 12], y = m[o + 13] + h, z = m[o + 14];
       if (Math.abs(x * X.x + y * X.y + z * X.z - u) > rr || Math.abs(x * Y.x + y * Y.y + z * Y.z - v) > rr) return;
       if (b.a.length < (b.n + 1) * 16) { const a = new Float32Array(b.a.length * 2); a.set(b.a); b.a = a; }
-      for (let q = 0, p = b.n++ * 16; q < 16; q++) b.a[p + q] = m[o + q];
+      // (at once: those whose shadow may lie in the view come first; the last of them changes places with this one)
+      let p = b.n++ * 16; if (atOnce && this.shows(x, y, z, Math.hypot(b.wide * sx * 1.2, h) + 3)) { const to = b.first++ * 16; b.a.copyWithin(p, to, to + 16); p = to; }
+      for (let q = 0; q < 16; q++) b.a[p + q] = m[o + q];
     });
     let tris = 0, n = 0; for (const b of this.bins.values()) { tris += b.n * b.tris; n += b.n; } this.stats.far.plants = n;
-    this.job = { far, world, inv, step: atOnce ? Infinity : Math.max(12000, tris / SPREAD), b: 0, i: 0, begun: false };
+    this.job = { far, world, inv, step: atOnce ? Infinity : Math.max(12000, tris / SPREAD), b: 0, i: 0, begun: false, first: atOnce };
   }
   // the next part of it: the things that stand there first, then as many plants as a frame's share; the last: it is taken up
   private part(r: THREE.WebGLRenderer, scene: THREE.Scene, _tiny: number) {
@@ -264,16 +267,21 @@ export class LandShadow {
     }
     let left = j.step; const used: THREE.InstancedMesh[] = [];
     while (j.b < bins.length && left > 0) {
-      const b = bins[j.b], n = Math.min(b.n - j.i, Math.max(1, Math.floor(left / b.tris)));
+      const b = bins[j.b], to = j.first ? b.first : b.n; if (j.i >= to) { j.b++; j.i = j.first ? 0 : bins[j.b]?.first ?? 0; continue; }
+      const n = Math.min(to - j.i, Math.max(1, Math.floor(left / b.tris)));
       if (!b.mesh || b.mesh.instanceMatrix.count < n) {
         if (b.mesh) { this.scenes[1].remove(b.mesh); b.mesh.dispose(); }
         b.mesh = quietIds(() => new THREE.InstancedMesh(b.geo, this.castMat(b.mat, true, true), Math.ceil(n * 1.3))); b.mesh.frustumCulled = false; b.mesh.layers.set(LAYER[1]); b.mesh.matrixAutoUpdate = b.mesh.matrixWorldAutoUpdate = false; this.scenes[1].add(b.mesh);
       }
       const q = b.mesh.instanceMatrix; (q.array as Float32Array).set(b.a.subarray(j.i * 16, (j.i + n) * 16)); q.clearUpdateRanges(); q.addUpdateRange(0, n * 16); q.needsUpdate = true;
-      b.mesh.count = n; b.mesh.visible = true; used.push(b.mesh); left -= n * b.tris; j.i += n; if (j.i < b.n) break; j.b++; j.i = 0;
+      b.mesh.count = n; b.mesh.visible = true; used.push(b.mesh); left -= n * b.tris; j.i += n; if (j.i < to) break;
     }
     if (used.length) { r.render(this.scenes[1], oc); took(); for (const m of used) m.visible = false; }
-    if (j.b >= bins.length) { this.front = j.far; this.job = null; st.made++; }
+    if (j.b < bins.length) return;
+    // (after a cut: with what throws its shadow into the view drawn, it is taken up at once, and the rest, about half of
+    // it, comes into it over the next few frames, before the camera can have turned that way)
+    if (j.first) { this.front = j.far; j.first = false; j.b = 0; j.i = bins[0]?.first ?? 0; let rest = 0; for (const b of bins) rest += (b.n - b.first) * b.tris; j.step = Math.max(12000, rest / REST_IN); if (rest) return; }
+    this.front = j.far; this.job = null; st.made++;
   }
 
   /* ---------- the near square's plants ---------- */
