@@ -202,12 +202,28 @@ class Draw {
   }
   free() { for (const l of this.lists) l.free(); }
 }
+// (a crown's shadow does not tell its leaves one by one: every second leaf is left out and those that stay are as much
+// larger. A leaf is a small piece joined to nothing else; stems and branches stay whole)
+function fewer(P: Float32Array, I: number[]) {
+  const n = P.length / 3, up = new Int32Array(n).map((_, i) => i), top = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  const spot = new Map<string, number>(); for (let i = 0; i < n; i++) { const k = `${P[i * 3].toFixed(4)},${P[i * 3 + 1].toFixed(4)},${P[i * 3 + 2].toFixed(4)}`, o = spot.get(k); if (o === undefined) spot.set(k, i); else up[top(i)] = top(o); }
+  for (let t = 0; t < I.length; t += 3) { const a = top(I[t]); up[top(I[t + 1])] = a; up[top(I[t + 2])] = top(a); }
+  const by = new Map<number, number[]>(); for (let i = 0; i < n; i++) { const r = top(i); let l = by.get(r); if (!l) by.set(r, l = []); l.push(i); }
+  const wide = (l: number[]) => { let w = 0; for (let j = 0; j < 3; j++) { let a = Infinity, b = -Infinity; for (const i of l) { a = Math.min(a, P[i * 3 + j]); b = Math.max(b, P[i * 3 + j]); } w = Math.max(w, b - a); } return w; };
+  const small = [...by].filter(([, l]) => l.length <= 40 && wide(l) < 0.4); if (small.length < 60) return;
+  const gone = new Set<number>(); small.forEach(([r, l], q) => {
+    if (q & 1) { gone.add(r); return; }
+    for (let j = 0; j < 3; j++) { let m = 0; for (const i of l) m += P[i * 3 + j]; m /= l.length; for (const i of l) P[i * 3 + j] = m + (P[i * 3 + j] - m) * 1.38; }
+  });
+  let k = 0; for (let t = 0; t < I.length; t += 3) if (!gone.has(top(I[t]))) { I[k++] = I[t]; I[k++] = I[t + 1]; I[k++] = I[t + 2]; } I.length = k;
+}
 // (close by, a plant's shadow shows its leaves: there it is thrown by the middle level, its pieces as one)
 const leafG = new Map<string, THREE.BufferGeometry>();
 function leafShade(m: Model, state: string): THREE.BufferGeometry | null {
   const key = m.id + '/' + state, had = leafG.get(key); if (had) return had; const ps = m.states[state].mid; if (!ps.length) return null;
   const gs = ps.map(placed), sway = gs.every((g) => g.getAttribute('_sway')), n = gs.reduce((k, g) => k + g.getAttribute('position').count, 0), P = new Float32Array(n * 3), W = new Uint8Array(n * 4), I: number[] = []; let at = 0;
   for (const g of gs) { const p = g.getAttribute('position'), w = g.getAttribute('_sway'); for (let i = 0; i < p.count; i++) for (let j = 0; j < 4; j++) { if (j < 3) P[(at + i) * 3 + j] = p.getComponent(i, j); if (sway && j < w.itemSize) W[(at + i) * 4 + j] = Math.round(w.getComponent(i, j) * 255); } for (const k of g.index!.array) I.push(at + k); at += p.count; }
+  fewer(P, I);
   const g = quietly(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (sway) g.setAttribute('_sway', new THREE.BufferAttribute(W, 4, true)); g.setIndex(I); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }); leafG.set(key, g); return g;
 }
 const placedG = new WeakMap<Piece, THREE.BufferGeometry>();

@@ -85,13 +85,13 @@ export function land2Sky() {
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
-  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? 2.2 : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.86 + 0.58 * sm(0.03, 0.13, sy)) * (1 - veil) : 1.8) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? 2.2 : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.58 + 0.24 * sm(0.03, 0.13, sy)) * (1 - veil) : 1.8) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   // (and with the sun low the shade is warmed by the light all about, not a flat grey; the island's own overcast keeps its cool grey)
   const sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + 0.16 * gold), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 - 0.2 * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
-    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q; SH[k].z += mx(l, b, sat) * q * cool; }
+    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q * (own ? 1 - 0.07 * gold : 1); SH[k].z += mx(l, b, sat) * q * cool; }
   }
   // (folded so the shader needs only the polynomials of n)
   const K = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274]; for (let k = 0; k < 9; k++) SH[k].multiplyScalar(K[k]);

@@ -35,7 +35,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30,
       if (q.at && !q.at.includes(m)) continue;
       const r = await p.evaluate(async ({ q, h, mi, full, top }) => {
         const s = window.seaglass, c = s.cur, T = window.__T, C = window.__c, tz = c.loc.tz * 3600000, day = Math.floor((s.clock.ms + tz) / 864e5) * 864e5; let ms = day - tz + (h * 60 + mi) * 60000;
-        s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.setWx({}); if (full) for (let k = 0, best = [0, 0]; k < 31; k++) { s.clock.ms = ms + k * 864e5; s.advance(1, 0.001); if (s.U.uMoonI.value > best[0]) best = [s.U.uMoonI.value, k]; if (k === 30) s.clock.ms = ms + best[1] * 864e5; } s.U.uTime.value += 60;
+        s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.setWx({}); if (full) s.clock.ms = Date.UTC(2026, 11, 24) - tz + (h * 60 + mi) * 60000; s.U.uTime.value += 60;
         for (const id in T.held) delete T.held[id]; (0, eval)(`(s, res, T, by, q) => { ${q.do} }`)(s, c.residents, T, T.by, q);
         const [x0, u0, z0] = q.from, [x1, u1, z1] = q.to, g = (x, z) => Math.max(0, T.h(x, z)), f = [x0, g(x0, z0) + u0, z0], d = [x1 - x0, g(x1, z1) + u1 - f[1], z1 - z0], l = Math.hypot(...d), yaw = Math.atan2(-d[0], -d[2]), pitch = Math.asin(d[1] / l);
         const aim = () => s.aim(f, yaw, pitch, q.fov); aim(); for (let k = 0; k < 400 && c.grow?.(s.drone.pos); k++);
