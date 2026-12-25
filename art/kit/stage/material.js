@@ -44,11 +44,11 @@ export function build(m0, mesh) {
       f = f.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).g,vPbr.w)*vPbr.x*1.25; metalnessFactor=vPbr.y;')
       f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=vPbr.z;')
     }
-    if (m.normalMap) f = f.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, -.7 )'))
-    if (tri) { // three projections in the thing's own space, blended: a box projection leaves hard zigzag seams on a round stone
+    if (m.normalMap && !tri) f = f.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )', 'texture2D( normalMap, vNormalMapUv, -.7 )'))
+    if (tri) { // three projections in the thing's own space, blended: a box projection leaves hard zigzag seams on a round stone (green of a normal picture points up the picture, against v: hence the minus)
       f = f.replace('#include <map_fragment>', `vec3 rq=vLP*${tri.toFixed(3)}, rw; { rw=pow(abs(normalize(vLN)),vec3(4.)); rw/=rw.x+rw.y+rw.z; }
         diffuseColor*=texture2D(map,rq.zy,-.6)*rw.x+texture2D(map,rq.xz,-.6)*rw.y+texture2D(map,rq.xy,-.6)*rw.z;`)
-      f = f.replace('#include <normal_fragment_maps>', `{ vec2 a=texture2D(normalMap,rq.zy,-.7).xy*2.-1., b=texture2D(normalMap,rq.xz,-.7).xy*2.-1., c=texture2D(normalMap,rq.xy,-.7).xy*2.-1.; vec3 dn=vec3(0.,a.y,a.x)*rw.x+vec3(b.x,0.,b.y)*rw.y+vec3(c.x,c.y,0.)*rw.z; normal=normalize(normal+normalMatrix*dn*normalScale.x); }`)
+      f = f.replace('#include <normal_fragment_maps>', `{ vec2 a=texture2D(normalMap,rq.zy,-.7).xy*2.-1., b=texture2D(normalMap,rq.xz,-.7).xy*2.-1., c=texture2D(normalMap,rq.xy,-.7).xy*2.-1.; vec3 dn=vec3(0.,-a.y,a.x)*rw.x+vec3(b.x,0.,-b.y)*rw.y+vec3(c.x,-c.y,0.)*rw.z; normal=normalize(normal+normalMatrix*dn*normalScale.x); }`)
     } else if (m.map && !dot) f = f.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replaceAll('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -.6 )'))
     if (mode >= 0) f = f.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + AMBIENT(mode, 'uSelf'))
     f = f.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=1.-(material.specularColor*material.dfg.x+material.specularF90*material.dfg.y)*(1.-metalnessFactor);')
