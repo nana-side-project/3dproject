@@ -6,8 +6,8 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1061428,
- "pictureBytes": 942974,
+ "bytes": 1060872,
+ "pictureBytes": 942420,
  "pictures": {
   "shell_d.png": {
    "px": 1024,
@@ -23,7 +23,7 @@
   },
   "uni/test_n.png": {
    "px": 256,
-   "bytes": 34342
+   "bytes": 33788
   }
  },
  "materials": [
