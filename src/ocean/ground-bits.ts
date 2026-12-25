@@ -48,7 +48,7 @@ class Shape {
 const mul = (c: V, k: number): V => [c[0] * k, c[1] * k, c[2] * k];
 // a pebble or a worn bit of coral: a lump, flat beneath, half buried
 function pebble() {
-  const S = new Shape(), r = rnd(11), R = 7, L = 3;
+  const S = new Shape(), r = rnd(11), R = 7, L = 2;
   const top = S.v([0, 0.62, 0], [0, 1, 0], [1, 1, 1], 0, 0);
   for (let l = 1; l <= L; l++) for (let k = 0; k < R; k++) { const a = (k + l * 0.5) / R * 6.283, e = l / L, q = Math.sin(e * 1.75) * (0.88 + r() * 0.24), y = Math.cos(e * 1.75) * 0.62; S.v([Math.cos(a) * q, y, Math.sin(a) * q], [0, 1, 0], mul([1, 1, 1], 0.72 + 0.28 * Math.max(0, y) / 0.62 + r() * 0.05), 0, 0); }
   for (let k = 0; k < R; k++) S.tri(top, 1 + (k + 1) % R, 1 + k);
@@ -94,7 +94,7 @@ function coral() {
 }
 // a dry leaf of the beach forest, curled: eight facets a side of its midrib
 function dryLeaf() {
-  const S = new Shape(), N = 5;
+  const S = new Shape(), N = 4;
   for (let i = 0; i <= N; i++) { const t = i / N, z = t * 2 - 1, w = 0.46 * Math.pow(Math.max(0, 1 - Math.abs(z) ** 2.3), 0.72) * (1 - 0.14 * z), y = 0.05 + 0.20 * z * z + 0.10 * z; for (const s of [-1, 0, 1]) S.v([s * w, y + (s ? 0.42 * w * (0.6 + 0.4 * z) : 0), z], [0, 1, 0], mul([1, 1, 1], s ? 1 : 1.12), 1, 0, z, s); }
   for (let i = 0; i < N; i++) for (const s of [0, 1]) { const a = i * 3 + s; S.tri(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
   S.smooth();
@@ -194,12 +194,12 @@ const KINDS: Kind[] = [
   { name: 'leaf', geo: dryLeaf, cell: 4, R: 17, max: 3600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); },
     foot: (s, r, at, o) => { for (let k = 0; k < 22; k++) { const [x, z] = round(s, r, 0.35, 1.5); if (at(x, z)) o(x, z, 0.036 + r() * 0.032, vary(r() < 0.86 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); } } },
   { name: 'twig', geo: twig, cell: 4, R: 17, max: 500, tries: 7, put: (x, z, r, G, o) => { if (G.h > 0.95 && r() < sm(0.2, 0.7, G.can) * 0.55 + sm(0.1, 0.5, G.edge) * 0.05) o(x, z, 0.10 + r() * 0.24, vary([0.40, 0.31, 0.23], r, 0.5), 0.15, 0.05); } },
-  { name: 'tuft', geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 760, cast: 0.35, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
+  { name: 'tuft', geo: () => tuft(20, 3, 71, 1, 0.0185), cell: 8, R: 42, max: 760, cast: 0.35, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
     foot: (s, r, at, o) => { for (let k = 0, n = 3 + Math.floor(r() * 5), a = r() * 6.283; k < n; k++) { a += r() < 0.6 ? 0.22 + r() * 0.2 : 1.2 + r() * 1.5; const q = s.r * (0.86 + 0.26 * r()), x = s.x + Math.cos(a) * q, z = s.z + Math.sin(a) * q; if (at(x, z, 0)) o(x, z, 0.20 + r() * 0.20, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.35); } } },
   { name: 'blades', geo: () => tuft(9, 2, 72, 1.5, 0.022), cell: 4, R: 16, max: 3000, tries: 90, put: (x, z, r, G, o) => { const w = Math.max(0, 1 - G.sand * 1.6 - G.rock * 1.5) * (1 - sm(0.2, 0.6, G.can)) * sm(0.9, 1.2, G.h); if (w > 0.05 && r() < w * (0.35 + 0.65 * drift(x * 2, z * 2))) o(x, z, 0.07 + r() * 0.10, vary([0.95, 1, 0.9], r, 0.3), 0.15, 0.02); } },
-  { name: 'vine', geo: () => vine(5), cell: 8, R: 48, max: 170, cast: 0.6, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
+  { name: 'vine', geo: () => vine(5), cell: 8, R: 38, max: 170, cast: 0.4, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
     foot: (s, r, at, o) => { if (r() < 0.42) { const [x, z] = round(s, r, 1.35, 1.7), G = at(x, z, 0.75); if (G && G.h > 1.15 && G.sand > 0.6) o(x, z, 0.8 + r() * 0.3, vary([1, 1, 1], r, 0.16), 0, 0, 1); } } },
-  { name: 'creeper', geo: () => vine(8, 2), cell: 8, R: 30, max: 60, cast: 1, tries: 0, put: () => {} },   // (two runners of the same: ocean/yard2.ts)
+  { name: 'creeper', geo: () => vine(8, 2), cell: 8, R: 24, max: 60, cast: 1, tries: 0, put: () => {} },   // (two runners of the same: ocean/yard2.ts)
   { name: 'boulder', geo: stone, cell: 8, R: 46, max: 320, cast: 1, tries: 0, put: () => {},
     foot: (s, r, at, o) => { if (r() < 0.6) { const a = r() * 6.283, big = 0.13 + r() * 0.17; for (let k = 0, n = 1 + Math.floor(r() * 2.6); k < n; k++) { const b = a + k * 0.42, q = s.r * (0.95 + 0.1 * r()) + big * 0.4, x = s.x + Math.cos(b) * q, z = s.z + Math.sin(b) * q; if (at(x, z, 0.05)) o(x, z, big * (k ? 0.35 + r() * 0.3 : 1), vary(r() < 0.75 ? [1.12, 1.1, 1.06] : [0.86, 0.84, 0.82], r, 0.16), 0.3, 0.12, 0.8 + r() * 0.4); } } } },
 ];
