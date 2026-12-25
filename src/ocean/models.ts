@@ -1234,6 +1234,8 @@ export function fishMaterial(sp, shade = false, low = false, opts: { bony?: stri
          float b3 = 1.0 - smoothstep(0.039 - aw, 0.039 + aw, abs(z - at.z));
          float b4 = 1.0 - smoothstep(0.032 - aw, 0.032 + aw, abs(z - at.w));
          float b5 = 1.0 - smoothstep(0.020 - aw, 0.020 + aw, abs(z - (far ? -0.327 : -0.402)));
+         // (A. troschelii: a sixth, less distinct, across the tail's root; how dark and how wide judged by eye)
+         if (far) b5 = max(b5, 0.4 * (1.0 - smoothstep(0.018 - aw, 0.018 + aw, abs(z + 0.403))));
          float bars = max(max(b1, b5), max(max(b2, b3), b4) * smoothstep(-0.24, -0.18, y));
          float lobe = abs(abs(y) - (0.045 + 0.64 * (-0.43 - z)));
          bars = max(bars, uEdge * step(z, -0.42) * (1.0 - smoothstep(0.018, 0.028, lobe)));

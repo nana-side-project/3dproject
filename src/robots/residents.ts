@@ -3270,8 +3270,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     else if (!fast && ((G(r.pos.x, r.pos.z) > 0.2 && G(tx, tz) > 0.2) || swimWay)) {
       const P = r.path;
       // (come to the last of a way to one who has walked on and stopped, less than the four metres off that would have it planned
-      // again: planned again from here, not stood at its old end until it gave up after 300 s; science on #221, 12/25. A second of
-      // walking at least between two plans, so one who keeps walking does not have it searched every frame; and a way planned to
+      // again: planned again from here, not stood at its old end until it gave up after 300 s; science on #221, 12/25. A second
+      // at least between two plans, so one who keeps walking does not have it searched every frame; and a way planned to
       // where the other is now ends there, so one who stands has it planned once)
       const age = P ? ((P as any).age = ((P as any).age ?? 0) + dt) : 0;
       const atEnd = !!P && age > 1 && P.pts.length === 1 && Math.hypot(P.pts[0][0] - r.pos.x, P.pts[0][1] - r.pos.z) < 0.9 && Math.hypot(P.tx - tx, P.tz - tz) > 0.25;
@@ -3799,9 +3799,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     if (tk.kind === 'approach') { const o = byId[tk.data]; tk.x = o.pos.x; tk.z = o.pos.z; if (Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 3) { r.task = null; r.walk = 0; return; } }
     r.under = 0;
-    // (a new task starts with a clean slate: how stuck it got on the last one is not counted against this one — a task its
+    // (a new task starts with a clean slate: how stuck it got on the last one is not counted against this one, nor is it still looking for the last one's way — a task its
     // mind chose did not reset it, and three in a row failed at once where the one before had stuck; life-run 2026-10-09)
-    if ((r.mo as any).forTask !== tk) { (r.mo as any).forTask = tk; r.blocked = 0; (r.mo as any).taskFrom = { x: r.pos.x, z: r.pos.z, far: 0 }; }   // (and where it set out from: how far it has got from there)
+    if ((r.mo as any).forTask !== tk) { (r.mo as any).forTask = tk; r.blocked = 0; if (r.went === 'looking') r.went = undefined; (r.mo as any).taskFrom = { x: r.pos.x, z: r.pos.z, far: 0 }; }   // (and where it set out from: how far it has got from there)
     if (!tk.arrived) {
       r.act = r.wet ? 'swim' : r.holding ? 'carry' : 'walk';
       // (into or out of the house: by its doorway; onto or off the pier: by its landing. A way point reached — as near to it
