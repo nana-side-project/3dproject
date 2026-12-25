@@ -11,7 +11,7 @@ import { camFor, poseFor, sightOf, skyPose, lineClear, headOf, NEAR_M, OFF as CA
 import { HEAD_TOP, OVER_HEAD } from './live/bubble';
 import { quietly } from './render/model-file';
 import { HW, HD, EAVE, stepsBefore } from './robots/house';
-import { Camera2, placeFixed2, houseSolids, type World2, type Shot2 } from './live/cam2';
+import { Camera2, placeFixed2, placing2, type Placed2, houseSolids, stackSolids, type World2, type Shot2 } from './live/cam2';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, type PlaceId } from './live/fixed';
 import { sightNow, calmOf, dayStart, ROUND_S, type SightId } from './live/sights';
 import { holdUnseen } from './eco/unseen';
@@ -257,29 +257,32 @@ function fleetCam(r: any) { const T = cur!.T; return camFor(r, T, T.solids, watc
 // The fleet below, the drone and all that keeps about it go on exactly as with look off (`was`: today's camera, put back
 // before each frame's flying and read by whatever the sea's life hangs on); only what is drawn, heard and written over a
 // head is from here. ?cam2=0: today's picture.
-const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, places: {} as Partial<Record<PlaceId, ReturnType<typeof placeFixed2>>>, epoch: 0, air: false, crab: false })) : null;
+const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, air: false, crab: false })) : null;
 function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3; const house = cam2House(); return { h: T.h, over: T.over, solids: house.length ? { each: (x, z, rad, f) => { T.solids?.each(x, z, rad, f); for (const q of house) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } } : T.solids, plants: T.ghosts ? () => T.ghosts!.all() : undefined, sun: s.y > -0.02 ? s : m, company: cur!.residents?.list }; }
-const cam2Built = { n: -1, of: null as any, l: [] as ReturnType<typeof houseSolids> };
+const cam2Built = { n: '', of: null as any, l: [] as ReturnType<typeof houseSolids> };
 /** Dot's house as it stands now, for the lens to keep clear of and look past (once its walls are begun). */
 function cam2House() {
-  const R: any = cur?.residents, g = R?.builtOld?.house?.[0]?.parent, n = R?.village?.house?.n ?? 0; if (!g) return [];
-  if (cam2Built.n !== n || cam2Built.of !== g) { cam2Built.n = n; cam2Built.of = g; cam2Built.l = n >= stepsBefore('wattle') ? houseSolids(g.position, g.rotation.y, [HW, HD], EAVE, true) : []; }
+  const R: any = cur?.residents, g = R?.builtOld?.house?.[0]?.parent, st = R?.builtOld?.stack?.(), n = `${R?.village?.house?.n ?? 0} ${!!st?.visible}`; if (!g) return [];
+  if (cam2Built.n !== n || cam2Built.of !== g) { cam2Built.n = n; cam2Built.of = g; cam2Built.l = (R.village.house.n >= stepsBefore('wattle') ? houseSolids(g.position, g.rotation.y, [HW, HD], EAVE, true) : []).concat(st?.visible ? stackSolids(st.position, st.rotation.y) : []); }
   return cam2Built.l;
 }
 /** What the place's camera looks at, for placeFixed2: the house itself once it is there, and the hearth with it. */
-function cam2Aim(p: { x: number; z: number }) { const h = cam2House(), g = (cur?.residents as any)?.builtOld?.house?.[0]?.parent, pit = placeWorld()?.pl.pit; return h.length ? { t: { x: g.position.x, y: g.position.y, z: g.position.z, r: Math.max(HW, HD) + 0.5 }, tall: EAVE + 1.8, aims: pit ? [pit] : [p] } : { t: { x: p.x, y: cur!.T.h(p.x, p.z), z: p.z, r: 1.6 }, tall: 2.6, aims: pit ? [pit] : [] }; }
-/** A place's camera for look 2's picture: its own pose and lens, put once a stay (the day's trees), none better: today's. */
-function cam2Place(id: PlaceId): (Pose & { fov?: number }) | null {
-  const p = fixedCams.at[id]; if (!cam2 || !p) return null; if (cam2.epoch !== islandEpoch()) { cam2.epoch = islandEpoch(); cam2.places = {}; }
-  if (!(id in cam2.places)) { const w = cam2World(), m = cam2Aim({ x: p.lx, z: p.lz }); cam2.places[id] = w && id === 'house' ? placeFixed2(m.t, w, m.tall, m.aims) : null; }
-  return cam2.places[id] ?? p;
+function cam2Aim(p: { x: number; z: number }) { const h = cam2House().filter((s) => s.kind === 'house'), g = (cur?.residents as any)?.builtOld?.house?.[0]?.parent, pit = placeWorld()?.pl.pit; return h.length ? { t: { x: g.position.x, y: g.position.y, z: g.position.z, r: Math.max(HW, HD) + 0.5 }, tall: EAVE + 1.8, aims: pit ? [pit] : [p] } : { t: { x: p.x, y: cur!.T.h(p.x, p.z), z: p.z, r: 1.6 }, tall: 2.6, aims: pit ? [pit] : [] }; }
+/** A place's camera for look 2's picture: the house's has a pose and a lens of its own (none found, or not
+ *  yet: today's), the others today's. Looked for a little each frame, again when the house has grown, and changed only off the air. */
+function cam2Place(id: PlaceId): (Pose & { fov?: number }) | null { return id === 'house' && cam2?.house.now ? cam2.house.now : fixedCams.at[id] ?? null; }
+function cam2Put() {
+  const p = fixedCams.at.house, H = cam2!.house; if (!p) return; cam2House(); const key = `${islandEpoch()} ${cam2Built.n} ${p.x} ${p.z}`;
+  if (key !== H.key) { const w = cam2World(); if (!w) return; const m = cam2Aim({ x: p.lx, z: p.lz }); H.key = key; H.work = placing2(m.t, w, m.tall, m.aims); }
+  if (H.work) { const end = performance.now() + 0.3; do { const s = H.work.next(); if (s.done) { H.next = s.value; H.work = null; break; } } while (performance.now() < end); }
+  if (H.next !== undefined && watch.place !== 'house') { H.now = H.next; H.next = undefined; }
 }
 /** Today's camera again, for the frame's own flying. */
 function cam2Back() { if (!cam2?.on) return; const w = cam2.was; camera.position.copy(w.position); camera.rotation.copy(w.rotation); if (camera.fov !== w.fov) { camera.fov = w.fov; camera.updateProjectionMatrix(); } cam2.on = false; }
 /** The picture's camera in its place, once today's is where it should be. */
 function cam2Take(dt: number, t: number) {
   if (!cam2) return; const w = cam2.was; w.position.copy(camera.position); w.rotation.copy(camera.rotation); w.fov = camera.fov; w.aspect = camera.aspect; w.near = camera.near; w.far = camera.far; w.updateProjectionMatrix(); w.updateMatrixWorld(); w.matrixWorldInverse.copy(w.matrixWorld).invert(); cam2.on = true;
-  const r = watch.r, T = cur?.T; let key = ''; let q: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
+  if (cur?.T) cam2Put(); const r = watch.r, T = cur?.T; let key = ''; let q: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
   if (T && r && cur?.residents && !fleet.bridge && !watch.sky && !watch.pov && !opening) {
     if (watch.place) {
       const p = cam2Place(watch.place); if (p) { key = watch.place; const lx = p.lx - p.x, ly = p.ly - p.y, lz = p.lz - p.z; q = { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-lx, -lz) + panAt((performance.now() - fixedCams.t0) / 1000), pitch: Math.atan2(ly, hyp(lx, lz)), fov: p.fov ?? 70 }; }

@@ -42,7 +42,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30,
         s.watch.r = null; let pose = null, note = '';
         if (q.live || q.fixed) {
           const L = window.__look ??= s.cam2Look(), P = T.P, at = (p, fov) => { const x = p.lx - p.x, y = p.ly - p.y, z = p.lz - p.z; return { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), fov }; };
-          if (q.live) { const w = T.by[q.live]; w.head = T.held[q.live].face ?? w.head; pose = today ? at(L.today(w), 70) : L.shot(w); s.watch.r = w; note = today ? 'off ' + L.today(w).off : JSON.stringify(L.rig.now?.parts, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)) + ` score ${L.rig.now?.score.toFixed(2)} d ${L.rig.now?.d.toFixed(1)} up ${L.rig.now?.up.toFixed(1)}`; }
+          if (q.live) { const w = T.by[q.live]; w.head = T.held[q.live].face ?? w.head; pose = today ? at(L.today(w), 70) : L.shot(w); s.watch.r = w; note = today ? 'off ' + L.today(w).off + ' ' + JSON.stringify(pose) : JSON.stringify(L.rig.now?.parts, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)) + ` score ${L.rig.now?.score.toFixed(2)} d ${L.rig.now?.d.toFixed(1)} up ${L.rig.now?.up.toFixed(1)}`; }
           else { const t = { x: P.hut.x, y: T.h(P.hut.x, P.hut.z), z: P.hut.z }, o = L.fixed(t, 3.2), n = today ? null : L.place({ ...t }); pose = at(n ?? o, n?.fov ?? 70); note = JSON.stringify(n ?? o); }
           pose.fov ??= 70; q.from = [0, 0, 0]; q.to = [0, 0, 1]; q.fov = pose.fov;
         }

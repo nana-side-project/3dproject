@@ -4968,7 +4968,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (village.pier !== 'none' && village.deck) strip(pitAt, along(-0.8), 0.45);
     return out;
   };
-  Object.assign(res, { keptOff, built2, builtOld: { hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
+  Object.assign(res, { keptOff, built2, builtOld: { stack: () => stackG, hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
   (res as any).huskDev = huskDev;
   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
   (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)
