@@ -13,7 +13,7 @@ const bar = (k: number, n = 8) => '▮'.repeat(Math.round(k * n)) + '▯'.repeat
 // what each of them means to do, step by step, for what it is doing now
 const PLAN: Record<string, Record<string, string[]>> = {
   dot: {
-    gather: ['① 流木を拾う', '② 作業台で削る', '③ 部材 #{n} を取りつける'], craft: ['① 部材 #{n} を削る', '② 小屋へ運ぶ', '③ 取りつけ → 次の流木'],
+    gather: ['① 流木を拾う', '② 作業台で削る', '③ 部材 #{n} を取りつける'], craft: ['① 部材 #{n} を削る', '② 小屋へ運ぶ', '③ 取りつけ → 次の流木'], shorebench: ['① 流木を部品に切る', '② 浜の作業台を組む', '③ 筏の部材を削る'],
     place: ['① 部材 #{n} を取りつける', '② 固定を確かめる', '③ 次の流木を探す'], chop: ['① 若木を切る', '② 丸太を回収', '③ 畑の区画を空ける'],
     till: ['① 区画を耕す', '② 種をまく', '③ 収穫まで 1.5日'], plant: ['① 種をまく', '② 育ちを見る', '③ 収穫'], harvest: ['① 収穫', '② 食料を蓄える', '③ また種をまく'],
     look: ['① 浜を見る', '② 流木の漂着を待つ'], chart: ['① 水平線を見渡す', '② 見える島を地図に記す', '③ 島に名前を付ける'], lash: ['① 部材を筏に組む', '② 筏の完成', '③ 見えている島へ渡る'], voyage: ['① 筏を出す', '② 島へ渡る', '③ 地図を広げて戻る'], deck: ['① 桟橋の板 #{d} を張る', '② 次の流木', '③ 桟橋の完成'], find: ['① 漂着物を回収', '② 調べる', '③ 棚に置く'], shelve: ['① 棚に置く', '② 焚き火の会で報告'], fire: ['① 焚き火の会', '② 今日の報告', '③ 情報の共有'], idle: ['① 休む', '② 次の計画'],
@@ -25,7 +25,7 @@ const PLAN: Record<string, Record<string, string[]>> = {
 const LOOK: Record<string, Look> = {
   dot: {
     title: 'DOT ▸ 視界', sub: '地図の作成',
-    bullets: (s, r) => (s.built >= s.hutN && (s.task === 'gather' || s.task === 'craft') ? ['① 流木 回収', '② 板ニ 削ル', '③ 桟橋ニ 張ル'] : (PLAN.dot[s.task] ?? PLAN.dot.idle)).map((l) => l.replace('{n}', String(s.built + 1)).replace('{d}', '')),
+    bullets: (s, r) => (s.built >= s.hutN && (s.task === 'gather' || s.task === 'craft') ? (s.wood === 'pier' ? ['① 流木 回収', '② 板ニ 削ル', '③ 桟橋ニ 張ル'] : s.wood === 'raft' ? ['① 流木 回収', '② 部材ニ 削ル', '③ 筏ニ 組ム'] : ['① 流木 回収', '② 部材ニ 削ル', '③ 作業台ニ 置ク']) : (PLAN.dot[s.task] ?? PLAN.dot.idle)).map((l) => l.replace('{n}', String(s.built + 1)).replace('{d}', '')),
     label: (m, d) => (m.kind === 'friend' ? `${m.label} ／ ${m.sub}` : `${m.label}${m.sub ? ' ／ ' + m.sub : ''} ▸ ${d.toFixed(1)}m`),
     stat: (s, r) => `電池 ${bar(r.battery)} ${pct(r.battery)}　小屋 ${s.built}/${s.hutN}　食料 ${s.food}`,
   },

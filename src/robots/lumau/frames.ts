@@ -68,7 +68,7 @@ export type Frame =
  *  map, shells gathered, notes written, cairns stacked, photographs taken. */
 /** A count as said: つ under ten, 個 from ten (二十つ is not said). */
 function counter(n: number) { return n < 10 ? `${n}つ` : `${n}個`; }
-export type DayItem = { what: 'piece' | 'island' | 'shell' | 'note' | 'cairn' | 'photo' | 'eat'; n: number } | { what: 'met'; n: number; with: Who };
+export type DayItem = { what: 'piece' | 'island' | 'shell' | 'note' | 'cairn' | 'photo' | 'eat' | 'bench'; n: number } | { what: 'met'; n: number; with: Who };
 const DAY: Record<DayItem['what'], { ids: (n: number, w?: Who) => string[]; ja: (n: number, w?: Who) => string; en: (n: number, w?: Who) => string }> = {
   piece: { ids: (n) => ['piece', `#${n}`, 'object', 'build', 'past'], ja: (n) => `部材を${n}本取りつけた`, en: (n) => `fitted ${n === 1 ? 'a piece' : `${n} pieces`} to the hut` },
   island: { ids: (n) => ['island', `#${n}`, 'object', 'found', 'past'], ja: (n) => `島を${counter(n)}見つけた`, en: (n) => `found ${n === 1 ? 'an island' : `${n} islands`}` },
@@ -77,6 +77,7 @@ const DAY: Record<DayItem['what'], { ids: (n: number, w?: Who) => string[]; ja: 
   cairn: { ids: (n) => ['cairn', `#${n}`, 'object', 'make', 'past'], ja: (n) => `石積みを${counter(n)}作った`, en: (n) => `made ${n === 1 ? 'a cairn' : `${n} cairns`}` },
   photo: { ids: (n) => ['picture', `#${n}`, 'object', 'photograph', 'past'], ja: (n) => `写真を${n}枚撮った`, en: (n) => `took ${n === 1 ? 'a photograph' : `${n} photographs`}` },
   eat: { ids: (n) => ['sea', 'at', `#${n}`, 'times', 'eat', 'past'], ja: (n) => `海で${n}回食べた`, en: (n) => `ate in the sea ${n === 1 ? 'once' : `${n} times`}` },
+  bench: { ids: () => ['beach', 'at', 'workbench', 'object', 'make', 'past'], ja: () => '浜に作業台を作った', en: () => 'made a workbench on the beach' },
   met: { ids: (_n, w) => [w!, 'with', 'speak', 'past'], ja: (_n, w) => `${NAME[w!].ja}と話した`, en: (_n, w) => `talked with ${NAME[w!].en}` },
 };
 
