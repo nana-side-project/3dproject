@@ -64,8 +64,9 @@ export function dressYard(T: Things2, bamboo: THREE.Group, clay: THREE.Mesh) {
   T.wear(bamboo, [fit('takezao', 'yard')], meshes(bamboo)); T.wear(clay, [fit('tsuchi', 'heap', M([0, 0, 0], [0, 0, 0], [1, 2.5, 1]))]);   // (already flat: not flattened again)
 }
 export function dressCatcher(T: Things2, g: THREE.Group) { T.wear(g, [fit('amauke', 'whole')], meshes(g)); }
-/** A dug plot, tilled or sown (s: residents.ts PLOTS). */
-export function dressPlot(T: Things2, pl: { g: THREE.Group; soil: THREE.Mesh; s: number }) {
+/** A dug plot, tilled or sown (s: residents.ts PLOTS), and its four plants, each turned its own way, with their fruit when that is ripe. */
+export function dressPlot(T: Things2, pl: { g: THREE.Group; soil: THREE.Mesh; crops: THREE.Group[]; s: number }) {
+  pl.crops.forEach((c, k) => { const turn = M([0, 0, 0], [0, 6.28 * place(pl.g.position.x, pl.g.position.z, k), 0]), green = [fit('sakumotsu', 'green', turn)], ripe = [fit('sakumotsu', 'ripe', turn)], fruit = c.getObjectByName('fruit'); T.wear(c, () => (fruit?.visible ? ripe : green), meshes(c)); });
   const at = M([0, -pl.soil.position.y, 0]), t = [fit('hatake', 'tilled', at)], s = [fit('hatake', 'sown', at)]; T.wear(pl.soil, () => (pl.s === 2 ? s : t));
 }
 /** One of the things in the store, once it is put in its place there. */

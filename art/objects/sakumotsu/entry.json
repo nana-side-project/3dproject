@@ -1,0 +1,176 @@
+{
+ "id": "sakumotsu",
+ "name": "作物 (one plant of the field, with its 畑の実)",
+ "lane": "H",
+ "file": "models/sakumotsu.glb",
+ "stateNames": [
+  "green",
+  "ripe"
+ ],
+ "bytes": 607044,
+ "pictureBytes": 503408,
+ "pictures": {
+  "hau_d.png": {
+   "px": 1024,
+   "bytes": 144100
+  },
+  "hau_n.png": {
+   "px": 1024,
+   "bytes": 359308
+  }
+ },
+ "materials": [
+  "hau",
+  "stem"
+ ],
+ "states": {
+  "green": {
+   "near": {
+    "triangles": 544,
+    "draws": 2,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   },
+   "mid": {
+    "triangles": 68,
+    "draws": 1,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   },
+   "far": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   },
+   "shadow": {
+    "triangles": 34,
+    "draws": 1,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   }
+  },
+  "ripe": {
+   "near": {
+    "triangles": 1642,
+    "draws": 2,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   },
+   "mid": {
+    "triangles": 260,
+    "draws": 2,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   },
+   "far": {
+    "triangles": 84,
+    "draws": 2,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   },
+   "shadow": {
+    "triangles": 34,
+    "draws": 1,
+    "min": [
+     -0.21,
+     0.0,
+     -0.21
+    ],
+    "max": [
+     0.21,
+     0.27,
+     0.21
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "anchors": {},
+ "sway": true,
+ "sources": [
+  "leaf pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "green/mid": [
+   0.86,
+   0.89,
+   1.06
+  ],
+  "green/far": [
+   0.8,
+   0.83,
+   0.98
+  ],
+  "ripe/mid": [
+   0.83,
+   0.91,
+   1.09
+  ],
+  "ripe/far": [
+   0.84,
+   0.82,
+   0.97
+  ]
+ }
+}

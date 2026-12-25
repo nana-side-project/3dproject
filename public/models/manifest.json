@@ -7327,7 +7327,7 @@
  },
  "ki-gajumaru": {
   "file": "models/ki-gajumaru.glb",
-  "bytes": 3536584,
+  "bytes": 3536536,
   "materials": [
    "bark",
    "calo",
@@ -11255,6 +11255,142 @@
   "sway": false,
   "sources": [
    "own: outlines, fin counts and markings from published descriptions (listed in docs/proposals/look-sample/reports/j-fish.md); every shape and picture made by the code in this folder"
+  ]
+ },
+ "sakumotsu": {
+  "file": "models/sakumotsu.glb",
+  "bytes": 607044,
+  "materials": [
+   "hau",
+   "stem"
+  ],
+  "states": {
+   "green": {
+    "near": {
+     "triangles": 544,
+     "draws": 2,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    },
+    "mid": {
+     "triangles": 68,
+     "draws": 1,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    },
+    "far": {
+     "triangles": 24,
+     "draws": 1,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    },
+    "shadow": {
+     "triangles": 34,
+     "draws": 1,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    }
+   },
+   "ripe": {
+    "near": {
+     "triangles": 1642,
+     "draws": 2,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    },
+    "mid": {
+     "triangles": 260,
+     "draws": 2,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    },
+    "far": {
+     "triangles": 84,
+     "draws": 2,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    },
+    "shadow": {
+     "triangles": 34,
+     "draws": 1,
+     "min": [
+      -0.21,
+      0,
+      -0.21
+     ],
+     "max": [
+      0.21,
+      0.27,
+      0.21
+     ]
+    }
+   }
+  },
+  "upto": {
+   "near": 6,
+   "mid": 20
+  },
+  "anchors": {},
+  "sway": true,
+  "sources": [
+   "leaf pictures: the kit's own (art/kit/tex.py)",
+   "shape: own"
   ]
  },
  "sanbashi-hashira": {

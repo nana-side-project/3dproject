@@ -160,7 +160,24 @@ void main(){
   vec3 V = normalize(uCamPos - vWp); float nv = clamp(dot(n, V), 0.0, 1.0);
   float wet = max(uSkinWet, 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y)); A *= mix(1.0, 0.72, wet * smoothstep(0.1, 0.6, rough)); rough = mix(rough, min(rough, 0.4), wet); coat = max(coat, 0.14 * wet);   // (a wet coat is darker, not black: more would only mirror the sky, blue on brown)
  
+  #ifdef FUR
+  // (its dark coat is so dark that under the open sky only the blue it mirrors was left of it: a warm brown, as an otter's is in
+  // the sun, and the pale face as it was; and hair scatters what a smooth thing would mirror)
+  A *= 1.0 + vec3(1.9, 1.45, 0.95) * (1.0 - smoothstep(0.03, 0.22, dot(A, vec3(0.3, 0.55, 0.15)))) * (1.0 - 0.35 * wet);
+  #endif
+  #ifdef FUR
+  A += uFuzz * vec3(0.30, 0.22, 0.13) * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);   // (all of it is edge, tuft by tuft: at full strength the back went lilac under a blue sky)
+  #else
   A += uFuzz * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);
+  #endif
+  #ifdef EYES
+  // (what is wet and near black, and smoother than anything else on it: an eye)
+  float eye = (1.0 - smoothstep(0.19, 0.24, rough)) * (1.0 - smoothstep(0.02, 0.06, dot(A, vec3(0.333))));
+  #ifdef PAWS
+  // (its feet are of the same dark coat: brown, not the sky's blue)
+  A *= 1.0 + vec3(1.5, 1.3, 1.1) * (1.0 - eye) * (1.0 - smoothstep(0.03, 0.15, dot(A, vec3(0.3, 0.55, 0.15))));
+  #endif
+  #endif
   float vis = l2Vis(vWp, n0, 0.0, 1.0), am = 0.0, all = open2Face(open2At(vWp + n0 * 0.25), n0); l2Amb = 0.0; rough = clamp(rough, 0.08, 1.0); occ = min(occ, all);
   #ifdef WATER
   float top = uSeaH * tideReach(vWp.xz), dry = smoothstep(top - 0.02, top + 0.02, vWp.y);
@@ -168,9 +185,20 @@ void main(){
   float dry = step(0.0, vWp.y);
   #endif
   vec3 col = actorLight(A * (1.0 - 0.6 * metal), n, vWp, vis, occ); am = l2Amb * dry;
+  #ifdef FUR
+  col = l2Sheen(col, n, vWp, rough, 0.16 + 0.6 * wet, vis, occ);
+  #elif defined(PAWS)
+  col = l2Sheen(col, n, vWp, rough, mix(0.35, 1.0, eye), vis, occ);
+  #else
   col = l2Sheen(col, n, vWp, rough, 1.0 + 6.0 * metal, vis, occ);
+  #endif
   #ifdef COAT
   col = l2Sheen(col, n0, vWp, uSurf.z, coat, vis, occ);
+  #endif
+  #ifdef EYES
+  // (the light of the sky in it, up and to one side of whoever looks: without it an eye in the shade is a hole)
+  { vec3 side = normalize(vec3(V.z, 0.0, -V.x) + 1e-4); float g = smoothstep(0.90, 0.93, dot(n0, normalize(V + vec3(0.0, 0.42, 0.0) + side * 0.34)));
+    col = l2Enc(l2Lin(col) + eye * g * (1.4 * l2Sky(vec3(0.0, 1.0, 0.0)) + 0.25 * uL2Sun + 0.5 * l2Lamps(vec3(1.0), vWp, n0))); }
   #endif
   #ifdef WATER
   // (in the sea: the reef's light and the caustics on it, as the made things have it there)
@@ -214,6 +242,7 @@ export function actorMaterial(m0: THREE.MeshPhysicalMaterial, geo: THREE.BufferG
   if (glow) D.GLOW = ''; if (glass) D.GLASS = ''; if (name === 'warm') D.WARM = '';
   if ((m0.clearcoat ?? 0) > 0 || a._pbr || name === 'solar' || glass) { D.COAT = ''; if (name === 'solar') { un.uSurf.value.y = 1; un.uSurf.value.z = 0.06; } }
   if (m0.alphaTest > 0 && m0.map) D.CUT = '';
+  if (name === 'rakko_fur') D.FUR = ''; if (name === 'rakko_skin' || name === 'kame') D.EYES = ''; if (name === 'rakko_skin') D.PAWS = '';
   if (water && !glow) D.WATER = '';   // (who goes into the sea)
   const m = mat(VS, AIRLIT + AIRLIT2 + OPEN2 + ('WATER' in D ? REEF_LIT2 : '') + FS, { uniforms: un, defines: D, opts: { side: m0.side === THREE.DoubleSide || face ? THREE.DoubleSide : THREE.FrontSide } }); m.name = 'actor ' + name;
   // (glass: laid over what is behind it, and what the finish reads in the alpha left alone)

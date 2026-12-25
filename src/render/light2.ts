@@ -79,7 +79,7 @@ export function land2Sky() {
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
   // (on the island none comes through full cloud, and less while one of its clouds stands before it: no sharp shadows in a storm)
   const mk = moonI * (own ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
-  L2U.uL2Moon.value.set(0.095, 0.115, 0.148).multiplyScalar(mk);
+  L2U.uL2Moon.value.set(0.125, 0.149, 0.188).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
@@ -97,7 +97,7 @@ export function land2Sky() {
   const up = skyE(0, 1, 0), q = Math.max(sy, 0) * 0.8;
   L2U.uL2Gnd.value.set(GROUND[0] * (sun[0] * q + up.x), GROUND[1] * (sun[1] * q + up.y), GROUND[2] * (sun[2] * q + up.z));
   // the night kept legible, as the old look has it (airlit.ts nightFill), as light
-  L2U.uL2Fill.value.set(0.05, 0.064, 0.118).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.6 * moonI) * (own ? 1 - 0.32 * (1 - moonI) : 1));
+  L2U.uL2Fill.value.set(0.074, 0.092, 0.158).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.6 * moonI) * (own ? 1 - 0.32 * (1 - moonI) : 1));
 }
 const _e = new THREE.Vector3();
 /** The sky's light on a face turned to (x, y, z): the shader's l2Sky, for the CPU. */

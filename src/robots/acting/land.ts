@@ -12,6 +12,7 @@ export interface Land {
   floor(x: number, z: number): number;             // what a resident stands on there: the ground, a deck, a floor
   drawnFloor(x: number, z: number): number;        // the same as it is drawn
   water(x: number, z: number): number;
+  /** nothing solid of the island there (the others do not count: free asks for them too) */ clear(id: Id, x: number, z: number): boolean;
   free: Host['free']; slot: Host['slot']; next: Host['next']; sure: Host['sure']; run: Host['run']; weather: Host['weather']; sun: Host['sun']; shiver: Host['shiver'];
   stage(a: string, b: string): number;
   items(): readonly Item[]; veil(id: number, on: boolean): void; isItem(d: object): boolean; itemNumber(id: number): number;

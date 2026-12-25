@@ -470,7 +470,7 @@ export const rakko: Character = {
     // hungry: lower and quicker, nose out, no rest; sleepy: the head sinks 12 cm and catches itself
     const hungry = s.hunger >= 0 ? sm(0, 0.15, s.hunger - s.eatAt) : 0, tired = s.sleepy >= 0 && s.act !== 'sleep' ? sm(0, 0.15, s.sleepy - s.sleepAt) : 0, dry = !wet(s);
     if (hungry && dry && s.speed > 0.02) { c[I.low] += 0.35 * hungry; c[B.headPitch] += 0.18 * hungry; c[B.headYaw] += 0.22 * Math.sin(s.now * 1.7) * hungry; }
-    if (tired && s.act !== 'eat') { const T = 5.5, x = (s.now + 1.3 * hk(3, Math.floor(s.now / T))) % T, k = (sm(0.8, 2.0, x) - sm(2.0, 2.3, x)) * tired; c[B.neckPitch] += 0.32 * k; c[B.headPitch] += 0.42 * k; c[I.low] += dry ? 0.25 * k * (1 - c[I.up]) : 0; c[B.lids] = Math.max(c[B.lids], (0.45 + 0.4 * k) * tired); }
+    if (tired && s.act !== 'eat') { const T = 5.5, x = (s.now + 1.3 * hk(3, Math.floor(s.now / T))) % T, k = (sm(0.8, 2.0, x) - sm(2.0, 2.3, x)) * tired; c[B.neckPitch] += 0.32 * k; c[B.headPitch] += 0.42 * k; c[I.low] += dry ? 0.25 * k * (1 - c[I.up]) : 0; c[B.lids] = Math.max(c[B.lids], (0.26 + 0.5 * k) * tired); }
     // (thinking, its face stays up whatever the look falls on: bent over that it looked downcast)
     if (!Number.isNaN(pondered)) { const over = c[B.neckPitch] + c[B.headPitch] - pondered - 0.06; if (over > 0) c[B.headPitch] -= over; pondered = NaN; }
     // a blink, every 3 to 6 s, sometimes twice
@@ -558,7 +558,7 @@ export const rakko: Character = {
     move('JSeat', 0, -0.035 * us, 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
     set('JTail', c[I.tailPitch] + 1.2 * u + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
-      const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li, 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
+      const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li - 0.34 * (1 - li), 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
       move(`JArm${S}`, 0, 0, -0.045 * us); const legs = LEGS[k]; set(`JThigh${S}`, c[legs[0]] - 0.75 * cu, 0, sn * c[legs[1]]); set(`JKnee${S}`, c[legs[2]] + 0.9 * cu, 0, 0); set(`JFoot${S}`, c[legs[3]], 0, 0); set(`JToes${S}`, c[legs[4]], 0, 0);
       const fr = lo * (1 - cFore) * (1 - us) * (1 - sm(0, 1, afloat));   // (a free paw with the forehand down lies ahead of it on the sand)
       set(`JArm${S}`, c[k ? I.pawR : I.pawL] - 0.75 * fr, 0, sn * 0.06); set(`JElbow${S}`, c[k ? I.elbowR : I.elbowL] - 0.5 * fr, 0, 0); set(`JPaw${S}`, 1.25 * fr, 0, 0); set(`JCurl${S}`, (hands && hands.goals[k].w > 0.3 ? 0.35 * hands.goals[k].w : 0), 0, 0);
@@ -624,4 +624,6 @@ function hang(r: Rig, c: Chan) {
 }
 const tied = [0, 1].map(() => new THREE.Quaternion(0, 0, 0, 9));
 /** For the parts that play deeds: one of its own by name, u 0..1. */
+/** How far it sits up as drawn: 0 on all fours, long upon the ground .. 1 upright. */
+export const rakkoUp = () => Math.min(1, Math.max(0, upNow));
 export function rakkoDeed(name: string, u: number, s: Snap, c: Chan, h: Hands) { hands = h; DEEDS.find((d) => d.name === name)?.play(u, s, c); }
