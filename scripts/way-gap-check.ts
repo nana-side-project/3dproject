@@ -18,6 +18,11 @@
 //  9 a goal that keeps on moving, just ahead: planned again a second apart at the least, not every frame
 // 10 past the pier's landing, then put ashore and to the side of it, or the goal moved from the deck to the land: by the
 //    landing again, not straight at the pier's side until it gives up
+// 11 to one walled round but for a gap only it can pass, which walks out while the way is looked for: the one long search ended,
+//    looked for once more to where it is now (by the short searches), and there; and no "no way" noted for a place not looked for
+// 12 something wide on the pier's landing, so that it comes no nearer than 2.5 m: past it all the same, not stood there for good
+// 13 a way used again after it was dropped, or found by the long search, while the goal goes a little on: gone on to the goal from
+//    its end, not taken to lead there; and "looking" is not carried over into the next errand
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/way-gap-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -66,7 +71,7 @@ for (const [when, hr, x, z] of [['evening', 18.9, -58.8, -165.6], ['evening', 18
   want(`3 ${when}, from (${x}, ${z}): at the fire within ten minutes`, atFire(), atFire() ? `${(s / 60).toFixed(1)} min` : `${dot.task?.kind ?? 'nothing'}, went ${dot.went}, at ${dot.pos.x.toFixed(1)}, ${dot.pos.z.toFixed(1)}`);
 }
 { // 4 (frames of a twentieth of a second, as on screen)
-  const tx = -91.51, tz = -207.26; put(10, 80.2, -78.2); ring(tx, tz, 3, (o) => R.solids.add(o));
+  const tx = -91.51, tz = -207.26; put(10, 80.2, -78.2); const put4: any[] = []; ring(tx, tz, 3, (o) => { put4.push(o); R.solids.add(o); });
   const go = () => { if (dot.task?.kind !== 'survey') dot.task = { kind: 'survey', x: tx, z: tz, act: 'look', dur: 5, t: 0, arrived: false }; };
   dot.task = { kind: 'wander', x: dot.pos.x, z: dot.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true }; for (let k = 0; k < 10; k++) step(1);   // (the others set off first: their searches are not these)
   dot.task = null; let looking = 0, worst = 0, first = 0, begun = 0, was = '', refusedAt = -1;
@@ -80,6 +85,7 @@ for (const [when, hr, x, z] of [['evening', 18.9, -58.8, -165.6], ['evening', 18
     `${looking} frames looking, no way after ${(refusedAt * 0.05).toFixed(1)} s, begun ${begun} time(s)`);
   // (the worst of the frames is told, and held only to well under the half second it was all to be kept from: the machine may be loaded)
   want('4 none of those frames long', worst < 250, `the frame of the short searches ${first.toFixed(0)} ms; of the ${looking - 1} after it, the longest ${worst.toFixed(0)} ms`);
+  for (const o of put4) o.y0 = o.y1 = -99;   // (out of the way of 11, near there)
 }
 { // 5
   const x = 40, z = -140; put(18.9, x, z); ring(x, z, 2);
@@ -136,7 +142,34 @@ const walkOn = (x: number, z: number) => { if (dot.task?.kind !== 'survey' || do
   };
   go('past the landing, put ashore 3 m to the side: onto the deck', 8, LT + 0.6, () => { const [x, z] = at(LT - 1, 3); dot.pos.set(x, R.pierHost.G(x, z), z); dot.path = undefined; });
   go('on the deck, the goal gone ashore: ashore', 4, 1.46, (t) => { [t.x, t.z] = at(LT - 10, 0); });
-  [V.deck, V.pier, V.posts, V.bases] = was;
+  put(10, ...at(1.5, 0)); V.deck = 4; V.pier = 'build'; V.posts = V.bases = 4; rocks.length = 0; dot.blocked = 0;   // 12
+  rocks.push({ kind: 'rock', x: land[0], z: land[1], r: 1.8, y0: -5, y1: 9 }); const [x, z] = at(-9, 0), t: any = dot.task = { kind: 'survey', x, z, act: 'look', dur: 50, t: 0, arrived: false };
+  let s = 0, near = 0; for (; s < 120 && dot.task === t && !t.arrived; s += 0.05) { for (const r of R.list) if (r !== dot) stand(r); step(0.05); if (t.viaDone?.length && !near) near = Math.hypot(dot.pos.x - land[0], dot.pos.z - land[1]); }
+  want('12 something wide on the landing: off the deck and past it', t.arrived && near > 2.5, `${t.arrived ? 'there' : 'not there'} after ${s.toFixed(0)} s, counted as gone by ${near.toFixed(1)} m from it`);
+  rocks.length = 0; [V.deck, V.pier, V.posts, V.bases] = was;
+}
+for (const open of [true, false]) { // 11
+  const X = -91.5, Z = -205, t = send({ kind: 'ask', x: X, z: Z, data: { to: 'dot', what: 'wood' } }), half = 2 * Math.asin((0.6 / 2 + 0.45) / 8), n = 48;
+  for (let k = 0; k <= (open ? n : n + 1); k++) { const a = k > n ? 0 : half + (6.2832 - 2 * half) * k / n; rocks.push({ kind: 'rock', x: X + Math.cos(a) * 4, z: Z + Math.sin(a) * 4, r: 0.45, y0: -5, y1: 30 }); }
+  dot.pos.set(X, R.pierHost.G(X, Z), Z); dot.path = dot.goal = undefined;
+  let k = 0, begun = 0, was: any, marks = 0; const from: [number, number][] = [];
+  for (; k < 6400 && lan.task === t && !t.arrived; k++) {
+    if (k > 8) walkOn(...(open ? [-78, -205] : [-90, -207.5]) as [number, number]); else stand(dot); frame(); const S = lan.mo.search; if (S && S !== was) { begun++; from.push([S.tx, S.tz]); } was = S;
+    marks = Math.max(marks, (lan.mo.noWay ?? []).filter((w: any) => !from.some(([x, z]) => Math.hypot(w.x - x, w.z - z) < 0.01)).length);
+  }
+  want(open ? '11 to one that walks out by a gap too narrow for it: there, looked for at length once, nothing marked that was not looked for' : '11 the gap filled, it walks 3 m inside: no way, looked for at length once, nothing marked that was not looked for', (open ? t.arrived : lan.went === 'no way') && begun === 1 && !marks, `${t.arrived ? 'there' : `not there (${lan.went})`} after ${(k * 0.05).toFixed(1)} s, begun ${begun} time(s), ${marks} such mark(s)`);
+}
+{ // 13
+  const t = send({ kind: 'survey', x: 80.2, z: -81.2 }); let k = 0; for (; k < 60; k++) { stand(dot); frame(); }
+  lan.path = undefined; t.z -= 0.9; for (; k < 600 && lan.task === t && !t.arrived; k++) { stand(dot); frame(); }
+  want('13 a way dropped and used again, the goal 0.9 m on: there', t.arrived, `${t.arrived ? 'there' : 'not there'} after ${(k * 0.05).toFixed(1)} s`);
+  put(10, -58.8, -165.6); rocks.length = 0; const go = (x: number, z: number) => dot.task = { kind: 'survey', x, z, act: 'look', dur: 50, t: 0, arrived: false } as any;
+  const F = [-20, -165] as const, u: any = go(...F);
+  let looked = 0;
+  for (k = 0; k < 9000 && dot.task === u && !u.arrived; k++) { for (const r of R.list) if (r !== dot) stand(r); step(0.05); if (dot.went === 'looking' && !looked++) u.x += 2; }
+  want('13 a way found at length, the goal 2 m on meanwhile: there', looked > 0 && u.arrived, `${looked} frames looking, ${u.arrived ? 'there' : `not there (${dot.went})`} after ${(k * 0.05).toFixed(1)} s, ${Math.hypot(dot.pos.x - u.x, dot.pos.z - u.z).toFixed(1)} m off`);
+  put(10, -58.8, -165.6); go(...F); for (k = 0; k < 40 && dot.went !== 'looking'; k++) step(0.05); const was = dot.went; stand(dot); step(0.05);
+  want('13 another errand while looking: no longer looking', was === 'looking' && dot.went !== 'looking', `${was}, then ${dot.went}`);
 }
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');
 process.exit(bad ? 1 : 0);

@@ -3293,9 +3293,12 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // it goes to has walked on: finished for where it was begun for — begun again at every quarter of a metre it never ended,
         // Lantern standing for as long as Dot walked; science on #221, 12/25)
         const leg = (r.task as any)?.via ?? '';
-        let S = (r.mo as any).search as { by: Search; tx: number; tz: number; x: number; z: number; t: number; task: unknown; leg: string } | undefined;
+        let S = (r.mo as any).search as { by: Search; tx: number; tz: number; x: number; z: number; t: number; task: unknown; leg: string; over?: boolean } | undefined;
         if (S && (clockMs - S.t > 60e3 || ((S.task !== r.task || S.leg !== leg) && Math.hypot(S.tx - tx, S.tz - tz) > 0.25) || Math.hypot(S.x - r.pos.x, S.z - r.pos.z) > 0.5)) S = undefined;
-        let pts = S ? null : d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
+        // (over: the long search came to its end and found none, and the one it goes to is by then somewhere else: the short ones once
+        // more, to where it is now — out in the open since, it was given up on as if still shut in)
+        const over = !!S?.over;
+        let pts = S && !over ? null : d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
           ?? (B !== BODY[r.id] ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id])) : null)
           ?? (r.sp.swims && base !== swimCost ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B, swimCost)) : null)
           ?? (G(r.pos.x, r.pos.z) < 0.3 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], edgeCost)) : null);   // (on the strip by the water's edge, where the dry way does not reach: along the edge as it came)
@@ -3305,18 +3308,19 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // back to the land, not stopped there for want of a dry way. And last the other grids: a narrow gap can fall between
         // the cells of the usual one; science on #221, 12/25. Not past 640 m: there the cells widen no more, and a finer grid
         // is more than a search goes through)
-        if (!pts) {
+        if (!pts && !over) {
           const own = costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost);
           S ??= { by: searchAll(r.pos.x, r.pos.z, tx, tz, [...(d0 > 20 ? [{ cost: own, wide: true }] : []),
             ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...(d0 <= 640 ? otherGrids(own) : [])]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs, task: r.task, leg };
           S.t = clockMs;
           if (!stepSearch(S.by, Math.max(SEARCH_FRAME, SEARCH_S * dt))) { (r.mo as any).search = S; (r.mo as any).lastPlan = undefined; r.path = undefined; r.went = 'looking'; r.walk = 0; return false; }
           pts = S.by.way;
+          if (!pts && Math.hypot(S.tx - tx, S.tz - tz) > 1) { noteNoWay(r, S.tx, S.tz, false); S.over = true; (r.mo as any).search = S; (r.mo as any).lastPlan = undefined; r.path = undefined; r.went = 'looking'; r.walk = 0; return false; }   // (the next frame: not a short search on top of the end of the long one)
         }
         (r.mo as any).search = undefined; if (r.went === 'looking') r.went = undefined;
-        const gx = S ? S.tx : tx, gz = S ? S.tz : tz;   // (where it was looked for, which is where it leads)
+        const gx = S && !over ? S.tx : tx, gz = S && !over ? S.tz : tz;   // (where it was looked for, which is where it leads)
         (r.mo as any).lastPlan = { t: clockMs, tx: gx, tz: gz, pts: pts ? pts.map((q) => [q[0], q[1]]) : null };
-        if (pts) wayFound(r, gx, gz); else noteNoWay(r, gx, gz, false);
+        if (pts) wayFound(r, gx, gz); else if (!over) noteNoWay(r, gx, gz, false);   // (over: only the short searches there, so no mark that there is no way)
         if (!pts) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }
         r.path = { pts, tx: gx, tz: gz, t: clockMs };
       }
@@ -3810,8 +3814,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // back to the landing every step, never taking one, from 88 h on; science on #221, 11/4)
       // (the pier's landing, once more than 2.5 m from it, is to be gone by again: moved off it after, or the one it goes to come
       // off the deck, it walked straight at the pier's side and gave up there; science on #221, 12/25. As near as 2.5 m, past
-      // the 1.7 m Lantern was held up at)
-      if ((tk as any).viaDone) { const pl = pierLanding(); if (Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 2.5) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
+      // the 1.7 m Lantern was held up at. viaAt: where it stood, if something wide on the landing let it no nearer than that —
+      // counted from there, or the mark was made and dropped again every frame and it stood for good)
+      const pl = pierLanding();
+      if ((tk as any).viaDone) { const [x, z] = (tk as any).viaAt ?? pl; if (Math.hypot(r.pos.x - x, r.pos.z - z) > 2.5) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
       const v0 = viaDoor(r, tk.x, tk.z) ?? viaPier(r, tk.x, tk.z), k0 = v0 ? v0.join() : '';
       const via = v0 && !((tk as any).viaDone as string[] | undefined)?.includes(k0) ? v0 : null, vk = via ? k0 : '';
       // (come onto the pier's landing, straight on from there: that way point is done with too. A step on, between the landing's
@@ -3819,7 +3825,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // hours; wood-stall-check, 12/25)
       if (!v0 && (tk as any).via && onPierWay(r.pos.x, r.pos.z)) ((tk as any).viaDone ??= []).push((tk as any).via);
       if ((tk as any).via !== vk) { (tk as any).via = vk; r.path = undefined; }   // (a new leg: its way planned again)
-      if (via) { if (move(r, via[0], via[1], dt, !!tk.wet, fast)) ((tk as any).viaDone ??= []).push(vk); tk.arrived = false; }
+      if (via) {
+        if (move(r, via[0], via[1], dt, !!tk.wet, fast)) { ((tk as any).viaDone ??= []).push(vk); if (vk === pl.join()) (tk as any).viaAt = Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 2.5 ? [r.pos.x, r.pos.z] : undefined; }
+        tk.arrived = false;
+      }
       else tk.arrived = move(r, tk.x, tk.z, dt, !!tk.wet, fast);
       const from = (r.mo as any).taskFrom as { x: number; z: number; far: number } | undefined;
       if (from) from.far = Math.max(from.far, Math.hypot(r.pos.x - from.x, r.pos.z - from.z));
@@ -3833,7 +3842,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const stuck = late && (from?.far ?? 0) < 0.5, timedOut = late && !stuck;
         const went = stuck ? 'blocked' : r.went;   // (held up, whatever its last way said — a way it had, and got no further on: not the "no way" of the task before)
         if (r.id === 'lantern' && tk.data?.studyId) study?.interrupt(tk.data.studyId, studyWorld(fast), '道を進めなかった。別の場所から確かめよう。', true);
-        if ((went === 'no way' && !late) || stuck) noteNoWay(r, tk.x, tk.z, true);
+        // (no way: marked only if it was looked for where it was going now — not where the one it goes to has got to since)
+        const looked = !!r.goal && !!noWayAt(r, r.goal.x, r.goal.z);
+        if ((went === 'no way' && !late && looked) || stuck) noteNoWay(r, tk.x, tk.z, true);
         report(r, tk, timedOut ? 'timeout' : went === 'no way' || went === 'nowhere to stand' ? went : 'blocked', went === 'no way' ? '道がなかった' : went === 'nowhere to stand' ? '立てる場所がなかった' : '進めなかった');
         if (tk.data && typeof tk.data.id === 'number' && tk.data.kind) (tk.data.away ??= {})[r.id] = clockMs + 6 * 3.6e6;
         // (wedged where it could not get on: Lantern keeps the spot among the places it goes round, so the next way it plans
