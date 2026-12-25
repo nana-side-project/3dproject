@@ -514,10 +514,11 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   };
   // (look 2: the small things on the ground, and what its soft shade is worked out from — looks only)
   let homes: [number, number][] = [[64, -147], [333, 66], [405, -285], [-117, -290]];   // (until the residents are here: render/open2.ts says)
-  const near2 = (x: number, z: number, y: number, r: number) => !homes.some(([a, b], i) => Math.hypot(x - a, z - b) < (i ? 5 : 9) + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
+  const near2 = (x: number, z: number, y: number, r: number) => !homes.some(([a, b], i) => Math.hypot(x - a, z - b) < (off.length ? 1.6 : i ? 5 : 9) + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
   let off: number[][] = [], offIs = '';   // (the ground they live, work and walk on: residents.ts keptOff)
   const kept = (x: number, z: number, r: number) => off.some(([ax, az, bx, bz, w]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 < (w + r) ** 2; });
-  const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03) }) : null;
+  const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
+    shrubs: (x0, z0, x1, z1) => [...lists.naupaka.filter((p) => p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1).map((p) => ({ x: p.x, z: p.z, r: 0.8 * p.s })), ...lists.heliotrope.filter((p) => p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1).map((p) => ({ x: p.x, z: p.z, r: 0.42 * p.s }))] }) : null;
   const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join(); if (is !== offIs) { offIs = is; off = offs; bits?.anew(); } } } : null;
   return {
     bits, open,

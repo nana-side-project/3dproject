@@ -75,6 +75,15 @@ function tube(S: Shape, P: V[], r: number[], c: V, seg = 5, sway: number[] = [])
     if (i) for (let k = 0; k < seg; k++) { const a0 = from + (i - 1) * seg + k, b0 = from + (i - 1) * seg + (k + 1) % seg; S.tri(a0, b0, b0 + seg, a0, b0 + seg, a0 + seg); }
   });
 }
+// a stone half sunk in the sand, worn round: two rings and a crown, its faces a little uneven
+function stone() {
+  const S = new Shape(), r = rnd(29), R = 11, L = 5;
+  const top = S.v([0, 0.66, 0], [0, 1, 0], [0.56, 0.53, 0.485], 0, 0);
+  for (let l = 1; l <= L; l++) for (let k = 0; k < R; k++) { const a = (k + l * 0.5) / R * 6.283, e = l / L * 1.95, w = 1 + 0.13 * Math.sin(a * 2 + 1) + 0.07 * Math.sin(a * 3 + l) + (r() - 0.5) * 0.07, q = Math.pow(Math.sin(e), 0.8) * w, y = (Math.cos(e) > 0 ? Math.pow(Math.cos(e), 0.85) : Math.cos(e)) * 0.66; S.v([Math.cos(a) * q, y + 0.05 * Math.sin(a * 2 + 2) * q, Math.sin(a) * q * 0.78], [0, 1, 0], mul([0.56, 0.53, 0.485], 0.8 + 0.24 * Math.max(0, y) / 0.66 + (r() - 0.5) * 0.1), 0, 0); }
+  for (let k = 0; k < R; k++) S.tri(top, 1 + (k + 1) % R, 1 + k);
+  for (let l = 0; l < L - 1; l++) for (let k = 0; k < R; k++) { const a = 1 + l * R + k, b = 1 + l * R + (k + 1) % R, c = a + R, d = b + R; if (l % 2 === 0) S.tri(a, b, c, b, d, c); else S.tri(a, b, c, b, d, c); }
+  S.smooth(); return S.geo();
+}
 // a finger of staghorn coral, broken off and bleached
 function coral() {
   const S = new Shape(), c: V = [0.97, 0.95, 0.90];
@@ -166,7 +175,9 @@ const bitMat = () => mat(
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */
-interface Kind { geo: () => THREE.BufferGeometry; cell: number; R: number; max: number; cast?: boolean; put: (x: number, z: number, r: Rnd, G: Ground, out: Put) => void; tries: number }
+interface Kind { geo: () => THREE.BufferGeometry; cell: number; R: number; max: number; cast?: boolean; put: (x: number, z: number, r: Rnd, G: Ground, out: Put) => void; tries: number;
+  /** at the foot of a shrub: what gathers there. at(x, z): the ground there (null: not to lie there); R: how wide the shrub is */ foot?: (s: Shrub, r: Rnd, at: (x: number, z: number, clear?: number) => Ground | null, out: Put) => void }
+export interface Shrub { x: number; z: number; r: number }
 type Put = (x: number, z: number, s: number, tint: V, tilt?: number, sink?: number, sy?: number) => void;
 interface Ground { h: number; can: number; sand: number; rock: number; edge: number; clear: (r: number) => boolean }
 const PALE: V[] = [[0.96, 0.92, 0.84], [0.93, 0.86, 0.77], [0.92, 0.77, 0.68], [0.88, 0.83, 0.75], [0.80, 0.75, 0.67], [0.95, 0.83, 0.77]], GREY: V[] = [[0.60, 0.57, 0.52], [0.70, 0.65, 0.57], [0.50, 0.46, 0.41]];
@@ -174,19 +185,27 @@ const DRY: V[] = [[0.60, 0.43, 0.22], [0.70, 0.52, 0.24], [0.46, 0.31, 0.18], [0
 const pick = (a: V[], r: Rnd) => a[Math.floor(r() * a.length)], vary = (c: V, r: Rnd, k = 0.2): V => mul(c, 1 - k / 2 + r() * k);
 const drift = (x: number, z: number) => { const a = Math.sin(x * 0.61 + 1.3 * Math.sin(z * 0.37)) * Math.sin(z * 0.53 + 1.1 * Math.sin(x * 0.29)); return 0.5 + 0.5 * a; };   // (0..1: bits lie in drifts)
 const onSand = (G: Ground) => G.sand * (1 - G.can) * (1 - G.rock) * sm(0.95, 1.2, G.h);
+// (round a shrub: at an angle and so far out of its middle, in its own widths)
+const round = (s: Shrub, r: Rnd, a0: number, a1: number): [number, number] => { const a = r() * 6.283, q = s.r * (a0 + (a1 - a0) * r()); return [s.x + Math.cos(a) * q, s.z + Math.sin(a) * q]; };
 const KINDS: Kind[] = [
   { geo: pebble, cell: 4, R: 13, max: 2600, tries: 90, put: (x, z, r, G, o) => { const s = 0.006 + 0.011 * -Math.log(1 - r() * 0.97); if (r() < onSand(G) * (0.10 + 0.75 * drift(x, z) ** 3)) o(x, z, s, vary(r() < 0.8 ? pick(PALE, r) : pick(GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); } },
   { geo: shell, cell: 4, R: 13, max: 700, tries: 14, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.08 + 0.9 * drift(x + 40, z) ** 3)) o(x, z, 0.015 + r() * 0.022, vary(pick(PALE, r), r, 0.12), 0.5, 0.12); } },
   { geo: coral, cell: 4, R: 15, max: 700, tries: 12, put: (x, z, r, G, o) => { if (r() < onSand(G) * (0.06 + 0.9 * drift(x, z + 70) ** 3)) o(x, z, 0.018 + r() * 0.036, vary(pick(PALE, r), r, 0.14), 0.2, 0.3); } },
-  { geo: dryLeaf, cell: 4, R: 17, max: 2600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); } },
+  { geo: dryLeaf, cell: 4, R: 17, max: 2600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); },
+    foot: (s, r, at, o) => { for (let k = 0; k < 22; k++) { const [x, z] = round(s, r, 0.35, 1.5); if (at(x, z)) o(x, z, 0.036 + r() * 0.032, vary(r() < 0.86 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); } } },
   { geo: twig, cell: 4, R: 17, max: 500, tries: 7, put: (x, z, r, G, o) => { if (G.h > 0.95 && r() < sm(0.2, 0.7, G.can) * 0.55 + sm(0.1, 0.5, G.edge) * 0.05) o(x, z, 0.10 + r() * 0.24, vary([0.40, 0.31, 0.23], r, 0.5), 0.15, 0.05); } },
-  { geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 460, cast: true, tries: 8, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } } },
+  { geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 460, cast: true, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
+    foot: (s, r, at, o) => { for (let k = 0, n = 3 + Math.floor(r() * 5), a = r() * 6.283; k < n; k++) { a += r() < 0.6 ? 0.22 + r() * 0.2 : 1.2 + r() * 1.5; const q = s.r * (0.86 + 0.26 * r()), x = s.x + Math.cos(a) * q, z = s.z + Math.sin(a) * q; if (at(x, z, 0)) o(x, z, 0.20 + r() * 0.20, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.35); } } },
   { geo: () => tuft(9, 2, 72, 1.5, 0.022), cell: 4, R: 16, max: 3000, tries: 90, put: (x, z, r, G, o) => { const w = Math.max(0, 1 - G.sand * 1.6 - G.rock * 1.5) * (1 - sm(0.2, 0.6, G.can)) * sm(0.9, 1.2, G.h); if (w > 0.05 && r() < w * (0.35 + 0.65 * drift(x * 2, z * 2))) o(x, z, 0.07 + r() * 0.10, vary([0.95, 1, 0.9], r, 0.3), 0.15, 0.02); } },
-  { geo: () => vine(5), cell: 8, R: 48, max: 150, cast: true, tries: 2, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.52, 0.8, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.5)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); } },
+  { geo: () => vine(5), cell: 8, R: 48, max: 150, cast: true, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
+    foot: (s, r, at, o) => { if (r() < 0.42) { const [x, z] = round(s, r, 1.35, 1.7), G = at(x, z, 0.75); if (G && G.h > 1.15 && G.sand > 0.6) o(x, z, 0.8 + r() * 0.3, vary([1, 1, 1], r, 0.16), 0, 0, 1); } } },
+  { geo: stone, cell: 8, R: 46, max: 220, cast: true, tries: 0, put: () => {},
+    foot: (s, r, at, o) => { if (r() < 0.6) { const a = r() * 6.283, big = 0.13 + r() * 0.17; for (let k = 0, n = 1 + Math.floor(r() * 2.6); k < n; k++) { const b = a + k * 0.42, q = s.r * (0.95 + 0.1 * r()) + big * 0.4, x = s.x + Math.cos(b) * q, z = s.z + Math.sin(b) * q; if (at(x, z, 0.05)) o(x, z, big * (k ? 0.35 + r() * 0.3 : 1), vary(r() < 0.75 ? [1.12, 1.1, 1.06] : [0.86, 0.84, 0.82], r, 0.16), 0.3, 0.12, 0.8 + r() * 0.4); } } } },
 ];
 
 export interface BitsWorld { f: (x: number, z: number) => number; can: (x: number, z: number) => number; sand: (x: number, z: number) => number; rock: (x: number, z: number) => number;
   /** nothing solid within r of here, and nobody's home or work */ clear: (x: number, z: number, y: number, r: number) => boolean;
+  /** the shrubs that stand apart on the sand, whose middle is in this square */ shrubs?: (x0: number, z0: number, x1: number, z1: number) => Shrub[];
   /** somewhere they live, work or walk: nothing at all lies there */ kept: (x: number, z: number) => boolean }
 interface Cell { old?: boolean; n: number; m: Float32Array; i: Float32Array; x: number; z: number; y0: number; y1: number }
 /** What is out about the viewer, square by square: from its place in `all` on, how many, the box about them. */
@@ -243,18 +262,23 @@ export class GroundBits {
     if (w.f(cx, cz) > 0.2) {
       let edge = 0; for (let a = 0; a < 8; a++) edge += w.can(cx + Math.cos(a * 0.785) * 5, cz + Math.sin(a * 0.785) * 5) / 4;
       edge = Math.min(1, edge);
+      const lay = (q: Rnd): Put => (px, pz, s, tint, tilt = 0, sink = 0, sy = 1) => {
+        // (on the slope of the ground there, turned at random, tilted a little)
+        const e = 0.3, gx = (w.f(px + e, pz) - w.f(px - e, pz)) / (2 * e), gz = (w.f(px, pz + e) - w.f(px, pz - e)) / (2 * e), tx = -gx + (q() - 0.5) * tilt, tz = -gz + (q() - 0.5) * tilt;
+        const l = Math.hypot(tx, 1, tz), Y: V = [tx / l, 1 / l, tz / l], a = q() * 6.283; let X: V = [Math.cos(a), 0, Math.sin(a)]; const d = X[0] * Y[0] + X[2] * Y[2]; X = [X[0] - Y[0] * d, -Y[1] * d, X[2] - Y[2] * d]; const xl = Math.hypot(...X); X = mul(X, 1 / xl);
+        const Z: V = [Y[1] * -X[2] + Y[2] * X[1], Y[2] * -X[0] + Y[0] * X[2], Y[0] * -X[1] + Y[1] * X[0]], sv = s * sy;
+        M.push(X[0] * s, X[1] * s, X[2] * s, 0, Y[0] * sv, Y[1] * sv, Y[2] * sv, 0, Z[0] * s, Z[1] * s, Z[2] * s, 0, px, w.f(px, pz) - sink * s, pz, 1);
+        I.push(...tint, o.k.R * (0.55 + 0.45 * q()));
+      };
+      if (o.k.foot && w.shrubs) for (const b of w.shrubs(i * C, j * C, (i + 1) * C, (j + 1) * C)) {
+        const q = rnd(cellSeed(Math.round(b.x * 50), Math.round(b.z * 50), ki + 80));
+        o.k.foot(b, q, (x, z, clear) => { const h = w.f(x, z); if (h < 0.7 || w.kept(x, z) || (clear !== undefined && !w.clear(x, z, h, clear))) return null; return { h, can: w.can(x, z), sand: w.sand(x, z), rock: w.rock(x, z), edge, clear: () => true }; }, lay(q));
+      }
       for (let t = 0; t < o.k.tries; t++) {
         const x = (i + r()) * C, z = (j + r()) * C, h = w.f(x, z), q = rnd(cellSeed(i * 131 + t, j, ki + 40));   // (its own numbers: how many one uses never shifts the next)
         if (h < 0.5 || w.kept(x, z)) continue;
         const G: Ground = { h, can: w.can(x, z), sand: w.sand(x, z), rock: w.rock(x, z), edge, clear: (rr) => w.clear(x, z, h, rr) };
-        o.k.put(x, z, q, G, (px, pz, s, tint, tilt = 0, sink = 0, sy = 1) => {
-          // (on the slope of the ground there, turned at random, tilted a little)
-          const e = 0.3, gx = (w.f(px + e, pz) - w.f(px - e, pz)) / (2 * e), gz = (w.f(px, pz + e) - w.f(px, pz - e)) / (2 * e), tx = -gx + (q() - 0.5) * tilt, tz = -gz + (q() - 0.5) * tilt;
-          const l = Math.hypot(tx, 1, tz), Y: V = [tx / l, 1 / l, tz / l], a = q() * 6.283; let X: V = [Math.cos(a), 0, Math.sin(a)]; const d = X[0] * Y[0] + X[2] * Y[2]; X = [X[0] - Y[0] * d, -Y[1] * d, X[2] - Y[2] * d]; const xl = Math.hypot(...X); X = mul(X, 1 / xl);
-          const Z: V = [Y[1] * -X[2] + Y[2] * X[1], Y[2] * -X[0] + Y[0] * X[2], Y[0] * -X[1] + Y[1] * X[0]], sv = s * sy;
-          M.push(X[0] * s, X[1] * s, X[2] * s, 0, Y[0] * sv, Y[1] * sv, Y[2] * sv, 0, Z[0] * s, Z[1] * s, Z[2] * s, 0, px, h - sink * s, pz, 1);
-          I.push(...tint, o.k.R * (0.55 + 0.45 * q()));
-        });
+        o.k.put(x, z, q, G, lay(q));
       }
     }
     let y0 = Infinity, y1 = -Infinity; for (let q = 13; q < M.length; q += 16) { y0 = Math.min(y0, M[q]); y1 = Math.max(y1, M[q]); }

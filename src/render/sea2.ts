@@ -132,6 +132,9 @@ void main(){
   deep = mix(deep, 60.0, past * past);
   float low = (1.0 - smoothstep(0.08, 0.34, uAirSun.y)) * (1.0 - uNight);   // (low: under a low sun the sky's colours lie on the water more than the water's own)
   vec3 bed = l2Lin(b2.rgb) * mix(1.0, uS2Bed, 1.0 - exp(-dep * 2.0)); bed *= mix(vec3(1.0), vec3(1.2, 1.36, 1.48), smoothstep(0.02, 0.3, dep) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
+  // (corals seen from the beach: dark patches ever so sharp broke the calm of the lagoon. The further off, the more the light that
+  // hangs in the water between lies over them)
+  bed = mix(bed, max(bed, vec3(0.40, 0.375, 0.31) * E), 0.62 * smoothstep(8.0, 50.0, d) * smoothstep(0.15, 0.6, dep) * (1.0 - 0.5 * uNight));
   // (the ground under a film or just wetted: darker, deeper in colour)
   float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, mix(1.18, 0.62, low)), 0.0) * mix(vec3(1.0), mix(vec3(0.52, 0.47, 0.43), vec3(0.50, 0.50, 0.52), low), wet * (1.0 - 0.9 * smoothstep(0.0, 0.13, dep)));
   // the water: red goes first; what is left is the blue-green it sends back itself

@@ -216,7 +216,8 @@ void main(){
   float vis = l2Vis(vWp, ng, 0.05 * step(0.001, uM2.z), 1.0), tr = uM2.z;
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
   float nl = dot(n, L);
-  vec3 through = vec3(1.9, 1.75, 0.6);
+  float gold = smoothstep(-0.06, 0.04, uAirSun.y) * (1.0 - smoothstep(0.16, 0.42, uAirSun.y));   // (a low sun's own colour in the leaves: olive and amber, no lemon)
+  vec3 through = mix(vec3(1.9, 1.75, 0.6), vec3(1.75, 1.22, 0.42), gold);
   vec3 dirL = S * vis * (max(nl, 0.0) * (1.0 - tr) + max(-nl, 0.0) * tr * through);
   // (the other of the two lights, the lower one, as the land has it: unshadowed, and nearly nothing)
   vec3 L1 = mix(uAirMoon, uAirSun, uL2Dir.w); dirL += mix(uL2Moon, uL2Sun, uL2Dir.w) * max(dot(n, L1), 0.0);
@@ -227,6 +228,12 @@ void main(){
   float sunny = dot(S, vec3(0.3, 0.55, 0.15)); sunny /= sunny + dot(up, vec3(0.3, 0.55, 0.15)) * 0.6 + 1e-4;
   E *= mix(vec3(1.0 - 0.45 * tr), 1.0 - tr + tr * through, sunny);
   float occ = clamp(V + g * 0.6 + dot(nb, vec3(0.5)), 0.0, 1.0);
+  // (with the sun high the inside of a crown is deep: what the sky gives it there is little beside the leaves in the sun, and
+  // that is what a tree's shape is seen by. A low sun reaches in under the leaves: then it is left as it is)
+  #ifdef M_LEAF
+  E *= mix(vec3(1.0), vec3(0.88, 0.72, 0.72), gold * sunny);
+  E *= mix(1.0, mix(0.26, 0.56, smoothstep(0.15, 0.8, V)), sunny * smoothstep(0.22, 0.6, uAirSun.y));
+  #endif
   vec3 amb = A * E + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
   vec3 lm = l2Lamps(A, vWp, n);
   #ifdef M_WARM
@@ -255,6 +262,9 @@ void main(){
 
 const made = new Map<string, THREE.ShaderMaterial>(); let ids = 0; const texId = new WeakMap<object, number>();
 const idOf = (o: object | null | undefined) => { if (!o) return 0; let i = texId.get(o); if (!i) texId.set(o, i = ++ids); return i; };
+/** What a stuff's colour (linear) is multiplied by for the island's light, whichever file it is in: old thatch is a grey gold and
+ *  not a lemon, and stone that lies about a yard is darker than the sand. */
+const TONE: Record<string, [number, number, number]> = { thatch: [0.80, 0.70, 0.78], rock: [0.70, 0.665, 0.65] };
 /** The material for a piece: the same one for all pieces made of the same stuff and used in the same way. */
 export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
   const key = [s.name, s.rough, s.spec, s.trans, s.tri, s.ns, s.both, s.cut, s.nb, s.sway, s.pbr, idOf(s.map), idOf(s.nrm), idOf(s.rmap), idOf(s.emap), !!use.water, !!use.plant, !!use.raw, use.key ?? '', use.tint ? use.tint.getHexString() : '', use.motion ?? '', idOf(use.uniforms)].join('|');
@@ -263,7 +273,7 @@ export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
     on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr);
     on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
-    const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(1, 1, 1) }, ...(use.uniforms ?? {}) };
+    const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(...(TONE[s.name] ?? [1, 1, 1])) }, ...(use.uniforms ?? {}) };
     const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));
     look2Own.add(o); return o;

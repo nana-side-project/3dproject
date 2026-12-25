@@ -109,7 +109,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
   sandW /= wsum; grassW /= wsum; litterW /= wsum; rockW /= wsum;
   // sand: warm coral white; walked on in places; by the water smoothed over by it
   float dryH = smoothstep(0.55, 1.2, wp.y), trod = dryH * mix(0.45, 1.0, smoothstep(0.3, 0.6, n1));
-  vec3 sand = mix(vec3(0.88, 0.775, 0.63), vec3(0.835, 0.755, 0.645), tS.g) * mix(1.0, tS.r / 0.736, 0.85);
+  vec3 sand = mix(vec3(0.88, 0.75, 0.625), vec3(0.835, 0.732, 0.64), tS.g) * mix(1.0, tS.r / 0.736, 0.85);
   sand *= (1.0 + (tT.r - 0.5) * 0.44 * trod) * (1.0 + (tB.r - 0.5) * 0.2) * mix(vec3(1.0), ph / max(pl, 0.05), 0.1);
   sand = mix(sand, vec3(0.93, 0.87, 0.79), tT.g * 0.55 * dryH);
   // the forest floor: leaves, thinner where it is swept bare, roots across it

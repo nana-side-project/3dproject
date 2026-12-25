@@ -193,7 +193,7 @@ export interface Reef2Cell { mesh: THREE.InstancedMesh; hi?: any; far?: any; r2?
 /** Say what a new cell's things are, by today's own kinds. */
 export const reef2Tag = {
   coral(c: any, kind: string, v: number) { const s = CORAL[kind]?.[v]; if (s) c.r2 = { specs: Array.isArray(s) ? s : [s], coral: kind, v }; },
-  rock(c: any, k: number, kinds: string[]) { const s = ROCK[k]; if (s && s.state.startsWith(kinds[k >> 1])) c.r2 = { specs: [s] }; },
+  rock(c: any, k: number, kinds: string[]) { const s = ROCK[k]; if (s && s.state.startsWith(kinds[k >> 1])) c.r2 = { specs: s.state.startsWith('pinnacle') ? [s, ROCK[(k & 1)]] : [s] }; },
   litter(c: any, k: number) { c.r2 = { specs: [LITTER[k]] }; },
 };
 
@@ -231,7 +231,9 @@ export class Reef2 {
     const { specs, coral } = c.r2!, n = c.mesh.count, M = c.mesh.instanceMatrix.array as Float32Array, at = c.mesh.geometry.attributes, C = at.aCol?.array, C2 = at.aCol2?.array, S = at.aSeed?.array;
     const by: number[][] = specs.map(() => []);
     // (one of several ready colours: the palette's pair whose mix comes nearest to the tint it was given)
-    for (let i = 0; i < n; i++) by[specs.length > 1 ? nearest(C!, i, this.paletteOf(coral!)) : 0].push(i);
+    // (a pinnacle that would stand out of the sea is a boulder there: from the beach they were a row of cones)
+    if (specs[0].file === 'umi-iwa' && specs.length > 1) for (let i = 0; i < n; i++) by[M[i * 16 + 13] + 1.9 * Math.hypot(M[i * 16 + 4], M[i * 16 + 5], M[i * 16 + 6]) > -0.9 ? 1 : 0].push(i);
+    else for (let i = 0; i < n; i++) by[specs.length > 1 ? nearest(C!, i, this.paletteOf(coral!)) : 0].push(i);
     return specs.flatMap((spec, q) => {
       if (!by[q].length) return [];
       const kind = this.kinds.get(spec)!, ids_ = Int32Array.from(by[q]), size = new Float32Array(n); const tint = kind.pools[0].X.length > 1, T = tint ? new Float32Array(n * 7) : null;
