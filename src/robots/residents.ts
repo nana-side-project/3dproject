@@ -1164,10 +1164,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     return out;
   })();
+  const SHORE_GROUND = 1.6;   // (m up, at the least: science still weighs this one, #221 12/25 08:58)
   /** What science asked of the place (#221, 12/25): the ground 1.6 m up or more, its slope 0.12 or less, 1.6 m clear all
    *  round, the sea within 35 m; in shade 16 of the 36 hours or more; the sea seen over the plants in five directions. */
   function shoreGood(x: number, z: number): boolean {
-    const g = L.h(x, z); if (g < 1.6 || g < tideTop(loc) + 0.25) return false;
+    const g = L.h(x, z); if (g < SHORE_GROUND || g < tideTop(loc) + 0.25) return false;
     if (Math.hypot(L.h(x + 1, z) - L.h(x - 1, z), L.h(x, z + 1) - L.h(x, z - 1)) / 2 > 0.12) return false;
     if (T.vegH) { if (T.vegH(x, z, 0.6) > 0.45) return false; for (let a = 0; a < 6.28; a += 0.4) for (const q of [0.8, 1.6]) if (T.vegH(x + Math.cos(a) * q, z + Math.sin(a) * q, 0) > 0.45) return false; }
     if (solids.hit(x, z, { r: 1.6, y0: 0, y1: 1, step: 0.1 }, g)) return false;
@@ -1225,10 +1226,14 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (first) { village.raft.x = first[0]; village.raft.z = first[1]; }
   }
   /** Whether it would make it now (or go on with it): the raft wanted and short of more pieces than are at hand, on the shore
-   *  with a place beside it, no typhoon here or looked for, dry and light. */
+   *  with a place beside it, no typhoon here or looked for, dry and light. Before its first crossing it is begun by two in the
+   *  afternoon or not that day: the bench and the raft take some three hours, and later than that they would cost the light
+   *  to cross by (the hut up at four, seed 2: the first crossing a day later). The raft is then made as it always was. */
+  const SHORE_BY = 14;
   function shoreWanted(): boolean {
     const v = village, dot = byId.dot, b = shoreV.beachBench;
     if (!raftShort() || !Number.isFinite(v.raft.x) || v.raft.hauled || voyaging || knowsPrep(dot) || !shoreFine() || (b && b.n >= SHORE_N)) return false;
+    if (!b && !Object.keys(v.map.reached).length && localHour(clockMs) >= SHORE_BY) return false;
     if (RAFT_N - v.raft.parts - v.spare - (dot.holding === 'piece' ? 1 : 0) < 1) return false;
     const at = shoreAt(); return !!at && !setAside(dot, ...shoreStand(at));
   }
