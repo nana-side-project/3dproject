@@ -18,10 +18,11 @@ import { THINGS, shape } from './lantern-things';
 import { loose, madeMesh, type Entry } from './made';
 import { makeParts, type JobParts } from './parts';
 import { plainTools, useStock, type Library } from './props';
-import { rakko, rakkoHolds } from './rakko';
+import { rakko, rakkoHolds, rakkoUp } from './rakko';
 import { rigOf, type Body } from './rig';
 import { Soles, beamMat } from './soles';
 import { sm } from './math';
+import { apart, body as folk, type Body as Folk } from './apart';
 import { Snapper, causeOf } from './snapshot';
 import { people } from './state';
 import { CH, type Acting, type Character, type Ev, type EvKind, type Grip, type Host, type Id, type V3 } from './types';
@@ -115,7 +116,18 @@ export function makeActing(w: Land): OnIsland {
   }
   /** Not drawn any more: what it had hidden of the island's lies there again, and the others do not see it where it was. */
   function away(o: One) { for (const [n, v] of veiled) if (v.by === o.id) { w.veil(v.id, false); veiled.delete(n); } o.parts.props.begin(0); o.parts.props.update(); o.extra?.off(); people.delete(o.id); if (o.id === 'dot') bench.give(); }
-  const bench = emptyRecord();
+  const bench = emptyRecord(), room = new Map<Id, Folk>(), near: Folk[] = [];
+  /** Where each is drawn, so that none stands in another (apart.ts). */
+  function makeRoom(dt: number) {
+    near.length = 0;
+    for (const o of ones.values()) {
+      const s = o.snap.s, st = o.actor.stance; let b = room.get(o.id); if (!b) room.set(o.id, b = folk(o.id)); if (s.hidden) { b.jump = true; b.px = b.pz = 0; st.px = st.pz = 0; continue; }
+      // (Rakko with its tail is long on all fours and in the water, narrow upright)
+      const long = o.id === 'rakko' ? (s.wet ? 1 : 1 - rakkoUp()) : 0, going = s.speed > 0.03; b.jump = s.jump || b.jump; b.bx = s.x + (s.jump ? 0 : st.ox); b.bz = s.z + (s.jump ? 0 : st.oz); b.y = s.y; b.head = s.jump ? s.head : st.head; b.vx = going ? Math.sin(s.head) * s.speed : 0; b.vz = going ? Math.cos(s.head) * s.speed : 0;
+      b.half = o.id === 'kame' ? 0.42 : 0.5 * long; b.r = o.id === 'dot' ? 0.24 : o.id === 'lantern' ? 0.4 : o.id === 'kame' ? 0.33 : 0.22; b.ease = going ? 1 : /sleep|fire|charge/.test(s.kind) && s.arrived ? 0.05 : s.arrived && s.kind ? 0.12 : 0.5; b.close = s.kind === 'give'; near.push(b);
+    }
+    apart(near, Math.min(dt, 0.25), (id, x, z) => w.clear(id as Id, x, z)); for (const b of near) { const st = ones.get(b.id as Id)!.actor.stance; st.px = b.px; st.pz = b.pz; b.jump = false; }
+  }
   function gone(o: One, e: unknown) { console.warn(`acting: ${o.id} goes back to its old body —`, e); o.dead = true; ready[o.id] = false; o.record.give(); hide(o); try { away(o); } catch { /* the old look shows the rest */ } ones.delete(o.id); actors.delete(o.id); bodies.delete(o.id); }
   const hide = (o: One) => { o.body.root.visible = o.parts.props.group.visible = o.beam.visible = o.soles.mesh.visible = false; if (o.extra) { o.extra.off(); o.extra.group.visible = false; } };
 
@@ -143,6 +155,7 @@ export function makeActing(w: Land): OnIsland {
       now += dt; for (const [id, sn] of snaps) if (!broken.has(id)) try { sn.take(dt, now); } catch (e) { const o = ones.get(id); if (o) gone(o, e); broken.add(id); }   // (this layer only draws: nothing of it may stop the island)
       // (who hears whom: the other of a talk; round the fire, whoever speaks; else what is said to it)
       for (const a of snaps.values()) { let h = null; for (const b of snaps.values()) if (b !== a && b.s.line && (b.s.line.to === a.s.id || a.s.kind === 'fire' && a.s.arrived && b.s.kind === 'fire')) h = b.s.line; a.s.hears = h; }
+      try { makeRoom(dt); } catch (e) { if (!broken.size) console.warn('acting:', e); }
       for (const o of [...ones.values()]) try {
         const s = o.snap.s; at = o.id; if (!ready[o.id] && !o.dead) { ready[o.id] = true; o.record.take(w.old(o.id)); s.jump = true; }
         else o.record.keep();

@@ -62,6 +62,9 @@ varying vec3 vLP; varying vec3 vLN; varying mat3 vRot;
 varying vec2 vUv;
 #endif
 varying vec3 vWp; varying vec3 vEye; varying vec3 vN; varying vec3 vCol; varying vec4 vAO; varying vec2 vLv;
+#ifdef M_FOOT
+varying float vFoot;
+#endif
 /*HEAD*/
 void main(){
   mat4 mm = modelMatrix;
@@ -75,6 +78,10 @@ void main(){
   vUv = uv;
   #endif
   /*MOTION*/
+  #ifdef M_FOOT
+  // (a trunk runs out into the ground, in ridges between its roots: it does not stand on it like a post)
+  { float f = 1.0 - smoothstep(-0.02, 0.055, p.y); p.xz += normalize(nrm.xz + 1e-4) * f * f * (0.010 + 0.007 * sin(atan(nrm.z, nrm.x) * 5.0 + mm[3].x)); }
+  #endif
   mat3 m3 = mat3(mm); vec3 s2 = vec3(dot(m3[0], m3[0]), dot(m3[1], m3[1]), dot(m3[2], m3[2]));
   vec4 w = mm * vec4(p, 1.0); vec3 o = mm[3].xyz;
   #ifdef M_TRI
@@ -87,6 +94,9 @@ void main(){
     w.xyz += (vec3(0.55, 0.10, -0.25) * (0.010 * g * f + 0.007 * t * f) + vec3(-0.2, 0.75, 0.3) * 0.0075 * f * sin(uTime * (2.1 + _sway.y) + q * 3.0)) * (0.7 + 0.9 * wk);
     w.xz += m2Bend(o.xz, sqrt(s2.y), _sway.z);
   }
+  #endif
+  #ifdef M_FOOT
+  vFoot = w.y - o.y;
   #endif
   vWp = w.xyz; vEye = w.xyz - uCamPos; vN = normalize(m3 * (nrm / s2)); vCol = color.rgb * 4.0;   // (stored at a quarter: models2.ts)
   #ifdef M_LEAF
@@ -130,6 +140,9 @@ uniform sampler2D tM2e;
 #endif
 uniform vec4 uM2; uniform vec4 uM2b; uniform vec3 uM2Tint;   // (uM2: roughness, shine, light let through, how strong its bumps are; uM2b.x: a three-sided picture's size, y: where its cut-out edge is)
 varying vec3 vWp; varying vec3 vEye; varying vec3 vN; varying vec3 vCol; varying vec4 vAO; varying vec2 vLv;
+#ifdef M_FOOT
+varying float vFoot;
+#endif
 #ifdef M_NB
 varying vec4 vNB;
 #endif
@@ -169,6 +182,11 @@ void main(){
   A *= mix(vec3(1.0), t.rgb, vPbr.w);
   #else
   A *= t.rgb;
+  #endif
+  #ifdef M_FOOT
+  // (earth thrown up on it by the rain, by an uneven line, deepest where it goes in)
+  { float e = vFoot + 0.07 * sin(vWp.x * 17.0 + vWp.y * 5.0) * sin(vWp.z * 15.0 + 1.7) + 0.05 * sin(vWp.x * 41.0 - vWp.z * 37.0) - 0.4 * (0.85 - t.g);
+    A = mix(A, vec3(0.034, 0.023, 0.014) + A * 0.12, 0.94 * (1.0 - smoothstep(0.03, 0.34, e)) + 0.45 * smoothstep(0.03, 0.34, e) * (1.0 - smoothstep(0.1, 0.9, e))); }
   #endif
   #ifdef M_CUT
   { float ed = (t.a - uM2b.y) / max(fwidth(t.a), 1e-3) + 0.5; alpha = clamp(ed, 0.0, 1.0); gone = gone || alpha < mix(0.5, 0.02, uA2C); alpha = mix(1.0, alpha, uA2C); }
@@ -272,7 +290,7 @@ export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
   m = quietIds(() => {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
     on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr);
-    on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
+    on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_FOOT', use.plant && !use.raw && s.name === 'bark' && s.map && !s.tri); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
     const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(...(TONE[s.name] ?? [1, 1, 1])) }, ...(use.uniforms ?? {}) };
     const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));

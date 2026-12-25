@@ -15,12 +15,12 @@ V_=dict(
    tufts=[((.54,.18,.62),(.20,.19,.10)),((.30,.50,.60),(.19,.18,.10)),((-.10,.58,.64),(.20,.18,.10)),((-.48,.42,.60),(.19,.18,.10)),((-.66,.04,.62),(.19,.20,.10)),((-.58,-.32,.59),(.19,.18,.10)),((-.22,-.66,.62),(.20,.19,.10)),((.20,-.62,.61),(.20,.19,.10)),((.52,-.24,.60),(.19,.19,.10)),
      ((.24,.22,.79),(.20,.20,.11)),((-.14,.30,.80),(.20,.19,.11)),((-.38,-.04,.79),(.21,.20,.11)),((-.20,-.34,.80),(.20,.20,.11)),((.18,-.22,.81),(.21,.20,.11)),((-.06,.0,.90),(.22,.21,.11))]))
 def strands(base,top,n,seed,r,off0,off1,flare,foot):
-    """caps: n strands winding up the trunk from a spread foot; group numbers keep each strand whole and let them weld to one another"""
+    """caps: n strands winding up the trunk from a spread foot and closing in toward its head, where the limbs leave; group numbers keep each strand whole and let them weld to one another"""
     rng=np.random.default_rng(seed); out=[]
     for i in range(n):
         a=i/n*6.283+rng.uniform(-.25,.25); tw=rng.uniform(.25,.8)*(1 if i%4 else -1); q=r*rng.uniform(.8,1.25); fl=flare*rng.uniform(.7,1.25); P=[]
-        for t in np.linspace(0,1,9): o=off1+(off0-off1)*(1-t)**1.4+fl*max(0,1-t/.22)**2; an=a+tw*t; c=base+(top-base)*t; P.append([c[0]+math.cos(an)*o,c[1]+math.sin(an)*o,c[2]])
-        for j in range(8): out.append((np.array(P[j]),np.array(P[j+1]),q*(1.15-.03*j),q*(1.12-.03*j),i))
+        for t in np.linspace(0,1,9): o=off1+(off0-off1)*(1-t)**1.4+fl*max(0,1-t/.22)**2; u=min(1,max(0,(t-.52)/.48)); u=u*u*(3-2*u); o*=1-.80*u; an=a+tw*t; c=base+(top-base)*t; P.append([c[0]+math.cos(an)*o,c[1]+math.sin(an)*o,c[2]])
+        for j in range(8): k0,k1=[1-.45*min(1,max(0,(x/8-.52)/.48))**1.5 for x in(j,j+1)]; out.append((np.array(P[j]),np.array(P[j+1]),q*(1.15-.03*j)*k0,q*(1.12-.03*j)*k1,i))
     return out
 def flute(w,n,sg):
     """the furrows between the strands are darker than their backs"""

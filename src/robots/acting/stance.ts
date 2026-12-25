@@ -10,12 +10,13 @@ export const LEAD = 0.2, BACK = 0.35, STOP = 0.59;     // faster by; walked off 
 export class Stance {
   x = 0; z = 0; head = 0; vx = 0; vz = 0; turn = 0;     // the drawn place, how fast it goes
   ox = 0; oz = 0;                                       // its distance from the island's point
+  px = 0; pz = 0;                                       // out of the way of the others (apart.ts), beside that
   atWork = 0; toWork = 0;                               // it stands where the work is; metres left to there
   want: { x: number; z: number; face: number } | null = null;   // the work point
   cap = 0.35;
   private hv = 0; private stopAt: V3 = { x: 0, y: 0, z: 0 }; private tmp: V3 = { x: 0, y: 0, z: 0 }; private key = ''; private ready = false; private lead = 0; private ly = 0;
   constructor(readonly turnRate: number, readonly walkRate: number) {}
-  reset(s: Snap) { this.x = s.x; this.z = s.z; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.hv = 0; this.want = null; this.key = ''; this.atWork = this.toWork = 0; this.ready = true; }
+  reset(s: Snap) { this.x = s.x + this.px; this.z = s.z + this.pz; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.hv = 0; this.want = null; this.key = ''; this.atWork = this.toWork = 0; this.ready = true; }
   /** The work point of w, coming from where it is now: found once for a thing, kept while it is worked on. */
   private place(s: Snap, w: Work, host: Host) {
     const key = w.thing + '|' + w.at.x.toFixed(2) + '|' + w.at.z.toFixed(2); if (key === this.key && this.want) return; this.key = key; const cap = this.cap = Math.max(w.cap, w.grips.length ? 0.6 : 0);   // (what is taken hold of may lie .59 m from the stop, plus the stand-off, less the lead: DESIGN.md 1.5)
@@ -64,10 +65,10 @@ export class Stance {
       // (never into something solid, deep water, another: it stays where it was beside the island, or comes back toward it)
       if (far < 0.02 || host.free(s.id, s.x + nx, s.z + nz) || Math.hypot(nx, nz) < far) { this.ox = nx; this.oz = nz; } else { const b = Math.max(0, 1 - dt * 1.5); this.ox *= b; this.oz *= b; }
     }
-    this.x = s.x + this.ox; this.z = s.z + this.oz;
+    this.x = s.x + this.ox + this.px; this.z = s.z + this.oz + this.pz;
     // the way it faces: the island turns in a moment, a body on its feet does not; no faster than its own rate, begun and ended softly
     const err = wrap(s.head + face - this.head), top2 = clamp(err / 0.22, -this.turnRate, this.turnRate); this.hv += (top2 - this.hv) * (1 - Math.exp(-dt / 0.09)); if (Math.abs(this.hv * dt) > Math.abs(err)) this.hv = err / dt; this.head += this.hv * dt;
-    this.toWork = W ? Math.hypot(W.x - this.x, W.z - this.z) : 0; const at = W && this.toWork < 0.05 && still ? 1 : 0; this.atWork = lerp(this.atWork, at, 1 - Math.exp(-dt / 0.06));
+    this.toWork = W ? Math.hypot(W.x - s.x - this.ox, W.z - s.z - this.oz) : 0; const at = W && this.toWork < 0.05 && still ? 1 : 0; this.atWork = lerp(this.atWork, at, 1 - Math.exp(-dt / 0.06));
     if (s.jump) { this.vx = this.vz = this.turn = 0; } else { this.vx = (this.x - lx) / dt; this.vz = (this.z - lz) / dt; this.turn = wrap(this.head - lh) / dt; }
   }
 }

@@ -23,6 +23,9 @@ export function dress(id: Id, root: THREE.Object3D): NewBody {
     const lod = m.name.split('__')[1]; if (lod === 'shadow') shadow.push(m); else parts[Math.max(0, LEVELS.indexOf(lod as 'near'))].push(m); });
   if (!parts[0].length) throw Error(`${id}: no near level in its file`);
   for (const p of parts) for (const m of p) { const m0 = m.material as THREE.MeshPhysicalMaterial; let k = mats.get(m0); if (!k) mats.set(m0, k = actorMaterial(m0, m.geometry, skin, false, id === 'rakko' || id === 'kame')); m.material = k; if (m0.name === 'glass') m.renderOrder = 3; }
+  if (id === 'rakko') for (const p of parts) snug(p);
+  // (eyes to be met from a few steps away: a little larger than they were made)
+  root.traverse((o) => { if (/^JSock[LR]$/.test(o.name)) o.scale.multiplyScalar(1.16); else if (id === 'kame' && /^JEye[LR]$/.test(o.name)) o.scale.multiplyScalar(1.38); });
   // (its shadow: the coarse shape if the file has one, or the coarsest level's opaque parts)
   const cast = actorCaster();
   if (!shadow.length) for (const m of (parts[2].length ? parts[2] : parts[1].length ? parts[1] : parts[0])) if (!/__(glass|glow|warm|face|solar)$/.test(m.name)) { const s = new THREE.SkinnedMesh(m.geometry, cast); s.name = 'shadow'; s.bind(m.skeleton, m.bindMatrix); m.parent!.add(s); shadow.push(s); }
@@ -35,6 +38,24 @@ export function dress(id: Id, root: THREE.Object3D): NewBody {
     show(l) { B.level = l; let k = l as number; while (k > 0 && k < 3 && !parts[k].length) k--; parts.forEach((p, i) => { for (const m of p) m.visible = i === k; }); for (const m of shadow) m.visible = l < 3; },
     dispose() { for (const m of all) m.geometry.dispose(); for (const m of mats.values()) m.dispose(); cast.dispose(); for (const s of sk) s.dispose(); } };
   B.show(0); return B;
+}
+
+/** Rakko's kelp lies on its neck however that bends: each point of the round goes with the fur right under it. (In the file it
+ *  hangs on two joints, stiffly: on all fours, the head up, it stood off as a hoop.) The loose ends keep their own joints. */
+function snug(p: THREE.SkinnedMesh[]) {
+  const kelp = p.find((m) => /kelp/.test(m.name)), fur = p.find((m) => /fur/.test(m.name)); if (!kelp || !fur) return;
+  const A = fur.geometry.attributes, K = kelp.geometry.attributes, J = fur.skeleton.bones.map((b) => b.name), own = kelp.skeleton.bones.map((b) => b.name), near: number[] = [];
+  for (let i = 0; i < A.position.count; i++) { const z = A.position.getZ(i); let w = 0; for (let k = 0; k < 4; k++) if (/^J(Neck|Chest|Waist)$/.test(J[A.skinIndex.getComponent(i, k)])) w += A.skinWeight.getComponent(i, k); if (z > 0.1 && z < 0.34 && w > 0.97) near.push(i); }
+  if (near.length < 12) return; const by = new Float32Array(own.length), at = J.map((n) => own.indexOf(n));
+  const I = new Uint16Array(K.position.count * 4), W = new Float32Array(I.length);
+  for (let i = 0; i < K.position.count; i++) {
+    for (let k = 0; k < 4; k++) { I[i * 4 + k] = K.skinIndex.getComponent(i, k); W[i * 4 + k] = K.skinWeight.getComponent(i, k); } if (/Scarf/.test(own[I[i * 4]])) continue;
+    // (the mean of what lies within a couple of centimetres of the nearest: a smooth band, not one that follows each tuft)
+    const x = K.position.getX(i), y = K.position.getY(i), z = K.position.getZ(i), d2 = (j: number) => (A.position.getX(j) - x) ** 2 + (A.position.getY(j) - y) ** 2 + (A.position.getZ(j) - z) ** 2; let d = 1e9; for (const j of near) d = Math.min(d, d2(j)); const r = Math.sqrt(d) + 0.02; by.fill(0); let all = 0;
+    for (const j of near) { const q = 1 - Math.sqrt(d2(j)) / r; if (q <= 0) continue; for (let k = 0; k < 4; k++) { const n = at[A.skinIndex.getComponent(j, k)], w = q * A.skinWeight.getComponent(j, k); if (n >= 0) { by[n] += w; all += w; } } } if (!(all > 0)) continue;
+    const best = [...by.keys()].sort((a, b) => by[b] - by[a]).slice(0, 4), s = best.reduce((q, n) => q + by[n], 0); best.forEach((n, k) => { I[i * 4 + k] = n; W[i * 4 + k] = by[n] / s; });
+  }
+  kelp.geometry.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); kelp.geometry.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
 }
 
 /** Things of their own (tools, a slate, a stone) from a file of the kit, by name, the near shape of each (and the middle

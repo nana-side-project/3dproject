@@ -154,7 +154,7 @@ vec3 skyFull2(vec3 d, float disks){
   vec3 q = transpose(uStarM) * d;
   vec2 mwuv = vec2(fract(0.5 - atan(q.y, q.x) / 6.28318), 0.5 + asin(clamp(q.z, -1.0, 1.0)) / 3.14159);   // (the map runs east to the left, RA 0h in the middle)
   vec3 mw = textureLod(uMilky, mwuv, 0.0).rgb;
-  vec3 far = mw * mw * vec3(0.92, 0.94, 1.08) * 0.120 * dark * smoothstep(0.0, 0.25, d.y);
+  vec3 far = mix(vec3(dot(mw, vec3(0.3, 0.55, 0.15))), mw, 0.42); far = far * far * vec3(0.86, 0.95, 1.12) * 0.066 * dark * smoothstep(0.0, 0.25, d.y);   // (as an eye has it: pale and hardly coloured, not the camera's red and gold)
   c += far;
   // thin cloud, high up and drawn out by the wind: lit long after the low clouds have gone grey
   vec2 cp = d.xz / (h + 0.11); vec2 cd = vec2(cp.x * uS2W.x + cp.y * uS2W.y, cp.y * uS2W.x - cp.x * uS2W.y);

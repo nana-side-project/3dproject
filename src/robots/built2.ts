@@ -34,6 +34,7 @@ interface Built { name: string; root: THREE.Object3D; old: THREE.Object3D[]; mod
 export interface Built2Host {
   hut: THREE.Object3D; HUT: THREE.Mesh[]; house: THREE.Object3D; parts: THREE.Object3D[];
   pier: THREE.Object3D; bases: THREE.Mesh[]; posts: THREE.Mesh[]; planks: THREE.Mesh[]; raft: THREE.Object3D; raftLogs: THREE.Mesh[];
+  /** The ground as it is drawn, in the world (none: today's heights are kept). */ ground?: (x: number, z: number) => number;
   /** Where what is on its way is drawn: any group in the world's own space. */ group: THREE.Object3D;
   /** The meshes that borrow a piece's geometry. bench: whether it is taking shape there (then its cross-section grows today). */
   loose: () => { mesh: THREE.Mesh; what: 'held' | 'bench' | 'flight' }[];
@@ -108,10 +109,11 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
     // (about its own middle: the pier's root is the island's, and how far off it is goes by the middle)
     const box = new THREE.Box3(); for (const o of b.old) box.expandByPoint(o.position); if (!box.isEmpty()) { box.getCenter(group.position); group.position.y = 0; }
     return { b, meshes: b.old.map(meshesOf), key: '', group, levels: {}, level: 'far' as Level, reach: { near: 8, mid: 25 }, pieces: 0, ready: false, last: null, ahead: '', set: new Map(), lv: new WeakMap() }; }));
-  const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+  const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), _w = new THREE.Vector3(), SUNK = 0.26;   // (a stake of the fence stands in the sand under it, which falls away from the hut they are measured from: its middle that much over the sand)
   const place = (b: Built, k: number, out: THREE.Matrix4) => {   // (at rest: the little bump as it lands is not part of the merged shape)
     const p = b.models[k], o = b.old[k]; if (p.whole) return out.identity();
-    return own(p, (o as THREE.Mesh).geometry, out.compose(o.position, o.quaternion, ONE));
+    _p.copy(o.position); if (h.ground && p.id === 'koya-kui') { b.root.updateWorldMatrix(true, false); _w.copy(_p).setY(0).applyMatrix4(b.root.matrixWorld); _p.y = Math.min(_p.y, Math.max(_p.y - 0.4, h.ground(_w.x, _w.z) - _w.y + SUNK)); }
+    return own(p, (o as THREE.Mesh).geometry, out.compose(_p, o.quaternion, ONE));
   };
   const shownOf = (s: Stand) => (k: number) => s.b.old[k].visible && !!modelOf(s.b.models[k]);
   const drawnOf = (s: Stand) => { const shown = shownOf(s), l: number[] = []; for (let k = 0; k < s.b.old.length; k++) if (shown(k) && !s.b.hide?.(k, shown)) l.push(k); return l; };

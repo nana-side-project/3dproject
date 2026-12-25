@@ -138,6 +138,9 @@ catch (e) { $('err').hidden = false; throw e; }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 setRTSupport(renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
 setMaxSamples(renderer.capabilities.isWebGL2 ? Math.min(4, renderer.capabilities.maxSamples) : 0);
+// (look 2: three.js makes a table of its own, and draws ids by chance for it, the first time a standard material is drawn. With the
+// new shapes over the old that came at another time, or never, and all chance after it shifted: made here, outside the life's chance)
+if (LOOK2) quietIds(() => { const t = new THREE.WebGLRenderTarget(1, 1), s = new THREE.Scene(), g = new THREE.PlaneGeometry(), m = new THREE.MeshStandardMaterial(), o = new THREE.Mesh(g, m); o.frustumCulled = false; s.add(o); renderer.setRenderTarget(t); renderer.render(s, new THREE.PerspectiveCamera()); renderer.setRenderTarget(null); t.dispose(); g.dispose(); m.dispose(); });
 
 const camera = new THREE.PerspectiveCamera(70, 1, 0.08, 460);
 const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());

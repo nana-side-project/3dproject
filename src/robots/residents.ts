@@ -856,7 +856,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     raftLogs.forEach((m, k) => (m.visible = k < village.raft.parts));
   }
   // (look 2: the hut, the house, the pier and the raft in their new models — read from the shapes above, which stay as they are)
-  const built2 = MODELS2 ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const })), ...(acting?.loose ?? []).map((mesh) => ({ mesh, what: 'flight' as const }))] }) : null;
+  const built2 = MODELS2 ? makeBuilt2OnIsland({ hut, HUT, house: houseG, parts: houseLook.parts, pier, bases, posts, planks, raft: raftG, raftLogs, group, ground: (x, z) => (T.drawn ? T.drawn(x, z) : L.h(x, z)), loose: () => [{ mesh: flyer, what: 'flight' }, { mesh: benchPiece, what: 'bench' }, ...list.map((r) => ({ mesh: r.held, what: 'held' as const })), ...(acting?.loose ?? []).map((mesh) => ({ mesh, what: 'flight' as const }))] }) : null;
   /* ---------- what is made, as it is made (the woodpile under its roof, a pot fired in the open, oil boiling) ---------- */
   // Shown from the world's own ledger: the woodpile's roof once it stands, as many logs as there is firewood; while a pot
   // is fired the fire is heaped round it and the pot glows with the fire's heat (the run's own fire temperature); while
@@ -2846,6 +2846,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const lab4 = (r: Resident) => { const tk = r.task, d = tk?.data; return d && typeof d === 'object' && typeof d.runId === 'string' ? lab.runs[d.runId] : undefined; };
     return {
       group, list, h: L.h, floor: G, drawnFloor: (x, z) => { const g = G(x, z), h = L.h(x, z); return g > h + 0.02 || !T.drawn ? g : Math.max(h, T.drawn(x, z)); }, water: (x, z) => waterTop(x, z),
+      clear: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }, s = solids.hit(x, z, b, G(x, z)); return (!s || (s.kind === 'bench' && id === 'dot' && !solids.hit(x, z, { ...b, r: 0.08 }, G(x, z)))) && Math.abs(G(x, z) - G(r.pos.x, r.pos.z)) < 0.3; },
       free: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }; const s = solids.hit(x, z, b, G(x, z)); if (s && !(s.kind === 'bench' && id === 'dot' && !solids.hit(x, z, { ...b, r: 0.08 }, G(x, z)))) return false;   /* (drawing only. At the bench it works at: its toes to the stump, the board over them) */ for (const o of list) if (o !== r && Math.hypot(o.pos.x - x, o.pos.z - z) < 0.35) return false; return true; },
       slot,
       next: (id) => {
@@ -4835,7 +4836,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   }
   /** Who stands about, for the shadows they throw away from the fire (look 2): as they are drawn, from the ground to over the head. */
   const _ff = new THREE.Vector3(), WIDE: Record<string, number> = { dot: 0.23, lantern: 0.27, kame: 0.36, rakko: 0.19 };
-  function* fireFolk() { for (const r of list) if (r.model.root.visible || acting?.ready[r.id as 'dot']) { const y = r.pos.y, top = acting?.drawnHead(r.id as 'dot', _ff) ? _ff.y - y + (r.id === 'dot' ? 0.2 : 0.1) : (BODY[r.id]?.y1 ?? 0.8); yield { id: r.id, x: r.pos.x, y, z: r.pos.z, r: WIDE[r.id] ?? 0.25, h: Math.max(0.3, top) }; } }
+  function* fireFolk() { for (const r of list) if (r.model.root.visible || acting?.ready[r.id as 'dot']) { const y = r.pos.y, at = acting?.ready[r.id as 'dot'] ? acting.actors.get(r.id as 'dot')?.ground ?? r.pos : r.pos, top = acting?.drawnHead(r.id as 'dot', _ff) ? _ff.y - y + (r.id === 'dot' ? 0.2 : 0.1) : (BODY[r.id]?.y1 ?? 0.8); yield { id: r.id, x: at.x, y, z: at.z, r: WIDE[r.id] ?? 0.25, h: Math.max(0.3, top) }; } }
   // Dot at work, the piece flying into place, the chips, a newly fitted piece settling
   let fieldT = 0;
   function animateWork(dt: number) {
