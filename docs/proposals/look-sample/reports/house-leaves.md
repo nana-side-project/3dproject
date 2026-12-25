@@ -41,15 +41,29 @@ Files, KB: kusatobera 750 to 1530, ki-hau 3513 to 5429, wakagi 2888 to 3664, mon
 | evening yard | 329 / 2.14 | 323 / 2.20 |
 | night house | 407 / 2.18 | 404 / 2.18 |
 | night yard | 331 / 1.92 | 325 / 1.95 |
+| rain house | 329 / 1.85 | 328 / 1.81 |
+| rain yard | 253 / 1.49 | 247 / 1.47 |
 
 The house stays over the 2.0 M aim (it was before) and under the 2.5 M peak; evening is the closest to the peak. The near shadow grew by about 25 to 80 k, paid back in the picture pass. The shore's rise is sea animals that happened to be in view in one run (`life2`, 318 k), not leaves.
 
 ## Weak
 
-- Sea hibiscus leaves hanging right over the camera (top of the yard frame) are the mid state, since distance is measured to the foot of the tree; their corners show.
+- Sea hibiscus leaves hanging right over the camera (top of the yard frame) are the mid state, since distance is measured to the foot of the tree; their corners show. A near reach of 10.5 m was tried and did not reach that tree, so it was not kept; measuring to the crown, or more points on the mid state, would mend it.
+- **The naupaka shimmers more than before** as the camera moves (table below): smaller, glossier, denser leaves. Distant trees are the same.
 - Under about 1 m some outlines still show slight corners. The heart's notch is modest.
 - Undersides and the shaded side of naupaka are lighter than before but still darker than the sample.
 - `ki-teriha` (Calophyllum) keeps its old leaf picture and flat flowers. The shore creeper, grass, lotus and banyan were not remade.
+
+## Shimmer
+
+Yard frame, noon, 960x540, camera slid by about a quarter pixel (at 4 m) over five pictures with the wind held; share of pixels whose brightness jumps (second difference) over 0.12 / over 0.25. One run each. Same measure as `tools/lab/flicker.cjs`, but on pictures from `frames.cjs`, since that tool opens only the site's own look and timed out here with look 2.
+
+| part of the picture | before | after |
+|---|---|---|
+| whole | 3.6 % / 1.03 % | 4.2 % / 1.16 % |
+| naupaka in front | 4.3 % / 0.70 % | 6.1 % / 1.01 % |
+| trees behind | 4.6 % / 0.49 % | 4.6 % / 0.48 % |
+| top, leaves over the camera (more of them now) | 2.2 % / 0.25 % | 3.7 % / 0.69 % |
 
 ## Checks
 
@@ -59,6 +73,6 @@ Run on the final code and models:
 - `scripts/shader-check.mjs`, off and `--look 2`, low and high: pass; at most 13 and 16 textures. The script's fixed Chromium path was missing here, so it was run with `CHROMIUM` set to the installed browser.
 - `check:look` against 79395a55, off and then `LOOK=2`: pass; the island and the residents' life are the same.
 - `check:fast`: 112 of 112 pass.
-- Seen at full size: noon (six frames), evening and night (house, yard).
+- Seen at full size: noon (six frames), evening, night and rain (house, yard).
 
-Not run: rain frames, `flicker.cjs` (finer leaf edges could shimmer), `check:look:app`, a real graphics card. Drawing here is software only, so no frame rate is known.
+Not run: `flicker.cjs` itself (see Shimmer), `check:look:app`, a real graphics card. Drawing here is software only, so no frame rate is known.
