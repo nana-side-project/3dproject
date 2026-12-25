@@ -193,8 +193,10 @@ for s,t in((1,'L'),(-1,'R')):
     cap_on('lid'+t,'Head',de,.0182,[(1.0,-.002),(1.0,-.0002),(.93,.0010),(.85,.0014),(.78,.0004),(.76,-.0025)],'lid',(1320,1200),50,24,ell=(1,1.10))
 EYER,EYED,EYES_Y=.0158,.0072,1.10
 EYES={t:on_head(unit(np.array([[s*EYE[0],EYE[1],EYE[2]]])),-EYED)[0] for s,t in((1,'L'),(-1,'R'))}
+LIDR,LIDF,LIDN,MEET,SINK,LIDUV=EYER+.0013,(.0172,.034,.031),16,-16,.0030,dict(L=(1874,1206),R=(1966,1206))    # over the ball, reach over the face (aside, up, down), columns, where they meet, how far the shut eye goes in
+SUNK={t:EYES[t]-SINK*unit(np.array([s*EYE[0],EYE[1],EYE[2]]))*[1,EYES_Y,1] for s,t in((1,'L'),(-1,'R'))}
 def eyeball(s,t):
-    """about its own middle, looking out along d. Angle a runs round the side-to-side axis: 0 ahead, 90 up, 180 behind; the ball shows to 74 deg, the lid lies from there back"""
+    """about its own middle, looking out along d. Angle a runs round the side-to-side axis: 0 ahead, 90 up, 180 behind; the ball shows to 74 deg, the lids lie over it"""
     d=unit(np.array([s*EYE[0],EYE[1],EYE[2]])); X=unit(np.cross([0,1,0],d)); Y=np.cross(d,X); sy=np.array([1,EYES_Y,1])
     def lune(name,a0,a1,na,nb,r,mat,uvf,ch):
         P=[];uv=[];c=[]
@@ -203,7 +205,27 @@ def eyeball(s,t):
             for j in range(nb): b=math.radians(-86+172*j/(nb-1)); v=X*math.sin(b)+(d*math.cos(a)+Y*math.sin(a))*math.cos(b); P.append(v*rr); uv.append(uvf(i/(na-1),j/(nb-1))); c.append(ch(i/(na-1),j/(nb-1)))
         add("Eye"+t,name,P,grid(na,nb),uv,mat,c,smooth=180)
     lune('bead'+t,-84,82,15,15,lambda u:EYER,'eye',lambda u,v:(1395+50*v,1175+50*u),lambda u,v:(u,v,0,0))
-    lune('shut'+t,71,204,13,15,lambda u:EYER+.0012*min(1,u/.05)**.5*(1 if u>0 else 0)+(-.0002 if u==0 else 0),'eyelid',lambda u,v:(1830+180*v,1160+90*u),lambda u,v:(u,v,0,0))
+    # the two lids, drawn shut: one soft mound over ball and rim that runs out into the face, cut where the lids meet (MEET degrees under the middle).
+    # Each has a rounded edge with some thickness. ch: direction from the head's middle (to be painted as the face there), share that turns with the lid (the skirt stays with the face)
+    r1=.0085; z0=EYED+SINK; h1=math.sqrt(LIDR**2-r1**2)-z0; w1=r1/(h1+z0)
+    def reach(x,y): a=np.arctan2(y,x); return ((np.cos(a)/LIDF[0])**2+(np.sin(a)/np.where(y>0,LIDF[1],LIDF[2]))**2)**-.5
+    def up(x,y):
+        q=np.hypot(x,y); L=reach(x,y)-r1; dip=.0004+.0007*(x/np.maximum(q,1e-9))**4; t=np.clip((q-r1)/L,0,1); return np.where(q<r1,np.sqrt(np.maximum(LIDR**2-q*q,0))-z0,(h1+dip)*(1-t)**(w1*L/(h1+dip))-dip)
+    def face(x,y):
+        """the head's own skin in the eye's frame: z where (x,y) meets it"""
+        lo=np.full(x.shape,-.02); hi=np.full(x.shape,.03)
+        for _ in range(26):
+            z=(lo+hi)/2; p=SUNK[t]+(X*x[...,None]+Y*y[...,None]+d*z[...,None])*sy; k=np.linalg.norm(p,axis=-1)<head_r(unit(p)); lo=np.where(k,z,lo); hi=np.where(k,hi,z)
+        return lo
+    def mound(x,y): return z0+up(x,y)+sm(.004,.0125,np.hypot(x,y))*(face(x,y)-z0)
+    cx=np.linspace(-1,1,LIDN+1); cx=LIDF[0]*(.6*np.sin(cx*math.pi/2)+.4*cx); ym=0*cx
+    for _ in range(12): ym=math.tan(math.radians(MEET))*mound(cx,ym)*(1-.5*sm(.010,LIDF[0],np.abs(cx)))
+    for nm,g in(('upper',1),('lower',-1)):
+        foot=g*(LIDF[1] if g>0 else LIDF[2])*np.sqrt(np.maximum(1-(cx/LIDF[0])**2,0)); span=np.maximum(g*(foot-ym),0); P=[];uv=[];ch=[]
+        for back,share,deep in((.0016,0,.00115),(.00045,0,.00085),(.0003,0,.00035),(.0010,0,0),(.0010,.13,0),(.0010,.27,0),(.0010,.42,0),(.0010,.60,0),(.0010,.80,0),(.0010,1,0)):      # inside, the nose of the edge, its top, then out over the ball to the face
+            b=back*np.clip(span/.008,0,1); y=ym+g*(b+(span-b)*share); z=mound(cx,y); e=5e-4; n=np.stack([mound(cx-e,y)-mound(cx+e,y),mound(cx,y-e)-mound(cx,y+e),np.full(len(cx),2*e)],-1); n=unit(n); q=np.stack([cx,y,z],-1)-n*deep
+            v=X*q[:,:1]+Y*q[:,1:2]+d*q[:,2:]; D=unit(SUNK[t]+v*sy); w=1-sm(0,1,(np.hypot(cx,y)-.0140)/np.maximum(reach(cx,y)-.0150,.0036)); P+=list(v); ch+=list(np.column_stack([D,w])); uv+=list(np.column_stack([LIDUV[t][0]+1250*q[:,0],LIDUV[t][1]-1250*q[:,1]-g*(4-2e3*deep)]))
+        add('Lid'+t,nm,P,grid(10,LIDN+1,flip=g<0),uv,'lidskin',ch,smooth=180)
 for s,t in((1,'L'),(-1,'R')): eyeball(s,t)
 # the mouth: one straight dark line, level, the width it always had
 xs=np.linspace(-.046,.046,25); M=[]
@@ -246,7 +268,7 @@ leaf('leafL',1,.070,.0215,.031,(1130,1060),(1330,1060)); leaf('leafR',-1,.063,.0
 # a pinch of moss it grows from, in a chip between two scutes
 rng=np.random.default_rng(4)
 for k,(x,z,r) in enumerate(((0,-.018,.017),(.013,-.026,.012),(-.014,-.012,.0125),(-.006,-.033,.011),(.010,-.004,.010))): blob('Body',f'moss{k}',(x,.3115+(-.001 if k else .001),z),(r,.0065+.12*r,r),'moss',(1730,1180,60,60),'x',6,10)
-PIV=dict(Body=((0,0,0),None),Neck=(tuple(NECK),'Body'),Head=(tuple(HEADJ),'Neck'),EyeL=(tuple(EYES['L']),'Head'),EyeR=(tuple(EYES['R']),'Head'),FrontL=(tuple(FL),'Body'),FrontR=((-FL[0],FL[1],FL[2]),'Body'),BackL=(tuple(BL),'Body'),BackR=((-BL[0],BL[1],BL[2]),'Body'),Sprout=(tuple(SP),'Body'))
+PIV=dict(Body=((0,0,0),None),Neck=(tuple(NECK),'Body'),Head=(tuple(HEADJ),'Neck'),EyeL=(tuple(EYES['L']),'Head'),EyeR=(tuple(EYES['R']),'Head'),LidL=(tuple(SUNK['L']),'Head'),LidR=(tuple(SUNK['R']),'Head'),FrontL=(tuple(FL),'Body'),FrontR=((-FL[0],FL[1],FL[2]),'Body'),BackL=(tuple(BL),'Body'),BackR=((-BL[0],BL[1],BL[2]),'Body'),Sprout=(tuple(SP),'Body'))
 def tris(p): return sum(len(f)-2 for f in p.F)
 if __name__=='__main__':
     d={}

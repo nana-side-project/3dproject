@@ -63,7 +63,7 @@ export const SPEC: Readonly<Record<Id, Spec>> = {
   rakko: { scale: 1.2, height: 0.34,
     rows: [
       ['JHip', '', 0, 0.17, -0.24], ['JWaist', 'JHip', 0, 0, 0.16], ['JChest', 'JWaist', 0, 0, 0.15], ['JNeck', 'JChest', 0, 0.01, 0.17], ['JHead', 'JNeck', 0, 0.02, 0.07],
-      ['JLidL', 'JHead', 0.07, 0.051, 0.163], ['JLidR', 'JHead', -0.07, 0.051, 0.163], ['JWhiskL', 'JHead', 0.05, 0, 0.18], ['JWhiskR', 'JHead', -0.05, 0, 0.18],
+      ['JLidL', 'JHead', 0.07, 0.051, 0.163], ['JLidR', 'JHead', -0.07, 0.051, 0.163], ['JLowL', 'JHead', 0.07, 0.051, 0.163], ['JLowR', 'JHead', -0.07, 0.051, 0.163], ['JWhiskL', 'JHead', 0.05, 0, 0.18], ['JWhiskR', 'JHead', -0.05, 0, 0.18],
       ['JTail', 'JHip', 0, -0.01, -0.12], ['JTail2', 'JTail', 0, -0.01, -0.1], ['JScarf1', 'JChest', 0.099, -0.1, 0.14], ['JScarf2', 'JChest', 0.098, -0.11, 0.15],
       ...both((s, S, l) => [
         [`JThigh${S}`, 'JHip', s * 0.1, -0.02, 0], [`JKnee${S}`, `JThigh${S}`, 0, -0.0575, 0.0399], [`JFoot${S}`, `JKnee${S}`, 0, -0.0575, -0.0399], [`at_sole_h${l}`, `JFoot${S}`, 0, -0.035, 0.04, DOWN],
@@ -72,7 +72,7 @@ export const SPEC: Readonly<Record<Id, Spec>> = {
       ]),
       ['at_look', 'JHead', 0, 0.052, 0.178], ['at_nose', 'JHead', 0, 0.02, 0.2], ['at_carry', 'JChest', 0, -0.17, 0.08, DOWN], ['at_hug', 'JChest', 0, -0.17, 0.08, DOWN], ['at_chest', 'JChest', 0, -0.12, 0.08, DOWN], ['at_belly', 'JWaist', 0, -0.14, 0.05, DOWN], ['at_pouch', 'JChest', 0.1, -0.05, 0.06], ['at_stow', 'JChest', 0.1, -0.05, 0.06], ['at_light', 'JChest', 0, -0.1, 0.1],
     ],
-    later: ['JCurlL', 'JCurlR', 'JWhiskL', 'JWhiskR', 'JLidL', 'JLidR', 'JTail2'],
+    later: ['JCurlL', 'JCurlR', 'JWhiskL', 'JWhiskR', 'JLidL', 'JLidR', 'JLowL', 'JLowR', 'JTail2'],
     blocks: [{ on: 'JHip', at: [0, 0, 0.05], size: [0.24, 0.22, 0.24], col: 0x4b2e1f }, { on: 'JWaist', at: [0, 0, 0.07], size: [0.23, 0.23, 0.18], col: 0x4b2e1f }, { on: 'JChest', at: [0, 0, 0.08], size: [0.2, 0.2, 0.18], col: 0x4b2e1f }, { on: 'JNeck', at: [0, -0.01, 0], size: [0.2, 0.18, 0.06], col: 0xd8423a }, { on: 'JHead', at: [0, 0.05, 0.05], size: [0.24, 0.2, 0.22], col: 0xf0dcb8 }, { on: 'JHead', at: [0, 0.03, 0.17], size: [0.05, 0.03, 0.03], col: 0x1c120d }, { on: 'JTail', at: [0, 0, -0.08], size: [0.09, 0.05, 0.18], col: 0x4b2e1f },
       ...(['L', 'R'] as const).flatMap((S) => [{ on: `JFoot${S}`, at: [0, -0.02, 0.04] as const, size: [0.07, 0.03, 0.12] as const, col: 0x3e2518 }, { on: `JPaw${S}`, at: [0, -0.005, 0.01] as const, size: [0.04, 0.02, 0.05] as const, col: 0x3e2518 }])],
     legs: [

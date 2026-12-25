@@ -101,7 +101,7 @@ async function load(name) {
     const id = sc0.id, b = bodies[id] ?? await bodyOf(id), sc = { ...sc0, ground: sc0.deep ? (x, z) => ground(x, z) - Math.max(0, sc0.deep - z) * .12 : ground }, world = new World(sc)
     const items = (sc.items ?? []).map(it => { const m = HELD[it.kind](), s = it.s ?? 1; m.position.set(it.x, ground(it.x, it.z) + (LIFT[it.kind] ?? .05) * s + (it.up ?? 0), it.z); m.rotation.y = it.ry ?? 0; m.scale.setScalar(s); shadowed(m); group.add(m); return m })
     const host = { ...world.host, water: (x, z) => sc.sea ?? sc.water ?? (ground(x, z) < SEA ? SEA : -9), veil: (n, on) => { if (items[n] && !items[n].userData.gone) items[n].visible = !on } }
-    const one = quietly(() => { const body = rigOf(b.g, id), parts = makeParts(CAST[id], body, host); shadowed(parts.props.group); return { id, sc, world, body, parts, actor: new Actor(CAST[id], body, host, parts), items, root: b.g, ell: b.ell } })
+    const one = quietly(() => { const body = rigOf(b.g, id), parts = makeParts(CAST[id], body, host); shadowed(parts.props.group); return { id, sc, world, body, parts, actor: new Actor(film.face ? { ...CAST[id], face(s, c, tint) { CAST[id].face(s, c, tint); film.face(T, c, n => CAST[id].channels.indexOf(n), CH) } } : CAST[id], body, host, parts), items, root: b.g, ell: b.ell } })
     cast.push(one); kit.add(one.root, one.parts.props.group)
   }
 }

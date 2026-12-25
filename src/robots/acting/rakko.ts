@@ -434,7 +434,7 @@ export const rakko: Character = {
   ],
   deeds: DEEDS.map((d) => ({ name: d.name, outline: d.outline, dur: d.dur, when: d.when })),
   half(n) {
-    if (n === 'up') return 0.10; if (n === 'low') return 0.075; if (n === 'curl') return 0.3; if (/^waist/.test(n)) return 0.12; if (/^tail2/.test(n)) return 0.2; if (/^tail/.test(n)) return 0.15; if (/^(lids|lidLow|whisk|jaw)$/.test(n)) return 0.025; if (/^(thigh|spread|knee|foot|toes)[LR]$/.test(n)) return 0.07; if (/^(paw|elbow)[LR]$/.test(n)) return 0.05; if (n === 'bodyY') return 0.09; if (n === 'scarf') return 0.05; return undefined as unknown as number;
+    if (n === 'up') return 0.10; if (n === 'low') return 0.075; if (n === 'curl') return 0.3; if (/^waist/.test(n)) return 0.12; if (/^tail2/.test(n)) return 0.2; if (/^tail/.test(n)) return 0.15; if (/^(lids|whisk|jaw)$/.test(n)) return 0.025; if (n === 'lidLow') return 0.05; if (/^(thigh|spread|knee|foot|toes)[LR]$/.test(n)) return 0.07; if (/^(paw|elbow)[LR]$/.test(n)) return 0.05; if (n === 'bodyY') return 0.09; if (n === 'scarf') return 0.05; return undefined as unknown as number;
   },
   work(s, host): Work | null {
     hostG = host.ground; hostW = host.water; work = null;
@@ -594,7 +594,7 @@ export const rakko: Character = {
     move('JSeat', 0, -0.035 * us * (1 - wk), 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
     set('JTail', c[I.tailPitch] + 1.2 * u + 0.5 * us * wk + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
-      const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.62 * li - 0.34 * (1 - li), 0, 0); set(`JLow${S}`, -clamp(c[I.lidLow]), 0, 0);
+      const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.555 * li - 0.34 * (1 - li), 0, 0); set(`JLow${S}`, -0.40 * sm(0.2, 1, c[I.lidLow] / 0.45), 0, 0);   // (the lower lid rises the last third, a little later: they meet, and neither goes over the other)
       move(`JArm${S}`, 0, 0, -0.045 * us); const legs = LEGS[k]; set(`JThigh${S}`, c[legs[0]] - 0.75 * cu, 0, sn * c[legs[1]]); set(`JKnee${S}`, c[legs[2]] + 0.9 * cu, 0, 0); set(`JFoot${S}`, c[legs[3]], 0, 0); set(`JToes${S}`, c[legs[4]], 0, 0);
       const fr = lo * (1 - cFore) * (1 - us) * (1 - sm(0, 1, afloat));   // (a free paw with the forehand down lies ahead of it on the sand)
       set(`JArm${S}`, c[k ? I.pawR : I.pawL] - 0.75 * fr, 0, sn * 0.06); set(`JElbow${S}`, c[k ? I.elbowR : I.elbowL] - 0.5 * fr, 0, 0); set(`JPaw${S}`, 1.25 * fr, 0, 0); set(`JCurl${S}`, (hands && hands.goals[k].w > 0.3 ? 0.35 * hands.goals[k].w : 0), 0, 0);

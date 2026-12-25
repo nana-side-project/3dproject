@@ -26,8 +26,13 @@ for (const m of full) {
   // where two corners at one place show different spots of the picture, the seam between them stays a seam
   const at0 = new Map(); m.L = new Uint8Array(c); for (let i = 0; i < c; i++) { const k = [0, 1, 2].map(q => Math.round(m.P[i * 3 + q] * 1e5)).join(), o = at0.get(k); if (o === undefined) at0.set(k, i); else if (full.length === 1 && Math.hypot(m.V[i * 8 + 6] - m.V[o * 8 + 6], m.V[i * 8 + 7] - m.V[o * 8 + 7]) > .004) m.L[i] = m.L[o] = 2 }
 }
-const FACE = /^(face|glow)$/, cut = (m, e, flags) => { const err = FACE.test(m.mat) ? e * .35 : e; return S.simplifyWithAttributes(m.idx, m.P, 3, m.V, 8, m.w, m.L, 0, err, ['ErrorAbsolute', ...flags])[0] }
-function level(list, want, flags) { let a = 0, z = .2, best = null; for (let k = 0; k < 14; k++) { const e = (a + z) / 2, r = list.map(m => cut(m, e, flags)), t = r.reduce((s, i) => s + i.length / 3, 0); if (t <= want) { best = { r, t, e }; z = e } else a = e } if (!best) throw Error('no level of ' + want); return best }
+// (Kamemaru's lids, a fraction of a millimetre at the edge, and the face round them stay whole in the near level, the lids in the middle one too)
+const LIDS = j.skins?.[skin]?.joints.map((n, i) => /^J(Lid|Low)/.test(nodes[n].name) ? i : -1).filter(i => i >= 0) ?? []
+if (LIDS.length && full.length === 1) for (const m of full) { m.L1 = m.L.slice(); m.L2 = m.L; for (let i = 0; i < m.L.length; i++) for (let k = 0; k < 4; k++) if (LIDS.includes(raw(m.at.JOINTS_0, i, k)) && raw(m.at.WEIGHTS_0, i, k)) m.L1[i] = 1
+  m.L2 = m.L1.slice()
+  for (const l of LIDS) { const c = [0, 0, 0]; let n = 0; for (let i = 0; i < m.L.length; i++) for (let k = 0; k < 4; k++) if (raw(m.at.JOINTS_0, i, k) === l && raw(m.at.WEIGHTS_0, i, k) > 250) { n++; for (let q = 0; q < 3; q++) c[q] += m.P[i * 3 + q] } for (let i = 0; i < m.L.length; i++) if (Math.hypot(...c.map((x, q) => x / n - m.P[i * 3 + q])) < .036) m.L1[i] = 1 } }
+const FACE = /^(face|glow)$/, cut = (m, e, flags, whole) => { const err = FACE.test(m.mat) ? e * .35 : e; return S.simplifyWithAttributes(m.idx, m.P, 3, m.V, 8, m.w, (whole === 'near' ? m.L1 : whole === 'mid' ? m.L2 : m.L) ?? m.L, 0, err, ['ErrorAbsolute', ...flags])[0] }
+function level(list, want, flags, whole) { let a = 0, z = .2, best = null; for (let k = 0; k < 14; k++) { const e = (a + z) / 2, r = list.map(m => cut(m, e, flags, whole)), t = r.reduce((s, i) => s + i.length / 3, 0); if (t <= want) { best = { r, t, e }; z = e } else a = e } if (!best) throw Error('no level of ' + want); return best }
 // ---------- shadow: all of it as one skin, only places and joints
 function shade(want) {
   const L = full.filter(m => m.mat !== 'glass'), P = [], J = [], G = [], N = [], I = []; let o = 0
@@ -58,7 +63,7 @@ const meshes = [], T = {}
 const put = (parent, r, name, extras) => { meshes.push(r.m); parent.children.push(N2.push({ name, mesh: meshes.length - 1, skin, extras }) - 1); const t = T[extras.lod] ??= { triangles: 0, draws: 0, min: [9, 9, 9], max: [-9, -9, -9] }; t.triangles += acc[r.m.primitives[0].indices].count / 3; t.draws++; for (let k = 0; k < 3; k++) { t.min[k] = Math.min(t.min[k], +r.min[k].toFixed(4)); t.max[k] = Math.max(t.max[k], +r.max[k].toFixed(4)) } }
 const tail = m => (m.node.name.split('__')[2] ?? m.mat)
 for (const lod of ['near', 'mid', 'far']) {
-  const list = full, all = full.reduce((s, m) => s + m.idx.length / 3, 0), loose = full.length > 1 ? ['Prune', 'Permissive'] : ['Permissive'], r = lod === 'near' && all <= WANT.near ? { r: full.map(m => m.idx), t: all, e: 0 } : level(list, WANT[lod], lod === 'near' ? [] : loose)
+  const list = full, all = full.reduce((s, m) => s + m.idx.length / 3, 0), loose = full.length > 1 ? ['Prune', 'Permissive'] : ['Permissive'], r = lod === 'near' && all <= WANT.near ? { r: full.map(m => m.idx), t: all, e: 0 } : level(list, WANT[lod], lod === 'near' ? [] : loose, lod)
   const p = lod === 'near' ? nn : N2[N2.push({ name: 'whole__' + lod, extras: { state: 'whole', lod }, children: [] }) - 1]; if (lod !== 'near') root.children.push(N2.length - 1)
   ;(lod === 'near' && r.e === 0 ? full : list).forEach((m, i) => { if (r.r[i].length) { const A = rows(m); if (full.length === 1 && lod !== 'near' && lod !== 'mid') A.NORMAL.row = lean(m, r.r[i]); put(p, mesh(`whole__${lod}__${tail(m)}`, A, r.r[i], m.mesh.extras, m.prim.material, lod === 'near' && r.e === 0 ? m.at.POSITION.c : false), `whole__${lod}__${tail(m)}`, { ...m.node.extras, state: undefined, material: m.mat, lod }) } }); console.log(lod, r.t, 'triangles, within', (+r.e * 1000).toFixed(1), 'mm', full.map((m, i) => m.mat + ' ' + ((r.r[list.indexOf(m)]?.length ?? 0) / 3)).join(', '))
 }

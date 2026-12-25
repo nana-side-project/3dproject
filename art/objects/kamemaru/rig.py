@@ -2,7 +2,7 @@
 # The skin is a FIELD: how much of a point belongs to a limb depends on where it is at rest, not on which piece it is in. So where the arm comes out of the flank
 # both surfaces move by the same amount at the same place, and the line where they meet never opens or creases.
 import numpy as np, math
-from shape import NECK,HEADJ,FL,BL,EYES,EYES_Y,EYE,SP,stem,sm,unit,shell,RY
+from shape import NECK,HEADJ,FL,BL,EYES,EYES_Y,EYE,SUNK,SP,stem,sm,unit,shell,RY
 LIFT=.108                                              # belly on the sand: the root is on the ground
 HEAD=NECK+HEADJ; m_=lambda v:np.array([-v[0],v[1],v[2]])
 J={}                                                   # name -> (parent, place at rest in the body's own space, limits in radians, extras)
@@ -15,7 +15,7 @@ joint('JThroat','JNeck',(0,-.012,.500),slide=dict(min=[0,-.018,0],max=[0,0,.004]
 joint('JHead','JNeckC',HEAD,(-1.1,-.9,-.45),(1.1,.9,.45),slide=dict(min=[0,-.03,-.03],max=[0,.14,.06]))
 for s,t in((1,'L'),(-1,'R')):
     f=lambda v: np.array([s*v[0],v[1],v[2]]); mm=lambda lo,hi:(lo,hi) if s>0 else ((lo[0],-hi[1],-hi[2]),(hi[0],-lo[1],-lo[2]))
-    joint('JEye'+t,'JHead',HEAD+EYES[t]); joint('JLid'+t,'JEye'+t,HEAD+EYES[t],(0,0,0),(2.3,0,0))
+    joint('JEye'+t,'JHead',HEAD+EYES[t]); joint('JLid'+t,'JEye'+t,HEAD+EYES[t],(0,0,0),(1.64,0,0)); joint('JLow'+t,'JEye'+t,HEAD+EYES[t],(-1.57,0,0),(0,0,0)); joint('JRim'+t,'JEye'+t,HEAD+EYES[t],slide=dict(min=[-.004,-.004,-.004],max=[.004,.004,.004]))
     joint('JFront'+t,'JBody',f(FL),*mm((-.9,-1.65,-.85),(.9,1.15,.85)),slide=dict(min=[-.06,-.03,-.03],max=[.06,.02,.03]),pole=[0,1,0])
     joint('JWrist'+t,'JFront'+t,f(FL+[.148,-.006,-.004]),*mm((-.8,-1.4,-.9),(.8,1.4,.9)),pole=[0,1,0])
     joint('JTip'+t,'JWrist'+t,f(FL+[.232,-.0145,-.040]),*mm((-.5,-.35,-.7),(.5,.35,.7)))
@@ -25,7 +25,8 @@ joint('JTail','JBody',(0,-.040,-.440),(-.5,-.6,-.2),(.5,.6,.2))
 joint('JSprout','JBody',SP,(-.7,-.4,-.7),(.7,.4,.7)); joint('JStem','JSprout',SP+stem[4],(-.6,-.4,-.6),(.6,.4,.6))
 for s,t in((1,'L'),(-1,'R')): joint('JLeaf'+t,'JStem',SP+stem[-1]+[s*.002,0,0],(-.6,-.5,-.9),(.6,.5,.9))
 NAMES=list(J); IX={n:i for i,n in enumerate(NAMES)}
-# the eye's own frame: x the hinge of the lid, z the way it looks. The lid is the back of the ball: turned 2.25 rad it faces out
+# the eye's own frame: x the hinge of the lids, z the way it looks. SHUT: how far each lid turns from open (hidden in the head) to where the two meet
+SHUT=dict(JLid=1.64,JLow=-1.08)
 def eye_frame(t):
     s=1 if t=='L' else -1; d=unit(np.array([s*EYE[0],EYE[1],EYE[2]])); x=unit(np.cross([0,1,0],d)); return np.column_stack([x,np.cross(d,x),d])
 # ---------- skin
@@ -62,8 +63,10 @@ def skin(part,name,P,ch):
     elif part=='Neck':
         C=np.array([(0,.010,.310),(0,.014,.370),(0,.028,.430),(0,.058,.485),(0,.090,.535),(0,.112,.580)]); s=path_at(P,C); a=sm(.030,.115,s); c=sm(.085,.170,s); d=sm(.140,.235,s); h=sm(.205,.285,s); th=.55*np.exp(-((s-.175)/.05)**2)*sm(.02,-.05,P[:,1]-np.interp(s,np.linspace(0,.2935,6),C[:,1]))
         b[:]=1-a; W[:,IX['JNeck']]=a*(1-c); W[:,IX['JNeckB']]=a*c*(1-d); W[:,IX['JNeckC']]=a*c*d*(1-h); W[:,IX['JHead']]=a*c*d*h; W*=(1-th)[:,None]; give('JThroat',th)
+    elif part=='Head' and name in('lidL','lidR'): give('JRim'+name[3],1)      # the rim of the open eye: it sinks into the face as the lids shut
     elif part=='Head': give('JHead',1)
-    elif part[:3]=='Eye': give('JLid'+part[3],1)
+    elif part[:3]=='Eye': give('JEye'+part[3],1)
+    elif part[:3]=='Lid': n=dict(upper='JLid',lower='JLow')[name]+part[3]; give(n,ch[:,3]); give('JHead',1-ch[:,3])
     elif part=='Sprout':
         if name=='stem': y=P[:,1]-SP[1]; k=sm(.02,.07,y); r=sm(-.004,.012,y); b[:]=1-r; give('JSprout',r*(1-k)); give('JStem',r*k)
         else: t=name[4]; k=sm(.0,.018,np.abs(P[:,0]-SP[0])); give('JLeaf'+t,k); give('JStem',1-k)

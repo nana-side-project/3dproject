@@ -4,6 +4,7 @@ import '../../kit/stage/stage.js'
 import { build } from '../../kit/stage/material.js'
 import { loadModelFile } from 'island-model-file'
 const g = await loadModelFile('/models/kamemaru.glb'), J = {}, rest = {}, holder = new THREE.Group(), e = new THREE.Euler(), q = new THREE.Quaternion(); holder.add(g.scene)
+{ const away = []; g.scene.traverse(o => { if (o.isMesh && (o.userData.lod ?? 'near') !== (window.LOD ?? 'near')) away.push(o) }); for (const o of away) o.removeFromParent() }   // (one level at a time: LOD=mid node stills.mjs ...)
 g.scene.traverse(o => { if (o.isBone || /^(J|at_)/.test(o.name)) { J[o.name] = o; rest[o.name] = { p: o.position.clone(), q: o.quaternion.clone() } }
   if (o.isMesh) { const m0 = o.material, m = build(m0, o); Object.assign(m, { vertexColors: false, roughnessMap: m0.roughnessMap, clearcoat: 1, clearcoatRoughness: .14, clearcoatMap: m0.clearcoatMap, shadowSide: THREE.DoubleSide }); m.map.anisotropy = 8; o.material = m; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; holder.body = o } })
 holder.clone = () => holder; level['kame'] = holder
