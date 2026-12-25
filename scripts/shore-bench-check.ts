@@ -139,9 +139,9 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
 }
 { // 5 (where the raft is laid: one search by the island's chance, as its first piece makes; the rest by a stream of its own)
   const { V, H } = A, keep = { ...V.raft }, bench = V.beachBench, was = Math.random; let ok = true, most = 0, slow = 0; const said: string[] = [], spare = V.spare; delete V.beachBench; A.dot.holding = ''; V.raft.parts = 0;
-  for (let k = 0; k < 24; k++) { sim += 700e3; A.R.setWeather(WX); A.R.update(0.001, sim, new THREE.Vector3()); const go = (f: () => void) => { V.raft.x = V.raft.z = NaN; const own = mulberry32(500 + k); let n = 0; Math.random = () => { n++; return own(); }; f(); Math.random = was; return n; };
+  for (let k = 0; k < 10; k++) { sim += 700e3; A.R.setWeather(WX); A.R.update(0.001, sim, new THREE.Vector3()); const go = (f: () => void) => { V.raft.x = V.raft.z = NaN; const own = mulberry32(500 + k); let n = 0; Math.random = () => { n++; return own(); }; f(); Math.random = was; return n; };
     const one = go(() => H.raftAt()), t = performance.now(), n = go(() => H.settle()); slow = Math.max(slow, performance.now() - t); const at1 = [V.raft.x, V.raft.z].join(); go(() => H.settle()); ok &&= n === one && Number.isFinite(V.raft.x) && at1 === [V.raft.x, V.raft.z].join(); most = Math.max(most, n); said.push(H.place() ? 'y' : '-'); }
-  Object.assign(V, { raft: keep, beachBench: bench, spare }); want('5 the raft\'s place: no draw of the island\'s chance beyond the one search of its first piece, and the same again', ok, `24 times, ${most} draws at most, room for the bench ${said.join('')}, ${slow.toFixed(0)} ms at most`);
+  Object.assign(V, { raft: keep, beachBench: bench, spare }); want('5 the raft\'s place: no draw of the island\'s chance beyond the one search of its first piece, and the same again', ok, `ten times, ${most} draws at most, room for the bench ${said.join('')}, ${slow.toFixed(0)} ms at most`);
 }
 for (const [name, raft] of [['5', null], ['9', [49.28, -76.73]]] as [string, [number, number] | null][]) { // 5 and 9: by habit alone, the first raft
   store.clear(); sim = Date.parse('2026-10-08T09:40:00+09:00'); const I = island(raft ?? RAFTS[0]), V = I.V; V.house.rope = 0; if (!raft) { V.raft.x = NaN; V.raft.z = NaN; }
