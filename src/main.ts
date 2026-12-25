@@ -141,6 +141,8 @@ setMaxSamples(renderer.capabilities.isWebGL2 ? Math.min(4, renderer.capabilities
 // (look 2: three.js makes a table of its own, and draws ids by chance for it, the first time a standard material is drawn. With the
 // new shapes over the old that came at another time, or never, and all chance after it shifted: made here, outside the life's chance)
 if (LOOK2) quietIds(() => { const t = new THREE.WebGLRenderTarget(1, 1), s = new THREE.Scene(), g = new THREE.PlaneGeometry(), m = new THREE.MeshStandardMaterial(), o = new THREE.Mesh(g, m); o.frustumCulled = false; s.add(o); renderer.setRenderTarget(t); renderer.render(s, new THREE.PerspectiveCamera()); renderer.setRenderTarget(null); t.dispose(); g.dispose(); m.dispose(); });
+// (with look off that table is made as the island is first drawn, at the cost of eight draws of the life's chance: spent there with look 2 too)
+let tableOwed = LOOK2 ? 8 : 0;
 
 const camera = new THREE.PerspectiveCamera(70, 1, 0.08, 460);
 const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -4017,6 +4019,7 @@ function frameBody(ts: number) {
     // (not drawn at this refresh, ?draw=30: only what drawing leaves for the rest of the program, where everything stands)
     if (!drawing) { oceanScene.updateMatrixWorld(); camera.updateMatrixWorld(); }
     else {
+    if (tableOwed && cur.residents && mode === 'ocean') for (; tableOwed; tableOwed--) Math.random();
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
     islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
     if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now()); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff()); } } else { if (on) land2Sky(); landShadow.off(renderer); } }
