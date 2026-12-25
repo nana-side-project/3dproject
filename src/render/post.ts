@@ -6,6 +6,7 @@
 //  3. bloom from a dual-Kawase mip chain;
 //  4. composite: exposure, ACES filmic tone mapping, slight chromatic fringing, vignette and grain.
 import * as THREE from 'three';
+import { quietly } from '../core/quietly';
 import { U, CAVE_GLSL } from './common';
 import type { TierSettings } from '../quality';
 
@@ -282,7 +283,7 @@ export class Post {
     this.tier = t;
     // (the scene drawn multisampled, resolved — colour and depth — before the passes that read it)
     const want = Math.min(t.msaa ?? 0, MAX_SAMPLES);
-    if (this.main.samples !== want) { this.main.dispose(); this.main = rt(this.w || 1, this.h || 1, true, want); }
+    if (this.main.samples !== want) { this.main.dispose(); this.main = quietly(() => rt(this.w || 1, this.h || 1, true, want)); }
     if (t.ao) { this.aoMat.defines.SAMPLES = t.ao; this.aoMat.needsUpdate = true; }
     if (t.vol) { this.volMat.defines.STEPS = t.vol; this.volMat.needsUpdate = true; }
     this.setSize(this.w, this.h);
@@ -299,10 +300,14 @@ export class Post {
     this.ao.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
     this.aoSmooth.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
     this.refr.setSize(w, h);
-    for (const m of this.mips) m.dispose();
-    this.mips = [];
+    // (the glow's chain: made larger or smaller, not made anew — and where one more is needed, without drawing on the
+    // residents' chance: core/quietly.ts)
+    for (const m of this.mips.splice(this.tier.bloom)) m.dispose();
     let mw = w, mh = h;
-    for (let i = 0; i < this.tier.bloom; i++) { mw = Math.ceil(mw / 2); mh = Math.ceil(mh / 2); this.mips.push(rt(mw, mh)); }
+    for (let i = 0; i < this.tier.bloom; i++) {
+      mw = Math.max(1, Math.ceil(mw / 2)); mh = Math.max(1, Math.ceil(mh / 2));
+      if (this.mips[i]) this.mips[i].setSize(mw, mh); else this.mips.push(quietly(() => rt(mw, mh)));
+    }
     this.compMat.uniforms.uAspect.value = w / h;
   }
 
