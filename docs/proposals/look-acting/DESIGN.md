@@ -54,7 +54,7 @@ src/robots/acting/
   props.ts      class Props                                      held things, tools, stand-ins, loose bits
   dot.ts lantern.ts rakko.ts kamemaru.ts                         one Character each
 scripts/acting-check.ts        machine tests (section 6)
-scripts/acting-life-check.ts   same life with and without acting
+tools/lab/life-guard/acting-life.ts   same life with and without acting
 scripts/fixtures/acting/*.ts   scenes: one file for shared, one per resident
 tools/lab/acting/film.cjs, page/   pictures and frame sequences
 public/models/{dot,lantern,rakko,kamemaru,dot-dogu,rakko-ishi,…}.glb   results      (the kit's paths and names)
@@ -783,7 +783,7 @@ It loads the real joints from the `.glb`, runs the real `Actor` at 60, 30 and 20
 | T14 | **Files** | all joints, markers, limits of section 5 there; +x left in all; triangles in budget |
 | T15 | **Repetition** | one hour of one resident from a recorded life, run without drawing: no outline deed twice in 10 minutes, no signature twice in 30, no deed over 6 an hour |
 
-`scripts/acting-life-check.ts`: the same seed and hours in the real app with `?look=1` and `?look=2`, **a body in the camera's view**: number and order of `Math.random` calls, saves, photographs' eye and subject, diaries, positions every second: **all equal**. It must run under the page clock of `tools/lab/life-guard/app-check.ts` (Kamemaru's wave reads `performance.now()`, R:3472; under a free clock even two runs of the old drawing differ). That tool marks its state before its last 20 painted frames unless `PAINT=all`: one run with `PAINT=all` is part of the gate. Then `check:look`, `check:look:app`, `check:look:browser` and `scripts/model-size-check.ts` as they are.
+`tools/lab/life-guard/acting-life.ts` (`npm run check:acting:life`): the same seed and hours in the real app with `?look=1` and `?look=2`, **a body in the camera's view**: number and order of `Math.random` calls, saves, photographs' eye and subject, diaries, positions every second: **all equal**. It must run under the page clock of `tools/lab/life-guard/app-check.ts` (Kamemaru's wave reads `performance.now()`, R:3472; under a free clock even two runs of the old drawing differ). That tool marks its state before its last 20 painted frames unless `PAINT=all`: one run with `PAINT=all` is part of the gate. Then `check:look`, `check:look:app`, `check:look:browser` and `scripts/model-size-check.ts` as they are.
 
 ### 6.2 For eyes: `node tools/lab/acting/film.cjs <resident> <scene> [--at 5|12|15] [--shade]`
 

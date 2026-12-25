@@ -4,10 +4,11 @@
 // and in the second run the new bodies have to have been there and moved (else nothing was tested).
 // (The new look by itself makes a few things more than the old while the island is built, 16 draws of chance on 2026-12-24,
 // before there were bodies: A='look=1' compares with the old look, where only what the residents do can be asked to be equal.)
-// Usage: node --import tsx scripts/acting-life-check.ts     env: SECONDS=20  LATER=0,12 (hours after the save: an evening, a morning)  MS=50  PAINT=all  EXTRA='&act=dot'
+// Needs a browser, like the others here, so it is run by hand and not in the nightly checks (scripts/check-manifest.mjs).
+// Usage: NODE_PATH=$(npm root -g) npm run check:acting:life     env: SECONDS=20  LATER=0,12 (hours after the save: an evening, a morning)  MS=50  PAINT=all  EXTRA='&act=dot'
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
-import { serve, openBrowser, alone } from '../tools/lab/life-guard/browser';
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), guard = path.join(root, 'tools/lab/life-guard'), out = path.join(root, 'check-results/acting-life'), E = process.env, seconds = Number(E.SECONDS ?? 20), MS = Number(E.MS ?? 50); fs.mkdirSync(out, { recursive: true });
+import { serve, openBrowser, alone } from './browser';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), guard = path.join(root, 'tools/lab/life-guard'), out = path.join(root, 'check-results/acting-life'), E = process.env, seconds = Number(E.SECONDS ?? 20), MS = Number(E.MS ?? 50); fs.mkdirSync(out, { recursive: true });
 interface Mark { at: string; draws: number; stream: string; residents: string; where: string }
 async function lived(base: string, look: string, later: number) {
   const start = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(guard, 'start.json.gz'))).toString()); start.sim += later * 3600e3; const browser = await openBrowser(), name = `${look}, +${later} h`;

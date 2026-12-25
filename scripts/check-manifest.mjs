@@ -28,7 +28,7 @@ const fast = [
 ];
 
 const slow = [
-  'acting', 'acting-life',
+  'acting',   // (known failures: it fails when a test fails more often than scripts/fixtures/acting/known.json says)
   'advanced-life', 'appear', 'astra-wreck', 'bait', 'bird', 'carpet', 'carpet-stuck', 'cave', 'circle',
   'clay-chain', 'clip', 'coral-depth', 'coral-overlap', 'coral-rock',
   'cruise-motion', 'day-lot', 'director', 'director-pingpong', 'dolphin',

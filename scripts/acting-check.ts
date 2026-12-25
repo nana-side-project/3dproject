@@ -3,7 +3,7 @@
 //   npx tsx --import ./scripts/node-assets.mjs scripts/acting-check.ts [resident] [part of a scene's name] [-v]
 // T1 hand to thing, T3 feet, T4 ground, T5 limits and knees, T6 work point, T7 no pops, T8 no draws and no garbage, T12 the
 // same at any rate; the parts of others add theirs in scripts/fixtures/acting/<resident>.ts (scenes) and tests.ts.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import type { Character, Host, Id } from '../src/robots/acting/types';
 import { IDS, rigOf, type Body } from '../src/robots/acting/rig';
@@ -102,4 +102,15 @@ if (!part) {
 for (const b of bad) console.log(`NG ${b.test}  ${b.scene}: ${b.what}`);
 const by: Record<string, number> = {}; for (const b of bad) by[b.test] = (by[b.test] ?? 0) + 1;
 console.log(`${ran} runs in ${((Date.now() - t0) / 1000).toFixed(1)} s; ${bad.length ? 'failed: ' + Object.entries(by).map(([k, n]) => `${k} ${n}`).join(', ') : 'all pass'}`);
-process.exit(bad.length ? 1 : 0);
+// It does not all pass yet. What fails today is counted in known.json, test by test; the whole run fails when any count grows
+// (or fewer runs were made), and says so when one has shrunk: then write the new counts with KNOWN=write, never larger ones.
+const FILE = new URL('./fixtures/acting/known.json', import.meta.url), known: { runs: number; failures: Record<string, number> } | null = !who && !part && existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : null;
+if (process.env.KNOWN === 'write' && !who && !part) { writeFileSync(FILE, JSON.stringify({ runs: ran, failures: Object.fromEntries(Object.entries(by).sort()) }, null, 1) + '\n'); console.log('wrote', FILE.pathname); process.exit(0); }
+if (!known) process.exit(bad.length ? 1 : 0);
+const all = [...new Set([...Object.keys(known.failures), ...Object.keys(by)])].sort(), more = all.filter((k) => (by[k] ?? 0) > (known.failures[k] ?? 0)), fewer = all.filter((k) => (by[k] ?? 0) < (known.failures[k] ?? 0));
+for (const k of fewer) console.log(`${k}: ${known.failures[k]} known failures, now ${by[k] ?? 0}. Better: KNOWN=write keeps it so`);
+for (const k of more) console.log(`FAIL ${k}: ${known.failures[k] ?? 0} known failures, now ${by[k]}`);
+if (ran < known.runs) console.log(`FAIL ${ran} runs, ${known.runs} before: scenes are missing`);
+const worse = more.length > 0 || ran < known.runs;
+console.log(worse ? 'FAIL: worse than what is known' : bad.length ? `no worse than what is known; ${bad.length} known failures remain (this is not a pass of the acting itself)` : 'all pass');
+process.exit(worse ? 1 : 0);

@@ -93,7 +93,7 @@ export function makeActing(w: Land): OnIsland {
     } catch (e) { console.warn(`acting: ${id} keeps its old body —`, e); }
   }
   // (asked for at the first update, never while the island is being built: the loader lends chance a stream of its own while it
-  // unpacks, and whatever of the building went on in between would draw from that one. scripts/acting-life-check.ts)
+  // unpacks, and whatever of the building went on in between would draw from that one. tools/lab/life-guard/acting-life.ts)
   const load = async () => {
     const own = async (id: Id, file: string, mid = false) => wanted(id) ? loadThings(file, mid).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
     // (one after another: two files unpacked at once would each hand the other's chance back: render/model-file.ts)
