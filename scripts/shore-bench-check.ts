@@ -5,7 +5,7 @@
 //  2 the place: science's own cells for rafts at six places, none at a seventh; the same twice, no draw; dry, in reach
 //  3 a log to the legs, one to the top, four metres of rope to the last; no rope: shown not ready and why;
 //    broken off, nothing lost or counted; the diary, the solid, the drawing
-//  4 a piece is held to the raft, fitted at the bench, then lashed, once each; in rain, or its top at home, lashed as ever; a
+//  4 the first piece is lashed as it is (nothing to be held to); each after it is held to the raft, fitted at the bench, lashed; in rain, or its top at home, lashed as ever; a
 //    log nearer the beach bench shaped there, one nearer the hut's at the hut's, and what is for the hut or the pier always so
 //  5 by habit alone, the raft with no place yet: its place settled, rope twisted, the bench made, the raft whole; at work
 //    Dot on the sea's side and turned to it; what it is doing, in both languages
@@ -104,9 +104,10 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
 }
 { // 4
   const { V, dot, H, R } = A, b = V.beachBench, p = at(A), walk = async (from: [number, number]) => { put(A, ...from); dot.holding = 'piece'; const n0 = V.raft.parts, kinds: string[] = []; dot.task = R.talkDev.taskFor(dot, 'lash:raft'); await A.run(1200, () => { const k = dot.task?.kind; if (k && k !== kinds[kinds.length - 1] && V.raft.parts === n0) kinds.push(k); return V.raft.parts > n0; }); return kinds.join('>'); };
-  const label = (dot.holding = 'piece', A.opts().find((o) => o.id === 'lash:raft')?.label), dry = await walk([p.x + 3, p.z - 3]), f1 = b.fitted;
+  const first = await walk([p.x + 3, p.z - 3]), f0 = b.fitted, label = (dot.holding = 'piece', A.opts().find((o) => o.id === 'lash:raft')?.label), dry = await walk([p.x + 3, p.z - 3]), f1 = b.fitted;
   R.setWeather({ ...WX, rain: 2 }); const rain = await walk([p.x + 3, p.z - 3]); R.setWeather(WX); b.plank = 'house'; const away = await walk([p.x + 3, p.z - 3]); b.plank = 'beach';
-  want('4 held to the raft, fitted at the bench, lashed; in rain or with its top at home, lashed as ever', dry === 'offer>fit>lash' && f1 === 1 && rain === 'lash' && away === 'lash' && b.fitted === 1 && !b.fit && label === '部材を筏に当て、浜の作業台で削って合わせ、組む（1/6）', `dry ${dry}; rain ${rain}; top away ${away}; fitted ${b.fitted}`);
+  want('4 the first piece lashed as it is', first === 'lash' && f0 === 0 && V.raft.parts === 4, `${first}, fitted ${f0}`);
+  want('4 held to the raft, fitted at the bench, lashed; in rain or with its top at home, lashed as ever', dry === 'offer>fit>lash' && f1 === 1 && rain === 'lash' && away === 'lash' && b.fitted === 1 && !b.fit && label === '部材を筏に当て、浜の作業台で削って合わせ、組む（2/6）', `dry ${dry}; rain ${rain}; top away ${away}; fitted ${b.fitted}`);
   // (rain in the middle of it: work there stops, the piece kept)
   { put(A, ...(H.stand(p) as [number, number])); dot.holding = 'piece'; dot.task = R.talkDev.taskFor(dot, 'lash:raft'); const got = await A.run(300, () => dot.task?.kind === 'fit' && dot.task.arrived && dot.task.t > 5); R.setWeather({ ...WX, rain: 2 }); await A.run(1); const stopped = dot.task?.kind !== 'fit' && dot.holding === 'piece' && b.fitted === 1; R.setWeather(WX); want('4 rain in the middle: it stops, the piece kept and not counted', got && stopped, `in hand '${dot.holding}', fitted ${b.fitted}`); }
   const near = (x: number, z: number) => { put(A, x, z); dot.holding = 'wood'; return H.craftAt(dot).shore as boolean; }, by = [p.x + 6, p.z] as [number, number];
@@ -123,6 +124,11 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
   want('6 the save: as it was, through save → load → save; none in one from before; what is no place left out', whole.twice && whole.drawn === 6 && one.twice && one.drawn === 4 && home.twice && home.drawn === 4 && !none.has && none.drawn === 0 && spoilt.every((q) => !q.has && q.drawn === 0) && lacking.got.n === 2 && lacking.got.made === 0 && lacking.got.plank === 'beach',
     `whole ${JSON.stringify(whole.got)}; one part drawn ${one.drawn}; its top at home, drawn ${home.drawn}; before ${none.has}`);
   const C = flat(); C.village.beachBench = { n: 2, at: [17, -110], face: 1, plank: 'house', made: 0, fitted: 0 }; const [, n] = draws(() => C.shoreHost.draw()); want('6 drawn without a draw of chance', n === 0 && C.shoreHost.drawn() === 4, `${n} draws`);
+  // (its top in hand: the hands saved empty, for a program from before the bench; taken up again here — or, if they are full by then, at home)
+  { const s = JSON.parse(JSON.stringify((() => { V.beachBench.plank = 'beach'; A.dot.holding = 'benchtop'; const q = saved(R); A.dot.holding = ''; return q; })())), d = s.list.find((r: any) => r.id === 'dot');
+    const from = (hand: string, bench: any) => { const t = JSON.parse(JSON.stringify(s)); t.list.find((r: any) => r.id === 'dot').holding = hand; t.village.beachBench = bench; store.set(KEY, JSON.stringify(t)); const B = flat(), dot = B.list.find((r: any) => r.id === 'dot'); return [dot.holding || '-', B.village.beachBench?.plank ?? '-', 'held' in (B.village.beachBench ?? {}), JSON.stringify(saved(B).village.beachBench) === JSON.stringify(bench)].join('/'); }, b = s.village.beachBench;
+    const { held: _, ...older } = b, got = [from('', b), from('piece', b), from('benchtop', older), from('benchtop', { at: [null, 1] }), from('benchtop', { ...older, n: 1 })];
+    want('6 its top in hand: saved as the bench\'s own, the hands empty; taken up again; no bench, no top', d.holding === '' && b.held === 1 && !('held' in V.beachBench) && got.join(' ') === 'benchtop/beach/false/true piece/house/false/false benchtop/beach/false/false -/-/false/false -/none/false/false', got.join(' ')); }
   store.clear();
 }
 { // 7
@@ -130,6 +136,12 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
   for (const [raft, cell] of CELLS) if (cell !== 'none') { delete A.V.beachBench; Object.assign(A.V.raft, { x: raft[0], z: raft[1] }); const p = H.place(); A.V.beachBench = { ...keep, at: [p.x, p.z], face: p.face };
     const up = [raft[0] + (h.x - raft[0]) * 0.45, raft[1] + (h.z - raft[1]) * 0.45], ways = [raft, up, H.stand(p), R.pierHost.landing()].map((q: any) => !!findPath(60, -142, q[0], q[1], cost)); ok &&= ways.every(Boolean); said.push(`${cell}: ${ways.filter(Boolean).length}/4`); }
   want('7 the ways to the raft, to where it is hauled up, to the bench and to the pier are open', ok, said.join(', '));
+}
+{ // 5 (where the raft is laid: one search by the island's chance, as its first piece makes; the rest by a stream of its own)
+  const { V, H } = A, keep = { ...V.raft }, bench = V.beachBench, was = Math.random; let ok = true, most = 0, slow = 0; const said: string[] = [], spare = V.spare; delete V.beachBench; A.dot.holding = ''; V.raft.parts = 0;
+  for (let k = 0; k < 24; k++) { sim += 700e3; A.R.setWeather(WX); A.R.update(0.001, sim, new THREE.Vector3()); const go = (f: () => void) => { V.raft.x = V.raft.z = NaN; const own = mulberry32(500 + k); let n = 0; Math.random = () => { n++; return own(); }; f(); Math.random = was; return n; };
+    const one = go(() => H.raftAt()), t = performance.now(), n = go(() => H.settle()); slow = Math.max(slow, performance.now() - t); const at1 = [V.raft.x, V.raft.z].join(); go(() => H.settle()); ok &&= n === one && Number.isFinite(V.raft.x) && at1 === [V.raft.x, V.raft.z].join(); most = Math.max(most, n); said.push(H.place() ? 'y' : '-'); }
+  Object.assign(V, { raft: keep, beachBench: bench, spare }); want('5 the raft\'s place: no draw of the island\'s chance beyond the one search of its first piece, and the same again', ok, `24 times, ${most} draws at most, room for the bench ${said.join('')}, ${slow.toFixed(0)} ms at most`);
 }
 for (const [name, raft] of [['5', null], ['9', [49.28, -76.73]]] as [string, [number, number] | null][]) { // 5 and 9: by habit alone, the first raft
   store.clear(); sim = Date.parse('2026-10-08T09:40:00+09:00'); const I = island(raft ?? RAFTS[0]), V = I.V; V.house.rope = 0; if (!raft) { V.raft.x = NaN; V.raft.z = NaN; }
@@ -146,7 +158,7 @@ for (const [name, raft] of [['5', null], ['9', [49.28, -76.73]]] as [string, [nu
   if (name === '5') {
     const lines = [...seen], en = lines.map((l) => statusEn(l)), b = V.beachBench;
     want('5 the raft\'s place settled once it is wanted, not before', !early && Number.isFinite(V.raft.x), `(${V.raft.x.toFixed(1)}, ${V.raft.z.toFixed(1)})`);
-    want('5 by habit: rope, the bench, then the raft, every piece fitted', done && b?.n === 2 && b.fitted === 6 && lashed === 6 && most >= 0 && V.house.rope === 6, `raft ${V.raft.parts}/6, bench ${b?.n}/2 at ${b?.at}, fitted ${b?.fitted}, shaped there ${b?.made}, rope ${V.house.rope} m`);
+    want('5 by habit: rope, the bench, then the raft, every piece after the first fitted', done && b?.n === 2 && b.fitted === 5 && lashed === 6 && most >= 0 && V.house.rope === 6, `raft ${V.raft.parts}/6, bench ${b?.n}/2 at ${b?.at}, fitted ${b?.fitted}, shaped there ${b?.made}, rope ${V.house.rope} m`);
     want('5 Dot on the sea\'s side, facing the bench', side && off < 0.1, `off by ${off.toFixed(3)} rad`);
     want('5 what it is doing, in words', ['筏のそばに、作業台を作っている', '部材を筏に当てて、削る所を見ている', '浜の作業台で、部材を筏に合わせている'].every((l) => seen.has(l)) && en.every(Boolean), lines.map((l, k) => `${l} = ${en[k]}`).join(' / '));
     const say = I.R.talkDev.dayCounts(I.dot); want('5 its day, told in the island\'s words', say.some((d: any) => d.what === 'bench'), JSON.stringify(say));
@@ -165,6 +177,16 @@ for (const [name, raft] of [['5', null], ['9', [49.28, -76.73]]] as [string, [nu
   const homeward = await I.run(2 * 3600, () => { const k = dot.task?.kind; if (k && k !== order[order.length - 1]) order.push(k); return V.beachBench.plank === 'house'; }), legs = I.H.drawn(), top = V.raft.hauled;
   V.stormPrep = 0; V.prepKnown = []; Object.assign(V.raft, { hauled: false, parts: 5 }); V.spare = 1; dot.task = null; const o = I.opts().find((x) => x.id === 'shorebench:top')?.label, returned = await I.run(2 * 3600, () => V.beachBench.plank === 'beach' && dot.holding === '');
   want('8 a typhoon looked for: the raft up, then the top taken home; back when the raft wants work', homeward && top && order.indexOf('haul') >= 0 && order.indexOf('haul') < order.indexOf('topget') && legs === 4 && o === '家に運んでおいた天板を、浜の作業台に戻す' && returned && I.H.drawn() === 6, `${order.join('>')}; drawn ${legs} → ${I.H.drawn()}; back ${returned}`);
+}
+{ // 8 (rain or dusk on the way back with the top: no work there, home with it, and nothing said of a typhoon)
+  store.clear(); sim = Date.parse('2026-10-08T09:40:00+09:00'); const I = island(RAFTS[0]), { V, dot, R, H } = I; await I.run(2); Object.assign(V.raft, { parts: 5, x: RAFTS[0][0], z: RAFTS[0][1] }); const pl = H.place(), said: string[] = [];
+  V.beachBench = { n: 2, at: [pl.x, pl.z], face: pl.face, plank: 'house', made: 0, fitted: 0 }; H.draw(); const kinds: string[] = [];
+  for (const when of ['on the way', 'at the bench']) {
+    R.setWeather(WX); dot.holding = ''; dot.battery = 1; V.beachBench.plank = 'house'; put(I, 62, -138); dot.task = R.talkDev.taskFor(dot, 'shorebench:top'); const d0 = dot.diary.length;
+    const got = await I.run(1500, () => { dot.battery = 1; return dot.task?.kind === 'topput' && (when === 'on the way' || (dot.task.arrived && dot.task.t > 5)); }); R.setWeather({ ...WX, rain: 5 }); await I.run(2); const off = !(dot.task?.kind === 'topput' && dot.task.data.to === 'beach'), words = new Set<string>();
+    const home = await I.run(3000, () => { dot.battery = 1; if (dot.task?.kind === 'topput') words.add(trimStatus(R.status(dot))); return dot.holding === ''; }), told = dot.diary.slice(d0).map((e: any) => e.text).join('|') + [...words].join('|');
+    kinds.push([got, off, home, V.beachBench.plank, !/台風/.test(told), [...words].every((w) => !!statusEn(w))].join()); said.push([...words].join('、')); }
+  R.setWeather(WX); want('8 rain on the way back with the top: no work there, home with it, not a word of a typhoon', kinds.every((k) => k === 'true,true,true,house,true,true'), `${kinds.join(' ; ')}: ${said.join(' ; ')}`);
 }
 console.log(bad ? `FAIL (${bad})` : 'PASS');
 process.exit(bad ? 1 : 0);
