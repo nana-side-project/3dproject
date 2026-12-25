@@ -4243,6 +4243,7 @@ if (/[?&]lab\b/.test(location.search)) {
       const L = new Date(clock.ms + cur.loc.tz * 3600000), p2 = (n: number) => String(n).padStart(2, '0');
       const q = [`date=${L.getUTCFullYear()}-${p2(L.getUTCMonth() + 1)}-${p2(L.getUTCDate())}`, `time=${p2(L.getUTCHours())}:${p2(L.getUTCMinutes())}`, `wx=${wxFixed ?? wxKindOf(liveWeather())}`, `tier=${tier}`];
       if (!clock.live && clock.speed !== 1) q.push(`speed=${clock.speed}`);
+      if (LOOK2) q.push(`look=${new URLSearchParams(location.search).get('look') ?? '2'}`);   // (what was seen was seen with it; the visitors' share link does not carry it: ui/share.ts)
       return `${location.origin}/?${q.join('&')}&lab${seaHash(cur.loc)}`;
     },
   }));
