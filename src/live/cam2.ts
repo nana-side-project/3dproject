@@ -58,7 +58,9 @@ class Land {
   }
   h(x: number, z: number) { const i = Math.round(x) - this.x0, j = Math.round(z) - this.z0; if (i < 0 || j < 0 || i >= G || j >= G) return this.w.h(x, z); const k = j * G + i, v = this.hs[k]; return v === v ? v : (this.hs[k] = this.w.h(i + this.x0, j + this.z0)); }
   over(x: number, z: number) { if (!this.w.over) return -1e9; const i = Math.round(x) - this.x0, j = Math.round(z) - this.z0; if (i < 0 || j < 0 || i >= G || j >= G) return -1e9; const k = j * G + i, v = this.os[k]; return v === v ? v : (this.os[k] = this.w.over(i + this.x0, j + this.z0)); }
-  bush(x: number, y: number, z: number, not: readonly Bush[]): Bush | null { for (const p of this.cell.get(Math.floor(x / 2) * 65536 + Math.floor(z / 2)) ?? []) if (y > p.y0 && y < p.y1 && (p.x - x) ** 2 + (p.z - z) ** 2 < p.r * p.r * 0.8 && !not.includes(p)) return p; return null; }
+  /** The plant a point lies in, if any. trees: a tall one is its trunk below and as wide as its crown only above (kept as one upright cylinder,
+   *  a tree one stands under would shut out all there is to see past its trunk). */
+  bush(x: number, y: number, z: number, not: readonly Bush[], trees = false): Bush | null { for (const p of this.cell.get(Math.floor(x / 2) * 65536 + Math.floor(z / 2)) ?? []) if (y > p.y0 && y < p.y1 && (p.x - x) ** 2 + (p.z - z) ** 2 < (trees && p.y1 - p.y0 > 2.5 && y < p.y0 + 0.45 * (p.y1 - p.y0) ? 0.06 : p.r * p.r * 0.8) && !not.includes(p)) return p; return null; }
   /** The plants within `rad` of a place. */
   about(x: number, z: number, rad: number) { const s = new Set<Bush>(); for (let i = Math.floor((x - rad) / 2); i <= Math.floor((x + rad) / 2); i++) for (let j = Math.floor((z - rad) / 2); j <= Math.floor((z + rad) / 2); j++) for (const p of this.cell.get(i * 65536 + j) ?? []) s.add(p); return [...s]; }
 }
@@ -81,11 +83,21 @@ export class Search {
   readonly g: number; readonly small: boolean;
   constructor(readonly w: World2, readonly land: Land, readonly r: Who, now: number, readonly v = { x: 0, z: 0 }, readonly keep: Stand | null = null) {
     this.x = r.pos.x; this.z = r.pos.z; this.h = r.head ?? 0; this.begun = now; this.g = r.pos.y; this.small = !!r.sp?.living; land.fresh(now);
+    { const d = (r as { task?: { data?: { shore?: unknown; to?: unknown } } | null }).task?.data; this.shore = this.busy() && (!!d?.shore || d?.to === 'beach'); }
     w.solids?.each(this.x, this.z, 9, (s) => { this.near.push(s); }); this.bushes = land.about(this.x, this.z, 9);
     const k = this.small ? SMALL : 1;
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
     if (keep) this.list.push({ ...keep, score: 0, parts: null as unknown as Parts });
     for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, ...LENS] : LENS) for (const up of UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
+  }
+  /** At the bench by the raft: under trees, the open sea past their trunks (docs/look-camera.md). */
+  private readonly shore: boolean;
+  /** Leaves at a place. There, near by, each tree by where it stands and how tall it is: its crown from two fifths up (a low one, a screw
+   *  pine, from a third, and wider), nothing between them. (The treetops' map is read from a photograph, a metre to a square: over that
+   *  bench it lays an even roof of leaves a metre up, where there is open air to look through.) Elsewhere by the map, as for all. */
+  private leafy(x: number, y: number, z: number, mapped: (x: number, z: number) => boolean): boolean {
+    if (!this.shore || Math.hypot(x - this.x, z - this.z) > 8) return mapped(x, z);
+    return this.near.some((s) => { const tall = s.y1 - s.y0; if (s.kind !== 'trunk' || tall < 2.5) return false; const low = tall < 6; return y < s.y1 + 0.5 && y > s.y0 + (low ? 0.33 : 0.42) * tall && Math.hypot(s.x - x, s.z - z) < (low ? 0.5 : 0.4) * tall; });
   }
   private busy() { return !this.small && (this.r as { act?: string }).act === 'work'; }
   /** The camera's place for a way to stand (null: it cannot be there). */
@@ -100,8 +112,8 @@ export class Search {
     const x = this.x + ox, z = this.z + oz, ups = [headOf(this.r), midOf(this.r), 0.15]; let leaves = 0; const hit: Bush[] = [];
     for (const u of ups) {
       const y = this.g + u;
-      for (const q of this.near) if (through(p.x, p.y, p.z, x, y, z, q, 0.45)) return null;
-      let lv = 0; for (let t = 0.25; t < s.d - 0.4; t += 0.5) { const k = t / s.d, X = p.x + (x - p.x) * k, Y = p.y + (y - p.y) * k, Z = p.z + (z - p.z) * k; if (Y < this.land.h(X, Z) - 0.1 && Y < this.w.h(X, Z) - 0.05) return null; if (this.w.over && inLeaves(this.lit, X, Y, Z)) lv += 0.5; }
+      for (const q of this.near) if (!(this.shore && q.kind === 'bench') && through(p.x, p.y, p.z, x, y, z, q, 0.45)) return null;   // (its own bench by the raft, knee high before it: hides the feet, no more, and the open sea is seen over it)
+      let lv = 0; for (let t = 0.25; t < s.d - 0.4; t += 0.5) { const k = t / s.d, X = p.x + (x - p.x) * k, Y = p.y + (y - p.y) * k, Z = p.z + (z - p.z) * k; if (Y < this.land.h(X, Z) - 0.1 && Y < this.w.h(X, Z) - 0.05) return null; if (this.w.over && this.leafy(X, Y, Z, () => inLeaves(this.lit, X, Y, Z))) lv += 0.5; }
       leaves = Math.max(leaves, lv);
     }
     if (leaves > LEAVES_MAX) return null;
@@ -133,15 +145,15 @@ export class Search {
   private second(c: Found) {
     const p = this.place(c)!, out: Bush[] = (c as any).out, L = this.land, A = aim(c, this.r, 0), tx = this.x + 0, tz = this.z, dx = tx - p.x, dz = tz - p.z, yaw = Math.atan2(dx, dz) + A.yaw, pitch = Math.atan2(this.g + midOf(this.r) - p.y, Math.hypot(dx, dz)) + A.pitch;
     const th = Math.tan(c.fov * Math.PI / 360), tw = th * 16 / 9, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), own = -Math.tan(A.yaw) / -tw;
-    let sea = 0, sky = 0, near = 0, wall = 0, all = 0, behind = 0, home = 0; const side = [0, 0];
+    let sea = 0, sky = 0, near = 0, wall = 0, all = 0, behind = 0, home = 0; const side = [0, 0], under = (x: number, y: number, z: number, g: number) => { const o = L.over(x, z) - 0.5; return o > -1e8 && y < o && o - g > 1.2 && y > g + 0.4 * (o - g); };   // (under the treetops of the map)
     for (const u of COLS) for (const v of ROWS) {
       const X = u * tw, Y = v * th, ry = sp + Y * cp, rz = cp - Y * sp, l = Math.sqrt(X * X + ry * ry + rz * rz), ux = (sy * rz - cy * X) / l, uy = ry / l, uz = (cy * rz + sy * X) / l;
       let what = 'sky', at = 150;
       for (const t of REACH) {
         const x = p.x + ux * t, y = p.y + uy * t, z = p.z + uz * t; if (y > 26) break;
         const g = L.h(x, z); if (y < Math.max(g, 0)) { what = g < -0.1 ? 'sea' : 'land'; at = t; break; }
-        if (L.bush(x, y, z, out)) { what = 'leaf'; at = t; break; }
-        if (t > 1.5 && this.w.over) { const o = L.over(x, z) - 0.5; if (o > -1e8 && y < o && o - g > 1.2 && y > g + 0.4 * (o - g)) { what = 'leaf'; at = t; break; } }
+        if (L.bush(x, y, z, out, this.shore)) { what = 'leaf'; at = t; break; }
+        if ((t > 1.5 || this.shore) && this.w.over && this.leafy(x, y, z, () => under(x, y, z, g))) { what = 'leaf'; at = t; break; }
         if (t < 9) for (const s of this.near) if (y > s.y0 && y < s.y1 && (s.x - x) ** 2 + (s.z - z) ** 2 < s.r * s.r) { what = s.kind === 'trunk' ? 'leaf' : 'thing'; at = t; break; }
         if (what !== 'sky') break;
       }
@@ -150,10 +162,10 @@ export class Search {
       else if (what === 'leaf') { if (at < 7) { near++; if (Math.abs(u) > 0.4) side[u < 0 ? 0 : 1]++; } if (by) wall += at < 6 ? 1 : at < 14 ? 0.75 : at < 30 ? 0.3 : 0.05; }
     }
     // (and along the horizon, a degree and a half under it: the sea is a thin line there from a resident's height, seen under the trees' crowns)
-    let line = 0; for (const u of COLS) { const l = Math.hypot(1, u * tw), ux = (sy - cy * u * tw) / l, uz = (cy + sy * u * tw) / l; for (const t of REACH) { const x = p.x + ux * t, y = p.y - 0.026 * t, z = p.z + uz * t, g = L.h(x, z); if (y < Math.max(g, 0)) { if (g < -0.1) line++; break; } if (L.bush(x, y, z, out)) break; if (this.w.over) { const o = L.over(x, z) - 0.5; if (o > -1e8 && y < o && o - g > 1.2 && y > g + 0.4 * (o - g)) break; } } }
+    let line = 0; for (const u of COLS) { const l = Math.hypot(1, u * tw), ux = (sy - cy * u * tw) / l, uz = (cy + sy * u * tw) / l; for (const t of REACH) { const x = p.x + ux * t, y = p.y - 0.026 * t, z = p.z + uz * t, g = L.h(x, z); if (y < Math.max(g, 0)) { if (g < -0.1) line++; break; } if (L.bush(x, y, z, out, this.shore)) break; if (this.w.over && this.leafy(x, y, z, () => under(x, y, z, g))) break; } }
     const q = c.parts, n = near / all, S = [side[0] / 15, side[1] / 15]; q.sea = sea / all; q.sky = sky / all; q.near = n; q.wall = wall / Math.max(1, behind); q.home = home / all;
-    q.frame = Math.min(1, Math.max(S[0], S[1]) * 1.6) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3)) * (1 - smooth(0.28, 0.45, n));   // (one side dark with a tree, the other open)
-    q.line = line / COLS.length; c.score += 1.1 * Math.min(1, Math.max(q.sea / 0.12, q.line * 0.7)) + 0.5 * Math.min(1, q.sky / 0.35) - 0.8 * q.wall - 2.2 * smooth(0.16, 0.5, n) + 0.35 * q.frame + 0.2 * Math.min(1, q.home / 0.15);
+    q.frame = Math.min(1, Math.max(S[0], S[1]) * 1.6) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3)) * (1 - smooth(0.28, 0.45, n));   // (one side dark with a tree, the other open: what is wanted most at the bench by the raft, where a tree stands close)
+    q.line = line / COLS.length; c.score += 1.1 * Math.min(1, Math.max(q.sea / 0.12, q.line * 0.7)) + 0.5 * Math.min(1, q.sky / 0.35) - 0.8 * q.wall - 2.2 * (this.shore ? smooth(0.28, 0.6, n) : smooth(0.16, 0.5, n)) + (this.shore ? 0.8 : 0.35) * q.frame + 0.2 * Math.min(1, q.home / 0.15);
   }
   /** Goes on with the search for `ms` milliseconds at most; true once it is done. */
   work(ms: number, clock: () => number = () => performance.now()): boolean {

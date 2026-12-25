@@ -697,15 +697,15 @@ const deck: Act = (s, c, h, props, w, m) => {
 };
 /** Raft: the log held down along the last one, eyed from end to end, and taken up again to be trimmed. */
 const offer: Act = (s, c, h, props, w, m) => {
-  const k = sm(0.2, 1.6, s.t) * sm(0, 1.5, left(s)), look_ = k >= 1 ? wave(s.t, 3.2) : 0; kneelTo(c, k, 0.7); onChest(P2, RIDE.piece.at); setPose(P4, m.x, 0.1 + 0.01 * look_, m.z, 0, 0.05 * look_, Math.PI / 2); if (P4.q.dot(P2.q) < 0) P4.q.set(-P4.q.x, -P4.q.y, -P4.q.z, -P4.q.w); mixPose(P3, P2, P4, k, 0.05);
-  show(props, 'held', 'piece', P3); burden(c, RIDE.piece, 1 - k); if (k > 0.35) for (const q of BOTH) grasp(h, q, P3.p.x + q * 0.15, P3.p.y + 0.045, P3.p.z - 0.02, q, 0, 0, 0, -1, 0.2, sm(0.35, 0.9, k), k >= 1); else clasp(c, h, RIDE.piece, P3, 1 - k / 0.35, false);
+  const k = sm(0.2, 1.6, s.t) * sm(0, 1.5, left(s)), look_ = k >= 1 ? wave(s.t, 3.2) : 0; kneelTo(c, k, 0.7); onChest(P2, RIDE.piece.at); const lie = w.mark ? toRoot(_z, w.at) : m, hx = m.x - lie.x; setPose(P4, lie.x, 0.1 + 0.01 * look_, lie.z, 0, 0.05 * look_, Math.PI / 2); if (P4.q.dot(P2.q) < 0) P4.q.set(-P4.q.x, -P4.q.y, -P4.q.z, -P4.q.w); mixPose(P3, P2, P4, k, 0.05);
+  show(props, 'held', 'piece', P3); burden(c, RIDE.piece, 1 - k); if (k > 0.35) for (const q of BOTH) grasp(h, q, P3.p.x + hx * k + q * 0.15, P3.p.y + 0.045, P3.p.z - 0.02, q, 0, 0, 0, -1, 0.2, sm(0.35, 0.9, k), k >= 1); else clasp(c, h, RIDE.piece, P3, 1 - k / 0.35, false);
   chest(c, 8 * k, 0, 6 * look_); lookAt(c, m.x + 0.35 * look_, 0.12, m.z, k); void w;
 };
 /** Raft: log against the last one, the rope under and over it, drawn tight with the whole back. */
 const lash: Act = (s, c, h, props, w, m) => {
   const log = s.kind === 'shorebench' ? 'wood' : 'piece';   // (a leg of the bench by the raft: the log as it washed up)
-  const k = sm(0.2, 1.2, s.t) * sm(0, 1, left(s)), T = 3.6, v = Math.max(0, s.t - 1.8) / T, i = Math.floor(v), f = v - i, x = m.x + [0.1, 0.0, -0.08][i % 3], z = m.z, y = 0.09, un = span(f, 0.02, 0.18, 0.26, 0.38), ov = span(f, 0.34, 0.48, 0.52, 0.62), pull = span(f, 0.6, 0.76, 0.9, 0.99); kneelTo(c, k, 0.7 - 0.5 * pull); onChest(P2, RIDE[log].at); setPose(P4, m.x, y, z, 0, 0, log === 'wood' ? 0 : Math.PI / 2); if (P4.q.dot(P2.q) < 0) P4.q.set(-P4.q.x, -P4.q.y, -P4.q.z, -P4.q.w); mixPose(P3, P2, P4, s.kind === 'cord-lash' ? 1 : sm5(0.2, 1.4, s.t), 0.05); if (s.kind !== 'cord-lash') show(props, 'held', log, P3);
-  const ww = sm(1.1, 1.8, s.t), a = v3(x + 0.05 + 0.02 * un, lerp(lerp(0.17, 0.05, un), 0.36, pull), lerp(lerp(z - 0.1, z - 0.06, un), 0.16, pull)), b = v3(x - 0.05, lerp(lerp(0.17, 0.2, ov), 0.36, pull), lerp(lerp(z - 0.1, z + 0.02, ov), 0.16, pull)); if (s.t < 1.4) for (const q of BOTH) grasp(h, q, P3.p.x + q * 0.13, P3.p.y + 0.045, P3.p.z - 0.02, q, 0, 0, 0, -1, 0.2, sm(0.1, 0.5, s.t), false);
+  const k = sm(0.2, 1.2, s.t) * sm(0, 1, left(s)), T = 3.6, v = Math.max(0, s.t - 1.8) / T, i = Math.floor(v), f = v - i, x = m.x + [0.1, 0.0, -0.08][i % 3], z = m.z, y = 0.09, un = span(f, 0.02, 0.18, 0.26, 0.38), ov = span(f, 0.34, 0.48, 0.52, 0.62), pull = span(f, 0.6, 0.76, 0.9, 0.99); kneelTo(c, k, 0.7 - 0.5 * pull); onChest(P2, RIDE[log].at); const lie = w.mark ? toRoot(_z, w.at) : m, hx = m.x - lie.x; setPose(P4, lie.x, y, lie.z, 0, 0, log === 'wood' ? 0 : Math.PI / 2); if (P4.q.dot(P2.q) < 0) P4.q.set(-P4.q.x, -P4.q.y, -P4.q.z, -P4.q.w); mixPose(P3, P2, P4, s.kind === 'cord-lash' ? 1 : sm5(0.2, 1.4, s.t), 0.05); if (s.kind !== 'cord-lash') show(props, 'held', log, P3);
+  const ww = sm(1.1, 1.8, s.t), a = v3(x + 0.05 + 0.02 * un, lerp(lerp(0.17, 0.05, un), 0.36, pull), lerp(lerp(z - 0.1, z - 0.06, un), 0.16, pull)), b = v3(x - 0.05, lerp(lerp(0.17, 0.2, ov), 0.36, pull), lerp(lerp(z - 0.1, z + 0.02, ov), 0.16, pull)); if (s.t < 1.4) for (const q of BOTH) grasp(h, q, P3.p.x + hx * sm5(0.2, 1.4, s.t) + q * 0.13, P3.p.y + 0.045, P3.p.z - 0.02, q, 0, 0, 0, -1, 0.2, sm(0.1, 0.5, s.t), false);
   grip(c, h, 1, a.x, a.y, a.z, 0.2, 0.6, 0.7, -0.7, -0.2, 0.4, ww, false); grip(c, h, -1, b.x, b.y, b.z, -0.2, 0.6, 0.7, 0.7, -0.2, 0.4, ww, false); hips(c, -16 * pull); chest(c, -8 * pull); if (ww > 0.6) rope(props, 0, [[a.x, a.y, a.z], [x + 0.02, 0.05, z - 0.05], [x + 0.01, 0.03, z + 0.05], [x - 0.01, 0.15, z + 0.03], [x - 0.02, 0.14, z - 0.04], [b.x, b.y, b.z]], s.kind === 'cord-lash' ? 0.006 : 0.01); lookAt(c, x, 0.12, z, k); void w;
 };
 /** The raft up the beach: rope over the left shoulder, body low, five heavy steps on the spot, a rest. */
@@ -1039,7 +1039,6 @@ function workOf(s: Snap, host: Host): Work | null {
     case 'husk-clear': case 'cord-clear': case 'sail-clear': case 'cord-takein': case 'sail-takein': { const q = slot(s.kind.split('-')[0]); return R(0.32, 0.9, s.kind[0] === 'h' ? 'husk' : 'grass', q?.at ?? v3(s.tx, y + 0.08, s.tz)); }
     case 'twist': { const b = slot('bench'); return b ? R(0.36, 1.0, 'rope', b.at, b.q ?? IDQ) : here(s, y); }
     case 'topget': case 'topput': { const q = slot('shore', s.data.home ? 3 : 1); return R(0.36, 0.9, 'benchtop', q?.at ?? v3(s.tx, y + 0.05, s.tz), q?.q ?? IDQ); }
-    case 'offer': { const q = slot('raft'); return R(0.34, 0.9, 'piece', q?.at ?? v3(s.tx, y + 0.08, s.tz), IDQ); }
     case 'craft': case 'fit': { const b = slot('bench'); return R(0.36, 1.0, 'wood', b?.at ?? v3(s.tx, y + 0.495, s.tz), b?.q ?? IDQ, 'hammer'); }
     case 'chop': case 'fell': case 'fuel': { const x = typeof s.data.x === 'number' ? s.data.x : s.tx, z = typeof s.data.z === 'number' ? s.data.z : s.tz; return R(0.57, 1.3, 'tree', v3(x, host.ground(x, z), z), IDQ, 'axe'); }
     case 'till': case 'plant': case 'replant': case 'harvest': case 'harvest-early': { const x = typeof s.data.x === 'number' ? s.data.x : s.tx, z = typeof s.data.z === 'number' ? s.data.z : s.tz, d = s.kind === 'till' ? 0.5 : s.kind[0] === 'h' ? 0.4 : 0.38; return R(d, 1.3, 'plot', v3(x, host.ground(x, z), z), IDQ, s.kind === 'till' ? 'hoe' : null); }
@@ -1049,7 +1048,10 @@ function workOf(s: Snap, host: Host): Work | null {
     case 'wall': { const q = slot('wall', mem.n); return R(0.32, 1.0, 'stone', q?.at ?? v3(s.tx, y + 0.12, s.tz)); }
     case 'deck': { const q = slot('plank', mem.n); return R(0.4, 0.8, 'plank', q?.at ?? v3(s.tx, y, s.tz), q?.q ?? IDQ, 'hammer', 'fly'); }
     case 'shorebench': { const q = slot('shore', mem.n); return R(mem.n < 1 ? 0.34 : 0.36, 0.9, 'wood', q?.at ?? v3(s.tx, y + 0.08, s.tz), q?.q ?? IDQ, mem.n < 1 ? null : 'hammer'); }
-    case 'lash': case 'cord-lash': { const q = slot('raft'); return R(0.34, 0.9, 'piece', q?.at ?? v3(s.tx, y + 0.08, s.tz), IDQ); }
+    // (the raft's logs lie along x, laid one beside the other toward +z: he kneels on the open side of the next, near its end — the island stops
+    // him past the end of them all — and the piece lies where that log will be)
+    case 'offer': case 'lash': { let n = 0; while (slot('raft', n)?.shown) n++; const q = slot('raft', n); if (!q) return R(0.34, 0.9, 'piece', v3(s.tx, y + 0.08, s.tz), IDQ); const by = v3(q.at.x - 0.4, q.at.y, q.at.z), w = R(0.34, 1.05, 'piece', v3(q.at.x - 0.2, q.at.y, q.at.z), IDQ); return { ...w, mark: by, grips: w.grips.map((g) => ({ ...g, p: by })), face: Math.PI }; }
+    case 'cord-lash': { const q = slot('raft'); return R(0.34, 0.9, 'piece', q?.at ?? v3(s.tx, y + 0.08, s.tz), IDQ); }
     case 'haul': { const q = slot('raft'), at = q?.at ?? v3(s.tx, y, s.tz), d = Math.hypot(s.x - at.x, s.z - at.z) || 1; mem.raft = { ...at }; return R(0.5, 0.6, 'raft', v3(at.x + (s.x - at.x) / d * 2, y, at.z + (s.z - at.z) / d * 2), IDQ, 'rope'); }
     case 'husk-beat': { const q = slot('husk'); mem.shown = !!q; return R(0.4, 0.9, 'husk', q?.at ?? v3(s.tx, y, s.tz), IDQ, 'mallet'); }
     case 'husk-soak': case 'husk-takeout': case 'reef': { return R(0.34, 0.5, 'husk', v3(s.tx, y, s.tz)); }

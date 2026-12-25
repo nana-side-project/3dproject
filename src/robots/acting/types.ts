@@ -56,6 +56,7 @@ export interface Ev { kind: EvKind; size: 0 | 1 | 2; age: number; at: V3 | null;
 export interface Grip { p: V3; along: V3; out: V3; r: number; as: 'bar' | 'edge' | 'under' | 'rim' | 'pinch' }
 export interface Work {
   thing: string; at: V3; q: Quat; grips: Grip[]; mark: V3 | null; count: number; tool: string | null;
+  face?: number;                      // the way it must face there (rad, world), if the thing says so: the side it stands on follows from it
   stand: number;                      // root to near grip while working (the stand-off, 1.5)
   cap: number;                        // how far the drawn body may be from the island's point
   appears: 'now' | 'fly';             // at the result the island's own mesh shows at once (groups), or flies for 1.4 s (single meshes)

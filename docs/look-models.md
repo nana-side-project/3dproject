@@ -129,4 +129,5 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **Rain.** What lies open to the sky is darker and shines. A puddle shows the sky or the dark trees over it by how steeply it is seen, with the rings of the drops; it has no colour of its own.
 - **A low sun.** The fine shadow square is widened and moved ahead of the camera (`uL2Deep`), so that posts and people throw their long shadows; what lies in the shade gets no orange from its neighbours.
 - **The ground's map** (`ground2.ts`) is sent layer by layer only once the whole has been sent: before that a layer alone left the rest black.
+- **At the raft** the piece in hand is held and lashed beside the last log, along it, and Dot kneels on the open side: `Work.face` (acting/types.ts) says which way he must face where the thing itself says so. His place on the island is not moved.
 - **A bed just sown** shows nothing until the crop has grown a little: the heaped earth is higher than the old slab.

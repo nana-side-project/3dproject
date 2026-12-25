@@ -24,10 +24,10 @@ export class Stance {
     const A = s.arrived || s.speed < 0.02 && s.togo < 0.01 ? (this.stopAt.x = s.x, this.stopAt.z = s.z, this.stopAt) : host.ahead(s.id, 1e9, this.stopAt), B = s.arrived ? A : host.ahead(s.id, Math.max(0, s.togo - 0.5), this.tmp);
     // from the grip back along the way it comes by the stand-off; where that is not free, round the thing by the nearest side
     let dx = gx - A.x, dz = gz - A.z; if (Math.hypot(dx, dz) < 0.12) { dx = A.x - B.x; dz = A.z - B.z; if (Math.hypot(dx, dz) < 0.05) { dx = Math.sin(s.head); dz = Math.cos(s.head); } }
-    const base = Math.atan2(dx, dz); let best: { x: number; z: number; face: number } | null = null, score = 1e9;
+    const base = w.face ?? Math.atan2(dx, dz); let best: { x: number; z: number; face: number } | null = null, score = 1e9;
     for (let far = 0; far < 4 && !best; far++) for (let k = 0; k < 13; k++) {   // (nowhere free at that distance, a wall's stones, say: a little further off, not left where the island stopped)
       const w0 = w.stand + 0.08 * far, a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, x = gx - Math.sin(a) * w0, z = gz - Math.cos(a) * w0, off = Math.hypot(x - A.x, z - A.z);
-      if (!host.free(s.id, x, z)) continue; const c = off + 0.3 * Math.abs(a - base) + (off > cap ? 10 : 0); if (c < score) { score = c; best = { x, z, face: a }; }
+      if (!host.free(s.id, x, z)) continue; const c = off + (w.face === undefined ? 0.3 : 3) * Math.abs(a - base) + (off > cap ? 10 : 0); if (c < score) { score = c; best = { x, z, face: a }; }
     }
     if (!best) best = { x: A.x, z: A.z, face: base };
     const off = Math.hypot(best.x - A.x, best.z - A.z);

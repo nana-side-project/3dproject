@@ -9,6 +9,7 @@
 //   H the search draws no chance, and gives the same answer again
 //   I the residents are only read
 //   J a low roof before the lens, a stone wall by the feet: the picture from another side, nothing of either across the resident
+//   K at the bench by the raft: the open sea seen over the bench and past the one tree there, though the treetops' map lays leaves over it all
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/cam2-check.ts
 import { Camera2, hearthSolids, HOLD, turn, wallSolids, type World2 } from '../src/live/cam2';
 import type { Solid, Who } from '../src/live/fleet';
@@ -40,4 +41,6 @@ const best = (r: Who, w: World2) => new Camera2(() => w).best(r) as any;
 { const r = who(), free = best(r, world()), u = Math.sin(free.a), v = Math.cos(free.a), roof = hearthSolids({ x: u * 2.4, y: 1, z: v * 2.4 }, 0, Array(18).fill(true)), stones = [0, 1, 2, 3, 4, 5].flatMap((k) => [0.2, 0.6].map((y) => ({ x: u * 1.3 + v * (k - 2.5) * 0.5, y: 1 + y, z: v * 1.3 - u * (k - 2.5) * 0.5 })));
   const a = best(r, world({ solids: solids(roof) })), b = best(r, world({ solids: solids(wallSolids(stones)) })), off = (f: any) => Math.abs(turn(f.a, free.a)) * deg;
   want('J a low roof before the lens, or a stone wall: from another side, the face still showing', roof.length === 10 && (off(a) > 10 || a.up !== free.up) && off(b) > 10 && a.parts.face > 0.4 && b.parts.face > 0.4, `roof ${off(a).toFixed(0)}° round, wall ${off(b).toFixed(0)}° round`); }
+{ const at = (shore: boolean) => ({ ...who(Math.PI), act: 'work', task: { kind: 'fit', data: shore ? { shore: 1 } : {} } }), bench: Solid = { kind: 'bench', x: 0, z: -0.65, r: 0.17, y0: 0.8, y1: 1.52 }, w = world({ h: (_x, z) => (z > 9 ? -2 : 1), over: (_x, z) => (z < 6 ? 3.4 : -1e9), solids: solids([bench, trunk(-2.2, 2), trunk(3.4, -0.8)]) });
+  const on = best(at(true), w), as = best(at(false), w), off = Math.abs(turn(on.a, Math.PI)) * deg; want('K the bench by the raft: before him, the open sea behind', off < 50 && on.parts.sea > 0.1 && on.parts.near < 0.4 && (!as || as.parts.sea < 0.05), `${off.toFixed(0)}° from its face, sea ${on.parts.sea.toFixed(2)}, near ${on.parts.near.toFixed(2)}; judged as elsewhere: sea ${as ? as.parts.sea.toFixed(2) : 'no view'}`); }
 console.log(bad ? `FAIL (${bad})` : 'all ok'); process.exit(bad ? 1 : 0);
