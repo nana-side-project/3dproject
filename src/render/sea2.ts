@@ -140,7 +140,7 @@ void main(){
   // the water: red goes first; what is left is the blue-green it sends back itself
   float tint = deep + 2.2 * smoothstep(0.02, 0.4, dep) * exp(-0.5 * deep) * (1.0 - uNight) * (1.0 - 0.6 * smoothstep(0.45, 1.0, uS2Sea.x));   // (the first water off the beach already has the lagoon's colour, as in the approved picture: as if a little deeper than it is)
   float mk = 1.0 + 2.0 * uS2Sea.w + 0.9 * st; vec3 Tr = exp(-vec3(0.33, 0.112, 0.078) * mk * tint * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
-  vec3 body = mix(vec3(0.062, 0.108, 0.128), vec3(0.014, 0.062, 0.114), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uS2Sea.w * 0.6); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
+  vec3 body = mix(vec3(0.062, 0.108, 0.128), vec3(0.014, 0.062, 0.114), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uS2Sea.w * 0.6); body *= mix(vec3(1.0), vec3(0.40, 1.12, 1.20), low); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
   // nets of light on a shallow floor
   float net = pow(clamp(1.0 - abs(r1.a - r2.b * 0.35 - r3.a * 0.45 + 0.1) * 3.6, 0.0, 1.0), 3.0) * exp(-deep * 1.0) * smoothstep(0.05, 0.3, deep) * fine;
   vec3 kd = key / max(E, vec3(1e-4));

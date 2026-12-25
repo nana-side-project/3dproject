@@ -92,6 +92,8 @@ The whole look, place by place (home, the house from four sides, wood, beach, wa
 
 The stream's own places (workbench, fire, field, shore, house, yard), the residents held at their work 2 to 6 m off: `tools/lab/frames.cjs` with `frames.json` (AT ten,noon,eve,night,moon,rain; SIZE 1920x1080; TOP 20 says what costs most). Judge the look here first, beside docs/proposals/look-sample.
 
+The light itself (src/render/sky2.ts the sky's table by the sun's height, light2.ts what it gives the land, post.ts `film2` the finish of the island's air with look 2): `LOOK=2 npx tsx --import ./scripts/node-assets.mjs tools/lab/sky-steps.ts` prints in a second what the screen shows of sky, sunlit and shaded sand for every sun height, and the widest step between two; `… sky-light.ts` says that overcast is never brighter than clear. The finish is a softer film than the other seas have: light sand is to come out at about (212,178,150) by day and at sunset, not white, so give a material its real colour and do not darken it for the light. The sea mirrors a small sky drawn one frame in six: a tool that leaves frames unpainted must paint that one, or the sea turns black (frames.cjs does).
+
 Tones that belong to the whole and not to one file (thatch, rock) are in TONE, src/render/models2-mat.ts. A heavy plant's far shape is halved once more further off (models2.ts `further`), and the shape that throws a near plant's shadow has half its leaves, larger (`fewer`): both are made from the file, nothing to add there.
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).

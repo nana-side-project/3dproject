@@ -85,13 +85,13 @@ export function land2Sky() {
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
-  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(2.2, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? -0.40 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(1.55, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? -0.42 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   // (and with the sun low the shade is warmed by the light all about, not a flat grey; the island's own overcast keeps its cool grey)
-  const gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + (own ? 0.02 : 0.16) * gold), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 + (own ? 0.10 : -0.2) * gold);
+  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + (own ? 0.02 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 + (own ? 0.10 : -0.2) * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
-    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q * (own ? 1 - 0.07 * gold : 1); SH[k].z += mx(l, b, sat) * q * cool; }
+    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q * (own ? 1 - 0.07 * gold - 0.06 * twi : 1); SH[k].z += mx(l, b, sat) * q * cool; }
   }
   // (folded so the shader needs only the polynomials of n)
   const K = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274]; for (let k = 0; k < 9; k++) SH[k].multiplyScalar(K[k]);
@@ -192,9 +192,9 @@ vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
   // in the rain everything out under the sky has a skin of water: the sky lies in it, most at a slant, and in the low
   // places of level ground it stands
   if (wt > 0.0) {
-    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.55, smoothstep(0.42, 0.72, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35) * 1.5, lie);
+    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.7, 0.30 + 1.2 * smoothstep(0.40, 0.66, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35), lie);
     float e = 1.0 - nv; vec3 up = s2Air(normalize(vec3(r.x, abs(r.y) + 0.05, r.z)));
-    c += up * (0.03 + 0.6 * e * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
+    c += up * (0.05 + 0.55 * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
   }
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5);
   return l2Enc(c);
