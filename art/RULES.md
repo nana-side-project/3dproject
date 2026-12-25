@@ -114,7 +114,7 @@ Read the one-line descriptions in `art/kit/helpers.py` and `art/kit/lib.py`: bev
 
 A budget is a ceiling. Spend triangles where the outline shows; let the picture do the rest.
 
-**Materials and pictures.** Use the shared ones in `art/kit/mats.py`; everything made of the same thing then shares one picture. At most 4 materials an object, fewer is better. A material of your own only if none fits: `mats.extra(...)` in your `build.py`, pictures in your folder. Every file carries its own copy of the shared pictures (named `rock_d.png@768` and so on); they are to be kept once when the lanes are put together, so do not save on them. All land models together are to stay under 40 MB to load and 600 MB on the graphics card: aim for under 1 MB a file without shared pictures, a small thing under 0.3 MB (`art/make` prints both).
+**Materials and pictures.** Use the shared ones in `art/kit/mats.py`; everything made of the same thing then shares one picture. At most 4 materials an object, fewer is better. A material of your own only if none fits: `mats.extra(...)` in your `build.py`, pictures in your folder. The shared pictures (named `rock_d.png@768` and so on) are kept once for all files, so do not save on them. All land models together are to stay under 40 MB to load and 600 MB on the graphics card: aim for under 1 MB a file without shared pictures, a small thing under 0.3 MB (`art/make` prints both).
 
 **States.** One glTF node a state, in the order of `object.json`. The names in the table are proposals from the plan; keep them so that whoever wires the object finds them.
 
@@ -130,7 +130,7 @@ A budget is a ceiling. Spend triangles where the outline shows; let the picture 
 
 **Things built up on the island** (hut, house, pier, raft, wall) are separate pieces: number, order and origin stay. Use `"shade": "part"`, so no piece carries the shade of a neighbour that is not there yet.
 
-**File.** One `.glb` with everything inside: WebP pictures, meshopt. No Draco, no KTX2, no outside files. `src/render/model-file.ts` (branch look/fingerprint) refuses others, because loading must not take a number from the world's dice. Never read `Math.random` or a clock in anything the island runs.
+**File.** One `.glb`, meshopt, and its WebP pictures, which `art/make` puts into `public/models/tex/`, each once for all files (`art/kit/share.mjs`). No Draco, no KTX2, no other outside files. `src/render/model-file.ts` refuses others, because loading must not take a number from the world's dice. Never read `Math.random` or a clock in anything the island runs.
 
 **Sources.** CC0 or your own work only, written in `sources`. Original design: no known character, brand or logo. Dot, Lantern, Rakko and Kamemaru are the island's own; keep their faces and marks as `art/OBJECTS.md` says.
 
@@ -152,7 +152,7 @@ The pictures are drawn by software: they judge looks, never speed. Do not claim 
 
 ## Commit without clashing
 
-- One object, one folder, one commit: `git add art/objects/<id> public/models/<id>.glb` and nothing else. Never `git add -A`.
+- One object, one folder, one commit: `git add art/objects/<id> public/models/<id>.glb public/models/tex` and nothing else. Never `git add -A`.
 - `entry.json` and `stills/` are made by `art/make`; never edit them by hand. There is no shared list to edit: `public/models/manifest.json` is generated from the folders by `art/make --manifest`, only by the one who puts the lanes together.
 - Work on your own branch, `look/<lane>-<name>`, from the branch this kit is on. Two people never take the same id; two lanes never touch the same file, so branches merge without conflict.
 - Nothing over 10 MB. `art/.gitignore` already keeps `.venv`, `.cache` and `node_modules` out.

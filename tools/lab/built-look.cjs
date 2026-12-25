@@ -62,6 +62,8 @@ const STAGES = {
         s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.U.uTime.value += 60; s.setWx({}); if (s.openSky) s.openSky.perFrame = 64;
         // (the evening's fire takes some seconds to burn up; indoors, Dot stands there with its light)
         if (night) { const d = R.list[0], w = hg.localToWorld(new V(0.55, 0, 0.1)); for (let k = 0; k < 40; k++) { if (place.startsWith('in')) { d.pos.x = w.x; d.pos.y = w.y; d.pos.z = w.z; } R.update(0.25, ms, s.drone.pos); } }
+        // (the models of what is built are fetched when it is first shown: robots/built2.ts)
+        s.advance(1, 0.02); for (let i = 0; i < 1800 && R.built2 && !R.built2.settled; i++) await new Promise((r) => setTimeout(r, 100));
         s.aim(q.pos, q.yaw, q.pitch); for (let k = 0; k < 400 && s.cur.grow?.(s.drone.pos); k++); for (let k = 0; k < n; k++) { s.aim(q.pos, q.yaw, q.pitch); s.advance(1, k === n - 1 ? 0.02 : 1.3); }
         const I = s.renderer.info, keep = I.autoReset; I.autoReset = false; I.reset(); s.advance(1, 0.02); const out = [I.render.calls, I.render.triangles]; I.autoReset = keep;
         const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(document.getElementById('scene'), 0, 0, W, H);

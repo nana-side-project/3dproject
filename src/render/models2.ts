@@ -8,7 +8,7 @@
 //    never comes — today's shape is drawn as ever.
 //  - Loading and building take nothing from the world's Math.random (model-file.ts, quietly), and nothing here is read by
 //    the world. Headless, with look 1, or with ?models=0, every call does nothing.
-//  - Each shared picture is kept once, though every file carries its own copy: they go by the name the kit gave them.
+//  - Each shared picture is kept once, though every file names it: they go by the name the kit gave them.
 //  - Near, mid and far go by the viewer's place and lens, each instance by itself, blended over a stretch (models2-mat.ts).
 //    What a camera draws is picked just before it draws (view, from main.ts). The shadows are drawn from lists of all there
 //    is, whichever a camera sees: the plants' by land-shadow.ts as before, the things' from here — those that have stood
@@ -43,14 +43,15 @@ const later = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 
 /** main.ts: the renderer the models' shaders and pictures are made ready with, and whether the tier may still change by itself. */
 export function models2Start(r: THREE.WebGLRenderer, cam: THREE.Camera, mayChange: () => boolean) { if (!MODELS2) return; renderer = r; camera = cam; tiers = mayChange; next(); }
-function slot(id: string): Slot {
+function slot(id: string, soon = false): Slot {
   let s = slots.get(id);
-  if (!s) { slots.set(id, s = { model: null, failed: false, wait: [] }); if (MODELS2 && (!only || only.has(id))) { queue.push(id); next(); } }
+  if (!s) { slots.set(id, s = { model: null, failed: false, wait: [] }); if (MODELS2 && (!only || only.has(id))) { if (soon) queue.unshift(id); else queue.push(id); next(); } }
+  else if (soon) { const i = queue.indexOf(id); if (i > 0) queue.unshift(...queue.splice(i, 1)); }
   return s;
 }
 /** f with the model once it is here (at once if it is). Never called if models are off, or the file will not come. Make
- *  things of three's in it by quietly() only. */
-export function bank(id: string, f: (m: Model) => void) { const s = slot(id); if (s.model) f(s.model); else if (MODELS2 && !s.failed) s.wait.push(f); }
+ *  things of three's in it by quietly() only. soon: it is wanted on the screen now, so before what is still waiting. */
+export function bank(id: string, f: (m: Model) => void, soon = false) { const s = slot(id, soon); if (s.model) f(s.model); else if (MODELS2 && !s.failed) s.wait.push(f); }
 /** A model made here out of the stuff of another (one that depends on what the island has built so far: robots/drywall2.ts),
  *  under a name of its own, once that other is in. make: inside quietly. */
 export function derive(id: string, from: string, make: (m: Model) => Model) {
@@ -71,7 +72,7 @@ async function fetchOne(id: string) {
   }
 }
 const share = (t: THREE.Texture | null | undefined): THREE.Texture | null => {
-  if (!t) return null; const had = pictures.get(t.name); if (had) { if (had !== t) { (t.image as ImageBitmap | undefined)?.close?.(); t.dispose(); } return had; }
+  if (!t) return null; const had = pictures.get(t.name); if (had) { if (had !== t) t.dispose(); return had; }
   t.anisotropy = 4; pictures.set(t.name, t); return t;
 };
 const fill = (g: THREE.BufferGeometry, name: string, v: number[]) => { if (g.getAttribute(name)) return; const n = g.getAttribute('position').count, a = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = v[i % 4]; g.setAttribute(name, new THREE.BufferAttribute(a, 4, true)); };

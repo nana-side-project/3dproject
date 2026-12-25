@@ -15,7 +15,7 @@ function islandBank(): Bank2 {
       bank(id, (m) => {
         const all = Object.values(m.states).flatMap((s) => [...s.near, ...s.mid, ...s.far]);
         void models2Ready(all.map((p) => ({ geo: p.geo, mat: stuffMat(of.get(name(p.stuff))!) }))).then(() => done({ upto: m.upto, get: (s: string, l: Level) => m.states[s]?.[l]?.map((p: Piece) => ({ name: l === 'shadow' ? 'shadow' : name(p.stuff), geo: p.geo })) ?? null }));
-      });
+      }, true);
     },
     material: (n) => stuffMat(of.get(n)!),
     shadow: () => castStuff(false),

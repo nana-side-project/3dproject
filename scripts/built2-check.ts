@@ -57,7 +57,8 @@ let turn = 0; const seen = (b: Built2, e: { x: number; y: number; z: number }[])
 const B = makeBuilt2(I, bank), eye = [{ x: 60, y: 3, z: -146 }];
 const news = () => { const l: THREE.Mesh[] = []; I.group.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && o.userData.built2) l.push(o as THREE.Mesh); }); return l; };
 const drawn = (o: THREE.Object3D) => { let n = 0; o.traverse((c) => { if ((c as THREE.Mesh).isMesh && !c.userData.built2 && c.layers.mask !== 0) n++; }); return n; };
-I.HUT[0].visible = true; seen(B, eye); assert.equal(news().length, 0, 'nothing new while the models are on their way'); assert.equal(drawn(I.HUT[0]), 1, "today's shape is drawn meanwhile"); assert(!B.settled);
+seen(B, eye); assert.equal(waiting.length, 0, 'no file is asked for while nothing of theirs is shown');
+I.HUT[0].visible = true; seen(B, eye); assert.equal(waiting.length, new Set(HUT_MODELS.map((m) => m.id)).size, 'then those of that thing alone'); assert.equal(news().length, 0, 'nothing new while the models are on their way'); assert.equal(drawn(I.HUT[0]), 1, "today's shape is drawn meanwhile"); assert(!B.settled);
 hold = false; for (const g of waiting.splice(0)) g(); I.HUT[0].visible = false;
 
 // (a box of what is drawn, in the space of the thing, against today's; the ropes and the thatch stand a little out of it)

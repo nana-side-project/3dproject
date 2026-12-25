@@ -52,7 +52,7 @@ export interface Built2 {
   piece(geo: THREE.BufferGeometry, level?: Level): THREE.Group | null;
   /** Where to take hold of it, in the same space. */
   grips(geo: THREE.BufferGeometry): { grip_l: Grip; grip_r: Grip } | null;
-  /** All that were asked for are in. */
+  /** All that were asked for are in (none, as long as nothing of theirs is shown). */
   readonly settled: boolean;
   stats(): { at: string; level: Level; pieces: number; draws: number; tris: number; shadowTris: number }[];
 }
@@ -67,11 +67,13 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
     { name: 'pier', root: h.pier, old: [...h.bases, ...h.posts, ...h.planks], models: [...PIER_MODELS.bases, ...PIER_MODELS.posts, ...PIER_MODELS.planks] },
     { name: 'raft', root: h.raft, old: h.raftLogs, models: RAFT_MODELS },
   ];
-  const got = new Map<string, Model>(); let asked = 0;
-  for (const id of new Set(built.flatMap((b) => b.models.map((m) => m.id)))) { asked++; bank.load(id, (m) => { got.set(id, m); }); }
+  // (a file is fetched when the first piece drawn with it is there to be seen, and with a piece taking shape on the bench
+  //  those of the whole thing it is for; today's shape is drawn until it is in, as with every model)
+  const got = new Map<string, Model>(), asked = new Set<string>();
+  const ask = (id: string) => { if (!asked.has(id)) { asked.add(id); bank.load(id, (m) => { got.set(id, m); }); } };
   const modelOf = (p: PieceModel) => got.get(p.id) || null;
-  const byGeo = new Map<THREE.BufferGeometry, PieceModel>();
-  for (const b of built) b.old.forEach((o, k) => { const m = o as THREE.Mesh; if (m.isMesh) byGeo.set(m.geometry, b.models[k]); });
+  const byGeo = new Map<THREE.BufferGeometry, PieceModel>(), thingOf = new Map<PieceModel, Built>();
+  for (const b of built) b.old.forEach((o, k) => { const m = o as THREE.Mesh; if (m.isMesh) { byGeo.set(m.geometry, b.models[k]); thingOf.set(b.models[k], b); } });
 
   // (one that others have put away — the bank's swap, the residents' new bodies — is left to them)
   // (one put away here, then taken by another and given back, has lost its mark: it is begun with afresh)
@@ -160,7 +162,8 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
     out.length = 0; let i = 0;
     for (const { mesh, what } of h.loose()) {
       i++; if (taken(mesh)) continue;
-      const p = byGeo.get(mesh.geometry), m = p && modelOf(p); put(mesh, !!m); if (!p || !m || !worldShown(mesh)) continue;
+      const p = byGeo.get(mesh.geometry); if (p && !asked.has(p.id) && worldShown(mesh)) for (const q of what === 'bench' ? thingOf.get(p)!.models : [p]) ask(q.id);
+      const m = p && modelOf(p); put(mesh, !!m); if (!p || !m || !worldShown(mesh)) continue;
       mesh.updateWorldMatrix(true, false); const M = _m.copy(mesh.matrixWorld);
       if (what === 'bench') {   // (hewn out of the log: at first no longer than it, and as long as it will be when the log is gone)
         const g = mesh.geometry, a = long(g), k = Math.min(1, mesh.scale.x / 0.55); if (!g.boundingBox) g.computeBoundingBox(); const len = 0.55 * (g.boundingBox!.max[a] - g.boundingBox!.min[a]), l = Math.min(1, 0.8 / len + (1 - 0.8 / len) * k);
@@ -176,10 +179,10 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
   let due = false; const before = () => { if (!due) return; due = false; rove(); roving.updateMatrixWorld(true); };
 
   return {
-    get settled() { return got.size >= asked; },
+    get settled() { return got.size >= asked.size; },
     update() {
       for (const s of stands) {
-        if (!s.ready) { if (s.b.models.some((m) => !got.has(m.id))) continue; s.ready = true; }   // (a thing changes over as a whole)
+        if (!s.ready) { if (s.b.old.some((o) => o.visible) && worldShown(s.b.root)) for (const m of s.b.models) ask(m.id); if (s.b.models.some((m) => !got.has(m.id))) continue; s.ready = true; }   // (a thing changes over as a whole)
         s.b.old.forEach((o, k) => { if (modelOf(s.b.models[k])) for (const m of s.meshes[k]) if (!taken(m)) put(m, true); });
         const key = keyOf(s); if (key !== s.key) quietIds(() => anew(s, key)); if (s.last && !(bank.now() < s.last.until)) { drop(s.last.g); s.last = null; }
         // (one piece a frame turned into its place beforehand, near and mid: coming near then only joins them)
@@ -196,7 +199,7 @@ export function makeBuilt2(h: Built2Host, bank: Bank2): Built2 {
       }
       for (const o of out) show(o.lv, cam, v, Math.hypot(o.at.x - at.x, o.at.y - at.y, o.at.z - at.z), o.upto, (l) => (l === 'near' ? o.near : l === 'mid' ? o.mid : null));
     },
-    piece: (geo, level = 'near') => { const p = byGeo.get(geo), g = p ? pieceOf(p, level) : null; if (g && !p!.whole) { own(p!, geo, _m.identity()); for (const c of g.children) c.applyMatrix4(_m); } return g; },
+    piece: (geo, level = 'near') => { const p = byGeo.get(geo); if (p) ask(p.id); const g = p ? pieceOf(p, level) : null; if (g && !p!.whole) { own(p!, geo, _m.identity()); for (const c of g.children) c.applyMatrix4(_m); } return g; },
     grips: (geo) => {
       const p = byGeo.get(geo), g = p ? gripsOfModel(p) : null; if (!g || p!.id !== 'sanbashi-hashira') return g;
       const k = longOf(geo), of = (q: Grip): Grip => ({ ...q, p: { ...q.p, y: q.p.y * k } }); return { grip_l: of(g.grip_l), grip_r: of(g.grip_r) };

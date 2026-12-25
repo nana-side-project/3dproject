@@ -1,7 +1,7 @@
 {
  "abura-zara": {
   "file": "models/abura-zara.glb",
-  "bytes": 1772728,
+  "bytes": 110184,
   "materials": [
    "dot",
    "drift",
@@ -164,7 +164,7 @@
  },
  "adan": {
   "file": "models/adan.glb",
-  "bytes": 1717232,
+  "bytes": 724236,
   "materials": [
    "drift",
    "pand"
@@ -395,7 +395,7 @@
  },
  "adan-ha": {
   "file": "models/adan-ha.glb",
-  "bytes": 1030412,
+  "bytes": 303496,
   "materials": [
    "pand"
   ],
@@ -704,7 +704,7 @@
  },
  "ajisashi": {
   "file": "models/ajisashi.glb",
-  "bytes": 310980,
+  "bytes": 165264,
   "materials": [
    "ajisashi"
   ],
@@ -839,7 +839,7 @@
  },
  "amauke": {
   "file": "models/amauke.glb",
-  "bytes": 2582368,
+  "bytes": 148392,
   "materials": [
    "bamboo",
    "pand",
@@ -931,7 +931,7 @@
  },
  "ashi": {
   "file": "models/ashi.glb",
-  "bytes": 2431020,
+  "bytes": 213892,
   "materials": [
    "end",
    "rope",
@@ -1081,7 +1081,7 @@
  },
  "coconut": {
   "file": "models/coconut.glb",
-  "bytes": 308844,
+  "bytes": 112528,
   "materials": [
    "husk"
   ],
@@ -1239,9 +1239,14 @@
    "shape: own"
   ]
  },
+ "dot": {
+  "file": "models/dot.glb",
+  "bytes": 1063232,
+  "own": true
+ },
  "dot-dogu": {
   "file": "models/dot-dogu.glb",
-  "bytes": 2733132,
+  "bytes": 610732,
   "materials": [
    "dot",
    "end",
@@ -2108,7 +2113,7 @@
  },
  "hatake": {
   "file": "models/hatake.glb",
-  "bytes": 358848,
+  "bytes": 100464,
   "materials": [
    "fieldsoil"
   ],
@@ -2215,7 +2220,7 @@
  },
  "ho": {
   "file": "models/ho.glb",
-  "bytes": 2324216,
+  "bytes": 361628,
   "materials": [
    "pand",
    "rope",
@@ -2482,7 +2487,7 @@
  },
  "hobashira": {
   "file": "models/hobashira.glb",
-  "bytes": 889884,
+  "bytes": 126908,
   "materials": [
    "bamboo"
   ],
@@ -2617,7 +2622,7 @@
  },
  "hyochaku": {
   "file": "models/hyochaku.glb",
-  "bytes": 521428,
+  "bytes": 148128,
   "materials": [
    "dot",
    "pumice"
@@ -2825,7 +2830,7 @@
  },
  "ie-dai": {
   "file": "models/ie-dai.glb",
-  "bytes": 1948668,
+  "bytes": 69932,
   "materials": [
    "end",
    "rope",
@@ -2917,7 +2922,7 @@
  },
  "ie-hashira": {
   "file": "models/ie-hashira.glb",
-  "bytes": 1126076,
+  "bytes": 191188,
   "materials": [
    "end",
    "wood"
@@ -3285,7 +3290,7 @@
  },
  "ie-kabe": {
   "file": "models/ie-kabe.glb",
-  "bytes": 2649476,
+  "bytes": 209200,
   "materials": [
    "claywall",
    "end",
@@ -3539,7 +3544,7 @@
  },
  "ie-kabeshita": {
   "file": "models/ie-kabeshita.glb",
-  "bytes": 3165308,
+  "bytes": 489168,
   "materials": [
    "bamboo",
    "cane",
@@ -3792,7 +3797,7 @@
  },
  "ie-kaya": {
   "file": "models/ie-kaya.glb",
-  "bytes": 2938868,
+  "bytes": 1122036,
   "materials": [
    "rope",
    "thatch",
@@ -4277,7 +4282,7 @@
  },
  "ie-keta": {
   "file": "models/ie-keta.glb",
-  "bytes": 2182824,
+  "bytes": 303716,
   "materials": [
    "end",
    "rope",
@@ -4646,7 +4651,7 @@
  },
  "ie-sujikai": {
   "file": "models/ie-sujikai.glb",
-  "bytes": 2058428,
+  "bytes": 179396,
   "materials": [
    "end",
    "rope",
@@ -4899,7 +4904,7 @@
  },
  "ie-taruki": {
   "file": "models/ie-taruki.glb",
-  "bytes": 2224648,
+  "bytes": 345384,
   "materials": [
    "end",
    "rope",
@@ -5384,7 +5389,7 @@
  },
  "ie-yuka": {
   "file": "models/ie-yuka.glb",
-  "bytes": 2830056,
+  "bytes": 188372,
   "materials": [
    "bamboo",
    "end",
@@ -5464,7 +5469,7 @@
  },
  "ikada": {
   "file": "models/ikada.glb",
-  "bytes": 2192836,
+  "bytes": 314892,
   "materials": [
    "drift",
    "end",
@@ -5833,7 +5838,7 @@
  },
  "ishi": {
   "file": "models/ishi.glb",
-  "bytes": 617568,
+  "bytes": 54212,
   "materials": [
    "rock"
   ],
@@ -5923,7 +5928,7 @@
  },
  "ishigaki": {
   "file": "models/ishigaki.glb",
-  "bytes": 706488,
+  "bytes": 143088,
   "materials": [
    "rock"
   ],
@@ -6174,7 +6179,7 @@
  },
  "isoginchaku": {
   "file": "models/isoginchaku.glb",
-  "bytes": 626964,
+  "bytes": 619252,
   "materials": [
    "column",
    "tentacle"
@@ -6380,7 +6385,7 @@
  },
  "ita": {
   "file": "models/ita.glb",
-  "bytes": 985924,
+  "bytes": 51272,
   "materials": [
    "end",
    "petal",
@@ -6530,7 +6535,7 @@
  },
  "iwa": {
   "file": "models/iwa.glb",
-  "bytes": 867832,
+  "bytes": 304476,
   "materials": [
    "rock"
   ],
@@ -6781,7 +6786,7 @@
  },
  "kai": {
   "file": "models/kai.glb",
-  "bytes": 980580,
+  "bytes": 90992,
   "materials": [
    "shell"
   ],
@@ -6929,7 +6934,7 @@
  },
  "kamado": {
   "file": "models/kamado.glb",
-  "bytes": 2631364,
+  "bytes": 209460,
   "materials": [
    "ash",
    "bark",
@@ -7079,9 +7084,14 @@
    "shape: own"
   ]
  },
+ "kamemaru": {
+  "file": "models/kamemaru.glb",
+  "bytes": 647240,
+  "own": true
+ },
  "kani-ana": {
   "file": "models/kani-ana.glb",
-  "bytes": 3568948,
+  "bytes": 17024,
   "materials": [
    "sand"
   ],
@@ -7160,7 +7170,7 @@
  },
  "kani-esa": {
   "file": "models/kani-esa.glb",
-  "bytes": 173544,
+  "bytes": 52128,
   "materials": [
    "crab"
   ],
@@ -7250,7 +7260,7 @@
  },
  "katsuodori": {
   "file": "models/katsuodori.glb",
-  "bytes": 204588,
+  "bytes": 83336,
   "materials": [
    "katsuodori"
   ],
@@ -7327,7 +7337,7 @@
  },
  "ki-gajumaru": {
   "file": "models/ki-gajumaru.glb",
-  "bytes": 3536536,
+  "bytes": 2090428,
   "materials": [
    "bark",
    "calo",
@@ -7465,7 +7475,7 @@
  },
  "ki-hasunoha": {
   "file": "models/ki-hasunoha.glb",
-  "bytes": 3451452,
+  "bytes": 2009944,
   "materials": [
    "bark",
    "hau",
@@ -7652,7 +7662,7 @@
  },
  "ki-hau": {
   "file": "models/ki-hau.glb",
-  "bytes": 5429040,
+  "bytes": 3854828,
   "materials": [
    "bark",
    "petal",
@@ -7839,7 +7849,7 @@
  },
  "ki-teriha": {
   "file": "models/ki-teriha.glb",
-  "bytes": 4046908,
+  "bytes": 2600816,
   "materials": [
    "bark",
    "calo",
@@ -8027,7 +8037,7 @@
  },
  "kirikabu": {
   "file": "models/kirikabu.glb",
-  "bytes": 2516840,
+  "bytes": 407564,
   "materials": [
    "bark",
    "end",
@@ -8340,7 +8350,7 @@
  },
  "koya-hashira": {
   "file": "models/koya-hashira.glb",
-  "bytes": 1002532,
+  "bytes": 67868,
   "materials": [
    "end",
    "wood"
@@ -8489,7 +8499,7 @@
  },
  "koya-keta": {
   "file": "models/koya-keta.glb",
-  "bytes": 1962428,
+  "bytes": 83572,
   "materials": [
    "end",
    "rope",
@@ -8639,7 +8649,7 @@
  },
  "koya-kui": {
   "file": "models/koya-kui.glb",
-  "bytes": 1029528,
+  "bytes": 94824,
   "materials": [
    "end",
    "wood"
@@ -8846,7 +8856,7 @@
  },
  "koya-yane": {
   "file": "models/koya-yane.glb",
-  "bytes": 1964960,
+  "bytes": 87208,
   "materials": [
    "drift",
    "end",
@@ -8996,7 +9006,7 @@
  },
  "kusatobera": {
   "file": "models/kusatobera.glb",
-  "bytes": 1529644,
+  "bytes": 1258440,
   "materials": [
    "petal",
    "scae",
@@ -9073,9 +9083,19 @@
    "shape: own, from the owner-approved sample's shrub"
   ]
  },
+ "lantern": {
+  "file": "models/lantern.glb",
+  "bytes": 1222608,
+  "own": true
+ },
+ "lantern-slate": {
+  "file": "models/lantern-slate.glb",
+  "bytes": 92772,
+  "own": true
+ },
  "madara-ei": {
   "file": "models/madara-ei.glb",
-  "bytes": 827052,
+  "bytes": 175252,
   "materials": [
    "madara"
   ],
@@ -9137,7 +9157,7 @@
  },
  "makigoya": {
   "file": "models/makigoya.glb",
-  "bytes": 2504268,
+  "bytes": 187344,
   "materials": [
    "bamboo",
    "rope",
@@ -9216,7 +9236,7 @@
  },
  "manta": {
   "file": "models/manta.glb",
-  "bytes": 943752,
+  "bytes": 194128,
   "materials": [
    "manta"
   ],
@@ -9278,7 +9298,7 @@
  },
  "maruta": {
   "file": "models/maruta.glb",
-  "bytes": 1023968,
+  "bytes": 90420,
   "materials": [
    "drift",
    "end"
@@ -9369,7 +9389,7 @@
  },
  "monpanoki": {
   "file": "models/monpanoki.glb",
-  "bytes": 2294264,
+  "bytes": 850640,
   "materials": [
    "bark",
    "helio"
@@ -9448,7 +9468,7 @@
  },
  "namako-hitode": {
   "file": "models/namako-hitode.glb",
-  "bytes": 142864,
+  "bytes": 44356,
   "materials": [
    "atra",
    "linckia"
@@ -9527,7 +9547,7 @@
  },
  "nawa": {
   "file": "models/nawa.glb",
-  "bytes": 686984,
+  "bytes": 490688,
   "materials": [
    "husk"
   ],
@@ -9836,7 +9856,7 @@
  },
  "nendo-ike": {
   "file": "models/nendo-ike.glb",
-  "bytes": 501000,
+  "bytes": 56312,
   "materials": [
    "dot",
    "dugclay"
@@ -9900,7 +9920,7 @@
  },
  "nimaigai": {
   "file": "models/nimaigai.glb",
-  "bytes": 927644,
+  "bytes": 38080,
   "materials": [
    "shell"
   ],
@@ -9990,7 +10010,7 @@
  },
  "noyaki": {
   "file": "models/noyaki.glb",
-  "bytes": 2338888,
+  "bytes": 127884,
   "materials": [
    "bark",
    "end",
@@ -10082,7 +10102,7 @@
  },
  "oogata-gyo": {
   "file": "models/oogata-gyo.glb",
-  "bytes": 1701256,
+  "bytes": 638704,
   "materials": [
    "ohkii"
   ],
@@ -10318,9 +10338,14 @@
    "own"
   ]
  },
+ "rakko": {
+  "file": "models/rakko.glb",
+  "bytes": 1168316,
+  "own": true
+ },
  "rakko-ishi": {
   "file": "models/rakko-ishi.glb",
-  "bytes": 192600,
+  "bytes": 35652,
   "materials": [
    "rakko_stone"
   ],
@@ -10408,9 +10433,14 @@
    "shape: own"
   ]
  },
+ "rakko-tabemono": {
+  "file": "models/rakko-tabemono.glb",
+  "bytes": 103984,
+  "own": true
+ },
  "ryuboku": {
   "file": "models/ryuboku.glb",
-  "bytes": 415188,
+  "bytes": 149224,
   "materials": [
    "drift"
   ],
@@ -10487,7 +10517,7 @@
  },
  "sagyodai": {
   "file": "models/sagyodai.glb",
-  "bytes": 2009020,
+  "bytes": 136380,
   "materials": [
    "bark",
    "end",
@@ -10580,7 +10610,7 @@
  },
  "sakana": {
   "file": "models/sakana.glb",
-  "bytes": 2568580,
+  "bytes": 1191904,
   "materials": [
    "glass",
    "sakana"
@@ -11259,7 +11289,7 @@
  },
  "sakumotsu": {
   "file": "models/sakumotsu.glb",
-  "bytes": 607044,
+  "bytes": 103500,
   "materials": [
    "hau",
    "stem"
@@ -11395,7 +11425,7 @@
  },
  "sanbashi-hashira": {
   "file": "models/sanbashi-hashira.glb",
-  "bytes": 971424,
+  "bytes": 37884,
   "materials": [
    "drift",
    "end"
@@ -11473,7 +11503,7 @@
  },
  "sanbashi-ishi": {
   "file": "models/sanbashi-ishi.glb",
-  "bytes": 635668,
+  "bytes": 72296,
   "materials": [
    "rock"
   ],
@@ -11608,7 +11638,7 @@
  },
  "sanbashi-ita": {
   "file": "models/sanbashi-ita.glb",
-  "bytes": 2918988,
+  "bytes": 103232,
   "materials": [
    "bark",
    "drift",
@@ -11759,7 +11789,7 @@
  },
  "sango-eda": {
   "file": "models/sango-eda.glb",
-  "bytes": 969444,
+  "bytes": 827796,
   "materials": [
    "polyp"
   ],
@@ -11952,7 +11982,7 @@
  },
  "sango-katamari": {
   "file": "models/sango-katamari.glb",
-  "bytes": 491320,
+  "bytes": 145560,
   "materials": [
    "brainskin",
    "pits"
@@ -12088,7 +12118,7 @@
  },
  "sango-taku": {
   "file": "models/sango-taku.glb",
-  "bytes": 258500,
+  "bytes": 76924,
   "materials": [
    "nubs"
   ],
@@ -12165,7 +12195,7 @@
  },
  "sango-yawaraka": {
   "file": "models/sango-yawaraka.glb",
-  "bytes": 850316,
+  "bytes": 653020,
   "materials": [
    "flesh",
    "softskin",
@@ -12476,7 +12506,7 @@
  },
  "sekkai": {
   "file": "models/sekkai.glb",
-  "bytes": 1373420,
+  "bytes": 117644,
   "materials": [
    "ash",
    "dot",
@@ -12630,7 +12660,7 @@
  },
  "shako": {
   "file": "models/shako.glb",
-  "bytes": 227700,
+  "bytes": 147176,
   "materials": [
    "mantle",
    "scute"
@@ -12882,7 +12912,7 @@
  },
  "shitakusa": {
   "file": "models/shitakusa.glb",
-  "bytes": 1108548,
+  "bytes": 96916,
   "materials": [
    "calo",
    "hau"
@@ -12992,7 +13022,7 @@
  },
  "takezao": {
   "file": "models/takezao.glb",
-  "bytes": 1895160,
+  "bytes": 188044,
   "materials": [
    "bamboo",
    "rope"
@@ -13128,7 +13158,7 @@
  },
  "takigi": {
   "file": "models/takigi.glb",
-  "bytes": 1699364,
+  "bytes": 93696,
   "materials": [
    "bark",
    "end"
@@ -13265,7 +13295,7 @@
  },
  "tako": {
   "file": "models/tako.glb",
-  "bytes": 998152,
+  "bytes": 282956,
   "materials": [
    "tako"
   ],
@@ -13342,7 +13372,7 @@
  },
  "tana": {
   "file": "models/tana.glb",
-  "bytes": 1960632,
+  "bytes": 82988,
   "materials": [
    "drift",
    "end",
@@ -13470,7 +13500,7 @@
  },
  "tataki-dai": {
   "file": "models/tataki-dai.glb",
-  "bytes": 2194276,
+  "bytes": 120236,
   "materials": [
    "drift",
    "end",
@@ -13633,7 +13663,7 @@
  },
  "tsubo": {
   "file": "models/tsubo.glb",
-  "bytes": 868468,
+  "bytes": 416064,
   "materials": [
    "dot",
    "rawpot"
@@ -14027,7 +14057,7 @@
  },
  "tsuchi": {
   "file": "models/tsuchi.glb",
-  "bytes": 295288,
+  "bytes": 93672,
   "materials": [
    "dugclay"
   ],
@@ -14162,7 +14192,7 @@
  },
  "tsumi-ishi": {
   "file": "models/tsumi-ishi.glb",
-  "bytes": 644312,
+  "bytes": 80920,
   "materials": [
    "rock"
   ],
@@ -14355,7 +14385,7 @@
  },
  "tsunomegani": {
   "file": "models/tsunomegani.glb",
-  "bytes": 260500,
+  "bytes": 61724,
   "materials": [
    "tsunomegani"
   ],
@@ -14418,7 +14448,7 @@
  },
  "umi-iwa": {
   "file": "models/umi-iwa.glb",
-  "bytes": 992228,
+  "bytes": 755996,
   "materials": [
    "reefrock"
   ],
@@ -15132,7 +15162,7 @@
  },
  "umi-kakera": {
   "file": "models/umi-kakera.glb",
-  "bytes": 104028,
+  "bytes": 42256,
   "materials": [
    "rubble",
    "shell"
@@ -15271,7 +15301,7 @@
  },
  "umigame": {
   "file": "models/umigame.glb",
-  "bytes": 933192,
+  "bytes": 257020,
   "materials": [
    "umigame"
   ],
@@ -15409,7 +15439,7 @@
  },
  "uni": {
   "file": "models/uni.glb",
-  "bytes": 1061428,
+  "bytes": 118280,
   "materials": [
    "shell",
    "urchin"
@@ -15501,7 +15531,7 @@
  },
  "utsubo": {
   "file": "models/utsubo.glb",
-  "bytes": 1458160,
+  "bytes": 173792,
   "materials": [
    "utsubo"
   ],
@@ -15639,7 +15669,7 @@
  },
  "wakagi": {
   "file": "models/wakagi.glb",
-  "bytes": 3664312,
+  "bytes": 1078324,
   "materials": [
    "bark",
    "calo",
@@ -15895,7 +15925,7 @@
  },
  "yashi-gara": {
   "file": "models/yashi-gara.glb",
-  "bytes": 515868,
+  "bytes": 319552,
   "materials": [
    "husk"
   ],
@@ -16146,7 +16176,7 @@
  },
  "yashi-seni": {
   "file": "models/yashi-seni.glb",
-  "bytes": 626120,
+  "bytes": 429824,
   "materials": [
    "husk"
   ],
@@ -16410,7 +16440,7 @@
  },
  "yashigani": {
   "file": "models/yashigani.glb",
-  "bytes": 383048,
+  "bytes": 87832,
   "materials": [
    "yashigani"
   ],

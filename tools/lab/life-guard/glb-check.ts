@@ -23,6 +23,7 @@ const unfit = () => {
 const { base, close } = await serve(root, path.join(out, '.vite'), (u, res) => {
   if (u === '/tools/lab/life-guard/start.bin') { send(res, path.join(here, 'start.json.gz')); return true; }
   if (u === '/model-under-test.glb') { setTimeout(() => send(res, glb), 40); return true; }   // (a reply that takes its time, as a network does)
+  if (/^\/tex\/[\w.-]+$/.test(u)) { setTimeout(() => send(res, path.join(root, 'public/models', u)), 40); return true; }   // (the pictures a file of public/models names: GLB=public/models/ie-kaya.glb)
   if (u === '/unfit-model.glb') { setTimeout(() => res.end(unfit()), 40); return true; }
   return false;
 });
