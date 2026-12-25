@@ -31,7 +31,9 @@ Math.random = mulberry32(7);
 const f = () => 2, T: any = { ground: f, floor: f, top: f, landCover: () => ({ can: 0, sand: 1 }), vegH: () => 0, solids: new Solids() };
 const R: any = makeResidents({ id: 'kayama', lat: 24.37, lon: 124.03, f } as any, T, ['テスト魚'], ['テスト鳥']);
 const V = R.village, lab = R.lab, lantern = R.list.find((r: any) => r.id === 'lantern');
-R.list.forEach((o: any, i: number) => { if (o !== lantern) { o.pos.set(2000 + i * 200, 2, 2000); o.task = { kind: 'wander', x: o.pos.x, z: o.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true }; } });
+// (the others well out of the way, yet within what a search for a way goes through: from 3.5 km off it finds none, and now it
+// is looked for again every ten minutes — two days of that took the check past its two minutes)
+R.list.forEach((o: any, i: number) => { if (o !== lantern) { o.pos.set(1000 + i * 100, 2, 1000); o.task = { kind: 'wander', x: o.pos.x, z: o.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true }; } });
 R.setBrain(null);
 const POT = 'm03x_air_barometer_pot', hourOf = (ms: number) => (((ms / 3.6e6 + 9) % 24) + 24) % 24;
 const run = (secs: number, until?: () => boolean) => { for (let i = 0; i < secs * 4; i++) { now += 250; lantern.battery = 1; R.update(0.25, now, new THREE.Vector3(0, 50, 0)); if (until?.()) return true; } return false; };

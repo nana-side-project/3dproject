@@ -56,7 +56,7 @@ const findPath = profed('道探し', findPathRaw), stepSearch = profed('道探�
 /** How many cells of a long search are gone through in one frame (robots/path.ts searchAll): this many, or as many a
  *  second of the world where its frames are long — some ten milliseconds a frame on screen, a few seconds in all where
  *  there is truly no way. */
-const SEARCH_FRAME = 1500, SEARCH_S = 20000;
+const SEARCH_FRAME = 1500, SEARCH_S = 10000;
 /** How deep the tide may be over the shore and a body still walk through it (m): the husks' standing spot (+0.47 m) is
  *  0.44 m under at the year's highest tide (science 2026-10-21). */
 const WADE_M = 0.5;
@@ -3294,11 +3294,12 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // second and more. The long way round first: back the way it came, round a bay — life-run 2026-10-09; one that swims,
         // round by the water, where it came ashore and the land does not join up. A walker found standing in the shallows wades
         // back to the land, not stopped there for want of a dry way. And last the other grids: a narrow gap can fall between
-        // the cells of the usual one; science on #221, 12/25)
+        // the cells of the usual one; science on #221, 12/25. Not past 640 m: there the cells widen no more, and a finer grid
+        // is more than a search goes through)
         if (!pts) {
           const own = costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost);
           S ??= { by: searchAll(r.pos.x, r.pos.z, tx, tz, [...(d0 > 20 ? [{ cost: own, wide: true }] : []),
-            ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...otherGrids(own)]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs };
+            ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...(d0 <= 640 ? otherGrids(own) : [])]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs };
           S.t = clockMs;
           if (!stepSearch(S.by, Math.max(SEARCH_FRAME, SEARCH_S * dt))) { (r.mo as any).search = S; (r.mo as any).lastPlan = undefined; r.path = undefined; r.went = 'looking'; r.walk = 0; return false; }
           pts = S.by.way;
