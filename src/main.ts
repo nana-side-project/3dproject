@@ -264,8 +264,7 @@ function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; con
 const cam2Faces = new WeakMap<object, { who: any; a: number; t: number }>();
 function cam2Who(r: any, now = false) {
   let f = cam2Faces.get(r); if (!f) { const g = { who: null as any, a: r.head ?? 0, t: -1e9 }; g.who = Object.create(r, { head: { get: () => g.a } }); cam2Faces.set(r, f = g); }
-  const h = r.head ?? 0; let a: number = (cur?.residents as any)?.acting?.drawnFace?.(r.id) ?? h; if (now) a = h + 0.5 * Math.atan2(Math.sin(a - h), Math.cos(a - h));   // (at once: between where it means to look and where it looks this moment, which may be a glance)
-  const t = U.uTime.value as number, dt = t - f.t; f.t = t;
+  const a: number = (cur?.residents as any)?.acting?.drawnFace?.(r.id) ?? r.head ?? 0, t = U.uTime.value as number, dt = t - f.t; f.t = t;
   f.a = now || dt < 0 || dt > 2 ? a : f.a + Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * (1 - Math.exp(-dt / 1.5)); return f.who;
 }
 const cam2Built = { n: '', of: null as any, l: [] as ReturnType<typeof houseSolids> };
