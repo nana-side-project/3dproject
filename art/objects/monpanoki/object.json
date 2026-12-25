@@ -4,8 +4,8 @@
  "note": "Unit size: the island scales it by 2.4 to 4. Foot at the origin.",
  "states": { "whole": { "frozen": { "min": [-0.665, -0.008, -0.592], "max": [0.595, 0.945, 0.656], "tol": 0.02 } } },
  "old": { "whole": { "from": "src/ocean/shore.ts", "get": "fineGeos().heliotrope" } },
- "triangles": { "near": 8000, "mid": 1500, "far": 250, "shadow": 250 }, "upto": { "near": 12, "mid": 45 },
- "materials": 2, "bytes": 1000000, "sway": "plant",
+ "triangles": { "near": 20000, "mid": 2500, "far": 250, "shadow": 250 }, "upto": { "near": 8, "mid": 40 },
+ "materials": 2, "bytes": 1900000, "sway": "plant",
  "stage": { "scale": 3.0, "sample": "Scaevola", "cam": { "fill": 0.72 }, "close": { "fill": 1.7, "tilt": 10, "up": 0.1 } },
  "sources": [ "leaf pictures: the kit's own (art/kit/tex.py)", "bark picture: japanese_camphor_bark, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "shape: own" ]
 }

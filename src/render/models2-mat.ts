@@ -237,6 +237,11 @@ void main(){
   float gold = smoothstep(-0.06, 0.04, uAirSun.y) * (1.0 - smoothstep(0.16, 0.42, uAirSun.y));   // (a low sun's own colour in the leaves: olive and amber, no lemon)
   vec3 through = mix(vec3(1.9, 1.75, 0.6), vec3(1.75, 1.22, 0.42), gold);
   vec3 dirL = S * vis * (max(nl, 0.0) * (1.0 - tr) + max(-nl, 0.0) * tr * through);
+  #ifdef M_LEAF
+  // (a leaf under other leaves is not in the dark: what sun falls through those above it reaches it, green, and goes on through
+  // it — seen from below a crown glows a little. Not in its heart: V)
+  dirL += S * (1.0 - vis) * all * smoothstep(0.02, 0.4, V) * tr * through * 0.16;
+  #endif
   // (the other of the two lights, the lower one, as the land has it: unshadowed, and nearly nothing)
   vec3 L1 = mix(uAirMoon, uAirSun, uL2Dir.w); dirL += mix(uL2Moon, uL2Sun, uL2Dir.w) * max(dot(n, L1), 0.0);
   float lit = mix(0.45, 1.0, smoothstep(0.25, 0.85, all));

@@ -156,3 +156,34 @@ blade('pand',[('3f6f35','6f9a4a','c3b777'),('2f5a2c','527f3c','a89c5c'),('7fae4c
 R=np.random.default_rng(191)
 leaves('helio',[('7d9474','a3b596','c3cdb4'),('647d60','8aa080','a8b59a'),('a9bd98','cbd8ba','e0e6cf'),('b59a5a','ccb67c','a08048')],'d9e2ca',9,2.0,.22,.05)
 leaves('hau',[('3f7a30','639a3e','90b552'),('316828','4c8534','729c44'),('7aac42','a6cc62','c8dc88'),('c29a34','dcbc58','b0692c')],'c8da8c',6,3.4,.34,.045)
+# ---- yuuna (sea hibiscus): a heart whose nine ribs all start at the foot, bent towards the tip, with side veins between them and a fine net. Same four columns; the foot stands .13/1.13 up the picture (leaf.py FOOT)
+def soft(a,s): r=int(s*3); k=np.exp(-(np.arange(-r,r+1)/s)**2/2); k/=k.sum(); f=lambda x: np.convolve(np.pad(x,r,mode='edge'),k,'valid'); return np.apply_along_axis(f,1,np.apply_along_axis(f,0,a))
+def palmate(name,cols,vein,seed):
+    H,Wc=1024,256; yy,xx=np.mgrid[0:H,0:Wc]; v=((1-(yy+.5)/H)-.01)/.98*1.13-.13; u=((xx+.5)/Wc-.5)/.92; P=np.stack([u,v],-1)
+    def line(p,w0,w1):   # how much of a pixel lies on a vein that thins from w0 to w1
+        o=np.zeros((H,Wc)); n=len(p)-1
+        for i in range(n): a,d=p[i],p[i+1]-p[i]; t=np.clip(((P-a)@d)/max(d@d,1e-9),0,1); q=np.linalg.norm(P-a-t[...,None]*d,axis=-1); w=w0+(w1-w0)*(i+t)/n; o=np.maximum(o,np.exp(-(q/w)**2))
+        return o
+    def bow(a,th,L,turn,n=9): s=np.linspace(0,1,n); ang=th-turn*s; st=np.stack([np.sin(ang),np.cos(ang)],1)*L/(n-1); return a+np.concatenate([[[0,0]],np.cumsum(st[1:],0)])
+    big=line(np.array([[0,0],[0,.5],[0,1.]]),.0105,.0025); side=np.zeros((H,Wc)); rr=np.random.default_rng(seed)
+    for th,L in((26,.78),(56,.66),(92,.53),(138,.30)):
+        for g in(1,-1):
+            p=bow(np.zeros(2),math.radians(th),L,math.radians(th*.42)); p[:,0]*=g; big=np.maximum(big,line(p,.0075,.0016)*.85)
+            for k in(2,3,4,5,6,7):
+                d=p[min(k+1,8)]-p[k]; a=math.atan2(d[0]*g,d[1])
+                for h,l in((.75,.15),(-.70,.13)):
+                    if th==138 and h>0: continue
+                    q=bow(np.array([p[k][0]*g,p[k][1]]),a+h,l*(1.1-.06*k),h*.45,5); q[:,0]*=g; side=np.maximum(side,line(q,.0036,.0014))
+    for k in range(7):
+        for g in(1,-1): q=bow(np.array([0,.24+.095*k+.012*g]),.80,.25*(1.06-.13*k),.45,6); q[:,0]*=g; side=np.maximum(side,line(q,.0045,.0015))
+    g=40; J=rr.random((g+8,g+8,2)); c=np.stack([(v+.2)*g*.8,(u+.6)*g*.8],-1); b=np.floor(c).astype(int); D=np.full((H,Wc),9.); D2=D.copy()   # the net: walls of small cells
+    for a in(-1,0,1):
+        for e in(-1,0,1): q=b+[a,e]; d=np.linalg.norm(c-(q+J[q[...,0]%(g+8),q[...,1]%(g+8)]),axis=-1); D2=np.where(d<D,D,np.minimum(D2,d)); D=np.minimum(D,d)
+    net=ss(.13,.0,D2-D); al=[];hs=[]
+    for k,(c0,c1,edge) in enumerate(cols):
+        n=noise(H,Wc,2,1.8,ax=2.5,seed=seed+k); f=noise(H,Wc,20,1.,ax=3,seed=seed+9+k); c_=lerp(hexc(c0),hexc(c1),np.clip(.42+.24*n+.25*(v-.4),0,1)); near=soft(np.maximum(big,side*.7),5)
+        c_=lerp(c_,hexc(c1),np.clip(near*.9,0,.6)); c_=lerp(c_,hexc(vein),np.clip(big*.80+side*.34+net*.07,0,1)); c_=lerp(c_,hexc(edge),ss(.40,.56,np.hypot(u,np.maximum(0,(v-.35)*.62))+.02*n)*.30); c_*=(1+.03*f)[...,None]
+        al.append(c_); hs.append(-(big*2.2+soft(big,4)*2.2)-side*1.3-net*.22+.03*f)
+    save(name+'_d.png',np.concatenate(al,1)); nrm(name+'_n.png',np.concatenate(hs,1),2.2)
+import math
+palmate('yuuna',[('3c762f','5c963a','86aa50'),('2f6427','477f32','6a9440'),('79a842','a4c860','c4d684'),('c29a34','dcbc58','b0692c')],'c2d488',211)

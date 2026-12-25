@@ -1,6 +1,7 @@
 # モンパノキ: a thick, crooked, corrugated trunk, limbs spreading like an umbrella, and at every twig's end a whorl of silver, silky, spoon-shaped leaves;
 # here and there a flat spray of small white flowers curled like a scorpion's tail.
 from helpers import *
+from leaf import spirals
 PADS=[((-.02,.00,.665),(.27,.27,.225),17),((.32,.06,.575),(.24,.24,.20),13),((.12,.35,.560),(.25,.22,.20),13),((-.26,.30,.560),(.23,.23,.19),12),((-.38,-.05,.555),(.23,.24,.20),13),((-.17,-.36,.530),(.24,.22,.19),12),((.20,-.32,.545),(.24,.23,.19),12)]
 SHAPES['monpa']=[(.28,.30),(.70,.52),(.80,.37)]   # spoon-shaped, widest well out, round at the end (the kit's helio outline ends square at six triangles)
 FORK=V(.03,.02,.225)
@@ -48,13 +49,13 @@ def build(o):
     o.shape('whole','near'); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); pos,ax,out,lum,pad=shoots(rng,.80); ends=limbs(w,'near')
     for q in range(len(pos)):
         m,e=ends[pad[q]]; s=m+(e-m)*rng.uniform(.55,1.0); mid=s+(pos[q]-s)*.5+[0,0,-.018]; v,f,uv,c=tube([s,mid,pos[q]],[.0095,.0085,.0075],3,3,uvs=(.05,.16)); w.add(v,f,uv,c*[1.55,1.80,2.0])
-    for k,det in((0,(6,6,4)),): rosettes(lb,pos,ax,out,.140,12,rng,shape='monpa',width=.40,detail=det,el=(-.30,1.20),lum=lum,dark=(.86,.26),young=.66,old=.05,tint=(1.0,1.04,1.18),bend=(.08,.30),size=(1.05,-.52))
+    spirals(lb,(rng,out,lum,pos,ax,np.ones(len(pos))),.138,14,((6,2),(5,1),(4,1)),width=.39,el=(-.40,1.25),size=(1.05,.42),dark=(.90,.24),young=.70,old=.03,shape='helio',bend=(.45,1.0),cup=(.18,.38),tint=(1.0,1.04,1.16))
     flowers(lb,pos,ax,rng,8,True); w.out('wood','bark',smooth=180); lb.out('leaves','helio',smooth=180)
     # mid: fewer, larger leaves
     o.shape('whole','mid'); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); pos,ax,out,lum,pad=shoots(rng,.54,-.42); ends=limbs(w,'mid')
     for q in range(len(pos)): # one long triangle for each twig, so that no whorl hangs in the air
         m,e=ends[pad[q]]; a=m+(e-m)*.8; d=unit(pos[q]-a); s_=unit(np.cross(d,[.2,.3,1.])); g=unit(np.cross(s_,d)); g=g if g[2]>0 else -g; T=[a-s_*.013,a+s_*.013,pos[q]+ax[q]*.01]; T=T if np.dot(np.cross(T[1]-T[0],T[2]-T[0]),unit(V(*pos[q])*[1,1,0]+[0,0,-.4]))>0 else [T[1],T[0],T[2]]; w.add(T,[[0,1,2]],[[.05,.1],[.1,.1],[.07,.6]],np.tile([.95,1.08,1.2],(3,1)))
-    rosettes(lb,pos,ax,out,.185,9,rng,shape='monpa',width=.44,detail=(4,2,2),el=(-.25,1.15),lum=lum,dark=(.72,.30),tint=(1.0,1.04,1.18),young=.62,old=.04,bend=(.08,.26),size=(1.05,-.45)); flowers(lb,pos,ax,rng,8,False); w.out('wood_m','bark',smooth=180); lb.out('leaves_m','helio',smooth=180)
+    spirals(lb,(rng,out,lum,pos,ax,np.ones(len(pos))),.170,9,((3,0),(2,0),(2,0)),width=.44,el=(-.30,1.2),size=(1.05,.50),dark=(.80,.28),young=.66,old=.02,shape='helio',tint=(1.0,1.04,1.16)); flowers(lb,pos,ax,rng,8,False); w.out('wood_m','bark',smooth=180); lb.out('leaves_m','helio',smooth=180)
     for lod,sh in(('far',1),('shadow',.92)):
         o.shape('whole',lod); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); limbs(w,lod); tufts(lb,rng,190,.165*sh,.13*sh,sh); w.out('wood_'+lod,'bark',smooth=180); lb.out('leaves_'+lod,'helio',smooth=180)
     for l in('near','mid','far','shadow'): print(l,*[x.round(3) for x in o.bounds('whole',l)])

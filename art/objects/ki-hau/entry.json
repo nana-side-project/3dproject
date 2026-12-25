@@ -7,16 +7,16 @@
   "a",
   "b"
  ],
- "bytes": 3512568,
- "pictureBytes": 1441360,
+ "bytes": 5429040,
+ "pictureBytes": 1574122,
  "pictures": {
-  "hau_d.png": {
+  "yuuna_d.png": {
    "px": 1024,
-   "bytes": 144100
+   "bytes": 140240
   },
-  "hau_n.png": {
+  "yuuna_n.png": {
    "px": 1024,
-   "bytes": 359308
+   "bytes": 495930
   },
   "japanese_camphor_bark_diff.jpg": {
    "px": 1024,
@@ -29,13 +29,13 @@
  },
  "materials": [
   "bark",
-  "hau",
-  "petal"
+  "petal",
+  "yuuna"
  ],
  "states": {
   "a": {
    "near": {
-    "triangles": 15985,
+    "triangles": 41959,
     "draws": 3,
     "min": [
      -0.7061,
@@ -49,7 +49,7 @@
     ]
    },
    "mid": {
-    "triangles": 3991,
+    "triangles": 5384,
     "draws": 3,
     "min": [
      -0.7061,
@@ -63,7 +63,7 @@
     ]
    },
    "far": {
-    "triangles": 996,
+    "triangles": 896,
     "draws": 2,
     "min": [
      -0.7061,
@@ -93,7 +93,7 @@
   },
   "b": {
    "near": {
-    "triangles": 15981,
+    "triangles": 41967,
     "draws": 3,
     "min": [
      -0.759,
@@ -107,7 +107,7 @@
     ]
    },
    "mid": {
-    "triangles": 3993,
+    "triangles": 5384,
     "draws": 3,
     "min": [
      -0.759,
@@ -121,7 +121,7 @@
     ]
    },
    "far": {
-    "triangles": 996,
+    "triangles": 896,
     "draws": 2,
     "min": [
      -0.759,
@@ -151,8 +151,8 @@
   }
  },
  "upto": {
-  "near": 12,
-  "mid": 35
+  "near": 9,
+  "mid": 40
  },
  "anchors": {
   "a_trunk_base": {

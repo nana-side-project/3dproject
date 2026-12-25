@@ -6,8 +6,8 @@
   "a": { "frozen": { "min": [-0.706, -0.0569, -0.715], "max": [0.737, 1, 0.603], "tol": 0.01 } },
   "b": { "frozen": { "min": [-0.759, -0.0559, -0.590], "max": [0.784, 1, 0.131], "tol": 0.01 } } },
  "old": { "a": { "from": "src/ocean/forest.ts", "get": "treeGeo(1,false,18)" }, "b": { "from": "src/ocean/forest.ts", "get": "treeGeo(1,false,114)" } },
- "triangles": { "near": 16000, "mid": 4000, "far": 1000, "shadow": 400 }, "upto": { "near": 12, "mid": 35 },
- "materials": 3, "bytes": 2300000, "sway": "plant", "match": false, "needs": [ "a_trunk_base", "a_trunk_top", "b_trunk_base", "b_trunk_top" ],
+ "triangles": { "near": 42000, "mid": 5400, "far": 900, "shadow": 400 }, "upto": { "near": 9, "mid": 40 },
+ "materials": 3, "bytes": 9000000, "sway": "plant", "match": false, "needs": [ "a_trunk_base", "a_trunk_top", "b_trunk_base", "b_trunk_top" ],
  "anchors": { "a_trunk_base": { "at": [0, -0.0569, 0] }, "a_trunk_top": { "at": [-0.1249, 0.3237, -0.0987] }, "b_trunk_base": { "at": [0, -0.0559, 0] }, "b_trunk_top": { "at": [-0.2206, 0.2891, -0.0504] } },
  "stage": { "scale": 4.5, "sample": "Bench" },
  "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
