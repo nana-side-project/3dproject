@@ -1,0 +1,83 @@
+// Headless check (a way that falls between the cells of the search; science on #221, 12/25). A way is looked for on a grid
+// whose cells' middles only are tried, so a narrow gap between two of them reads as "no way" — Dot, on the shore at
+// (-58.8, -165.6) as the gathering began, stood there 126 minutes, refused every second.
+//  1 a wall with one gap between two cells: none on the usual grid, found on the others; the gap filled: none on any
+//  2 the same search a little at a time comes to the same way as all at once
+//  3 on the island as built, put where it failed as the gathering begins (evening and morning): Dot sits at the fire within
+//    ten minutes
+//  4 a far place walled round: the long searches are gone through a little each frame, none of them long, and it ends in "no
+//    way", said once — not begun again while it is fresh
+//  5 shut in as the gathering begins, the way opened a quarter of an hour later: the ten minutes' wait ends though it is
+//    refused every second, and it sets off within ten minutes more
+// Usage: npx tsx --import ./scripts/node-assets.mjs scripts/way-gap-check.ts
+import './node-land';
+import * as THREE from 'three';
+import { performance } from 'node:perf_hooks';
+import { findPath, otherGrids, searchAll } from '../src/robots/path';
+
+const START = '2026-11-12T08:00:00+09:00'; let sim = Date.parse(START); Date.now = () => sim;
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
+let bad = 0;
+const want = (what: string, ok: boolean, got: unknown = '') => { if (!ok) bad++; console.log(`${what}: ${got} ${ok ? 'ok' : 'FAIL'}`); };
+
+{ // 1, 2 (from (0, 0) to (20, 0): the grid begins at -25, cells a metre wide, their middles at the halves)
+  const wall = (gap: boolean) => (x: number, z: number) => Math.abs(x - 10) < 0.8 && !(gap && Math.abs(z - 4) < 0.3) ? Infinity : 1;
+  const to = [0, 0, 20, 0] as const, all = (gap: boolean, by = Infinity) => { const s = searchAll(...to, otherGrids(wall(gap))); let n = 1; while (!s.step(by)) n++; return { way: s.way, n }; };
+  const usual = findPath(...to, wall(true)), way = all(true).way, none = all(false).way;
+  const through = !!way?.some(([x, z]) => Math.abs(x - 10) < 2.5 && Math.abs(z - 4) < 0.8);
+  want('1 a gap between two cells: none on the usual grid, found on the others, through the gap', !usual && through, `usual ${usual ? 'a way' : 'none'}, others ${JSON.stringify(way)}`);
+  want('1 the gap filled: none on any', none === null, JSON.stringify(none));
+  const bit = all(true, 100), bitNone = all(false, 100);
+  want('2 a little at a time, the same', JSON.stringify(bit.way) === JSON.stringify(way) && bit.n > 5 && bitNone.way === null, `${bit.n} steps to the way, ${bitNone.n} to none`);
+}
+
+const { mulberry32 } = await import('../src/core/math'); Math.random = mulberry32(2);
+const { loadLand } = await import('../src/ocean/land');
+const { DOTWORLD } = await import('../src/data/locations');
+const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far);
+const { buildOcean } = await import('../src/ocean/build');
+const fakeEl = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }), addEventListener() {}, removeEventListener() {} });
+Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: fakeEl, createElementNS: fakeEl, getElementById: () => null } });
+const R: any = buildOcean(loc).residents, cam = new THREE.Vector3(0, 50, 0), dot = R.list.find((r: any) => r.id === 'dot');
+R.setBrain(null);
+const step = (dt = 1) => { sim += dt * 1000; R.update(dt, sim, cam); dot.battery = 1; };
+/** On to the next hr o'clock (JST) — nothing lived between — and Dot put at (x, z) with nothing in hand or in mind. */
+const put = (hr: number, x: number, z: number) => {
+  const d = new Date(sim + 9 * 3.6e6); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + (hr - 9) * 3.6e6; while (t < sim) t += 86400e3; sim = t;
+  dot.pos.set(x, R.pierHost.G(x, z), z); dot.task = null; dot.talk = dot.resume = dot.path = dot.goal = dot.went = undefined; dot.holding = ''; dot.stuck = false; dot.wet = false; dot.mo.noWay = []; dot.mo.lastPlan = dot.mo.search = undefined;
+};
+const rocks: any[] = []; R.solids.changing(() => rocks);
+const ring = (x: number, z: number, rad: number, put = (o: any) => { rocks.push(o); }) => { for (let a = 0; a < 6.28; a += 0.5 / rad) put({ kind: 'rock', x: x + Math.cos(a) * rad, z: z + Math.sin(a) * rad, r: 0.45, y0: -5, y1: 9 }); };
+const atFire = () => dot.task?.kind === 'fire' && dot.task.arrived;
+R.update(1, sim, cam);
+
+for (const [when, hr, x, z] of [['evening', 18.9, -58.8, -165.6], ['evening', 18.9, 87.32, -117.61], ['evening', 18.9, 2.62, -105.55], ['morning', 8.85, -58.8, -165.6]] as const) { // 3
+  put(hr, x, z); let s = 0; while (s < 600 && !atFire()) { step(1); s++; }
+  want(`3 ${when}, from (${x}, ${z}): at the fire within ten minutes`, atFire(), atFire() ? `${(s / 60).toFixed(1)} min` : `${dot.task?.kind ?? 'nothing'}, went ${dot.went}, at ${dot.pos.x.toFixed(1)}, ${dot.pos.z.toFixed(1)}`);
+}
+{ // 4 (frames of a twentieth of a second, as on screen)
+  const tx = -91.51, tz = -207.26; put(10, 80.2, -78.2); ring(tx, tz, 3, (o) => R.solids.add(o));
+  const go = () => { if (dot.task?.kind !== 'survey') dot.task = { kind: 'survey', x: tx, z: tz, act: 'look', dur: 5, t: 0, arrived: false }; };
+  dot.task = { kind: 'wander', x: dot.pos.x, z: dot.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true }; for (let k = 0; k < 10; k++) step(1);   // (the others set off first: their searches are not these)
+  dot.task = null; let looking = 0, worst = 0, first = 0, begun = 0, was = '', refusedAt = -1;
+  for (let k = 0; k < 1200; k++) {
+    go(); const t = performance.now(); step(0.05); const ms = performance.now() - t;
+    if (dot.went === 'looking') { looking++; if (was !== 'looking') { begun++; first = ms; } else worst = Math.max(worst, ms); }
+    if (dot.went === 'no way' && refusedAt < 0) refusedAt = k;
+    was = dot.went;
+  }
+  want('4 a far place walled round: looked for over many frames, then no way, and not looked for again', looking > 50 && begun === 1 && refusedAt > 0 && !!R.noWayHost.at(dot, tx, tz),
+    `${looking} frames looking, no way after ${(refusedAt * 0.05).toFixed(1)} s, begun ${begun} time(s)`);
+  // (the worst of the frames is told, and held only to well under the half second it was all to be kept from: the machine may be loaded)
+  want('4 none of those frames long', worst < 250, `the frame of the short searches ${first.toFixed(0)} ms; of the ${looking - 1} after it, the longest ${worst.toFixed(0)} ms`);
+}
+{ // 5
+  const x = 40, z = -140; put(18.9, x, z); ring(x, z, 2);
+  let s = 0, refused = 0; for (; s < 900; s++) { step(1); if (dot.went === 'no way') refused++; }
+  rocks.length = 0; const n = R.noWayHost.at(dot, dot.mo.noWay[0]?.x, dot.mo.noWay[0]?.z)?.n ?? 0;
+  let more = 0; while (more < 1200 && Math.hypot(dot.pos.x - x, dot.pos.z - z) < 3) { step(1); more++; }
+  want('5 shut in at the gathering, then the way opened: it sets off within ten minutes more', refused > 700 && more <= 630, `refused ${n} times in a quarter of an hour; off ${(more / 60).toFixed(1)} min after`);
+}
+console.log(bad ? `\n${bad} FAILED` : '\nall ok');
+process.exit(bad ? 1 : 0);

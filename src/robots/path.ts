@@ -6,12 +6,43 @@
 
 export type Cost = (x: number, z: number) => number;
 
+/** A search under way. step(n): up to n more cells gone through; how many of the n are left if it came to its end, 0 if
+ *  it has not. At its end, `way` is what it found, or null. */
+export interface Search { step: (cells: number) => number; way: [number, number][] | null }
+
+/** The whole search at once. */
 export function findPath(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false): [number, number][] | null {
+  const s = search(sx, sz, tx, tz, cost, wide); s.step(Infinity); return s.way;
+}
+
+/** One try at a way: over which ground, how far round, on which grid (cells fine times the usual width, moved by shift cells). */
+export interface Try { cost: Cost; wide?: boolean; fine?: number; shift?: readonly [number, number] }
+/** The other grids a way is looked for on when it falls between the cells of the usual one (only their middles are
+ *  tried, a metre to four apart, so a narrow gap can lie between two of them): cells half as wide, then the grid moved by
+ *  half a cell one way, the other, and both. Each finds some the others miss (science on #221, 12/25). */
+export const otherGrids = (cost: Cost): Try[] => [{ cost, fine: 0.5 }, { cost, shift: [0.5, 0] }, { cost, shift: [0, 0.5] }, { cost, shift: [0.5, 0.5] }];
+/** One try after another until one finds a way, as one search. Where there is truly no way each is gone through to its end —
+ *  two or three seconds in all for 200 m, on the machine it was measured on — so it is there to be stepped a little each frame. */
+export function searchAll(sx: number, sz: number, tx: number, tz: number, tries: Try[]): Search {
+  let k = 0, now: Search | null = null;
+  const all: Search = { way: null, step(cells) {
+    let left = cells;
+    for (;;) {
+      const t = tries[k]; now ??= search(sx, sz, tx, tz, t.cost, t.wide, t.fine, t.shift);
+      left = now.step(left); if (!left) return 0;   // (not at its end yet: on from there next time)
+      if (now.way || k === tries.length - 1) { all.way = now.way; return left; }
+      now = null; k++;
+    }
+  } };
+  return all;
+}
+
+function search(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false, fine = 1, shift: readonly [number, number] = [0, 0]): Search {
   const dist = Math.hypot(tx - sx, tz - sz);
   // (wide: a way that may go a long way round — round a bay, back along the beach it came by — searched further out)
-  const C = Math.min(4, Math.max(1, dist / 160)), M = wide ? Math.max(90, dist) : Math.max(25, dist * 0.35);
-  const x0 = Math.min(sx, tx) - M, z0 = Math.min(sz, tz) - M;
-  const W = Math.ceil((Math.abs(tx - sx) + 2 * M) / C) + 1, H = Math.ceil((Math.abs(tz - sz) + 2 * M) / C) + 1, N = W * H;
+  const C = Math.min(4, Math.max(1, dist / 160)) * fine, M = wide ? Math.max(90, dist) : Math.max(25, dist * 0.35);
+  const x0 = Math.min(sx, tx) - M - shift[0] * C, z0 = Math.min(sz, tz) - M - shift[1] * C;
+  const W = Math.ceil((Math.abs(tx - sx) + 2 * M) / C + shift[0]) + 1, H = Math.ceil((Math.abs(tz - sz) + 2 * M) / C + shift[1]) + 1, N = W * H;
   const cx = (i: number) => x0 + (i % W + 0.5) * C, cz = (i: number) => z0 + (Math.floor(i / W) + 0.5) * C;
   const at = (x: number, z: number) => Math.min(H - 1, Math.max(0, Math.floor((z - z0) / C))) * W + Math.min(W - 1, Math.max(0, Math.floor((x - x0) / C)));
   const s = at(sx, sz), g = at(tx, tz);
@@ -34,10 +65,18 @@ export function findPath(sx: number, sz: number, tx: number, tz: number, cost: C
   };
   const hx = (i: number) => Math.hypot(cx(i) - tx, cz(i) - tz) / C;
   gs[s] = 0; push(hx(s), s);
-  let n = 0, found = false;
-  while (hf.length && n++ < 160000) {
-    const i = pop(); if (done[i]) continue; done[i] = 1;
-    if (i === g) { found = true; break; }
+  let n = 0;
+  const me: Search = { way: null, step(cells) {
+    let left = cells;
+    while (hf.length && n++ < 160000) {
+      const i = pop(); if (i === g && !done[i]) { me.way = taut(); return left; }
+      if (!done[i]) go(i);
+      if (--left <= 0) return 0;
+    }
+    return left;
+  } };
+  const go = (i: number) => {
+    done[i] = 1;
     const ix = i % W, iz = Math.floor(i / W);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dz) continue;
@@ -48,24 +87,26 @@ export function findPath(sx: number, sz: number, tx: number, tz: number, cost: C
       const ng = gs[i] + (dx && dz ? 1.414 : 1) * c;
       if (ng < gs[j]) { gs[j] = ng; from[j] = i; push(ng + hx(j), j); }
     }
-  }
-  if (!found) return null;
-  const cells: number[] = []; for (let i = g; i !== -1; i = from[i]) cells.push(i);
-  cells.reverse();
-  // pulled taut: from each point, straight on to the furthest one it can reach without crossing anything dearer
-  const free = (a: number, b: number) => {
-    const ax = cx(a), az = cz(a), bx = cx(b), bz = cz(b), L = Math.hypot(bx - ax, bz - az), k = Math.ceil(L / (C * 0.5));
-    const worst = Math.max(cellCost(a), cellCost(b));
-    for (let t = 1; t < k; t++) { const c = cellCost(at(ax + (bx - ax) * t / k, az + (bz - az) * t / k)); if (c > Math.max(1.2, worst)) return false; }
-    return true;
   };
-  const out: [number, number][] = [];
-  let a = 0;
-  while (a < cells.length - 1) {
-    let b = a + 1;
-    while (b + 1 < cells.length && free(cells[a], cells[b + 1])) b++;
-    out.push([cx(cells[b]), cz(cells[b])]); a = b;
-  }
-  if (out.length) out[out.length - 1] = [tx, tz]; else out.push([tx, tz]);
-  return out;
+  const taut = () => {
+    const cells: number[] = []; for (let i = g; i !== -1; i = from[i]) cells.push(i);
+    cells.reverse();
+    // pulled taut: from each point, straight on to the furthest one it can reach without crossing anything dearer
+    const free = (a: number, b: number) => {
+      const ax = cx(a), az = cz(a), bx = cx(b), bz = cz(b), L = Math.hypot(bx - ax, bz - az), k = Math.ceil(L / (C * 0.5));
+      const worst = Math.max(cellCost(a), cellCost(b));
+      for (let t = 1; t < k; t++) { const c = cellCost(at(ax + (bx - ax) * t / k, az + (bz - az) * t / k)); if (c > Math.max(1.2, worst)) return false; }
+      return true;
+    };
+    const out: [number, number][] = [];
+    let a = 0;
+    while (a < cells.length - 1) {
+      let b = a + 1;
+      while (b + 1 < cells.length && free(cells[a], cells[b + 1])) b++;
+      out.push([cx(cells[b]), cz(cells[b])]); a = b;
+    }
+    if (out.length) out[out.length - 1] = [tx, tz]; else out.push([tx, tz]);
+    return out;
+  };
+  return me;
 }

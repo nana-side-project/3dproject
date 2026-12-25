@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
-import { findPath as findPathRaw } from './path';
+import { findPath as findPathRaw, otherGrids, searchAll, type Search } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
 import { Solids, type Body, type Solid } from './solids';
 import { Agent, type Habit, type TrialEvent } from './agent/agent';
@@ -52,7 +52,11 @@ import type { StudyWorld, StudyPlace, StudyIntent } from './lantern-study-types'
 import { makeItems, type Item, type ItemKind, coconutGeo, driftwoodGeo } from './items';
 import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA, houseLevel, houseCover, insideHouse, underHouseRoof, stepsBefore, HW, HD, EAVE as EAVE_H, type HouseStep } from './house';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
-const findPath = profed('道探し', findPathRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
+const findPath = profed('道探し', findPathRaw), stepSearch = profed('道探し', (s: Search, cells: number) => s.step(cells));   // (a way's search, timed for the rehearsal's log — core/prof.ts)
+/** How many cells of a long search are gone through in one frame (robots/path.ts searchAll): this many, or as many a
+ *  second of the world where its frames are long — some ten milliseconds a frame on screen, a few seconds in all where
+ *  there is truly no way. */
+const SEARCH_FRAME = 1500, SEARCH_S = 20000;
 /** How deep the tide may be over the shore and a body still walk through it (m): the husks' standing spot (+0.47 m) is
  *  0.44 m under at the year's highest tide (science 2026-10-21). */
 const WADE_M = 0.5;
@@ -230,7 +234,7 @@ export interface Resident {
   subject: Subject; blocked: number;
   path?: { pts: [number, number][]; tx: number; tz: number; t: number };   // the way it means to walk (robots/path.ts)
   goal?: { tx: number; tz: number; x: number; z: number; none: boolean };   // where it will stand to reach where it is going (outside whatever is there)
-  went?: 'arrived' | 'blocked' | 'no way' | 'nowhere to stand';   // how its last walk ended (robots/solids.ts)
+  went?: 'arrived' | 'blocked' | 'no way' | 'nowhere to stand' | 'looking';   // how its last walk ended (robots/solids.ts); looking: stood, the way still being looked for
   voyageNoAt?: number;   // (when the world last turned its crossing back — the day judged, or a typhoon at sea: not again by habit for three hours)
   spotted?: string[];   // the fish it has really made out since its last note (for its diary)
   photos?: PhotoRecord[];   // the photographs it chose to take (its media: src/journal/)
@@ -3219,7 +3223,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function noteNoWay(r: Resident, x: number, z: number, failed: boolean) {
     const ws: NoWay[] = (r.mo as any).noWay ??= []; let w = noWayAt(r, x, z);
     if (!w) { w = { x, z, t: clockMs, n: 0 }; ws.push(w); if (ws.length > 8) ws.shift(); }
-    w.t = clockMs; if (failed) w.n++;
+    // (its time: when a way was really looked for and not found (not failed), or the ten minutes are up — not each time it is
+    // given up without looking: at a gathering, set off again every second and refused at once, the ten minutes never ended
+    // and Dot stood until the gathering did; science on #221, 12/25)
+    if (!failed || clockMs - w.t > NO_WAY_MS) w.t = clockMs;
+    if (failed) w.n++;
   }
   const wayFound = (r: Resident, x: number, z: number) => { const ws = (r.mo as any).noWay as NoWay[] | undefined; if (ws?.length) (r.mo as any).noWay = ws.filter((w) => Math.hypot(w.x - x, w.z - z) >= 1); };
   /** A place its tasks have found no way to, time and again: set aside a while. */
@@ -3275,12 +3283,27 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const base = r.id === 'lantern' ? lanternCost(r.mo.bad) : swimWay ? swimCost : walkCost;
         const costFor = (body: typeof B, f = base) => (x: number, z: number) => { const c = f(x, z); return isFinite(c) && solids.hit(x, z, body, G(x, z)) ? Infinity : c; };
         // (a long way keeps a margin round what is solid; where the only way is a narrow gap, it goes through at its own width)
-        const pts = d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
+        // (still looking, from here to there: on with it, not begun again)
+        let S = (r.mo as any).search as { by: Search; tx: number; tz: number; x: number; z: number; t: number } | undefined;
+        if (S && (clockMs - S.t > 60e3 || Math.hypot(S.tx - tx, S.tz - tz) > 0.25 || Math.hypot(S.x - r.pos.x, S.z - r.pos.z) > 0.5)) S = undefined;
+        let pts = S ? null : d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
           ?? (B !== BODY[r.id] ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id])) : null)
           ?? (r.sp.swims && base !== swimCost ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B, swimCost)) : null)
-          ?? (G(r.pos.x, r.pos.z) < 0.3 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], edgeCost)) : null)   // (on the strip by the water's edge, where the dry way does not reach: along the edge as it came)
-          ?? (d0 > 20 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost), true) : null)
-          ?? (!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], wadeCost), true) : null);   // (a walker found standing in the shallows: it wades back to the land, not stopped there for want of a dry way)   // (and last, the long way round: back the way it came, round a bay — life-run 2026-10-09)   // (one that swims, with no way on foot: round by the water — it came ashore where the land does not join up)   // (a log carried makes it wider: where only its own width goes through — the way it came in — the log is dragged through)
+          ?? (G(r.pos.x, r.pos.z) < 0.3 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], edgeCost)) : null);   // (on the strip by the water's edge, where the dry way does not reach: along the edge as it came)
+        // (none so: the long searches, a little each frame, standing where it is meanwhile — all in one frame they held it for a
+        // second and more. The long way round first: back the way it came, round a bay — life-run 2026-10-09; one that swims,
+        // round by the water, where it came ashore and the land does not join up. A walker found standing in the shallows wades
+        // back to the land, not stopped there for want of a dry way. And last the other grids: a narrow gap can fall between
+        // the cells of the usual one; science on #221, 12/25)
+        if (!pts) {
+          const own = costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost);
+          S ??= { by: searchAll(r.pos.x, r.pos.z, tx, tz, [...(d0 > 20 ? [{ cost: own, wide: true }] : []),
+            ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...otherGrids(own)]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs };
+          S.t = clockMs;
+          if (!stepSearch(S.by, Math.max(SEARCH_FRAME, SEARCH_S * dt))) { (r.mo as any).search = S; (r.mo as any).lastPlan = undefined; r.path = undefined; r.went = 'looking'; r.walk = 0; return false; }
+          pts = S.by.way;
+        }
+        (r.mo as any).search = undefined; if (r.went === 'looking') r.went = undefined;
         (r.mo as any).lastPlan = { t: clockMs, tx, tz, pts: pts ? pts.map((q) => [q[0], q[1]]) : null };
         if (pts) wayFound(r, tx, tz); else noteNoWay(r, tx, tz, false);
         if (!pts) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }
@@ -4023,7 +4046,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       pile: '拾った貝殻を、浜の山に並べている', stack: '石を積み上げている' };
     // (what it is doing now, from how its walk is going, not from what it means to do once there: held up on the
     // way, or still on its way, says so; only once there does it say it is doing it)
-    if (tk && !tk.arrived && r.went === 'blocked' && r.blocked > 1.5) return '行く手がふさがり、回り道を探している';
+    if (tk && !tk.arrived && (r.went === 'looking' || (r.went === 'blocked' && r.blocked > 1.5))) return '行く手がふさがり、回り道を探している';
     if (tk && tk.arrived && at[k]) return at[k];
     if (tk && !tk.arrived && going[k]) return going[k] + left;
     const toward: Record<string, string> = {
