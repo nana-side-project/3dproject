@@ -118,15 +118,15 @@ On the code of the last push, merged with the bank as it was at that time:
 | `npm run check:fast` | 110 of 110 |
 | `shader-check`, look off and 2 (island, Kayama, GBR) | pass; at most 13 textures off, 16 in look 2. `--all` was not run |
 | `check:look`, off and `LOOK=2`, against main | pass, both |
-| `check:look:app`, off, against main | pass |
-| `check:look:app`, look 2 | **does not pass as it is run; see below** |
+| `check:look:app`, look off against look 2 (`TWICE`, `LATE=25,9`) | pass, after the mending below |
+| `check:look:app`, off, against main | passed before the mending; since then it parts from main on purpose, by the 528 draws those targets took before the page was loaded. Against main with the same mending put in (a throwaway commit): **pass** |
 | `reef-cull-check`, `appear-check`, `coral-depth-check` | pass |
 | `flicker.cjs`, look 2, before and now | under water 0.46 % and 0.47 %; from the beach 1.23 % and 1.90 %. With this lane off in the same build the beach is 1.91 %: the rise is not from the reef or the animals |
 
-### The app check in look 2
+### A slow moment changed the residents' days
 
-It passed before the last merge of the bank. Since then look 2 takes 9 frames more to load, and the check parts at second 3 by some 80 draws of chance, with every resident in the same place. Holding the other page back as long (`LATE=25,9`, argument `TWICE`) is not enough.
+After the last merge of the bank the app check parted between look off and look 2, by some 80 draws of chance at second 3, with every resident in the same place. Every draw was traced to its caller. The finish (`src/render/post.ts`) makes its bloom targets again whenever the picture's size changes, and three.js took their ids from the world's chance. The app lowers its resolution when it is slow, so a slow moment, or a window made another size, changed the days of the residents. It did so on main too.
 
-Every draw in those seconds was traced to its caller. The one difference that matters is in `post.ts`: the bloom's targets are made again whenever the picture's size changes, and three.js takes their ids from the world's chance. The check goes at 20 frames a second, so the app lowers its resolution (`renderScale` in `main.ts`), at a moment that hangs on when the island was entered. With that lowering switched off in a throwaway copy, for both looks, **the check passes: chance, residents and save the same over 30 s**.
+The owner asked for it to be mended: those targets are now made inside `quietly`. With that, look off and look 2 live the same 30 s: chance, residents and save.
 
-So the look does not touch the residents, but **a slow moment, or a window made another size, changes the days of the residents today, on main as well.** The cure is to make those targets inside `quietly`. It was left alone here because it changes the stream of chance with look 2 off, which was to stay as it is.
+**What it costs:** with look 2 off, too, the stream of chance is another one from the start of the page than it was before. Nothing in the rules, the picture or the format of the save is changed, but a run is no longer the same, draw for draw, as one of main before this. Compare later work with a commit that has this mending.

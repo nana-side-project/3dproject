@@ -9,6 +9,7 @@ import { LOOK2 } from './look';
 import { S2U } from './sky2';
 import * as THREE from 'three';
 import { U, CAVE_GLSL } from './common';
+import { quietly } from './model-file';
 import type { TierSettings } from '../quality';
 
 const VS = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -27,11 +28,13 @@ let RT_TYPE: THREE.TextureDataType = THREE.HalfFloatType;
 export function setRTSupport(half: boolean) { RT_TYPE = half ? THREE.HalfFloatType : THREE.UnsignedByteType; }
 let MAX_SAMPLES = 4;
 export function setMaxSamples(n: number) { MAX_SAMPLES = n; }
-function rt(w: number, h: number, depth = false, samples = 0) {
+// (made without the world's chance, from which three.js takes the ids of its things: some are made again whenever the picture's size
+// changes, and a slow moment or a window made larger must not change the residents' days)
+const rt = (w: number, h: number, depth = false, samples = 0) => quietly(() => {
   const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: RT_TYPE, depthBuffer: depth, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, samples: Math.min(samples, MAX_SAMPLES) });
   if (depth) { t.depthTexture = new THREE.DepthTexture(Math.max(1, w), Math.max(1, h)); t.depthTexture.type = THREE.UnsignedIntType; }
   return t;
-}
+});
 
 const AT = LOOK2 ? 'at' : 'vUv';
 export class Post {
