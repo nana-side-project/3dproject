@@ -33,6 +33,8 @@ What is left is weighed:
 
 The resident stands a sixth of the picture away from the middle, with the room on the side it faces.
 
+**At a bench** (`act: 'work'`): nearer (3.5 m), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each).
+
 **Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Never while a line is being said. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
 
 **Moving.** Along with a walker the camera keeps its side of the face, going round at 20° a second at most. It is eased past trunks and posts, and is never inside one.

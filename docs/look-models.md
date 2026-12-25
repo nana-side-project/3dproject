@@ -92,7 +92,7 @@ NODE_PATH=$(npm root -g) ONLY=home,yard OUT=/tmp/look node tools/lab/models2-loo
 
 The whole look, place by place (home, the house from four sides, wood, beach, waterline, under water; noon, evening, rain, night), with draws and triangles by pass and what they come from: `tools/lab/whole-look.cjs` (its head says how; `live` stays on, so it says so when a timed sight has taken the camera).
 
-The stream's own places (workbench, fire, field, shore, house, yard), the residents held at their work 2 to 6 m off: `tools/lab/frames.cjs` with `frames.json` (AT ten,noon,eve,night,moon,rain; SIZE 1920x1080; TOP 20 says what costs most). Judge the look here first, beside docs/proposals/look-sample.
+The stream's own places (workbench, fire, field, shore, house, yard), the residents held at their work 2 to 6 m off: `tools/lab/frames.cjs` with `frames.json` (AT ten,noon,eve,night,moon,rain; SIZE 1920x1080; TOP 20 says what costs most; each line also counts the first frame after the cut). Judge the look here first, beside docs/proposals/look-sample.
 
 The light itself (src/render/sky2.ts the sky's table by the sun's height, light2.ts what it gives the land, post.ts `film2` the finish of the island's air with look 2): `LOOK=2 npx tsx --import ./scripts/node-assets.mjs tools/lab/sky-steps.ts` prints in a second what the screen shows of sky, sunlit and shaded sand for every sun height, and the widest step between two; `… sky-light.ts` says that overcast is never brighter than clear. The finish is a softer film than the other seas have: light sand is to come out at about (212,178,150) by day and at sunset, not white, so give a material its real colour and do not darken it for the light. The sea mirrors a small sky drawn one frame in six: a tool that leaves frames unpainted must paint that one, or the sea turns black (frames.cjs does).
 
@@ -107,10 +107,10 @@ In the page with `?debug`: `seaglass.models2()` says what has arrived and what i
 Checks before you push: `npx tsc --noEmit`, `npm run check:fast`, `npm run check:look` (and with `LOOK=2`), `npm run check:look:app`. The app's page with look 2 against the same page without:
 
 ```sh
-LATE=25,9 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
+QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
 ```
 
-`draw=60` is needed on both sides: without it the look-off page lowers its resolution when frames are slow, and the new targets take 80 draws of chance. `LATE` holds the first page back by the frames look 2 needs more to load (compare the two frame counts printed).
+`draw=60` is needed on both sides: without it the look-off page lowers its resolution when frames are slow, and the new targets take 80 draws of chance. Both looks load in the same number of frames now, so `LATE` is not needed (with it the check fails by itself); if the two frame counts printed ever differ, give it the difference.
 
 ## 家のまわりの地面 / The ground about the house (look 2)
 

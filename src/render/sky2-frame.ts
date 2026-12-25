@@ -34,7 +34,8 @@ export class IslandSky {
     const sun = U.uAirSun.value as THREE.Vector3, moon = U.uAirMoon.value as THREE.Vector3, moonI = U.uMoonI.value as number;
     // the weather's figures step (the island's by the hour, and the rain at once): this sky follows them over half a minute,
     // the look only; at once when it comes on, or the clock is turned
-    const t = U.uTime.value as number, dt = t - this.t, wc = U.uCloud.value as number, wr = U.uRain.value as number, jump = dt < 0 || dt > 30 || sun.dot(this.was) < 0.985; this.t = t; this.was.copy(sun);
+    const t = U.uTime.value as number, dt = t - this.t, wr = U.uRain.value as number, wc = Math.max(U.uCloud.value as number, Math.min(1, wr * 2.5)), jump = dt < 0 || dt > 30 || sun.dot(this.was) < 0.985; this.t = t; this.was.copy(sun);
+    // (wc: no rain out of a half-blue sky: the island's own cloud follows its rain a minute late)
     const e = jump ? 1 : 1 - Math.exp(-dt / 11); S2WX.cloud += (wc - S2WX.cloud) * e; S2WX.rain += (wr - S2WX.rain) * e;
     S2WX.wave += ((U.uWave.value as number) - S2WX.wave) * e; S2WX.murk += ((U.uMurk.value as number) - S2WX.murk) * e;
     const lit = Math.max((U.uAmb.value as number) * 0.42 + (U.uSunI.value as number) * 0.64, 1e-3); this.lit = jump || !this.lit ? lit : this.lit * Math.pow(lit / this.lit, e); S2WX.bed = Math.pow(this.lit / lit, 2.2);   // (render/common.ts lightAt, on level ground)

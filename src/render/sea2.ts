@@ -125,7 +125,7 @@ void main(){
   vec4 b2 = b0; float deep = dep;
   #else
   float below = clamp(b0.a * 1000.0 - zs, 0.0, 12.0);
-  vec4 c2 = uProj * viewMatrix * vec4(vWp + vec3(n.x, 0.0, n.z) * below * 0.3 * smoothstep(0.02, 0.25, dep), 1.0);
+  vec4 c2 = uProj * viewMatrix * vec4(vWp + vec3(n.x, 0.0, n.z) * below * 0.3 * smoothstep(0.02, 0.25, dep) * min(1.0, d / 9.0), 1.0);   // (right before the lens less: the waves there are wide in the picture, and the floor under them went into swirls like marble)
   vec4 b2 = mix(b0, texture2D(tRefr, c2.xy / c2.w * 0.5 + 0.5), uRefrOn); b2 = mix(b2, b0, step(b2.a * 1000.0, zs + 0.05));   // (something in front of the water: the straight view)
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
@@ -138,7 +138,8 @@ void main(){
   // (the ground under a film or just wetted: darker, deeper in colour)
   float bl = dot(bed, vec3(0.3, 0.55, 0.15)); vec3 sand = max(mix(vec3(bl), bed, mix(1.18, 0.62, low)), 0.0) * mix(vec3(1.0), mix(vec3(0.52, 0.47, 0.43), vec3(0.50, 0.50, 0.52), low), wet * (1.0 - 0.9 * smoothstep(0.0, 0.13, dep)));
   // the water: red goes first; what is left is the blue-green it sends back itself
-  float tint = deep + 2.2 * smoothstep(0.02, 0.4, dep) * exp(-0.5 * deep) * (1.0 - uNight) * (1.0 - 0.6 * smoothstep(0.45, 1.0, uS2Sea.x));   // (the first water off the beach already has the lagoon's colour, as in the approved picture: as if a little deeper than it is)
+  float body2 = smoothstep(0.12, 0.45, dep - deep) * (1.0 - smoothstep(9.0, 26.0, d));   // (one who swims near by, and not the floor: Kamemaru is to be known by his shell)
+  float tint = deep * (1.0 - 0.45 * body2) + 2.2 * (1.0 - 0.95 * body2) * smoothstep(0.02, 0.4, dep) * exp(-0.5 * deep) * (1.0 - uNight) * (1.0 - 0.6 * smoothstep(0.45, 1.0, uS2Sea.x));   // (the first water off the beach already has the lagoon's colour, as in the approved picture: as if a little deeper than it is)
   float mk = 1.0 + 2.0 * uS2Sea.w + 0.9 * st; vec3 Tr = exp(-vec3(0.33, 0.112, 0.078) * mk * tint * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
   vec3 body = mix(vec3(0.062, 0.108, 0.128), vec3(0.014, 0.062, 0.114), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uS2Sea.w * 0.6); body *= mix(vec3(1.0), vec3(0.40, 1.12, 1.20), low); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
   // nets of light on a shallow floor
