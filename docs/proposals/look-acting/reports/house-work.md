@@ -30,10 +30,11 @@ The house frame at noon came to 393 draws in one run and 408 in a later one. At 
 - Seen from there the wood lies end-on, and the hand with the peg is partly behind it and before the lower edge of his face.
 - The driftwood is still thick and grey while he works on it, unlike the sample's squared block.
 - At the deck his face is still mostly hidden from above. For one moment a hand is 2.6 cm (5.7 cm with uneven frames) off its grip.
+- The rope work reads from in front (film). On the island, from his right, the peg stands before his hands, and at the long pull his face turns away.
 - The curls are small and mostly behind the wood from the judged view.
 - In shade under a blue sky Rakko's back is still cool.
 - The wall's stones are a little soft at the edges and all of one rock.
-- Films only, not seen on the island: the deck, the house table, lashing. The final hands of the rope work were seen in the film only; the island's frames were of the round before.
+- Films only, not seen on the island: the deck, the house table, lashing.
 
 ## Checks, on the final code
 
