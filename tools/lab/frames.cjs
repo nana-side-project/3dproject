@@ -3,13 +3,13 @@
 // Usage (a build served at PORT): node tools/lab/frames.cjs   env PORT 4174, OUT frames, TAG now, SIZE 960x540, TIER high, LOOK 2, EXTRA '&…',
 //   A shot with "live": "dot" is taken by the stream's own camera for that resident, one with "fixed": "house" by the place's; CAM today: as
 //   with look off (src/live/fleet.ts, fixed.ts), else as look 2 takes them (src/live/cam2.ts). With EXTRA '&live' the picture is the live page's own camera's, whatever the shot asks.
-//   AT noon,eve,night,rain,moon (MOMENTS), ONLY bench,fire,field,shore,house, SHOTS file.json (your own; see tools/lab/frames.json), TOP 8: what costs most, DO: js run once before (s, res)
+//   AT noon,eve,night,rain,moon (MOMENTS), ONLY bench,fire,field,shore,house, SHOTS file.json (your own; see tools/lab/frames.json), TOP 8: what costs most, DO: js run once before (s, res), START file.json: another saved island ({ sim, store })
 const fs = require('fs'), path = require('path'), zlib = require('zlib'); const { chromium } = require('playwright'); const E = process.env;
-const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30, 'clear'], eve: [17, 40, 'clear'], dusk: [19, 50, 'clear'], night: [20, 10, 'clear'], late: [22, 30, 'clear'], moon: [21, 30, 'clear', 'full'], rain: [12, 0, 'rain'], raineve: [17, 0, 'rain'], cloud: [12, 0, 'cloudy'] };
+const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], ten0: [10, 0, 'clear'], after: [15, 30, 'clear'], eve: [17, 40, 'clear'], dusk: [19, 50, 'clear'], night: [20, 10, 'clear'], late: [22, 30, 'clear'], moon: [21, 30, 'clear', 'full'], rain: [12, 0, 'rain'], raineve: [17, 0, 'rain'], cloud: [12, 0, 'cloudy'] };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), OUT = E.OUT || 'frames', TAG = E.TAG || 'now', [W, H] = (E.SIZE || '960x540').split('x').map(Number), here = path.join(__dirname, 'life-guard'); fs.mkdirSync(OUT, { recursive: true });
   process.once('SIGTERM', async () => { await b.close(); process.exit(143); });
-  const start = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(here, 'start.json.gz'))).toString()), origin = `http://127.0.0.1:${E.PORT || 4174}`, all = JSON.parse(fs.readFileSync(E.SHOTS || path.join(__dirname, 'frames.json')));
+  const start = JSON.parse(E.START ? fs.readFileSync(E.START, 'utf8') : zlib.gunzipSync(fs.readFileSync(path.join(here, 'start.json.gz'))).toString()), origin = `http://127.0.0.1:${E.PORT || 4174}`, all = JSON.parse(fs.readFileSync(E.SHOTS || path.join(__dirname, 'frames.json')));
   const ats = (E.AT || 'noon,eve,night,rain').split(','), names = E.ONLY?.split(','), shots = all.filter((q) => !names || names.includes(q.name)), t0 = Date.now(), said = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`, s);
   for (const sky of [...new Set(ats.map((m) => MOMENTS[m][2]))]) {
     const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(1200000);
