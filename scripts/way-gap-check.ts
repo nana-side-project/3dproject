@@ -16,6 +16,8 @@
 //  8 to one who walks three metres on and stops: come to the end of the way planned at first, the way is planned again and it
 //    gets there, not standing at the old end until the 300 s are up
 //  9 a goal that keeps on moving, just ahead: planned again a second apart at the least, not every frame
+// 10 past the pier's landing, then put ashore and to the side of it, or the goal moved from the deck to the land: by the
+//    landing again, not straight at the pier's side until it gives up
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/way-gap-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -122,6 +124,19 @@ const walkOn = (x: number, z: number) => { if (dot.task?.kind !== 'survey' || do
   const t = send({ kind: 'survey' }); let plans = 0, was: any; const x0 = lan.pos.x, z0 = lan.pos.z;
   for (let k = 0; k < 600; k++) { stand(dot); if (k % 10 === 0) { t.x = lan.pos.x - 0.5 + (k % 20 ? 0.4 : 0); t.z = lan.pos.z - 1.2; } frame(); if (lan.path && lan.path !== was) plans++; was = lan.path; }
   want('9 a goal moving on just ahead for half a minute: planned at most once a second', lan.task === t && !t.arrived && plans > 5 && plans <= 31, `${plans} times, ${Math.hypot(lan.pos.x - x0, lan.pos.z - z0).toFixed(1)} m gone`);
+}
+{ // 10 (frames of a thirtieth of a second, as the reviewers ran it)
+  const V = R.village, P = R.pierHost.at, land = R.pierHost.landing(), LT = (land[0] - P.x) * P.dx + (land[1] - P.z) * P.dz + 0.6, was = [V.deck, V.pier, V.posts, V.bases];
+  const at = (t: number, s: number): [number, number] => [P.x + P.dx * t + P.dz * s, P.z + P.dz * t - P.dx * s], along = () => (dot.pos.x - P.x) * P.dx + (dot.pos.z - P.z) * P.dz;
+  const go = (what: string, deck: number, when: number, then: (t: any) => void) => {
+    V.deck = deck; V.pier = 'build'; V.posts = V.bases = 4; put(10, ...at(LT - 4, 0.3)); dot.blocked = 0; const [x, z] = at(deck * 1.2 - 0.1, 0);
+    const t: any = dot.task = { kind: 'survey', x, z, act: 'look', dur: 50, t: 0, arrived: false }; let s = 0, done = false;
+    for (; s < 120 && dot.task === t && !t.arrived; s += 1 / 30) { if (!done && along() > when) { done = true; then(t); } for (const r of R.list) if (r !== dot) stand(r); step(1 / 30); }
+    want(`10 ${what}`, done && t.arrived, `${t.arrived ? 'there' : 'gave up'} after ${s.toFixed(0)} s, ${along().toFixed(1)} m along the pier`);
+  };
+  go('past the landing, put ashore 3 m to the side: onto the deck', 8, LT + 0.6, () => { const [x, z] = at(LT - 1, 3); dot.pos.set(x, R.pierHost.G(x, z), z); dot.path = undefined; });
+  go('on the deck, the goal gone ashore: ashore', 4, 1.46, (t) => { [t.x, t.z] = at(LT - 10, 0); });
+  [V.deck, V.pier, V.posts, V.bases] = was;
 }
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');
 process.exit(bad ? 1 : 0);

@@ -3808,6 +3808,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // as it could stand — is done with for this task: on straight to where it is going. Lantern, on the deck with a stone
       // to hand out from the shore, had come as near the landing as something solid there let it, 1.7 m short, and was sent
       // back to the landing every step, never taking one, from 88 h on; science on #221, 11/4)
+      // (the pier's landing, once more than 2.5 m from it, is to be gone by again: moved off it after, or the one it goes to come
+      // off the deck, it walked straight at the pier's side and gave up there; science on #221, 12/25. As near as 2.5 m, past
+      // the 1.7 m Lantern was held up at)
+      if ((tk as any).viaDone) { const pl = pierLanding(); if (Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 2.5) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
       const v0 = viaDoor(r, tk.x, tk.z) ?? viaPier(r, tk.x, tk.z), k0 = v0 ? v0.join() : '';
       const via = v0 && !((tk as any).viaDone as string[] | undefined)?.includes(k0) ? v0 : null, vk = via ? k0 : '';
       // (come onto the pier's landing, straight on from there: that way point is done with too. A step on, between the landing's
