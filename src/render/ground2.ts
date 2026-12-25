@@ -41,7 +41,7 @@ async function load(k: number, out: Uint32Array) {
     const a = j * W + i, b = a + N * W; out[o + j * N + i] = (s[a] & 255) | ((s[a + N] & 255) << 8) | ((s[b] & 255) << 16) | ((s[b + N] & 255) << 24);
   }
 }
-const SIZE = 1024; let asked = false, here = 0;
+const SIZE = 1024; let asked = false, here = 0, sent = false;   // (sent: the graphics card has had all the layers once)
 async function loadAll() {
   const out = new Uint32Array(SIZE * SIZE * LAYERS);
   // (one after another, so that no frame has two to unpack; one that will not come is asked for again, and is else left at its mean)
@@ -51,6 +51,7 @@ async function loadAll() {
   if (yard) out.set(new Uint32Array(yard.buffer), YL * SIZE * SIZE);
   quietIds(() => {
     const t = array(SIZE, new Uint8Array(out.buffer)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    t.onUpdate = () => { sent = true; }; globalThis.addEventListener?.('webglcontextlost', () => { sent = false; }, true);
     T.tG2.value.dispose(); T.tG2.value = t; here = PICS.length;
   });
 }
@@ -71,10 +72,12 @@ export function yardMap(at: [number, number], draw: (paint: (what: 0 | 1 | 2 | 3
   });
   T.uG2Yard.value.set(x0, z0, 1 / YSIDE, 1);
   const t = T.tG2.value, d = t.image as { data: Uint8Array; width: number }; if (d.width !== SIZE) return;   // (the pictures are not here yet: it goes with them)
-  d.data.set(Y, YL * SIZE * SIZE * 4); t.addLayerUpdate(YL); t.needsUpdate = true;
+  d.data.set(Y, YL * SIZE * SIZE * 4);
+  // (one layer by itself only once all have gone up: named before that, it would be the only one ever to go, and the island's ground black)
+  if (sent) t.addLayerUpdate(YL); t.needsUpdate = true;
 }
-/** How many of the pictures are here (LAB). */
-export const ground2Ready = () => here;
+/** How many of the pictures are here, and on the graphics card (LAB: main.ts groundReady). */
+export const ground2Ready = () => (sent ? here : 0);
 
 // one picture read twice, shifted by an amount of each patch's own, so that it is not seen to repeat. TEX: its layer;
 // K: slowly wandering noise, 0..1; the result into OUT.
@@ -168,10 +171,10 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   // rain: the open ground darkens, sand most (render/sky2.ts: the weather as this sky shows it)
-float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.70, 0.685, 0.67), rainW);
+float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.60, 0.575, 0.55), rainW);
   // (and stands in the hollows: where the walked sand's shapes, large and small, lie lowest)
-  float pud = 0.0; if (s2Wet() > 0.0) pud = s2Wet() * (1.0 - smoothstep(0.415, 0.45, tB.r * 0.62 + tT.r * 0.26 + n2 * 0.12 - 0.03 * worn)) * sandW * dryH * (1.0 - earth);
-  a = mix(a, a * vec3(0.70, 0.71, 0.72), pud); g2Rain = vec2(rainW * (sandW + 0.5 * litterW), pud);
+  float pud = 0.0; if (s2Wet() > 0.0) pud = s2Wet() * (1.0 - smoothstep(0.385, 0.447, tB.r * 0.62 + tT.r * 0.26 + n2 * 0.12 - 0.03 * worn)) * sandW * dryH * (1.0 - earth);
+  a = mix(a, a * vec3(0.66, 0.67, 0.68), pud); g2Rain = vec2(rainW * (sandW + 0.5 * litterW), pud);
   landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
   // (the wide heaps only under a light from high up: a low one would lay their backs in shade, like that of leaves where no tree stands)

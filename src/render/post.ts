@@ -258,7 +258,7 @@ export class Post {
         if (uUseAO > 0.5) {
           vec2 o = uAOTexel;
           float ao = (texture2D(tAO, vUv + vec2(-o.x, -o.y)).r + texture2D(tAO, vUv + vec2(o.x, -o.y)).r + texture2D(tAO, vUv + vec2(-o.x, o.y)).r + texture2D(tAO, vUv + vec2(o.x, o.y)).r) * 0.25;
-          col *= ${LOOK2 ? 'mix(1.0, mix(ao, pow(ao, 1.6), uAirK), mix(1.0, 1.0 - clamp(texture2D(tScene, vUv).a, 0.0, 1.0), uAirK))' : 'ao'};
+          col *= ${LOOK2 ? 'mix(1.0, mix(ao, pow(ao, 2.4), uAirK), mix(1.0, min(1.0, 1.35 - 1.35 * clamp(texture2D(tScene, vUv).a, 0.0, 1.0)), uAirK))' : 'ao'};
         }
         // the light in the water, worked out at a fraction of the screen's resolution, enlarged with a small tent
         // (hiding the jitter of the low-res march) — and depth-aware: each low-res sample counts only as far as

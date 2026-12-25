@@ -121,3 +121,12 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - The dug plots are heaped by `soilLook` / `shapeSoil` (ground-bits.ts), each on the sand as it slopes there. The model `hatake` is no longer drawn.
 - Rain: `g2Rain` (how wet, how much of a puddle) goes from the ground's colour to its light (`landLit`, shore.ts). Puddles stand where the walked sand's shapes lie lowest.
 - LAB: `seaglass.cur.shore.yard.stats()` says how many of each, and how long laying and painting took.
+
+## 当番の直しで決めたこと / Settled when the whole was mended (look 2)
+
+- **Beside the house.** A plant given `lean: true` (the heliotrope) whose crown would reach the walls is drawn leaning from the house, its near side drawn in. Its place, and all that anyone knows of it, stay.
+- **Coming and going.** Leaves appear and vanish one by one by their own number, each whole. A screen of dots over a bush close by read as a net.
+- **Rain.** What lies open to the sky is darker and shines. A puddle shows the sky or the dark trees over it by how steeply it is seen, with the rings of the drops; it has no colour of its own.
+- **A low sun.** The fine shadow square is widened and moved ahead of the camera (`uL2Deep`), so that posts and people throw their long shadows; what lies in the shade gets no orange from its neighbours.
+- **The ground's map** (`ground2.ts`) is sent layer by layer only once the whole has been sent: before that a layer alone left the rest black.
+- **A bed just sown** shows nothing until the crop has grown a little: the heaped earth is higher than the old slab.

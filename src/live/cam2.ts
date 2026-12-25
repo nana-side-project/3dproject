@@ -115,7 +115,7 @@ export class Search {
     const go = Math.hypot(this.v.x, this.v.z);
     if (go > 0.15) for (const t of this.keep && c === this.list[0] ? [0.8] : [1.2, 2.6]) if (!this.sees(c, this.v.x * t, this.v.z * t)) return false;   // (one that walks: also where it will be)
     const f = Math.abs(turn(c.a, this.r.head ?? 0)) * 180 / Math.PI;   // (0: straight before its face)
-    const face = this.small ? (f < 30 ? 0.75 + f / 120 : 1 - smooth(75, 150, f)) : (f < 25 ? 0.8 + f / 125 : 1 - smooth(52, 118, f));
+    const face = this.small ? (f < 30 ? 0.75 + f / 120 : 1 - smooth(75, 150, f)) : (f < 25 ? 0.8 + f / 125 : 1 - smooth(42, 104, f));
     let light = 0.5; const sun = this.w.sun; if (sun && sun.y > 0.02) { const k = turn(c.a, Math.atan2(sun.x, sun.z)), b = Math.cos(k), low = 1 - smooth(0.2, 0.7, sun.y); light = 0.5 + (b > 0 ? 0.5 * Math.min(1, b * 1.6) * (1 - 0.35 * Math.max(0, b - 0.8) * 5) : 0.42 * b) * (0.45 + 0.55 * low); }   // (from beside or behind the lens; a little less straight along it, where nothing throws a shadow that shows)
     c.parts = { face, sea: 0, line: 0, sky: 0, near: 0, wall: 0, frame: 0, light, bushes: s.bushes.length, leaves: s.leaves, home: 0 };
     let with2 = 0; const p = this.place(c)!; for (const o of this.w.company ?? []) if (o.id !== this.r.id) {
@@ -124,10 +124,10 @@ export class Search {
     // (one that works with its hands at something before it: nearer, from a little higher, over the board's edge, and from its right, where the work lies open)
     const job = this.busy() ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) : 0;
     // (and not over a roof: it fills the foot of the picture)
-    const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 1.1) ? 0.9 : 0;
+    const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 2.2) ? 2 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
-    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 0.6 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) bar += 0.3; }
-    c.score = job - roof - Math.min(0.6, bar) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.22 : 0) + 1.5 * face + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
+    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 0.6 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) bar += l < 2 ? 0.6 : 0.3; }
+    c.score = job - roof - Math.min(1.2, bar) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.1 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {
@@ -146,14 +146,14 @@ export class Search {
         if (what !== 'sky') break;
       }
       all++; const by = Math.abs(u - own) < 0.45 && v > -0.3; if (by) behind++;   // (by: about the resident's head and body)
-      if (what === 'sea') sea++; else if (what === 'sky') { sky++; } else if (what === 'thing') { home++; if (at < 1.7) near++; }
+      if (what === 'sea') sea++; else if (what === 'sky') { sky++; } else if (what === 'thing') { home++; if (at < Math.max(1.7, 0.62 * c.d)) near++; }
       else if (what === 'leaf') { if (at < 7) { near++; if (Math.abs(u) > 0.4) side[u < 0 ? 0 : 1]++; } if (by) wall += at < 6 ? 1 : at < 14 ? 0.75 : at < 30 ? 0.3 : 0.05; }
     }
     // (and along the horizon, a degree and a half under it: the sea is a thin line there from a resident's height, seen under the trees' crowns)
     let line = 0; for (const u of COLS) { const l = Math.hypot(1, u * tw), ux = (sy - cy * u * tw) / l, uz = (cy + sy * u * tw) / l; for (const t of REACH) { const x = p.x + ux * t, y = p.y - 0.026 * t, z = p.z + uz * t, g = L.h(x, z); if (y < Math.max(g, 0)) { if (g < -0.1) line++; break; } if (L.bush(x, y, z, out)) break; if (this.w.over) { const o = L.over(x, z) - 0.5; if (o > -1e8 && y < o && o - g > 1.2 && y > g + 0.4 * (o - g)) break; } } }
     const q = c.parts, n = near / all, S = [side[0] / 15, side[1] / 15]; q.sea = sea / all; q.sky = sky / all; q.near = n; q.wall = wall / Math.max(1, behind); q.home = home / all;
     q.frame = Math.min(1, Math.max(S[0], S[1]) * 1.6) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3)) * (1 - smooth(0.28, 0.45, n));   // (one side dark with a tree, the other open)
-    q.line = line / COLS.length; c.score += 1.1 * Math.min(1, Math.max(q.sea / 0.12, q.line * 0.7)) + 0.5 * Math.min(1, q.sky / 0.35) - 0.8 * q.wall - 1.6 * smooth(0.16, 0.5, n) + 0.35 * q.frame + 0.2 * Math.min(1, q.home / 0.15);
+    q.line = line / COLS.length; c.score += 1.1 * Math.min(1, Math.max(q.sea / 0.12, q.line * 0.7)) + 0.5 * Math.min(1, q.sky / 0.35) - 0.8 * q.wall - 2.2 * smooth(0.16, 0.5, n) + 0.35 * q.frame + 0.2 * Math.min(1, q.home / 0.15);
   }
   /** Goes on with the search for `ms` milliseconds at most; true once it is done. */
   work(ms: number, clock: () => number = () => performance.now()): boolean {
@@ -280,7 +280,19 @@ export function houseSolids(at: { x: number; y: number; z: number }, rot: number
 /** The wood store by the hut: four thin posts and a little roof (nobody walks through it, but solids.ts has none of it). */
 export function stackSolids(at: { x: number; y: number; z: number }, rot: number): Solid[] {
   const c = Math.cos(rot), s = Math.sin(rot), p = (u: number, v: number, r: number, y0: number, y1: number): Solid => ({ kind: 'post', x: at.x + u * c + v * s, z: at.z - u * s + v * c, r, y0: at.y + y0, y1: at.y + y1 });
-  return [p(-0.6, -0.4, 0.07, -0.1, 1.25), p(0.6, -0.4, 0.07, -0.1, 1.25), p(-0.6, 0.4, 0.07, -0.1, 1.25), p(0.6, 0.4, 0.07, -0.1, 1.25), p(-0.4, 0, 0.5, 1.15, 1.4), p(0.4, 0, 0.5, 1.15, 1.4), p(-0.35, 0, 0.3, 0, 0.45), p(0.35, 0, 0.3, 0, 0.45)];
+  return [p(-0.6, -0.4, 0.07, -0.1, 1.25), p(0.6, -0.4, 0.07, -0.1, 1.25), p(-0.6, 0.4, 0.07, -0.1, 1.25), p(0.6, 0.4, 0.07, -0.1, 1.25), p(-0.55, 0, 0.6, 1.1, 1.45), p(0, 0, 0.6, 1.1, 1.45), p(0.55, 0, 0.6, 1.1, 1.45), p(-0.35, 0, 0.3, 0, 0.45), p(0.35, 0, 0.3, 0, 0.45)];
+}
+/** The roof over the hearth, as far as it is up: its posts, and its boards once most of them lie (pieces: which of its shapes are
+ *  there — residents.ts HUT: four posts, four beams, ten boards, then stakes). */
+export function hearthSolids(at: { x: number; y: number; z: number }, rot: number, there: readonly boolean[]): Solid[] {
+  const c = Math.cos(rot), s = Math.sin(rot), p = (u: number, v: number, r: number, y0: number, y1: number, kind: Solid['kind'] = 'post'): Solid => ({ kind, x: at.x + u * c + v * s, z: at.z - u * s + v * c, r, y0: at.y + y0, y1: at.y + y1 }), out: Solid[] = [];
+  [[-0.9, -0.7], [0.9, -0.7], [0.9, 0.7], [-0.9, 0.7]].forEach(([u, v], k) => { if (there[k]) out.push(p(u, v, 0.08, -0.1, 1.72)); });
+  if (there.slice(8, 18).filter(Boolean).length > 4) for (const u of [-0.7, 0, 0.7]) for (const v of [-0.42, 0.42]) out.push(p(u, v, 0.45, 1.62, 1.82));
+  return out;
+}
+/** A dry stone wall, by where its stones lie (solids.ts knows its line, lower and thinner than it looks). */
+export function wallSolids(stones: readonly { x: number; y: number; z: number }[]): Solid[] {
+  const out: Solid[] = []; for (const q of stones) { const o = out.find((s) => Math.hypot(s.x - q.x, s.z - q.z) < 0.2); if (o) { o.y0 = Math.min(o.y0, q.y - 0.3); o.y1 = Math.max(o.y1, q.y + 0.24); } else out.push({ kind: 'post', x: q.x, z: q.z, r: 0.34, y0: q.y - 0.3, y1: q.y + 0.24 }); } return out;
 }
 /** Another pose and lens for a place's camera (with look 2, the house's: 06): so far off that the whole of `t` (r wide, tall high)
  *  is in the picture and `aims` with it, low enough that the sky stands over the roof or high enough that the sea shows past the

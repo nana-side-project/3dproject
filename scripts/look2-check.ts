@@ -16,7 +16,7 @@ const { loadLand } = await import('../src/ocean/land');
 const { buildOcean } = await import('../src/ocean/build');
 const { oceanScene } = await import('../src/ocean/scenery');
 const { U } = await import('../src/render/common');
-const { look2Others, look2Plants, look2Level, DEPTH2, NEAR2, look2Far, look2Mat, look2Movers, L2U } = await import('../src/render/light2');
+const { look2Others, look2Plants, look2Level, DEPTH2, LOW2, NEAR2, look2Far, look2Mat, look2Movers, L2U } = await import('../src/render/light2');
 const { standOf } = await import('../src/ocean/plant-cull');
 const { LandShadow } = await import('../src/render/land-shadow');
 const { TIERS } = await import('../src/quality');
@@ -60,11 +60,12 @@ for (const [name, T] of Object.entries(TIERS)) {
     if (name !== 'high') continue;
     fr.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const d = U.uAirSun.value as THREE.Vector3;
+    { const w = L2U.uL2Deep.value, deep = DEPTH2 / w.y; assert.ok(deep >= LOW2 - 1e-6 && deep <= NEAR2 + 1e-6 && Math.abs(w.x - 0.5) * DEPTH2 < shadow.cams[0].right * 2 + 40, `the near square is read about the view (${deep.toFixed(1)} m of light, at ${w.x.toFixed(3)})`); }
     group.traverseVisible((o) => {
       const im = o as THREE.InstancedMesh; const st = look2Plants.has(im) && standOf(im); if (!st || !st.n) return; packed += im.count; stood += st.n;
       {
-        const got = new Set<string>(), px = shadow.proxies.get(im.id).mesh as THREE.InstancedMesh;
-        for (let i = 0; i < px.count; i++) got.add(px.instanceMatrix.array.slice(i * 16, i * 16 + 16).join());
+        const got = new Set<string>(), pr = shadow.proxies.get(im.id);   // (its own shape, and the coarse one of those far up the light)
+        for (const px of [pr.mesh, pr.dim] as (THREE.InstancedMesh | null)[]) if (px) for (let i = 0; i < px.count; i++) got.add(px.instanceMatrix.array.slice(i * 16, i * 16 + 16).join());
         const bb = im.geometry.boundingBox ?? (im.geometry.computeBoundingBox(), im.geometry.boundingBox!), M = shadow.cams[0].matrixWorldInverse as THREE.Matrix4, R = shadow.cams[0].right;
         for (let i = 0; i < st.n; i++) {
           m.fromArray(st.mat, i * 16); m.decompose(p, q, s); all++;
@@ -74,7 +75,7 @@ for (const [name, T] of Object.entries(TIERS)) {
           for (let y = p.y; y > 0; y -= 0.5) {
             sph.center.copy(p).addScaledVector(d, -(p.y - y) / d.y); sph.radius = rad;
             const inSquare = p.clone().applyMatrix4(M); checked++;
-            if (Math.abs(inSquare.x) < R && Math.abs(inSquare.y) < R && Math.abs(inSquare.z + DEPTH2 / 2) < NEAR2 && fr.intersectsSphere(sph)) assert.fail(`a plant whose shadow is in the view was left out (at ${p.toArray().map((n) => n.toFixed(1))})`);
+            if (Math.abs(inSquare.x) < R && Math.abs(inSquare.y) < R && Math.abs(-inSquare.z / DEPTH2 - L2U.uL2Deep.value.x) * L2U.uL2Deep.value.y < 1 && fr.intersectsSphere(sph)) assert.fail(`a plant whose shadow is in the view was left out (at ${p.toArray().map((n) => n.toFixed(1))})`);
           }
         }
       }

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 /** How many things can throw a shadow away from the fire: the four residents, then what stands nearest. */
-export const F2_N = 10;
+export const F2_N = 18;
 const v4 = () => new THREE.Vector4(0, -100, 0, 0);
 export const F2U = {
   uF2: { value: v4() },                                                // the middle of the flames, and their strength (0: out)
@@ -42,7 +42,7 @@ float fire2Vis(vec3 wp){
     vec3 r = d * k - o; r.y = max(r.y * uF2P[i].x, 0.0);
     float L = sqrt(LL), b = k * L, pen = O.w * 0.2 + uF2S.x * b / max(L - b, 0.25);
     // (its own near side is not in its own shadow: only from about its middle on)
-    v *= 1.0 - uF2P[i].y * (1.0 - smoothstep(O.w - pen, O.w + pen * 0.8, length(r))) * min(1.0, O.w * O.w / (pen * pen)) * smoothstep(0.25, 0.95, b / O.w) * smoothstep(1.0, 0.9, k);
+    v *= 1.0 - uF2P[i].y * (1.0 - smoothstep(O.w - pen, O.w + pen * 0.8, length(r))) * mix(min(1.0, O.w / pen), min(1.0, O.w * O.w / (pen * pen)), min(uF2P[i].x * 2.0, 1.0)) * smoothstep(0.25, 0.95, b / O.w) * smoothstep(1.0, 0.9, k);
   }
   return v;
 }
@@ -75,7 +75,9 @@ vec3 lamp(vec3 alb, vec3 wp, vec3 n){ return lamp0(alb, wp, n) + alb * pow(max(f
 // by eye in display colours: their strength made linear with a softer curve, so a pool of light fades out as far as it did,
 // their hue kept between the two.
 vec3 l2Lamps(vec3 A, vec3 wp, vec3 n){
-  vec3 lm = lamp0(vec3(1.0), wp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
+  vec3 lm = lamp0(vec3(1.0), wp, n); float lk = 0.0;
+  // (the drone's pool goes with the moon: near white, it lay brown on the sand in every shadow the moon threw)
+  vec3 sd = wp - uSpot.xyz; lm = max(lm + vec3(-0.44, -0.23, 0.04) * uSpot.w * exp(-dot(sd.xz, sd.xz) * 0.014) * (1.0 - smoothstep(4.0, 14.0, abs(sd.y))) * (0.35 + 0.65 * max(n.y, 0.0)), 0.0); lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
   return A * (pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 0.55 + fire2(wp, n));
 }
 `;

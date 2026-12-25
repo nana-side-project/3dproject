@@ -61,7 +61,7 @@ varying vec3 vLP; varying vec3 vLN; varying mat3 vRot;
 #else
 varying vec2 vUv;
 #endif
-varying vec3 vWp; varying vec3 vEye; varying vec3 vN; varying vec3 vCol; varying vec4 vAO; varying vec2 vLv;
+varying vec3 vWp; varying vec3 vEye; varying vec3 vN; varying vec3 vCol; varying vec4 vAO; varying vec3 vLv;
 #ifdef M_FOOT
 varying float vFoot;
 #endif
@@ -110,7 +110,10 @@ void main(){
   #ifdef M_PBR
   vPbr = _pbr;
   #endif
-  vLv = vec2(1.0, 0.0);
+  vLv = vec3(1.0, 0.0, 0.0);
+  #if defined(M_SWAY) && defined(M_LEAF)
+  vLv.z = _sway.y;   // (each leaf's own number)
+  #endif
   #ifdef M_RAW
   vGh = 0.0;
   #else
@@ -118,7 +121,7 @@ void main(){
   #ifdef USE_INSTANCING_COLOR
   // (up to 1: how far in, how far out. More: metres, where it comes in and goes out, over BLEND of them)
   { float d = distance(uCamPos, o) * uM2Zoom; vec2 b = instanceColor.gb, k = clamp((d / max(b, vec2(1e-3)) - 1.0) / ${BLEND.toFixed(3)}, 0.0, 1.0);
-    vLv = vec2(b.x > 1.5 ? k.x : b.x > 0.0 ? b.x : 1.0, b.y > 1.5 ? k.y : b.y); }
+    vLv.xy = vec2(b.x > 1.5 ? k.x : b.x > 0.0 ? b.x : 1.0, b.y > 1.5 ? k.y : b.y); }
   #endif
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -139,7 +142,7 @@ uniform sampler2D tM2r;
 uniform sampler2D tM2e;
 #endif
 uniform vec4 uM2; uniform vec4 uM2b; uniform vec3 uM2Tint;   // (uM2: roughness, shine, light let through, how strong its bumps are; uM2b.x: a three-sided picture's size, y: where its cut-out edge is)
-varying vec3 vWp; varying vec3 vEye; varying vec3 vN; varying vec3 vCol; varying vec4 vAO; varying vec2 vLv;
+varying vec3 vWp; varying vec3 vEye; varying vec3 vN; varying vec3 vCol; varying vec4 vAO; varying vec3 vLv;
 #ifdef M_FOOT
 varying float vFoot;
 #endif
@@ -157,9 +160,13 @@ varying vec2 vUv;
 void main(){
   // (interleaved gradient noise: a screen whose steps are fine and even, the same for both levels)
   float scr = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+  #if defined(M_SWAY) && defined(M_LEAF)
+  // (leaves come and go one by one, each as a whole: a screen of dots over a bush close by was a net drawn over the picture)
+  scr = fract(vLv.z * 61.0 + 0.137) * 0.94 + scr * 0.06;
+  #endif
   bool gone = scr >= vLv.x || scr < vLv.y;
   #ifdef M_PLANT
-  gone = gone || ghostCut();
+  gone = gone || (vGh > 0.0 && 1.0 - vGh <= scr);
   #endif
   vec3 ng = normalize(vN); float face = 1.0;
   #ifdef M_BOTH
@@ -228,8 +235,9 @@ void main(){
   #endif
   // (rain: what lies open to the sky above is wet as the ground about it is — darker where it is rough, and shining; not
   // under a roof, on a wall's lee or in the thick of the leaves. ground2.ts goes by the same rain)
+  float wt = 0.0;
   #ifndef M_GLASS
-  { float wt = s2Wet() * smoothstep(0.25, 0.75, all) * smoothstep(-0.35, 0.45, ng.y) * smoothstep(0.1, 0.45, V); A *= mix(vec3(1.0), vec3(0.74, 0.755, 0.79), wt * smoothstep(0.35, 0.8, rough) * (1.0 - 0.6 * step(0.001, uM2.z))); rough = mix(rough, min(rough, 0.34), wt); }
+  { wt = s2Wet() * smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V); A *= mix(vec3(1.0), vec3(0.56, 0.57, 0.60), wt * smoothstep(0.25, 0.8, uM2.x) * (1.0 - 0.6 * step(0.001, uM2.z))); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
   #endif
   float vis = l2Vis(vWp, ng, 0.05 * step(0.001, uM2.z), 1.0), tr = uM2.z;
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
@@ -240,12 +248,12 @@ void main(){
   #ifdef M_LEAF
   // (a leaf under other leaves is not in the dark: what sun falls through those above it reaches it, green, and goes on through
   // it — seen from below a crown glows a little. Not in its heart: V)
-  dirL += S * (1.0 - vis) * all * smoothstep(0.02, 0.4, V) * tr * through * 0.16;
+  dirL += S * (1.0 - vis) * all * smoothstep(0.02, 0.4, V) * tr * through * 0.16 * (1.0 - 0.75 * gold);
   #endif
   // (the other of the two lights, the lower one, as the land has it: unshadowed, and nearly nothing)
   vec3 L1 = mix(uAirMoon, uAirSun, uL2Dir.w); dirL += mix(uL2Moon, uL2Sun, uL2Dir.w) * max(dot(n, L1), 0.0);
-  float lit = mix(0.45, 1.0, smoothstep(0.25, 0.85, all));
-  vec3 E = V * l2Sky(bn) / max(0.5 + 0.5 * bn.y, 0.3) + g * uL2Gnd * lit + nb * (up * 0.42 + S * lit * (0.10 + 0.20 * (0.5 - 0.5 * dot(n, L))));
+  float lit = mix(0.45, 1.0, smoothstep(0.25, 0.85, all)), sunK = mix(mix(0.75, 0.12, gold), 1.0, vis);   // (sunK: what lies in the shade has neighbours in the shade, all the more with a low sun: they send it none of its orange)
+  vec3 E = V * l2Sky(bn) / max(0.5 + 0.5 * bn.y, 0.3) + g * uL2Gnd * lit + nb * (up * 0.42 + S * lit * sunK * (0.10 + 0.20 * (0.5 - 0.5 * dot(n, L))));
   // (what comes through a leaf from the bright side counts with a sun behind it; under cloud and at night a leaf is no
   // brighter than what it stands on)
   float sunny = dot(S, vec3(0.3, 0.55, 0.15)); sunny /= sunny + dot(up, vec3(0.3, 0.55, 0.15)) * 0.6 + 1e-4;
@@ -262,9 +270,9 @@ void main(){
   #ifdef M_WARM
   lm += A * 2.2 * vec3(1.0, 0.32, 0.03);
   #endif
-  vec3 c = A * dirL + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm;   // (by moon and stars colours are half gone; not where a lamp shines)
+  vec3 c = A * dirL + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm + l2Edge(A, n, -normalize(vEye)) * vis * occ;   // (by moon and stars colours are half gone; not where a lamp shines)
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5); float am = l2Amb * 0.6;   // (its own hollows are worked out: the screen's shade takes less)
-  vec3 col = l2Sheen(l2Enc(c), n, vWp, clamp(rough, 0.12, 1.0), uM2.y * (1.0 - tr * 0.6), vis, occ * occ);
+  vec3 col = l2Sheen(l2Enc(c), n, vWp, clamp(rough, 0.12, 1.0), mix(uM2.y * (1.0 - tr * 0.6), max(uM2.y, 0.85), wt), vis, occ * occ);
   #ifdef M_WATER
   // (under the sea and just out of it: the reef's light, on the same colours — less what its own hollows keep out)
   vec3 under = reefLit(l2Enc(A) * 0.62 * mix(0.5, 1.0, clamp(V * 1.6 + g, 0.0, 1.0)), vWp, n, 0.5 * clamp(V * 1.5, 0.0, 1.0));

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { MODELS2 } from '../render/models2';
 import { wallModel } from './drywall2';
+import { shoreModels } from './shore-bench2';
 import { mulberry32 } from '../core/math';
 import { look2Gone, look2Own } from '../render/light2';
 import { quietly } from '../render/model-file';
@@ -46,34 +47,37 @@ export function dressBench(T: Things2, bench: THREE.Group, log: THREE.Mesh, piec
   T.wearShape(log); T.wearShape(flyer); for (const h of held) T.wearShape(h);
   T.wearEach(chips, { id: 'ita', state: 'chip', shadow: false }); dressLitter(T, bench, ground);
 }
-/** Dot's bench by the raft: legs of driftwood as it washed up, cut in half, and a log split in two boards for the top, each as its part
- *  stands (residents.ts drawShoreBench); and what comes off the wood there, less of it on so small a top. */
+/** Dot's bench by the raft: legs of driftwood as it washed up, cut in half, and a log split in two for the top, tied with rope over each pair
+ *  of legs (shore-bench2.ts), each as its part stands (residents.ts drawShoreBench); and what comes off the wood there, less of it on so small a top. */
 export function dressShoreBench(T: Things2, bench: THREE.Group, ground: ((x: number, z: number) => number) | null) {   // (ground null: its top alone, laid by at home)
+  shoreModels(); const top = bench.children.filter((m) => m.userData.part === 2);
   bench.children.forEach((m, i) => {
-    if (m.userData.part === 2) T.wear(m, [fit('ita', 'board', M([0, -0.021, 0], [i % 2 ? Math.PI : 0, 0, i % 2 ? 0.012 : -0.01], [0.89 + 0.05 * (i % 2), 0.7, 0.66]))]);
+    if (m.userData.part === 2) T.wear(m, [fit('shore-ita', 'board', M([0, -0.029, 0], [i % 2 ? Math.PI : 0, 0, i % 2 ? 0.012 : -0.01], [0.89 + 0.05 * (i % 2), 1, 0.66])),
+      ...(ground && m === top[0] ? [-1, 1].map((q) => fit('shore-nawa', 'tie', M([q * 0.285, -0.029, 0.046], [0, q > 0 ? Math.PI : 0, 0]))) : [])]);
     else T.wear(m, [fit('maruta', 'whole', M([0, -0.012, 0], [(i % 2) * 0.2, i > 1 ? Math.PI : 0, 0], [1, 0.6, 0.95]))]);
   });
-  if (ground) dressLitter(T, bench, ground, { of: shoreLitter, top: 0.437, x: 0.7, z: 0.5, bits: false });
+  if (ground) dressLitter(T, bench, ground, { of: shoreLitter, top: 0.437, x: 0.7, z: 0.5, bits: false, on: () => top.some((m) => m.visible) });
 }
 /** What comes off the wood, on the bench and at its foot: curls, a few ends of boards, pegs. As much of it as acting/litter.ts says, each
  *  piece in its own place; the strip along his side of the bench, where the work lies, is kept clear. Drawing only. */
-function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: number) => number, at = { of: litter, top: 0.495, x: 1, z: 1, bits: true }) {
+function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: number) => number, at: { of: typeof litter; top: number; x: number; z: number; bits: boolean; on?: () => boolean } = { of: litter, top: 0.495, x: 1, z: 1, bits: true }) {   // (on: whether there is a top for any to lie on)
   const litter = at.of, r = mulberry32(5011), of = (a: number, b: number) => a + (b - a) * r(), TOP = at.top, on: THREE.Matrix4[] = [], foot: THREE.Matrix4[] = [];
   for (let i = 0; i < 26; i++) { const s = of(1.5, 2.5); on.push(M([of(-0.5, 0.3) * at.x, TOP + 0.0055 * s, of(-0.135, 0.045) * at.z], [of(-0.25, 0.25), of(0, 6.28), of(-0.2, 0.2)], s)); }
   for (let i = 0; i < 34; i++) { const s = of(1.5, 2.8), a = of(0, 6.28), d = 0.31 + 0.5 * r() * r() + 0.08 * r(); foot.push(M([Math.cos(a) * d * 1.25, 0.005 * s, Math.sin(a) * d], [of(-0.3, 0.3), of(0, 6.28), of(-0.25, 0.25)], s)); }
   const curls = [...on, ...foot].map((m, i) => ({ m, low: i >= on.length, at: r() })).sort((a, b) => a.at - b.at), bits = (m: THREE.Matrix4[], low = false) => m.map((q) => ({ m: q, low, at: 0 }));
   const board = (x: number, y: number, z: number, turn: number, long: number, wide: number, tip = 0) => M([x, y, z], [0, turn, tip], [long / 0.9, 0.42, wide / 0.14]), peg = (x: number, y: number, z: number, turn: number) => M([x, y, z], [0, turn, Math.PI / 2], [0.42, 0.243, 0.42]);
-  const crowd = (all: { m: THREE.Matrix4; low: boolean; at: number }[], o: { id: string; state: string; shadow?: boolean }) => {
+  const crowd = (all: { m: THREE.Matrix4; low: boolean; at: number }[], o: { id: string; state: string; shadow?: boolean }, lies = () => true) => {
     const src = quietly(() => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), all.length); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); look2Own.add(m.material); return m; }), W = new THREE.Matrix4(), p = new THREE.Vector3(), was = new THREE.Matrix4(); let n0 = -1;
     T.root.add(src); T.wearEach(src, o); T.ticks.push(() => {
-      src.visible = bench.visible && (bench.parent?.visible ?? true); let n = 0; while (n < all.length && all[n].at <= 0.3 + 0.7 * litter.k) n++;
+      src.visible = bench.visible && (bench.parent?.visible ?? true) && lies(); let n = 0; while (n < all.length && all[n].at <= 0.3 + 0.7 * litter.k) n++;
       if (n === n0 && was.equals(bench.matrixWorld)) return; if (!was.equals(bench.matrixWorld)) { was.copy(bench.matrixWorld); all.forEach((q, i) => { W.multiplyMatrices(was, q.m); if (q.low) { p.setFromMatrixPosition(W); W.elements[13] = ground(p.x, p.z) + q.m.elements[13]; } src.setMatrixAt(i, W); }); }
       n0 = src.count = n; src.instanceMatrix.needsUpdate = true;
     });
   };
-  crowd(curls, { id: 'ita', state: 'chip', shadow: false });
-  if (at.bits) crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.5, 0.012, 0.36, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
-  if (at.bits) crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(-0.36, 0.013, 0.42, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
+  if (at.on) { crowd(curls.filter((q) => !q.low), { id: 'ita', state: 'chip', shadow: false }, at.on); crowd(curls.filter((q) => q.low), { id: 'ita', state: 'chip', shadow: false }); }
+  else crowd(curls, { id: 'ita', state: 'chip', shadow: false });
+  if (at.bits) crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.72, 0.012, 0.3, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
+  if (at.bits) crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(0.74, 0.013, 0.12, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
   let t0 = performance.now(); T.ticks.push(() => { const t = performance.now(); litter.rest(Math.min(0.1, (t - t0) / 1000)); t0 = t; });
 }
 /** The bundle of thatch as it is carried. (A plank or a pole in the hand is a piece of the pier, the hut or the house on its way: drawn by whoever draws those.) */
@@ -100,8 +104,10 @@ export function dressYard(T: Things2, bamboo: THREE.Group, clay: THREE.Mesh) {
 }
 export function dressCatcher(T: Things2, g: THREE.Group) { T.wear(g, [fit('amauke', 'whole')], meshes(g)); }
 /** A dug plot, tilled or sown (s: residents.ts PLOTS), and its four plants, each turned its own way, with their fruit when that is ripe. */
+// (just sown: the seed is under the earth, which is heaped higher than the old slab was: nothing shows till it has grown a little)
+const NONE: Fits = [];
 export function dressPlot(T: Things2, pl: { g: THREE.Group; soil: THREE.Mesh; crops: THREE.Group[]; s: number }) {
-  pl.crops.forEach((c, k) => { const turn = M([0, 0, 0], [0, 6.28 * place(pl.g.position.x, pl.g.position.z, k), 0]), green = [fit('sakumotsu', 'green', turn)], ripe = [fit('sakumotsu', 'ripe', turn)], fruit = c.getObjectByName('fruit'); T.wear(c, () => (fruit?.visible ? ripe : green), meshes(c)); });
+  pl.crops.forEach((c, k) => { const turn = M([0, 0, 0], [0, 6.28 * place(pl.g.position.x, pl.g.position.z, k), 0]), green = [{ ...fit('sakumotsu', 'green', turn), up: 0.045 }], ripe = [{ ...fit('sakumotsu', 'ripe', turn), up: 0.045 }], fruit = c.getObjectByName('fruit'); T.wear(c, () => (fruit?.visible ? ripe : c.scale.x < 0.31 ? NONE : green), meshes(c)); });
 // (the dug earth itself: ocean/ground-bits.ts soilLook, which heaps it on the sand as that lies there)
 }
 /** One of the things in the store, once it is put in its place there. */
