@@ -1,7 +1,7 @@
 from helpers import *
 # Shaped fine, then thinned: a foam of lava, the end of a big bone with its other end broken off, a sea bean polished by the water.
 import mats
-PUM=mats.extra('pumice',d='hyochaku/pumice_d.png',n='hyochaku/pumice_n.png',rough=.95,nstr=2.2,spec=.35,px=352,tri=10.,note='foam of lava, own pictures')
+PUM=mats.extra('pumice',d='hyochaku/pumice_d.png',n='hyochaku/pumice_n.png',rough=.95,nstr=1.2,spec=.35,px=352,tri=10.,note='foam of lava, own pictures')
 S01=lambda x,a,b: (lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def ball(sub):
     bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1); D=np.array([q.co[:] for q in bm.verts]); F=np.array([[q.index for q in f.verts] for f in bm.faces]); bm.free(); return D,F

@@ -8,8 +8,8 @@
   "bone",
   "seabean"
  ],
- "bytes": 521428,
- "pictureBytes": 373144,
+ "bytes": 520508,
+ "pictureBytes": 372224,
  "pictures": {
   "hyochaku/pumice_d.png": {
    "px": 352,
@@ -17,7 +17,7 @@
   },
   "hyochaku/pumice_n.png": {
    "px": 352,
-   "bytes": 94402
+   "bytes": 93482
   },
   "dot_d.png": {
    "px": 1024,
