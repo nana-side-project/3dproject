@@ -138,6 +138,8 @@ def plant(P,o,g,lod,dry=0.):
             if i==0 or nd['g']>g: continue
             a,b_=P.lie(nd['par'],g),P.lie(i,g); w=np.interp(np.hypot(*a[:2]),[0,.25],[.0025,.0019]); sc=(STEM if not dry else DRY)*(.62 if np.hypot(*a[:2])<.12 and g>.7 else .85); rod(st,[a,b_],[w,w*.92],sc,2,3) if g<.7 or np.abs(b_[:2]).max()>.17 else strip(st,[a,b_],w,sc)
         rod(st,[V(0,0,-.03),V(0,0,.010 if g>.2 else .018)],[.0026,.0022],(STEM if not dry else DRY)*.6,2,3)
+    if lod=='near' and not dry:   # (low down they stand in the leaves' shade: thin and bright over dark soil they would twinkle)
+        lo=np.interp(g,[.25,.9],[.62,.26]); st.c=[c*np.interp(np.asarray(v)[:,2],[.02,TOP*.8],[lo,.72])[:,None] for c,v in zip(st.c,st.v)]
     if lod!='shadow': stalks(P,st,g,lod,dry)
     return lb,st
 def cast(P,g,dry):
