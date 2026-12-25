@@ -51,7 +51,7 @@ async function loadAll() {
   if (yard) out.set(new Uint32Array(yard.buffer), YL * SIZE * SIZE);
   quietIds(() => {
     const t = array(SIZE, new Uint8Array(out.buffer)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-    t.onUpdate = () => { sent = true; }; addEventListener('webglcontextlost', () => { sent = false; }, true);
+    t.onUpdate = () => { sent = true; }; globalThis.addEventListener?.('webglcontextlost', () => { sent = false; }, true);
     T.tG2.value.dispose(); T.tG2.value = t; here = PICS.length;
   });
 }
