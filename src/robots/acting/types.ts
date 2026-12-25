@@ -90,7 +90,7 @@ export interface Character {
 }
 export interface Deed { name: string; outline: boolean; dur: number; when(s: Snap, host: Host): V3 | true | null }   // the real cause and place, or null
 
-export type Place = 'hut' | 'house' | 'base' | 'post' | 'plank' | 'wall' | 'pile' | 'cairn' | 'nest' | 'ledge' | 'raft' | 'shelf' | 'stack' | 'husk' | 'cord' | 'sail';
+export type Place = 'hut' | 'house' | 'base' | 'post' | 'plank' | 'wall' | 'pile' | 'cairn' | 'nest' | 'ledge' | 'raft' | 'shelf' | 'stack' | 'shore' | 'husk' | 'cord' | 'sail';
 export interface Host {               // all read-only: numbers or copies. What is asked every frame fills a record kept by the caller (no garbage)
   ground(x: number, z: number): number; water(x: number, z: number): number; free(id: Id, x: number, z: number): boolean;
   ahead(id: Id, metres: number, out: V3): V3;                      // the point that far on along the island's own path (at its end: the stopping place)

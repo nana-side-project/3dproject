@@ -83,15 +83,21 @@ export function makeGhosts() {
   const live = new Set<GhostPlant>();   // (those not at rest at 0)
   let since = EVERY, held: (() => THREE.Vector3[]) | null | undefined;   // (held: LAB, the points as set by hand)
   const write = (p: GhostPlant) => { if (paintStand(p.mesh, p.i, p.g)) return; const c = p.mesh.instanceColor; if (c && p.i < c.count) { (c.array as Float32Array)[p.i * 3] = p.g; c.needsUpdate = true; } };
+  // (look 2: a place worked at in the shade of a tree. Taken as a cylinder as wide as its crown, that tree would be left out of every picture
+  // taken from under it, and its shade with it: there only the trunk counts as in the way, and its leaves as leaves, by the camera's own search)
+  let shade: { x: number; z: number } | null = null; const TRUNK = 0.35, SHADE = 6;
+  const thinned = (list: GhostPlant[]) => { if (shade) for (const p of list) if (p.y1 - p.y0 > 2.5 && (p.x - shade.x) ** 2 + (p.z - shade.z) ** 2 < SHADE * SHADE) p.r = Math.min(p.r, TRUNK); return list; };
   return {
+    /** Look 2: a workplace in the shade of trees, which stay in the picture there (see above). */
+    shadeAt(x: number, z: number) { if (!LOOK2 || (shade && shade.x === x && shade.z === z)) return; shade = { x, z }; fixed = [...thinned(fixed)]; for (const [k, l] of moving) moving.set(k, [...thinned(l)]); since = EVERY; },
     /** The beach's plants (once, as built). */
-    setFixed(list: GhostPlant[]) { fixed = list; },
+    setFixed(list: GhostPlant[]) { fixed = thinned(list); },
     /** Drawn trees refilled as the camera goes (each time: the forest's, or `name`'s): those faint before keep how faint they were. */
     setMoving(list: GhostPlant[], name = 'forest') {
       const old = moving.get(name) ?? [];
       const was = new Map<string, GhostPlant>(); for (const p of old) if (p.g > 0 || p.t > 0) was.set(p.key, p);
       for (const p of old) live.delete(p);
-      moving.set(name, list);
+      moving.set(name, thinned(list));
       for (const p of list) { const o = was.get(p.key); if (o) { p.g = o.g; p.t = o.t; live.add(p); } write(p); }
     },
     /** Each frame: which plants are in the way of the eye to the points (head, middle, feet of the one watched — asked

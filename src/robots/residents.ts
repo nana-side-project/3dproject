@@ -1178,7 +1178,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // the top. Until the raft is to be made nothing of it is: no step offered, no place looked for, nothing drawn, nothing in
   // the save. No draw of the island's chance is made for it at any time.
   const shoreV = village as typeof village & { beachBench?: BeachBench };
-  const SHORE_N = 3, SHORE_ROPE = 4, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
+  const SHORE_N = 3, SHORE_ROPE = 4, SHORE_TOP = 0.457, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
   /** Its solids as its parts stand (along its length, radius): one end, the other, the top between. */
   const SHORE_SOLID: [number, number][] = [[-0.3, 0.14], [0.3, 0.14], [0, 0.17]];
   type ShoreAt = { x: number; z: number; face: number };
@@ -1312,16 +1312,16 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       const g = new THREE.Group(), leg = new THREE.CylinderGeometry(0.037, 0.043, 0.42, 7), half = shoreHalf();
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(leg, wood2); m.position.set(sx * 0.29, 0.2, sz * 0.08); m.rotation.set(-sz * 0.17, 0, sx * 0.1); m.userData.part = sx < 0 ? 1 : 2; g.add(m); }
       for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, itemMat.wood); m.position.set(0, 0.455, sz * 0.046); m.userData.part = 3; g.add(m); }
-      g.name = 'shore-bench'; group.add(g); return g;
+      g.name = 'shore-bench'; group.add(g); if (T2) D2.dressShoreBench(T2, g, L.h); return g;
     });
-    shoreG.visible = true; shoreG.position.set(at.x, L.h(at.x, at.z), at.z); shoreG.rotation.y = b.face + Math.PI;
+    shoreG.visible = true; shoreG.position.set(at.x, L.h(at.x, at.z), at.z); shoreG.rotation.y = b.face + Math.PI; if (T2) T.ghosts?.shadeAt(at.x, at.z);
     for (const m of shoreG.children) if (m.userData.part) m.visible = m.userData.part <= b.n && (m.userData.part < SHORE_N || shoreTopOn());
   }
   // (its top taken home before a typhoon: laid by the hut's bench until there is work on the raft again)
   let shoreTopG: THREE.Group | null = null;
   function drawShoreTop() {
     const home = shoreV.beachBench?.plank === 'house' && byId.dot.holding !== 'benchtop'; if (!home) { if (shoreTopG) shoreTopG.visible = false; return; }
-    shoreTopG ??= quiet('shore-bench-top', () => { const g = new THREE.Group(); for (const sz of [-1, 1]) { const m = new THREE.Mesh(shoreHalf(), itemMat.wood); m.position.set(0, 0.05, sz * 0.046); g.add(m); } g.name = 'shore-bench-top'; group.add(g); return g; });
+    shoreTopG ??= quiet('shore-bench-top', () => { const g = new THREE.Group(); for (const sz of [-1, 1]) { const m = new THREE.Mesh(shoreHalf(), itemMat.wood); m.position.set(0, 0.05, sz * 0.046); m.userData.part = SHORE_N; g.add(m); } g.name = 'shore-bench-top'; group.add(g); if (T2) D2.dressShoreBench(T2, g, null); return g; });
     const w = atHut(-2.4, 1.75); shoreTopG.visible = true; shoreTopG.position.set(w.x, L.h(w.x, w.z), w.z); shoreTopG.rotation.y = hut.rotation.y + 0.15;
   }
   /** The log on it as it is shaped: the hut bench's own log and piece, lent while Dot works there and given back after. */
@@ -3026,7 +3026,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         case 'base': return bases[n] ? of(bases[n], 'stone') : null;
         case 'post': return posts[n] ? of(posts[n], 'post') : null;
         case 'plank': return planks[n] ? of(planks[n], 'plank') : null;
-        case 'bench': { const b = of(bench, 'bench', true); b.at.y += 0.495; return b; }
+        case 'bench': { const tk = byId.dot.task, there = (tk?.kind === 'craft' || tk?.kind === 'fit') && !!tk.data?.shore && shoreG; const b = of(there || bench, 'bench', true); b.at.y += there ? SHORE_TOP : 0.495; return b; }   // (the one by the raft, while its log is for that one)
+        case 'shore': { if (n === 3) { const w = atHut(-2.4, 1.75); return { at: at(w.x, L.h(w.x, w.z) + 0.05, w.z), q: turned(0, hut.rotation.y + 0.15, 0), geo: 'plank', shown: shoreV.beachBench?.plank === 'house' }; }   // (its top, laid by the hut's bench)
+          const tk = byId.dot.task, b = shoreV.beachBench ? shoreAt() : null, f = b?.face ?? tk?.data?.face; if (typeof f !== 'number' || !tk || !Number.isFinite(tk.x)) return null; const c = b ?? { x: tk.x + Math.sin(f) * 0.6, z: tk.z + Math.cos(f) * 0.6, face: f }, [x, z] = shoreLocal(c, n < 2 ? (n ? 0.29 : -0.29) : 0, 0); return { at: at(x, L.h(x, z) + (n < 2 ? 0.05 : 0.42), z), q: turned(0, f + Math.PI, 0), geo: 'long', shown: n < (shoreV.beachBench?.n ?? 0) }; }
         case 'wall': { if (n >= WALL_N) return null; const w = wallStone(n); return { at: at(w.x, w.y, w.z), q: Q0, geo: 'stone', shown: n < village.wall.n }; }
         case 'pile': { const [x, z] = pileAt(n); return { at: at(x, L.h(x, z) + 0.01 + Math.floor(n / 12) * 0.02, z), q: turned(0, n * 1.7, 0), geo: 'shell', shown: n < byId.rakko.stats.shells }; }
         case 'cairn': { const c = cairnNow(); return c ? { at: at(c[0], L.h(c[0], c[1]) + 0.1 + n * 0.22, c[1]), q: turned(n, n * 2.1, 0), geo: 'stone', shown: n < c[2] } : null; }
@@ -3052,6 +3054,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           case 'deck': return { what: 'plank', n: village.deck, appears: 'fly' };
           case 'base': return { what: 'base', n: village.bases, appears: 'fly' };
           case 'post': return { what: 'post', n: village.posts, appears: 'fly' };
+          case 'shorebench': return { what: 'shore', n: shoreV.beachBench?.n ?? 0, appears: 'now' };
           case 'lash': return { what: 'raft', n: village.raft.parts, appears: 'now' };
           case 'stow': return { what: 'stack', n: village.spare, appears: 'now' };
           case 'stack': return { what: 'cairn', n: Math.min(3, cairnNow()?.[2] ?? 0), appears: 'now' };
@@ -3073,6 +3076,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       drawn: (r) => r.model.root.visible, still: () => still, pace: wearSlow, share: (r, k) => r.task?.kind === 'pit' ? Math.min(1, ((village as any).pitDug ?? 0) / Math.max(1, r.task.dur)) : k,
       facts: (_r, tk, f) => { if (tk.kind === 'stack') f.n = Math.min(3, cairnNow()?.[2] ?? 0); if (tk.kind === 'plant' || tk.kind === 'till' || tk.kind === 'harvest' || tk.kind === 'harvest-early') delete f.n;
         if (tk.kind === 'stackwood') f.n = freeWood().length;
+        if (tk.data?.shore) f.shore = 1; if (tk.data?.to && (tk.kind === 'topget' ? tk.data.to === 'beach' : tk.data.to === 'house')) f.home = 1;
         // (what the hands do at a bench process: only where the process says what that is)
         if (tk.kind === 'lab' && typeof tk.data?.processId === 'string') { const p = tk.data.processId; f.op = p === KNEAD_PROCESS.processId ? 'knead' : p === POT_SHAPE_PROCESS.processId || p === 'p11x_test_tile_shape' ? 'coil' : p === COCONUT_BOIL_PROCESS.processId || p === CHARCOAL_PROCESS.processId || p === PIT_FIRE_PROCESS.processId ? 'watch' : ''; } },
       findKind: () => drift.kind, findLies: () => driftMesh, veilFind: (on) => { if (!!driftMesh.userData.record !== on) { driftMesh.userData.record = on; driftMesh.layers.mask = on ? 0 : 1; } }, night: () => 1 - dayK(localHour(clockMs)), bedtime: (r) => sleepTime(r, localHour(clockMs)), sheltered: shelterK, roofed: (r) => roofCover(r).roof,
@@ -5199,6 +5203,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     for (const pl of plots) strip(P(pl), P(pl), 0.95);
     strip(door, pitAt, 0.45); strip(hutOut, pitAt, 0.45); if (plots.length) strip(pitAt, P(plots[0]), 0.45);
     if (village.pier !== 'none' && village.deck) strip(pitAt, along(-0.8), 0.45);
+    if (shoreV.beachBench) { const b = shoreAt()!; strip([b.x, b.z], shoreStand(b), 0.7); }
     return out;
   };
   Object.assign(res, { keptOff, built2, builtOld: { stack: () => stackG, hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)

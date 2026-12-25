@@ -7,7 +7,7 @@ import { wallModel } from './drywall2';
 import { mulberry32 } from '../core/math';
 import { look2Gone, look2Own } from '../render/light2';
 import { quietly } from '../render/model-file';
-import { litter } from './acting/litter';
+import { litter, shoreLitter } from './acting/litter';
 import { isIn, Things2, type Fit, type Fits } from './things2';
 type P3 = [number, number, number];
 /** A place, a turn (radians, x y z) and a size, as a matrix. */
@@ -46,11 +46,20 @@ export function dressBench(T: Things2, bench: THREE.Group, log: THREE.Mesh, piec
   T.wearShape(log); T.wearShape(flyer); for (const h of held) T.wearShape(h);
   T.wearEach(chips, { id: 'ita', state: 'chip', shadow: false }); dressLitter(T, bench, ground);
 }
+/** Dot's bench by the raft: legs of driftwood as it washed up, cut in half, and a log split in two boards for the top, each as its part
+ *  stands (residents.ts drawShoreBench); and what comes off the wood there, less of it on so small a top. */
+export function dressShoreBench(T: Things2, bench: THREE.Group, ground: ((x: number, z: number) => number) | null) {   // (ground null: its top alone, laid by at home)
+  bench.children.forEach((m, i) => {
+    if (m.userData.part === 3) T.wear(m, [fit('ita', 'board', M([0, -0.021, 0], [i % 2 ? Math.PI : 0, 0, i % 2 ? 0.012 : -0.01], [0.89 + 0.05 * (i % 2), 0.7, 0.66]))]);
+    else T.wear(m, [fit('maruta', 'whole', M([0, 0, 0], [0, 0.9 + i * 1.7, Math.PI / 2 * (i % 2 ? 1 : -1)], [0.52, 0.9, 0.9]))]);
+  });
+  if (ground) dressLitter(T, bench, ground, { of: shoreLitter, top: 0.457, x: 0.7, z: 0.5, bits: false });
+}
 /** What comes off the wood, on the bench and at its foot: curls, a few ends of boards, pegs. As much of it as acting/litter.ts says, each
  *  piece in its own place; the strip along his side of the bench, where the work lies, is kept clear. Drawing only. */
-function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: number) => number) {
-  const r = mulberry32(5011), of = (a: number, b: number) => a + (b - a) * r(), TOP = 0.495, on: THREE.Matrix4[] = [], foot: THREE.Matrix4[] = [];
-  for (let i = 0; i < 26; i++) { const s = of(1.5, 2.5); on.push(M([of(-0.5, 0.3), TOP + 0.0055 * s, of(-0.135, 0.045)], [of(-0.25, 0.25), of(0, 6.28), of(-0.2, 0.2)], s)); }
+function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: number) => number, at = { of: litter, top: 0.495, x: 1, z: 1, bits: true }) {
+  const litter = at.of, r = mulberry32(5011), of = (a: number, b: number) => a + (b - a) * r(), TOP = at.top, on: THREE.Matrix4[] = [], foot: THREE.Matrix4[] = [];
+  for (let i = 0; i < 26; i++) { const s = of(1.5, 2.5); on.push(M([of(-0.5, 0.3) * at.x, TOP + 0.0055 * s, of(-0.135, 0.045) * at.z], [of(-0.25, 0.25), of(0, 6.28), of(-0.2, 0.2)], s)); }
   for (let i = 0; i < 34; i++) { const s = of(1.5, 2.8), a = of(0, 6.28), d = 0.31 + 0.5 * r() * r() + 0.08 * r(); foot.push(M([Math.cos(a) * d * 1.25, 0.005 * s, Math.sin(a) * d], [of(-0.3, 0.3), of(0, 6.28), of(-0.25, 0.25)], s)); }
   const curls = [...on, ...foot].map((m, i) => ({ m, low: i >= on.length, at: r() })).sort((a, b) => a.at - b.at), bits = (m: THREE.Matrix4[], low = false) => m.map((q) => ({ m: q, low, at: 0 }));
   const board = (x: number, y: number, z: number, turn: number, long: number, wide: number, tip = 0) => M([x, y, z], [0, turn, tip], [long / 0.9, 0.42, wide / 0.14]), peg = (x: number, y: number, z: number, turn: number) => M([x, y, z], [0, turn, Math.PI / 2], [0.42, 0.243, 0.42]);
@@ -63,8 +72,8 @@ function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: numb
     });
   };
   crowd(curls, { id: 'ita', state: 'chip', shadow: false });
-  crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.5, 0.012, 0.36, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
-  crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(-0.36, 0.013, 0.42, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
+  if (at.bits) crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.5, 0.012, 0.36, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
+  if (at.bits) crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(-0.36, 0.013, 0.42, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
   let t0 = performance.now(); T.ticks.push(() => { const t = performance.now(); litter.rest(Math.min(0.1, (t - t0) / 1000)); t0 = t; });
 }
 /** The bundle of thatch as it is carried. (A plank or a pole in the hand is a piece of the pier, the hut or the house on its way: drawn by whoever draws those.) */
