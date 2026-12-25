@@ -1,9 +1,10 @@
 # バックアップ（Google Drive）
 
-GitHub Actions（`.github/workflows/backup.yml`）が毎日 3:15（日本時間）に動き、その日に更新があれば、リポジトリの全履歴を1ファイルにまとめた git bundle を Google Drive の `Utsushiyo-backup` フォルダに置く。
+GitHub Actions（`.github/workflows/backup.yml`）が毎日 3:15（日本時間）に動き、その日に更新があれば、main と `journal-data` の全履歴を1ファイルにまとめた git bundle を Google Drive の `Utsushiyo-backup` フォルダに置く。
 
-- ファイル名：`utsushiyo-YYYY-MM-DD.bundle`（1つ15MBほど）
-- 保持：日次は60日分。毎月1日の分はずっと残す
+- ファイル名：`utsushiyo-YYYY-MM-DD.bundle`（2026-12-25 の時点で1つ約70MB。新しい見た目が main に入ると約0.4GBになる見込み）
+- 中身：main と、住人の日誌の下書き（`journal-data`、ほかに写しがない）。作業中の枝は入らず、GitHub だけにある
+- 保持：日次は7日分（新しい分を置けたあとに、7日より古い日次を消す）。毎月1日の分はずっと残す
 - 更新のない日は何もしない。Actions の画面から「Run workflow」で手動でも実行できる
 
 ## 最初に一度だけ：Drive への接続許可
@@ -30,4 +31,4 @@ GitHub Actions（`.github/workflows/backup.yml`）が毎日 3:15（日本時間�
 git clone utsushiyo-2026-10-01.bundle 3dproject
 ```
 
-これで、その日までの全履歴と全ファイルがそろったリポジトリになる。GitHub に置き直すなら、新しいリポジトリを作って `git push --all` する。
+これで、その日までの main の全履歴と全ファイルがそろったリポジトリになる。日誌の下書きは `git checkout journal-data` で出る。GitHub に置き直すなら、新しいリポジトリを作って `git push -u <新しい場所> main` する（`journal-data` も `git checkout journal-data` のあと同じように送る）。
