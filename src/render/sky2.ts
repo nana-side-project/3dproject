@@ -103,7 +103,7 @@ export function sky2Colours(q: Sky2State) {
   U.uS2Cb.value.set(mix(mix(al, a[0], blue) * 0.62, g[0] * 0.46, oc), mix(mix(al, a[1], blue) * 0.62, g[1] * 0.46, oc), mix(mix(al, a[2], blue) * 0.64, g[2] * 0.47, oc));
   const gold = ss(-8, 1, el) * (1 - ss(10, 24, el)) * clear;
   // the finish: the camera a little less open by day, so that sunlit sand keeps its colour; more under cloud
-  U.uS2Fin.value.set(mix(mix(1, mix(1.14, 0.95, ss(8, 26, el)), ss(-9, 0, el)) * (1 + 0.28 * ss(-10, -4, el) * (1 - ss(-2.5, 2, el))), 1.12, oc * day), 1, mix(0.28, 0.36, gold), mix(1.14, 1.06, oc) + 0.08 * gold);
+  U.uS2Fin.value.set(mix(mix(1, mix(1.32, 0.97, ss(8, 26, el)), ss(-9, 0, el)) * (1 + 0.28 * ss(-10, -4, el) * (1 - ss(-2.5, 2, el))), 1.12, oc * day), 1, mix(0.28, 0.36, gold), mix(1.14, 1.06, oc) + 0.08 * gold);
   // (and the shaded side of a low sun's clouds takes the rose of the sky all about, not a grey)
   U.uS2Ca.value.x *= 1 + 0.32 * gold; U.uS2Ca.value.y *= 1 + 0.08 * gold; U.uS2Cb.value.x *= 1 + 0.45 * gold; U.uS2Cb.value.y *= 1 + 0.16 * gold; U.uS2Cb.value.z *= 1 + 0.10 * gold;
   // how far one sees: clear air to the islands and beyond; a downpour hides the next shore

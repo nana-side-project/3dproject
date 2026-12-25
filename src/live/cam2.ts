@@ -118,7 +118,13 @@ export class Search {
     let with2 = 0; const p = this.place(c)!; for (const o of this.w.company ?? []) if (o.id !== this.r.id) {
       const x = o.pos.x - p.x, z = o.pos.z - p.z, d = Math.hypot(x, z), h = headOf(o); if (d > 14 || Math.abs(o.pos.y - this.g) > 2) continue; const w = turn(Math.atan2(x, z), c.a + Math.PI), half = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9);
       if (d < 0.9 || (d < c.d - 0.2 && through(p.x, p.y, p.z, this.x, this.g + midOf(this.r), this.z, { x: o.pos.x, z: o.pos.z, r: 0.4, y0: this.g, y1: this.g + h }, 0.3))) with2 -= 1; else if (Math.abs(w) < half * 1.05) with2 += d < c.d * 0.7 ? -0.6 : d < 9 ? 0.12 : 0.05; }
-    c.score = with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.22 : 0) + 1.5 * face + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
+    // (one that works with its hands at something before it: nearer, from a little higher, over the board's edge, and from its right, where the work lies open)
+    const job = !this.small && (this.r as { act?: string }).act === 'work' ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.1 : 0) + (c.d < 4 ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) : 0;
+    // (and not over a roof: it fills the foot of the picture)
+    const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 1.1) ? 0.9 : 0;
+    // (nor with a post right before the lens: a bar down the whole picture)
+    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 0.6 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) bar += 0.3; }
+    c.score = job - roof - Math.min(0.6, bar) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.22 : 0) + 1.5 * face + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {

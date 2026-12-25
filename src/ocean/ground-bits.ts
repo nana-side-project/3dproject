@@ -171,7 +171,7 @@ const bitMat = () => mat(
      float vis = l2Vis(vWp, n, 0.012, 1.0); vec4 op = open2At(vWp + vec3(0.0, 0.05, 0.0));
      float wt = s2Wet() * smoothstep(0.25, 0.75, op.w); alb *= mix(vec3(1.0), vec3(0.78, 0.80, 0.84), wt * (1.0 - 0.5 * leaf));   // (rain: as the ground they lie on)
      vec3 c = airLit2(alb, n, vWp, 0.6 * leaf, vis, op.w * mix(0.8, 1.0, smoothstep(-0.4, 0.7, n.y))); float am = l2Amb;
-     c = l2Sheen(c, n, vWp, mix(0.6, 0.35, wt), mix(0.35, 0.8, wt), vis, op.w); l2Amb = am;
+     c = l2Sheen(c, n, vWp, mix(0.6, 0.45, wt), 0.35, vis, op.w); l2Amb = am;
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */

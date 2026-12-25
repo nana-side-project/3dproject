@@ -24,7 +24,7 @@ import soilU from '../assets/tex/g2_soil.webp';
 // ground has the seabed's and the land's others to carry. (url, and its mean, shown until it has come)
 const PICS: [string, number, number][] = [[sandU, 0.736, 0.42], [trodU, 0.5, 0], [litterU, 0.445, 0.45], [rootsU, 0.155, 0], [turfU, 0.4, 0.63], [crownsU, 0.56, 0.55], [soilU, 0.48, 0.4]], LAYERS = PICS.length + 1, YL = PICS.length;   // (and one layer more, no picture: the map of the ground about the house, yardMap below)
 /** The dry sand's colour as others blend into it (ocean/ground-bits.ts). */
-export const SAND2 = 'vec3(0.80, 0.665, 0.53)';
+export const SAND2 = 'vec3(0.835, 0.73, 0.62)';
 const array = (N: number, data: Uint8Array<ArrayBuffer>) => { const t = new THREE.DataArrayTexture(data, N, N, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const mean = (k: number) => [PICS[k][1] * 255, PICS[k][2] * 255, 128, 128];
 const YSIDE = 46;   // (m: the yard's map, 4.5 cm a point)
@@ -143,9 +143,9 @@ export const GROUND2_ALBEDO = /* glsl */ `
   sandW /= wsum; grassW /= wsum; litterW /= wsum; rockW /= wsum;
   // sand: warm coral white; walked on in places; by the water smoothed over by it
   float dryH = smoothstep(0.55, 1.2, wp.y), trod = dryH * mix(0.45, 1.0, smoothstep(0.3, 0.6, n1));
-  vec3 sand = mix(vec3(0.835, 0.695, 0.553), vec3(0.79, 0.665, 0.54), tS.g) * mix(1.0, tS.r / 0.736, 0.6);
+  vec3 sand = mix(vec3(0.875, 0.765, 0.655), vec3(0.83, 0.735, 0.64), tS.g) * mix(1.0, tS.r / 0.736, 0.6);
   sand *= (1.0 + (tT.r - 0.5) * 0.15 * trod) * (1.0 + (tB.r - 0.5) * 0.3) * (0.93 + 0.14 * smoothstep(0.25, 0.75, n1 * 0.6 + n2 * 0.4)) * mix(vec3(1.0), ph / max(pl, 0.05), 0.06);
-  sand = mix(sand, vec3(0.90, 0.81, 0.69), tT.g * 0.6 * dryH);
+  sand = mix(sand, vec3(0.92, 0.85, 0.76), tT.g * 0.6 * dryH);
   // where they walk it is pressed and a little darker; earth from the plots, ash about the fire, dust of leaves under the shrubs
   vec4 tE = vec4(0.48, 0.4, 0.502, 0.502); float earth = 0.0, ash = 0.0, worn = smoothstep(0.15, 0.75, yd.g + (n3 - 0.5) * 0.5);
   if (yd.r + yd.a > 0.0) {
@@ -168,7 +168,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   // rain: the open ground darkens, sand most (render/sky2.ts: the weather as this sky shows it)
-float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.83, 0.835, 0.85), rainW);
+float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.70, 0.685, 0.67), rainW);
   // (and stands in the hollows: where the walked sand's shapes, large and small, lie lowest)
   float pud = 0.0; if (s2Wet() > 0.0) pud = s2Wet() * (1.0 - smoothstep(0.415, 0.45, tB.r * 0.62 + tT.r * 0.26 + n2 * 0.12 - 0.03 * worn)) * sandW * dryH * (1.0 - earth);
   a = mix(a, a * vec3(0.70, 0.71, 0.72), pud); g2Rain = vec2(rainW * (sandW + 0.5 * litterW), pud);

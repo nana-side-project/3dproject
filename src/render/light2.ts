@@ -79,7 +79,7 @@ export function land2Sky() {
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
   // (on the island none comes through full cloud, and less while one of its clouds stands before it: no sharp shadows in a storm)
   const mk = moonI * (own ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
-  L2U.uL2Moon.value.set(...(own ? [0.058, 0.112, 0.205] : [0.205, 0.25, 0.325]) as V3).multiplyScalar(mk);
+  L2U.uL2Moon.value.set(...(own ? [0.046, 0.096, 0.180] : [0.205, 0.25, 0.325]) as V3).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
