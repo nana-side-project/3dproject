@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { MODELS2 } from '../render/models2';
 import { wallModel } from './drywall2';
 import { mulberry32 } from '../core/math';
-import { look2Gone } from '../render/light2';
+import { look2Gone, look2Own } from '../render/light2';
 import { quietly } from '../render/model-file';
 import { litter } from './acting/litter';
 import { isIn, Things2, type Fit, type Fits } from './things2';
@@ -55,7 +55,7 @@ function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: numb
   const curls = [...on, ...foot].map((m, i) => ({ m, low: i >= on.length, at: r() })).sort((a, b) => a.at - b.at), bits = (m: THREE.Matrix4[], low = false) => m.map((q) => ({ m: q, low, at: 0 }));
   const board = (x: number, y: number, z: number, turn: number, long: number, wide: number, tip = 0) => M([x, y, z], [0, turn, tip], [long / 0.9, 0.42, wide / 0.14]), peg = (x: number, y: number, z: number, turn: number) => M([x, y, z], [0, turn, Math.PI / 2], [0.42, 0.243, 0.42]);
   const crowd = (all: { m: THREE.Matrix4; low: boolean; at: number }[], o: { id: string; state: string; shadow?: boolean }) => {
-    const src = quietly(() => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), all.length); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); return m; }), W = new THREE.Matrix4(), p = new THREE.Vector3(), was = new THREE.Matrix4(); let n0 = -1;
+    const src = quietly(() => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), all.length); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); look2Own.add(m.material); return m; }), W = new THREE.Matrix4(), p = new THREE.Vector3(), was = new THREE.Matrix4(); let n0 = -1;
     T.root.add(src); T.wearEach(src, o); T.ticks.push(() => {
       src.visible = bench.visible && (bench.parent?.visible ?? true); let n = 0; while (n < all.length && all[n].at <= 0.3 + 0.7 * litter.k) n++;
       if (n === n0 && was.equals(bench.matrixWorld)) return; if (!was.equals(bench.matrixWorld)) { was.copy(bench.matrixWorld); all.forEach((q, i) => { W.multiplyMatrices(was, q.m); if (q.low) { p.setFromMatrixPosition(W); W.elements[13] = ground(p.x, p.z) + q.m.elements[13]; } src.setMatrixAt(i, W); }); }

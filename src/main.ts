@@ -408,7 +408,7 @@ function fleetPlace(p: Pose) {
   drone.pos.set(p.x, p.y, p.z); drone.vel.set(0, 0, 0);
   const lx = p.lx - p.x, ly = p.ly - p.y, lz = p.lz - p.z;
   drone.yaw = Math.atan2(-lx, -lz); drone.pitch = Math.atan2(ly, hyp(lx, lz));
-  camToday().position.copy(drone.pos); holdUnseen(2000);
+  camToday().position.copy(drone.pos); if (cam2?.on && !cam2.shot) camera.position.copy(drone.pos); holdUnseen(2000);   // (the picture's too, while it is today's: a frame more from under the sea, and the sky's life began a frame later than with look off)
 }
 /** Where the plants seen through are worked out to (#155): the head, middle and feet of the one watched; none in its eyes
  *  (pov) or with none watched. */
