@@ -9,6 +9,8 @@
 //    way", said once — not begun again while it is fresh
 //  5 shut in as the gathering begins, the way opened a quarter of an hour later: the ten minutes' wait ends though it is
 //    refused every second, and it sets off within ten minutes more
+//  6 a step off the pier's landing, its first plank laid: onto the deck, not sent back to the landing and on again by turns
+//    (Dot, four hours; wood-stall-check, 12/25)
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/way-gap-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -78,6 +80,13 @@ for (const [when, hr, x, z] of [['evening', 18.9, -58.8, -165.6], ['evening', 18
   rocks.length = 0; const n = R.noWayHost.at(dot, dot.mo.noWay[0]?.x, dot.mo.noWay[0]?.z)?.n ?? 0;
   let more = 0; while (more < 1200 && Math.hypot(dot.pos.x - x, dot.pos.z - z) < 3) { step(1); more++; }
   want('5 shut in at the gathering, then the way opened: it sets off within ten minutes more', refused > 700 && more <= 630, `refused ${n} times in a quarter of an hour; off ${(more / 60).toFixed(1)} min after`);
+}
+{ // 6
+  put(10, 44.234, -85.829); const deck = R.village.deck; R.village.deck = 1;
+  const t: any = dot.task = { kind: 'survey', x: 43.178, z: -85.114, act: 'look', dur: 5, t: 0, arrived: false }; let s = 0, turns = 0, was = '';
+  while (s < 120 && dot.task === t && !t.arrived) { step(1); s++; if ((t.via ?? '') !== was) { was = t.via ?? ''; turns++; } }
+  R.village.deck = deck;
+  want('6 a step off the pier\'s landing: onto the deck', t.arrived && turns <= 4, `${t.arrived ? 'there' : 'not there'} after ${s} s, landing and straight on by turns ${turns} times`);
 }
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');
 process.exit(bad ? 1 : 0);

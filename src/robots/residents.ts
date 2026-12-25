@@ -3800,6 +3800,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // back to the landing every step, never taking one, from 88 h on; science on #221, 11/4)
       const v0 = viaDoor(r, tk.x, tk.z) ?? viaPier(r, tk.x, tk.z), k0 = v0 ? v0.join() : '';
       const via = v0 && !((tk as any).viaDone as string[] | undefined)?.includes(k0) ? v0 : null, vk = via ? k0 : '';
+      // (come onto the pier's landing, straight on from there: that way point is done with too. A step on, between the landing's
+      // strip and the deck's, it was off both and sent back to the landing — Dot, a plank in hand, a step to and fro for four
+      // hours; wood-stall-check, 12/25)
+      if (!v0 && (tk as any).via && onPierWay(r.pos.x, r.pos.z)) ((tk as any).viaDone ??= []).push((tk as any).via);
       if ((tk as any).via !== vk) { (tk as any).via = vk; r.path = undefined; }   // (a new leg: its way planned again)
       if (via) { if (move(r, via[0], via[1], dt, !!tk.wet, fast)) ((tk as any).viaDone ??= []).push(vk); tk.arrived = false; }
       else tk.arrived = move(r, tk.x, tk.z, dt, !!tk.wet, fast);
