@@ -145,6 +145,8 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        // (where the tide never reaches, a reef rock wears no crust of growth: weathered limestone, as the shore's rocks are)
        alb = mix(alb, dot(alb, vec3(0.3, 0.6, 0.1)) * vec3(0.70, 0.675, 0.62), 0.9 * smoothstep(-0.04, 0.22, vWp.y - uSeaH * tideReach(vWp.xz)));
        #endif
+       // (right under the surface, seen from in the water: the full sun there burnt every coral out to a pinkish white)
+       if (uCamPos.y < uSeaH) alb *= mix(0.72, 1.0, smoothstep(0.0, 4.5, uSeaH - vWp.y));
        vec3 shut = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3), 0.35 * (1.0 - op));
        vec3 lit = alb * mix(1.0, open, 0.8) * shut;
        // soft tissue lets the light through
