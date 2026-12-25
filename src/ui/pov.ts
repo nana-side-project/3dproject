@@ -25,7 +25,7 @@ const PLAN: Record<string, Record<string, string[]>> = {
 const LOOK: Record<string, Look> = {
   dot: {
     title: 'DOT ▸ 視界', sub: '地図の作成',
-    bullets: (s, r) => (s.built >= s.hutN && (s.task === 'gather' || s.task === 'craft') ? ['① 流木 回収', '② 板ニ 削ル', '③ 桟橋ニ 張ル'] : (PLAN.dot[s.task] ?? PLAN.dot.idle)).map((l) => l.replace('{n}', String(s.built + 1)).replace('{d}', '')),
+    bullets: (s, r) => (s.built >= s.hutN && (s.task === 'gather' || s.task === 'craft') ? (s.wood === 'pier' ? ['① 流木 回収', '② 板ニ 削ル', '③ 桟橋ニ 張ル'] : s.wood === 'raft' ? ['① 流木 回収', '② 部材ニ 削ル', '③ 筏ニ 組ム'] : ['① 流木 回収', '② 部材ニ 削ル', '③ 作業台ニ 置ク']) : (PLAN.dot[s.task] ?? PLAN.dot.idle)).map((l) => l.replace('{n}', String(s.built + 1)).replace('{d}', '')),
     label: (m, d) => (m.kind === 'friend' ? `${m.label} ／ ${m.sub}` : `${m.label}${m.sub ? ' ／ ' + m.sub : ''} ▸ ${d.toFixed(1)}m`),
     stat: (s, r) => `電池 ${bar(r.battery)} ${pct(r.battery)}　小屋 ${s.built}/${s.hutN}　食料 ${s.food}`,
   },

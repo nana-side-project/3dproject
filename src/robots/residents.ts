@@ -207,7 +207,7 @@ interface Talk { a: Resident; b: Resident; lines: Line[]; i: number; t: number; 
 export interface Mark { x: number; y: number; z: number; kind: string; label: string; sub?: string; hot?: boolean; color?: string }
 // eye / look: where its eyes are and which way its head faces, from the model as it is drawn (its turn, nod and
 // gaze included) — what its own point of view is taken from
-export interface Sense { eye: THREE.Vector3; look?: THREE.Vector3; head: number; marks: Mark[]; target: Mark | null; task: string; built: number; hutN: number; food: number;
+export interface Sense { eye: THREE.Vector3; look?: THREE.Vector3; head: number; marks: Mark[]; target: Mark | null; task: string; wood?: 'pier' | 'raft' | ''; /* (what a log is for, the hut up) */ built: number; hutN: number; food: number;
   goal?: { text: string; why: string; steps: string[]; by: string } }   // (its own goal and the steps left, in words: ADR 0004)
 export interface Bond { stage: number; know: number; talks: number; last: number; toldWorry: number }
 export interface Entry { at: number; text: string; who?: string; conv?: number; head?: boolean; key?: string; with?: string; obs?: string }   // (obs: what it measured or counted then, from the world — shown in a diary only when there is one)   // (a line someone said, or the heading of a conversation)
@@ -4133,7 +4133,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // 2026-10-27, ad5c9a3)
     const forOil = coconut && catalog.some((e) => e.processId === 'p30x_coconut_milk' && e.ready && (!e.built || !!lab.equipment[`eq:${e.built}`]));
     const forWood = r.id === 'dot' && !r.holding && !hutDone && items.list.filter((it: any) => it.kind === 'wood').length < 8 && !!tk && Math.hypot(tk.x - r.sp.home[0], tk.z - r.sp.home[1]) <= 160;
-    const atShore = !!tk?.data?.shore, forPier = village.pier === 'build' && plankHeld();   // (what a log becomes: as done('craft') has it)
+    const atShore = !!tk?.data?.shore, forPier = village.pier === 'build' && plankHeld(), forRaft = village.raft.parts < RAFT_N && Object.keys(village.map.seen).length > 0;   // (what a log becomes: as done('craft') has it)
     const going: Record<string, string> = {
       ask: `${who}に、流木を頼みに行っている`, give: `${who}に流木を届けに行っている`, tell: `${who}に知らせに行っている`, eat: '獲物をかかえて浮かんでいる',
       forage: '餌場へ泳いでいる', graze: '海草を食べに、藻場へ泳いでいる', bask: '甲羅干しの浜へ向かっている', groom: '静かな水面へ向かっている',
@@ -4167,7 +4167,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       fire: circleMorning ? '朝の集まりで、今日の仕事を話している' : '焚き火を囲んで話している', gather: '流木を拾い上げている', collect: '並べる貝殻を、浜で拾っている',
       fetch: coconut ? 'ヤシの実を拾い上げている' : '石を拾い上げている',
       shorebench: '筏のそばに、作業台を作っている',
-      craft: atShore ? (forPier ? '浜の作業台で、桟橋の板を削っている' : '浜の作業台で、筏の部材を削っている') : hutDone ? '桟橋の板に、流木を削っている' : `小屋の部材に、流木を削っている（${r.stats.built + 1}本目）`, place: placeLine,
+      craft: atShore ? (forPier ? '浜の作業台で、桟橋の板を削っている' : '浜の作業台で、筏の部材を削っている') : hutDone ? (forPier ? '桟橋の板に、流木を削っている' : forRaft ? '筏の部材に、流木を削っている' : '作業台で流木を部材に削っている') : `小屋の部材に、流木を削っている（${r.stats.built + 1}本目）`, place: placeLine,
       pile: '拾った貝殻を、浜の山に並べている', stack: '石を積み上げている' };
     // (what it is doing now, from how its walk is going, not from what it means to do once there: held up on the
     // way, or still on its way, says so; only once there does it say it is doing it)
@@ -4336,7 +4336,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (!target && tk && !tk.arrived) target = { x: tk.x, y: L.h(tk.x, tk.z) + 0.2, z: tk.z, kind: 'goal', label: '目的地', hot: true };
       const ag = agentOf(r), g = ag?.goal;
       const goal = g ? { text: g.text, why: g.why, by: g.by, steps: g.steps.map((id) => { const o = optionsFor(r, ag!).find((x) => x.id === id); return o ? o.label.replace(/（.*?）$/, '') : id; }) } : undefined;
-      return { eye, look, head: r.head, marks, target, task: tk?.kind ?? 'idle', built: byId.dot.stats.built, hutN: HUT.length, food: byId.dot.stats.food, ...(goal ? { goal } : {}) };
+      return { eye, look, head: r.head, marks, target, task: tk?.kind ?? 'idle', wood: village.pier === 'build' && plankHeld() ? 'pier' : village.raft.parts < RAFT_N && Object.keys(village.map.seen).length > 0 ? 'raft' : '', built: byId.dot.stats.built, hutN: HUT.length, food: byId.dot.stats.food, ...(goal ? { goal } : {}) };
     },
     gibber: (id: string) => { const r = byId[id]; return r?.sayIsl ? `${glyphs(r.sayIsl)}<small>${kana(r.sayIsl)}</small>` : ''; },
     update(dt, ms, cam) {
