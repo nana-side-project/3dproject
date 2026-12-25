@@ -90,6 +90,10 @@ NODE_PATH=$(npm root -g) ONLY=home,yard OUT=/tmp/look node tools/lab/models2-loo
 
 The whole look, place by place (home, the house from four sides, wood, beach, waterline, under water; noon, evening, rain, night), with draws and triangles by pass and what they come from: `tools/lab/whole-look.cjs` (its head says how; `live` stays on, so it says so when a timed sight has taken the camera).
 
+The stream's own places (workbench, fire, field, shore, house, yard), the residents held at their work 2 to 6 m off: `tools/lab/frames.cjs` with `frames.json` (AT ten,noon,eve,night,moon,rain; SIZE 1920x1080; TOP 20 says what costs most). Judge the look here first, beside docs/proposals/look-sample.
+
+Tones that belong to the whole and not to one file (thatch, rock) are in TONE, src/render/models2-mat.ts. A heavy plant's far shape is halved once more further off (models2.ts `further`), and the shape that throws a near plant's shadow has half its leaves, larger (`fewer`): both are made from the file, nothing to add there.
+
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
 A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel; its shadow stays.
