@@ -6,8 +6,8 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 173544,
- "pictureBytes": 121360,
+ "bytes": 171808,
+ "pictureBytes": 119622,
  "pictures": {
   "kani-esa/crab_d.png": {
    "px": 384,
@@ -15,7 +15,7 @@
   },
   "kani-esa/crab_n.png": {
    "px": 384,
-   "bytes": 72936
+   "bytes": 71198
   }
  },
  "materials": [

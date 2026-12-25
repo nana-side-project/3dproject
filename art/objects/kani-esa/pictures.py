@@ -10,5 +10,5 @@ for _ in range(5200):   # grains like fine leather
     cx,cy=rng.random(2)*N; r=rng.uniform(2.4,6.2)*size[int(cy),int(cx)]; R=int(r)+2; iy=np.arange(-R,R+1)+int(cy); ix=np.arange(-R,R+1)+int(cx); X,Y=np.meshgrid(ix-cx,iy-cy); d=np.hypot(X,Y)/r; g=np.ix_(iy%N,ix%N); h[g]=np.maximum(h[g],np.sqrt(np.clip(1-d*d,0,1))*r/6)
 fre=ss(.55,1.5,noise(1.3,10,60,3)); pale=ss(.8,1.8,noise(1.2,14,70,4)); t=.80+.16*h/h.max()+.045*noise(2.2,2,20,2)
 c=t[...,None]*np.array([1.,.99,.97]); c=c*(1-.45*fre[...,None]*np.array([.8,1.,1.])); c=c+(1.05-c)*.38*pale[...,None]*np.array([.6,1.,1.])
-gx=(np.roll(h,-1,1)-np.roll(h,1,1))*1.5; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*1.5; n=np.stack([-gx,-gy,np.ones_like(h)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)
+gx=(np.roll(h,-1,1)-np.roll(h,1,1))*1.5; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*1.5; n=np.stack([-gx,gy,np.ones_like(h)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)
 for f,a in(('crab_d',c),('crab_n',n*.5+.5)): Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(D+f+'.png')
