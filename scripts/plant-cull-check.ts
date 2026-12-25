@@ -11,7 +11,7 @@ const { loadLand, landOf } = await import('../src/ocean/land');
 const { DOTWORLD } = await import('../src/data/locations');
 const { U } = await import('../src/render/common');
 const { buildShore } = await import('../src/ocean/shore');
-const { PAD, frustumOf, inView } = await import('../src/ocean/plant-cull');
+const { PAD, frustumOf, inView, lensZoom } = await import('../src/ocean/plant-cull');
 const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far);
 seedRandom(5);
 const group = new THREE.Group(), T: any = { drawn: loc.f }, f = loc.f as (x: number, z: number) => number;   // (drawn: the ground as it is drawn, which the app has from its mesh)
@@ -59,7 +59,7 @@ for (const c of cams) {
   }
   least = Math.min(least, drawn); most = Math.max(most, drawn);
   // the far shapes: only where the plant is past where they start, as the shader measures it
-  const zoom = (c as any).isPerspectiveCamera ? 1 / Math.tan(Math.PI / 6) / c.projectionMatrix.elements[5] : 0;
+  const zoom = (c as any).isPerspectiveCamera ? lensZoom(1 / Math.tan(Math.PI / 6) / c.projectionMatrix.elements[5]) : 0;   // (lensZoom: a narrow lens counted in part, look 2)
   for (const m of meshes) if (isFar(m) && m.count && zoom) {
     const l = isFar(meshes[meshes.indexOf(m) - 1]) ? 160 : 80; farUsed += m.count;
     for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, m4); assert.ok(v.setFromMatrixPosition(m4).distanceTo(c.position) * zoom >= l, 'a far shape too near'); }

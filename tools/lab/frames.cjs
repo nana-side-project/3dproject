@@ -2,7 +2,7 @@
 // them, at several times of the day; each with its draws and triangles. Life is held, the four are put to the work named.
 // Usage (a build served at PORT): node tools/lab/frames.cjs   env PORT 4174, OUT frames, TAG now, SIZE 960x540, TIER high, LOOK 2, EXTRA '&…',
 //   A shot with "live": "dot" is taken by the stream's own camera for that resident, one with "fixed": "house" by the place's; CAM today: as
-//   with look off (src/live/fleet.ts, fixed.ts), else as look 2 takes them (src/live/cam2.ts).
+//   with look off (src/live/fleet.ts, fixed.ts), else as look 2 takes them (src/live/cam2.ts). With EXTRA '&live' the picture is the live page's own camera's, whatever the shot asks.
 //   AT noon,eve,night,rain,moon (MOMENTS), ONLY bench,fire,field,shore,house, SHOTS file.json (your own; see tools/lab/frames.json), TOP 8: what costs most, DO: js run once before (s, res)
 const fs = require('fs'), path = require('path'), zlib = require('zlib'); const { chromium } = require('playwright'); const E = process.env;
 const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30, 'clear'], eve: [17, 40, 'clear'], dusk: [19, 50, 'clear'], night: [20, 10, 'clear'], late: [22, 30, 'clear'], moon: [21, 30, 'clear', 'full'], rain: [12, 0, 'rain'], raineve: [17, 0, 'rain'], cloud: [12, 0, 'cloudy'] };
@@ -51,7 +51,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30,
         for (let k = 0; k < (q.warm ?? 130); k++) { T.keep(0.05); aim(); s.advance(1, 0.05); if (k % 5 === 4) await __guard.step(50); } await __guard.settle(); aim();
         __guard.paint = true; const I = s.renderer.info, was = I.autoReset; I.autoReset = false; for (let k = 0; k < 2; k++) { T.keep(0.02); aim(); s.advance(1, 0.02); } C.by = {}; C.what.clear(); I.reset(); aim(); s.advance(1, 0.02); const n = [I.render.calls, I.render.triangles]; I.autoReset = was;
         const cv = document.createElement('canvas'), src = s.renderer.domElement; cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); __guard.paint = false; const A = [...C.what], best = (j) => A.sort((a, b) => b[1][j] - a[1][j]).slice(0, top).map(([k, v]) => `${v[0]}/${Math.round(v[1] / 100) / 10}k ${k}`);
-        const e = s.camera.matrixWorld.elements, off = Math.hypot(e[12] - f[0], e[13] - f[1], e[14] - f[2]);
+        if (s.cam2) note += ' ON AIR ' + JSON.stringify({ key: s.cam2.key, shot: s.cam2.shot, stats: s.cam2.rig.stats, house: s.cam2.house.now && s.cam2.house.key, today: s.camToday().position.toArray() }, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)); const e = s.camera.matrixWorld.elements, off = Math.hypot(e[12] - f[0], e[13] - f[1], e[14] - f[2]);
         return { note, url: cv.toDataURL('image/png').split(',')[1], n, by: Object.fromEntries(Object.entries(C.by).map(([k, v]) => [k, v[0] + '/' + Math.round(v[1] / 1000) + 'k'])), tris: best(1), draws: best(0), off: +off.toFixed(2), light: [s.U.uAirSun.value.y, s.U.uMoonI.value, s.U.uCloud.value, s.U.uRain.value].map((v) => +v.toFixed(2)) };
       }, { q, h: MOMENTS[m][0], mi: MOMENTS[m][1], full: !!MOMENTS[m][3], top: +(E.TOP || 0), today: E.CAM === 'today' });
       fs.writeFileSync(`${OUT}/${TAG}-${m}-${q.name}.png`, Buffer.from(r.url, 'base64')); said(`${m} ${q.name}: ${r.n[0]} draws, ${(r.n[1] / 1e6).toFixed(2)} M ${JSON.stringify(r.by)} light ${r.light} ${r.note}${r.off > 1 ? ' THE CAMERA IS ELSEWHERE ' + r.off : ''}`);
