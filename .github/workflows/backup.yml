@@ -1,7 +1,8 @@
 name: Backup to Google Drive
 
-# Once a day (03:15 in Japan), on days the repository changed, a git bundle of main, with its whole history,
-# is put in Google Drive (folder Utsushiyo-backup). Other branches stay on GitHub only. See docs/BACKUP.md for the one-time setup and how to restore.
+# Once a day (03:15 in Japan), on days the repository changed, a git bundle of main and of journal-data (the
+# residents' diary drafts, which exist nowhere else), with their whole history, is put in Google Drive (folder
+# Utsushiyo-backup). Other branches stay on GitHub only. See docs/BACKUP.md for the one-time setup and how to restore.
 on:
   schedule:
     - cron: '15 18 * * *'
@@ -24,13 +25,14 @@ jobs:
           HAS_TOKEN: ${{ secrets.RCLONE_DRIVE_TOKEN != '' }}
         run: |
           if [ "$HAS_TOKEN" != "true" ]; then echo "No RCLONE_DRIVE_TOKEN secret yet: skipping (see docs/BACKUP.md)"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          n=$(git log --since='25 hours ago' --oneline | wc -l)
+          n=$(git log --since='25 hours ago' --oneline main origin/journal-data | wc -l)
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$n" -gt 0 ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "No commits in the last day: nothing to back up"; echo "go=false" >> "$GITHUB_OUTPUT"; fi
       - name: Bundle
         if: steps.check.outputs.go == 'true'
         run: |
           name="utsushiyo-$(TZ=Asia/Tokyo date +%Y-%m-%d).bundle"
-          git bundle create "$name" HEAD main
+          git branch -f journal-data origin/journal-data   # (a clone of the bundle takes only its own branches)
+          git bundle create "$name" HEAD main journal-data
           git bundle verify "$name"
           echo "NAME=$name" >> "$GITHUB_ENV"
       - name: Upload to Google Drive
