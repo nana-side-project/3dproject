@@ -1,15 +1,15 @@
 # Beach objects, tools and otter's food: report
 
-Branch `look/b-beach`, 2026-12-24. All 14 objects are made, one commit or more each, and pass `art/make` (frozen size, triangles, bytes, materials). Contact sheet: [b-beach.jpg](b-beach.jpg). Nothing in `src/` or `art/kit` was changed.
+Branch `look/b-beach`, 2026-12-24. All 14 objects are made, one commit or more each, and pass `art/make` (frozen size, triangles, bytes, materials). Contact sheet: [b-beach.jpg](b-beach.jpg). Nothing in `src/` was changed; in `art/kit`, one file (below).
 
-## First: a fault in the kit that touches every lane
+## First: a kit fault that touched every lane, now mended here
 
-**Bumps never show on three-sided materials** (`rock`, `soil`, `clay` and any own material with `tri`). In `art/kit/stage/material.js`, the line `if (m.normalMap) f = f.replace('#include <normal_fragment_maps>', ...)` runs before the `if (tri)` block and uses up the text that block wants to replace. The three-sided bumps are then never put in, and the ordinary code reads a mesh without uv, which gives a flat surface.
+Bumps never showed on three-sided materials (`rock`, `soil`, `clay` and any own material with `tri`). In `art/kit/stage/material.js` an earlier replace used up the shader text that the three-sided block looks for. The owner asked for it to be mended on this branch: commit `ae8acab0`, that one file only, so it can be taken into other lanes by itself.
 
-- Mending it: `if (m.normalMap && !tri)` on that line. Tried in a scratch copy only: pumice gets real holes, the urchin real knobs, the crab a grainy shell.
-- After the mend, look at `rock`, `soil` and `clay` again. Three-sided projection needs the green channel the other way up from uv projection; I turned it for my own three pictures (pumice, urchin, crab). I did not check the kit's own.
-- If the island's shader copies this file, it has the same fault.
-- The contact sheet and stills show the kit as it is today, so without these bumps.
+- The green channel of three-sided bump pictures is now read the right way up. Pictures drawn the kit's usual way need no change.
+- Seen before and after: iwa, tsumi-ishi and the sample's rock. Seen after only: ishi, pumice, urchin, crab and the swatches of rock, soil and clay.
+- No `.glb` needs rebuilding for it. Stills of three-sided objects taken before it are out of date: `iwa` here, and any in other lanes. An own bump strength chosen while bumps were off should be looked at again; the pumice's went from 2.2 to 1.2.
+- `src/` holds no copy of this shader yet. Whoever wires the look into the island should start from the mended file.
 
 ## Objects
 
@@ -27,14 +27,14 @@ Grades: *finished* = belongs beside the sample; *usable* = reads at once, faults
 | ita, board and shaving | board finished, shaving usable | board 896/180/12/12, chip 96/24/12/12 | 986 (51) | shaving looks like paper: no grain, no thickness; board's grain kinks at the end edges |
 | takigi, firewood | usable | log 756/220/16/16, bundle 780/210/40/28 | 1699 (94) | five much alike logs; far bundle is a little paler and shows a slit |
 | kai, shells | usable | top 1490/294/36/26, pile 1328/300/38/26 | 981 (91) | whorls angular very close; red patches gone at 4 m, dark mouth gone at 14 m |
-| hyochaku, sea finds | usable | pumice 1490/390/78/58, bone 1490/390/78/56, sea bean 1490/390/78/58 | 521 (278) | until the kit is mended, pumice holes look like painted spots |
-| uni, urchin | usable | 1988/338/59/38 | 1061 (172) | spine roots are cut wedges; nearly black in the evening; far shape crude; knobs flat until the kit is mended |
-| kani-esa, crab | usable | 1956/388/50/38 | 174 (174) | shell and legs faceted close up; plain belly; no eyes at mid; grain flat until the kit is mended |
+| hyochaku, sea finds | usable | pumice 1490/390/78/58, bone 1490/390/78/56, sea bean 1490/390/78/58 | 521 (277) | pumice holes stretch on steep sides; the bone is plain |
+| uni, urchin | usable | 1988/338/59/38 | 1061 (171) | spine roots are cut wedges; nearly black in the evening; far shape crude |
+| kani-esa, crab | usable | 1956/388/50/38 | 172 (172) | shell and legs faceted close up; plain belly; no eyes at mid |
 | tsumi-ishi, cairn stones | usable | a, b, c each 790/240/40/30 | 644 (81) | thick, not flat (the frozen height forces much of it); the three look alike |
 
 None is rough. The weakest is the crab, then the urchin.
 
-Two independent judges looked. The first saw all 14 and found two rough; those and most other findings were mended. The second saw 11 of the mended ones (not maruta, ishi, nimaigai) and gave no rough. After that takigi, kai, hyochaku, uni and kani-esa were mended again; **only I have looked at those last versions**, so I left their grade at the judge's "usable".
+Two independent judges looked. The first saw all 14 and found two rough; those and most other findings were mended. The second saw 11 of the mended ones (not maruta, ishi, nimaigai) and gave no rough. After that takigi, kai, hyochaku, uni and kani-esa were mended again, and the bumps came on for those last three, ishi and tsumi-ishi; **only I have looked at those last versions**, so I left their grade at the judge's "usable".
 
 ## Where the table and the code disagree
 
