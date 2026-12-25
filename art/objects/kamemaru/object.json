@@ -1,9 +1,9 @@
 {
  "bank": false,
   "id": "kamemaru", "lane": "F", "name": "カメマル", "builder": "src/robots/creatures.ts makeKame",
-  "note": "One skinned mesh, one material, own atlas (shape.py, bake.py), joints and markers in rig.py. Made by: art/make kamemaru --no-stills; pictures by stills.mjs. The levels mid, far and shadow are made from this one.",
+  "note": "One skinned mesh, one material, own atlas (shape.py, bake.py), joints and markers in rig.py. Made by: art/make kamemaru --no-stills; pictures by stills.mjs. The levels mid, far and shadow are made from this one: node art/objects/rakko/levels.mjs public/models/kamemaru.glb public/models/kamemaru.glb art/objects/kamemaru/entry.json mid=9200 (the lids stay whole in mid: 1,152 of them).",
   "states": { "whole": {} },
-  "triangles": { "near": 25000, "mid": 8000, "far": 2000, "shadow": 800 },
+  "triangles": { "near": 25000, "mid": 9200, "far": 2000, "shadow": 800 },
   "materials": 1, "shade": "part", "bytes": 2000000,
   "sources": ["own"]
 }

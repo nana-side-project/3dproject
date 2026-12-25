@@ -51,4 +51,17 @@ export const FILMS = [
   { name: 'kame-glad', about: 'カメマルが何かに気づいて、うれしくなる', from: 1.1, upto: 6.9,
     cast: [S('kame', [-.4, -.1, .75], [{ stand: 1.2 }, { stand: 4.2, look: { x: .5, y: .03, z: .75 }, event: ev('first', .1, { x: .5, y: .03, z: .75 }) }, { stand: 8, event: ev('laid', .1, { x: .5, y: .03, z: .75 }) }], { items: [{ x: .5, z: .75, ry: .6, kind: 'shell' }] })],
     cam: [{ t: 0, p: [1.4, .5, 2.6], a: [-.05, .25, .1], f: 58 }] },
+  // (a study, not a scene: the lids alone, moved by hand through the acting's own springs, the head held still)
+  { name: 'kame-blink', about: 'カメマルのまばたき：ゆっくり、すばやく、眠そう、うれしい（斜め、正面）',
+    cast: [S('kame', [0, 0, 0], [{ stand: 60 }])], face(t, c, own, CH) {
+      const up = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x) }, go = (a, b, x, d) => up(a, b) * (1 - up(x, d)), twice = t0 => Math.max(go(t0, t0 + .35, t0 + .6, t0 + 1.1), 1.5 * go(t0 + 1.75, t0 + 1.8, t0 + 1.9, t0 + 1.95))
+      for (const n of ['neckYaw', 'neckPitch', 'neckRoll', 'headYaw', 'headPitch', 'headRoll']) c[CH[n]] = 0; for (const n of ['neckUp', 'neckDown', 'neckOut']) c[own(n)] = 0; c[own('neckUp')] = .5
+      const sleepy = .6 * go(3.3, 4.0, 4.6, 5.0) + .2 * go(4.0, 4.25, 4.3, 4.6), glad = go(5.2, 5.6, 6.7, 7.2); c[CH.lids] = Math.max(twice(.9), sleepy, glad, twice(7.7)); c[own('smile')] = up(5, 5.2) * (1 - up(7.2, 7.5)) },
+    shots: [{ from: .5, upto: 3.2, cam: [{ t: 0, p: [.75, .5, 1.35], a: [.03, .37, .52], f: 88 }] }, { from: 3.2, upto: 5.05, cam: [{ t: 0, p: [.03, .43, 1.75], a: [0, .36, .52], f: 88 }] }, { from: 5.05, upto: 7.4, cam: [{ t: 0, p: [.75, .5, 1.35], a: [.03, .37, .52], f: 88 }] }, { from: 7.4, upto: 9, cam: [{ t: 0, p: [.03, .43, 1.75], a: [0, .36, .52], f: 88 }] }] },
+  { name: 'rakko-blink', about: 'ラッコのまばたきと、ねむった目（斜め、正面）',
+    cast: [S('rakko', [0, 0, 0], [{ stand: 60 }])], face(t, c, own, CH) {
+      const up = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x) }, go = (a, b, x, d) => up(a, b) * (1 - up(x, d))
+      for (const n of ['neckYaw', 'neckPitch', 'neckRoll', 'headYaw', 'headPitch', 'headRoll']) c[CH[n]] = 0
+      c[CH.lids] = Math.max(go(.6, .76, .8, 1.02), go(1.5, 2.3, 2.8, 3.6), .5 * go(4, 4.5, 5, 5.4), go(5.2, 5.6, 6.5, 7)); c[own('lidLow')] = .45 * c[CH.lids] },
+    shots: [{ from: .3, upto: 3.8, cam: [{ t: 0, p: [.6, .45, 1.1], a: [.06, .31, .36], f: 75 }] }, { from: 3.8, upto: 7.2, cam: [{ t: 0, p: [.03, .4, 1.3], a: [0, .31, .3], f: 75 }] }] },
 ]

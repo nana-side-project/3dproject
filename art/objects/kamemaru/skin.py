@@ -3,10 +3,10 @@ import sys,os,io,json,struct,math,subprocess,time,pickle; sys.path.insert(0,os.p
 from shape import *; import rig; from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'; ART=HERE+'../../'; CACHE=os.environ.get('ART_CACHE',ART+'.cache/'); TMP=CACHE+'kamemaru/'; N=A2; t0=time.time(); u8=lambda a:(np.clip(a,0,1)*255+.5).astype('u1')
 K_=pickle.load(open(TMP+'painted.pkl','rb')); G,ROOT,ims=K_['G'],K_['ROOT'],K_['ims']
-# ---------- everything into one mesh in the body's space, skinned, standing
+# ---------- everything into one mesh in the body's space, skinned, standing (the lids take their light half as the face there would: a soft rise in it, no ball)
 P=[];Nr=[];UV=[];AO=[];W=[];nm_=[]; hard=0
 for k,g in G.items():
-    p=g['T'].reshape(-1,3)*([1,EYES_Y,1] if k[:3]=='Eye' else 1)+ROOT[k]; n=g['N'].reshape(-1,3); ch=g['CH'].reshape(-1,4); w=np.zeros((len(p),len(rig.NAMES))); K=np.repeat(g['K'],3)
+    p=g['T'].reshape(-1,3)*([1,EYES_Y,1] if k[:3] in('Eye','Lid') else 1)+ROOT[k]; n=g['N'].reshape(-1,3); ch=g['CH'].reshape(-1,4); n=unit(n+.9*ch[:,:3]) if k[:3]=='Lid' else n; w=np.zeros((len(p),len(rig.NAMES))); K=np.repeat(g['K'],3)
     for nm in np.unique(K): s=K==nm; w[s]=rig.skin(k,nm,p[s],ch[s])
     P.append(p);Nr.append(n);UV.append(g['UV'].reshape(-1,2)/N);AO.append(g['AO'].reshape(-1,4));W.append(w);nm_+=[k+'/'+x for x in K]
 P,Nr,UV,AO,W=map(np.concatenate,(P,Nr,UV,AO,W)); nm_=np.array(nm_); us=nm_=='Body/undersheet'; AO[us]=np.column_stack([Nr[us]*.5+.5,np.full(us.sum(),.62)])   # (seen only where the flank has been pulled aside)
@@ -52,9 +52,9 @@ def quat(M):
 top_=node('Kamemaru',extras=dict(front='+z',left='+x',stands='belly on the ground, y 0')); ID={}; WM={}; fl_=lambda v:[round(float(x),6) for x in v]
 for n,j in rig.J.items():
     p=j['parent']; here=np.eye(4); at=AT[n]+[0,rig.LIFT,0]; k=dict(translation=fl_(at-(AT[p]+[0,rig.LIFT,0] if p else 0))); here[:3,3]=at
-    if n[:4]=='JLid': k=dict(translation=[0,0,0]); 
     if n[:4]=='JEye': k['scale']=[1,EYES_Y,1]; here[:3,:3]=np.diag([1,EYES_Y,1])
-    if n[:4]=='JLid': R=rig.eye_frame(n[4]); k['rotation']=quat(R); here[:3,:3]=np.diag([1,EYES_Y,1])@R
+    if n[:4]=='JRim': k=dict(translation=[0,0,0]); here[:3,:3]=np.diag([1,EYES_Y,1])
+    if n[:4] in('JLid','JLow'): R=rig.eye_frame(n[4]); k=dict(translation=[0,0,0],rotation=quat(R)); here[:3,:3]=np.diag([1,EYES_Y,1])@R@rig.rot(x=rig.SHUT[n[:4]]); here[:3,3]+=SUNK[n[4]]-EYES[n[4]]   # (the file's pose is open; the lids are drawn, and bound, shut, with the eye gone in a little)
     ID[n]=node(n,ID[p] if p else top_,**k,extras=dict(limit=j['lim'],**j['x'])); WM[n]=here
 # ---------- markers: places on the body, y along a bar held there, z out of the surface
 MK={}

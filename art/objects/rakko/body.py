@@ -35,7 +35,7 @@ J['JJaw']=('JHead',tuple(HO+JO)); J['JScarf1']=('JNeck',tuple(KN+kn*.004)); J['J
 RQ={}                                           # joints that are turned or scaled at rest: name -> (3x3 turn, scale)
 for i,(sx,d) in enumerate(((-1,'R'),(1,'L'))):
     e_=EYEN[i]; ERO[d]=rot('y',math.atan2(e_[0],e_[2])*.85)@rot('x',-math.asin(e_[1])*.8)@rot('z',-sx*.30); at=HO+EYE[i]-e_*.0102
-    J['JSock'+d]=('JHead',tuple(at)); RQ['JSock'+d]=(ERO[d],EYER); J['JLid'+d]=('JSock'+d,None); J['JLow'+d]=('JSock'+d,None); RQ['JLid'+d]=(rot('z',-sx*.20),None)   # the lids turn in a round space, the socket makes it an eye
+    J['JSock'+d]=('JHead',tuple(at)); RQ['JSock'+d]=(ERO[d],EYER); J['JLid'+d]=('JSock'+d,None); J['JLow'+d]=('JSock'+d,None); RQ['JLid'+d]=RQ['JLow'+d]=(rot('z',-sx*.20),None)   # the lids turn in a round space, the socket makes it an eye
     J['JWhisk'+d]=('JHead',tuple(HO+A(sx*.040,-.0085,.146)*HS))
 # ---- who carries a point: weights by where it lies in the body's frame
 def W0(n): return np.zeros((n,len(J)))
@@ -168,14 +168,14 @@ def shapes(Q):
     # eyes: near-black, a warm brown low in them, a glint up and to one side; each its own node so it can close
     for i,sx in enumerate((-1,1)):
         r=A(.0205,.0166,.0130)*HS; U=Union([((0,0,0),r)]); S=star(U,(0,0,0),(0,0,1),(0,1,0),10,22,0,1.9,fine=.9); q=S['p']/r; k=sm(.95,.35,np.hypot(q[:,0]*.95,(q[:,1]+.32)*1.05))*.85; m=M('eye'+'RL'[i],'wet'); put(m,S,mix(np.broadcast_to(lin('0b0807'),(len(q),3)),np.broadcast_to(lin('34190c'),(len(q),3)),k*.7))
-        for c,s in(((.26,.42),.25),((-.34,-.36),.10)): z=math.sqrt(max(0,1-c[0]**2-c[1]**2)); o=A(c[0],c[1],z)*r; S=star(Union([(o,A(s,s*1.05,s*.35)*r)]),o,(0,0,1),(0,1,0),4,12,0,1.6,fine=.9); S['n']=unit(S['p']/r)/r; S['p']=unit(S['p']/r)*1.022*r; S['n']=unit(S['n']); put(m,S,A(1.,1.,1.))
+        for c,s in(((.26,.42),.25),((-.34,-.36),.10)): z=math.sqrt(max(0,1-c[0]**2-c[1]**2)); o=A(c[0],c[1],z)*r; S=star(Union([(o,A(s,s*1.05,s*.35)*r)]),o,(0,0,1),(0,1,0),4,12,0,1.6,fine=.9); S['n']=unit(S['p']/r)/r; S['p']=unit(S['p']/r)*1.010*r; S['n']=unit(S['n']); put(m,S,A(1.,1.,1.))
     # upper lids: a soft fold over each eye, lower at the outer corner (its gentle, drooping look)
     for i,sx in enumerate((-1,1)):
         e_=EYEN[i]; Re=rot('y',math.atan2(e_[0],e_[2])*.85)@rot('x',-math.asin(e_[1])*.8)@rot('z',-sx*.30); r=A(.0205,.0166,.0130)*HS*A(1.05,1.07,1.10); S=star(Union([((0,0,0),r)]),(0,0,0),(sx*.22,1,-.05),(0,0,1),8,22,0,.86); c=EYE[i]-EYEN[i]*.0098; q=S['p']; S['p']=q@Re.T+c; S['n']=S['n']@Re.T; put(M('head','fur'),S,np.outer(.78-.42*sm(.66,.86,S['ph']),FUR))
-    # the lids that move: half shells over each eye, tucked under the fold at rest; paler at the rim, so a shut eye reads
+    # the lids that move: half shells over each eye, tucked under the fold at rest, in the colour of the fur round the eye. Nothing is drawn on them: the line of a shut eye is the eye between them
     for d in 'RL':
-        for nm,r,up,a in(('lid',1.045,1,-1.02),('low',1.030,-1,.98)):
-            S=star(Union([((0,0,0),(r,r,r))]),(0,0,0),(0,up,0),(0,0,1),7,22,0,math.pi/2,rmax=3,tile=.12/.02,dens=([0,.5,.75,.88,1],[0,.55,.86,.955,1]),fine=.9); Ra=rot('x',a); S['p']=S['p']@Ra.T; S['n']=S['n']@Ra.T; put(M(nm+d,'fur'),S,np.outer((1.05+.55*sm(.5,1.2,S['ph']))*(1-.88*sm(1.42,1.55,S['ph'])),FUR))   # (and dark along the very edge: the line of a shut eye)
+        for nm,r,up,a in(('lid',1.052,1,-1.02),('low',1.040,-1,.98)):
+            S=star(Union([((0,0,0),(r,r,r))]),(0,0,0),(0,up,0),(0,0,1),7,22,0,math.pi/2,rmax=3,tile=.12/.02,dens=([0,.5,.75,.88,1],[0,.55,.86,.955,1]),fine=.9); Ra=rot('x',a); S['p']=S['p']@Ra.T; S['n']=S['n']@Ra.T; put(M(nm+d,'fur'),S,np.outer(.80+.08*sm(.5,1.4,S['ph']),FUR))
     # ---- the kelp round its neck
     m=M('scarf','kelp'); a=np.linspace(0,2*np.pi,ring); D0=np.stack([np.sin(a),np.cos(a),0*a],1); lo=np.zeros(ring); hi=np.full(ring,.3); zc=.232
     def neck(z):
@@ -262,7 +262,7 @@ def level(Q):
         if not m.p or re.match(Q.get('skip','$^'),n+mt): continue
         g=m.get(); at,wf=D[n]
         if at is None:                            # eye and lids: modelled round their socket
-            d=n[-1]; so=A(*J['JSock'+d][1]); B=ERO[d]*(1 if n[:3]=='eye' else EYER)@(rot('z',-(1 if d=='L' else -1)*.20) if n[:3]=='lid' else np.eye(3)); g['p']=g['p']@B.T+so; Bn=np.linalg.inv(B).T; g['n']=unit(g['n']@Bn.T); g['o']=np.hstack([g['p'],g['n']]); w=one(wf)(g['p'])
+            d=n[-1]; so=A(*J['JSock'+d][1]); B=ERO[d]*(1 if n[:3]=='eye' else EYER)@(rot('z',-(1 if d=='L' else -1)*.20) if n[:3] in('lid','low') else np.eye(3)); g['p']=g['p']@B.T+so; Bn=np.linalg.inv(B).T; g['n']=unit(g['n']@Bn.T); g['o']=np.hstack([g['p'],g['n']]); w=one(wf)(g['p'])
         else: g['p']=g['p']+at; g['o'][:,:3]+=at; w=wf(g['o'][:,:3] if mt=='fur' else g['p'])
         own='body' if n in('torso','scarf') else 'head' if n in('head','jaw','whiskL','whiskR') else n
         g.update(part=n,mat=mt,w=w,own=own); G.append(g); i=g['i'].reshape(-1,3)

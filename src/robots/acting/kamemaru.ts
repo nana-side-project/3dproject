@@ -16,7 +16,7 @@ import { TAU, bouncy, clamp, frameOf, hk, lerp, noise, sm, sm5, wrap, type Sprin
 /* ---------- his own channels, after the shared ones ---------- */
 const OWN = ['neckUp', 'neckDown', 'neckOut', 'throat', 'lead', 'heaveY', 'heavePitch',
   'flBackL', 'flBackR', 'flUpL', 'flUpR', 'flTwistL', 'flTwistR', 'wristUpL', 'wristUpR', 'tipUpL', 'tipUpR',
-  'hindBackL', 'hindBackR', 'hindUpL', 'hindUpR', 'hindFanL', 'hindFanR', 'tail', 'tilt', 'sproutX', 'sproutZ'] as const;
+  'hindBackL', 'hindBackR', 'hindUpL', 'hindUpR', 'hindFanL', 'hindFanR', 'tail', 'tilt', 'sproutX', 'sproutZ', 'smile'] as const;
 const K = Object.fromEntries(OWN.map((n, i) => [n, BASE.length + i])) as Readonly<Record<typeof OWN[number], number>>;
 const N = CH.neckYaw, HP = CH.headPitch, HR = CH.headRoll;
 
@@ -60,7 +60,7 @@ function wings(c: Chan, k: number, up: number, back: number) { for (const s of [
 /* ---------- what he keeps between updates: the drawing's own, never read by the island ---------- */
 interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[]; dry: boolean; side: number; dt: number }
 const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0], dry: true, side: 1, dt: 0.016 };
-const resetMem = () => { M.stroke = M.lead = M.amp = M.was = M.speed = M.afloat = M.v = M.pitch = M.roll = M.run = 0; M.gx.x = M.gx.v = M.gz.x = M.gz.v = 0; };
+const resetMem = () => { M.stroke = M.lead = M.amp = M.was = M.speed = M.afloat = M.v = M.pitch = M.roll = M.run = 0; M.gx.x = M.gx.v = M.gz.x = M.gz.v = 0; lidTurn.held = -1; };
 
 /* ---------- the breath of a dive (46 s: up 14, at the top 18, down 12; the island moves him, R:3846) ---------- */
 export const UP = 14, TOP = 18, DOWN = 12, BREATH = UP + TOP + DOWN + 2;
@@ -194,7 +194,7 @@ const quietLegs = (c: Chan) => { c[CH.fore] = 0; };
 function bask(s: Snap, c: Chan) {
   // contented: neck long on the sand, eyes shut, hind paddles fanned out wide
   quietLegs(c); const k = sm(0, 5, s.t); lie(c, 0.8 * k); c[K.neckOut] += 0.85 * k; c[HP] -= 0.16 * k; c[N] += 0.22 * k * (hk(31, Math.floor(s.t / 140)) < 0.5 ? 1 : -1) * sm(0, 3, s.t % 140);
-  for (const q of [0, 1]) { c[K.hindBackL + q] -= 0.85 * k; c[K.hindFanL + q] -= 0.4 * k; c[K.flBackL + q] -= 0.72 * k; c[K.wristUpL + q] += 0.05 * k; } c[CH.lids] = Math.max(c[CH.lids], sm(4, 6.5, s.t)); shoreBreath(s, c, true);
+  for (const q of [0, 1]) { c[K.hindBackL + q] -= 0.85 * k; c[K.hindFanL + q] -= 0.4 * k; c[K.flBackL + q] -= 0.72 * k; c[K.wristUpL + q] += 0.05 * k; } c[CH.lids] = Math.max(c[CH.lids], sm(4, 6.5, s.t)); c[K.smile] += k; shoreBreath(s, c, true);
 }
 function starving(s: Snap, c: Chan) {
   // no strength: the neck half out and low, now and then up a little and down again; eyes open; stopped in the middle of a stroke
@@ -309,7 +309,7 @@ export const kame: Character = {
     { row: 'Watches the sea', marker: 'at_crown', from: { x: 0, y: 0.378, z: 0.585 }, to: { x: 0, y: 0.6, z: 0.44 }, heldFor: 15 },
     { row: 'Asleep', marker: 'at_nose', from: { x: 0, y: 0.221, z: 0.75 }, to: { x: 0.2, y: 0.08, z: 0.74 }, heldFor: 60 },
   ],
-  half(name) { if (/^(lead|heave|tilt)/.test(name)) return 0.025; if (/^sprout/.test(name)) return 0.02; if (/^(fl|wrist|tip|hind)/.test(name)) return 0.16; if (name === 'lids' || name === 'throat') return 0.12; return undefined; },
+  half(name) { if (/^(lead|heave|tilt)/.test(name)) return 0.025; if (/^sprout/.test(name)) return 0.02; if (/^(fl|wrist|tip|hind)/.test(name)) return 0.16; if (name === 'lids' || name === 'smile' || name === 'throat') return 0.12; return undefined; },
 
   work(s: Snap, host: Host): Work | null {
     if (s.kind !== 'find' && s.kind !== 'shelve') return null;
@@ -402,7 +402,7 @@ export const kame: Character = {
     if (/^(accepted|noted)$/.test(e.kind)) return nod(e.age, c);
     if (e.kind === 'refused') { refuses(t, c); return; }
     // it worked: down to the thing, held; then up, long, and one slow blink. An ordinary finish: a small lift, a blink, on he goes
-    if (/^(got|laid|done|handed|received|fitted|raised|confirmed|note|milestone|first|steps-done|helped)$/.test(e.kind)) { if (e.size < 1) { c[K.neckUp] += 0.18 * swell(t, 0.3, 1.8, 2.4, 4); shut(1.6); return; } const a = swell(t, 0, 0.8, 1.5, 2.2), b = swell(t, 1.7, 2.4, 3.7, 4.6); c[K.neckDown] += 0.7 * a; c[HP] += 0.2 * a; c[K.neckUp] *= 1 - a; c[K.neckOut] += 0.7 * a; c[K.neckUp] += 0.85 * b; shut(2.9); return; }
+    if (/^(got|laid|done|handed|received|fitted|raised|confirmed|note|milestone|first|steps-done|helped)$/.test(e.kind)) { if (e.size < 1) { c[K.neckUp] += 0.18 * swell(t, 0.3, 1.8, 2.4, 4); shut(1.6); return; } const a = swell(t, 0, 0.8, 1.5, 2.2), b = swell(t, 1.7, 2.4, 3.7, 4.6); c[K.neckDown] += 0.7 * a; c[HP] += 0.2 * a; c[K.neckUp] *= 1 - a; c[K.neckOut] += 0.7 * a; c[K.neckUp] += 0.85 * b; { const f = [0.5, 0.7, 1][e.size]; c[CH.lids] = Math.max(c[CH.lids], swell(e.age, 2.5 * f, 2.9 * f, 3.6 * f, 4.1 * f)); c[K.smile] += sm(2 * f, 2.5 * f, e.age); } return; }
     // it did not: he looks at the place without a move, neck long toward it; the neck up; he goes
     if (/^(gone|noway|nowhere|blocked|timeout|unavailable|refuted|failed|not-yet|empty|lost|badnut|fumble|snapped|turnedback|miss|stuck|weak|cold)$/.test(e.kind)) { const a = swell(t, 0, 0.7, 2.4, 3.1), b = swell(t, 2.5, 3.2, 3.6, 4.4); c[K.neckOut] += 0.6 * a - 0.6 * b; c[K.neckDown] += 0.2 * a + 0.3 * b; c[N] -= 0.6 * b * (relYaw(s, e.at, 1) < 0 ? -1 : 1); return; }
     if (e.kind === 'swell' || e.kind === 'stormcall' || e.kind === 'alarm') { c[K.neckUp] += swell(t, 0, 1, 3.6, 4.4); return; }
@@ -423,11 +423,12 @@ export const kame: Character = {
     neck(c, P);
     // (his cheek lies on the sand, never in it: the neck goes down only as far as that)
     if (M.dry && P.neck[3]) { const low = c[K.neckDown], floor = (rig as Body).root.position.y + (HEAD_R - 0.012) * sc; for (let i = 0; i < 4; i++) { const y = P.neck[3].getWorldPosition(_n).y - floor; if (y >= 0) break; c[K.neckDown] = Math.min(c[K.neckDown], 1) + y / 0.4; neck(c, P); } c[K.neckDown] = low; }
+    lidsAt(clamp(c[CH.lids]), clamp(c[K.smile]), M.dt);
     for (const s of [0, 1]) {
       const m = s ? -1 : 1, S = P.side[s]; turn(S.fl, clamp(c[K.flTwistL + s], -0.85, 0.85), clamp(c[K.flBackL + s], -1.1, 0.94) * m, clamp(c[K.flUpL + s], -0.72, 0.74) * m);
       S.fl.position.copy(S.bone.at); turn(S.wrist, 0, 0, clamp(c[K.wristUpL + s], -0.85, 0.85) * m); turn(S.tip, 0, 0, clamp(c[K.tipUpL + s], -0.65, 0.65) * m);
       turn(S.hind, 0, clamp(c[K.hindBackL + s], -0.88, 0.88) * m, clamp(c[K.hindUpL + s], -0.58, 0.58) * m); turn(S.hindTip, 0, clamp(c[K.hindFanL + s], -0.48, 0.48) * m, 0);
-      if (S.lid) { _q.setFromAxisAngle(X, 2.25 * clamp(c[CH.lids])); S.lid.quaternion.copy(S.lidQ).multiply(_q); S.lid.position.copy(S.lidP).addScaledVector(_n.set(0, 0, 1).applyQuaternion(S.lidQ), -0.003 * clamp(c[CH.lids] * 4) - 0.0022 * sm(0.6, 1, c[CH.lids])); if (S.eye) S.eye.position.copy(S.eyeP).addScaledVector(_n.set(0, 0, 1).applyQuaternion(S.lidQ).applyQuaternion(S.eye.quaternion), 0.0002 * sm(0.55, 1, c[CH.lids])); { const k = sm(0.6, 1, c[CH.lids]); S.lid.scale.set(1 + 0.42 * k, 1 + 0.13 * k, 1 + 0.13 * k); } }   // (closed, the lid goes over the rim to both sides: one long line on the round of the face, not a bead in a ring)
+      if (S.lid && S.low) { S.lid.quaternion.copy(S.lidQ).multiply(_q.setFromAxisAngle(X, lidTurn.up)); S.low.quaternion.copy(S.lowQ).multiply(_q.setFromAxisAngle(X, lidTurn.low)); if (S.rim && S.eye) { _n.set(0, 0, 1).applyQuaternion(S.lidQ); S.rim.position.copy(_n).multiplyScalar(0.003 * lidTurn.sink - 0.0027 * lidTurn.rim); S.eye.position.copy(S.eyeP).addScaledVector(_n, -0.003 * lidTurn.sink); } }   // (the eye goes in a little as it shuts, and its rim with it: the lids lie flat in the face, with no ring round them)
     }
     const w = clamp(c[CH.fore]); if (w > 0.001) press(rig as Body, P, top, w, c);
     if (P.throat) P.throat.position.copy(P.throatP).add(_n.set(0, -0.018 * clamp(c[K.throat]), 0));
@@ -441,9 +442,17 @@ function refuses(t: number, c: Chan) { const k = swell(t, 0, 0.7, 2.7, 3.6); c[K
 function nod(t: number, c: Chan) { const a = swell(t, 0, 0.5, 0.6, 1.0), b = swell(t, 0.6, 1.0, 2.3, 3.0); c[K.neckUp] += 0.55 * a + 0.35 * swell(t, 2.6, 3.4, 3.6, 4.6); c[K.neckUp] *= 1 - 0.9 * b; c[K.neckDown] += 0.95 * b; c[HP] += 0.3 * b; c[CH.bodyPitch] += 0.045 * b; c[CH.bodyY] += 0.015 * b; c[CH.lids] = Math.max(c[CH.lids], swell(t, 1.3, 1.7, 2.1, 2.7)); }
 
 /* ---------- channels to joints ---------- */
+// The two lids of each eye. The upper comes down about two thirds of the way; the lower rises the rest, a little after it and
+// slower, both when they shut and when they open. Pleased, they meet higher up: the lower lid's part is the larger then.
+// What stays between them when shut, a millimetre, is the eye itself: the fine dark line.
+const LID = { up: 1.605, low: 1.05, smile: 0.4, after: 0.07 }, lidTurn = { up: 0, low: 0, held: 0, rim: 0, sink: 0 };
+function lidsAt(u: number, smile: number, dt: number) {
+  const k = clamp(u / 0.94), more = LID.smile * smile; if (lidTurn.held < 0) lidTurn.held = k; lidTurn.held += (k - lidTurn.held) * (1 - Math.exp(-dt / LID.after));
+  lidTurn.up = (LID.up - more) * k; lidTurn.low = -(LID.low + more) * sm(0.25, 1, lidTurn.held); lidTurn.rim = sm(0.05, 0.5, k); lidTurn.sink = sm(0.15, 0.8, k);
+}
 const X = new THREE.Vector3(1, 0, 0);
 const turn = (o: THREE.Object3D, x: number, y: number, z: number) => { o.quaternion.setFromEuler(_e.set(x, y, z)); };
-interface SideOf { fl: THREE.Object3D; wrist: THREE.Object3D; tip: THREE.Object3D; hind: THREE.Object3D; hindTip: THREE.Object3D; bone: { at: THREE.Vector3; la: number; lb: number; qa: THREE.Quaternion; qb: THREE.Quaternion; slope: number }; lid: THREE.Object3D | null; lidQ: THREE.Quaternion; lidP: THREE.Vector3; eye: THREE.Object3D | null; eyeP: THREE.Vector3 }
+interface SideOf { fl: THREE.Object3D; wrist: THREE.Object3D; tip: THREE.Object3D; hind: THREE.Object3D; hindTip: THREE.Object3D; bone: { at: THREE.Vector3; la: number; lb: number; qa: THREE.Quaternion; qb: THREE.Quaternion; slope: number }; lid: THREE.Object3D | null; lidQ: THREE.Quaternion; low: THREE.Object3D | null; lowQ: THREE.Quaternion; rim: THREE.Object3D | null; eye: THREE.Object3D | null; eyeP: THREE.Vector3 }
 interface PartsOf { neck: (THREE.Object3D | null)[]; at: THREE.Vector3[]; side: SideOf[]; throat: THREE.Object3D | null; throatP: THREE.Vector3; tail: THREE.Object3D; sprout: THREE.Object3D; stem: THREE.Object3D | null; leaf: (THREE.Object3D | null)[] }
 const seen = new WeakMap<object, PartsOf>();
 /** The joints this file moves, those of the body beside those of the contract (a stick body has not all of them: stand-ins). */
@@ -452,7 +461,7 @@ function partsOf(rig: Rig): PartsOf {
   const top = nodeOf(rig.joints.JBody), get = (n: string) => top.getObjectByName(n) ?? null, none = quietly(() => new THREE.Object3D()), or = (n: string) => get(n) ?? none;
   const chain = [get('JNeck'), get('JNeckB'), get('JNeckC'), get('JHead')];
   p = { neck: chain, at: chain.map((o) => o ? o.position.clone() : new THREE.Vector3()), throat: get('JThroat'), throatP: get('JThroat')?.position.clone() ?? new THREE.Vector3(), tail: or('JTail'), sprout: or('JSprout'), stem: get('JStem'), leaf: [get('JLeafL'), get('JLeafR')],
-    side: ['L', 'R'].map((S) => { const lid = get(`JLid${S}`), at = or(`JFront${S}`).position.clone(), a = or(`JWrist${S}`).position.clone(), b = nodeOf(rig.marks[`at_sole_f${S.toLowerCase()}`]).position.clone(), up = new THREE.Vector3(0, 1, 0); return { bone: { at, la: a.length(), lb: b.length(), qa: frameOf(new THREE.Quaternion(), a, up).invert(), qb: frameOf(new THREE.Quaternion(), b, up).invert(), slope: -Math.asin(b.y / b.length()) }, fl: or(`JFront${S}`), wrist: or(`JWrist${S}`), tip: or(`JTip${S}`), hind: or(`JBack${S}`), hindTip: or(`JTipBack${S}`), lid, lidQ: lid?.quaternion.clone() ?? new THREE.Quaternion(), lidP: lid?.position.clone() ?? new THREE.Vector3(), eye: get(`JEye${S}`), eyeP: get(`JEye${S}`)?.position.clone() ?? new THREE.Vector3() }; }) };
+    side: ['L', 'R'].map((S) => { const lid = get(`JLid${S}`), low = get(`JLow${S}`), at = or(`JFront${S}`).position.clone(), a = or(`JWrist${S}`).position.clone(), b = nodeOf(rig.marks[`at_sole_f${S.toLowerCase()}`]).position.clone(), up = new THREE.Vector3(0, 1, 0); return { bone: { at, la: a.length(), lb: b.length(), qa: frameOf(new THREE.Quaternion(), a, up).invert(), qb: frameOf(new THREE.Quaternion(), b, up).invert(), slope: -Math.asin(b.y / b.length()) }, fl: or(`JFront${S}`), wrist: or(`JWrist${S}`), tip: or(`JTip${S}`), hind: or(`JBack${S}`), hindTip: or(`JTipBack${S}`), lid, lidQ: lid?.quaternion.clone() ?? new THREE.Quaternion(), low, lowQ: low?.quaternion.clone() ?? new THREE.Quaternion(), rim: get(`JRim${S}`), eye: get(`JEye${S}`), eyeP: get(`JEye${S}`)?.position.clone() ?? new THREE.Vector3() }; }) };
   seen.set(rig, p); return p;
 }
 // A flipper to its place on the sand. It is one long blade: it lies flat whichever way it reaches, bends within its own plane at

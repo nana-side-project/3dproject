@@ -148,7 +148,14 @@ for m in MN:
             C=C2; X=c[:,3]; arm=np.where(back,1-sm(.050,.088,X+.010*n1+.006*n2),1-sm(.068,.122,X+.014*n1+.008*n2)); cr=np.exp(-((((X-.0244+.0025*n1)/.0165+.5)%1-.5)/.17)**2)*sm(.02,.035,X)*(1-sm(.06,.10,X)); Cb,hb,rb=bare(P,Nn,n1,n2,cr); C=mix(C,Cb,arm); h=h*(1-arm)+hb*arm; r=.62+.07*n2+.08*arm; k=.03*(1-arm)
     elif m=='cheek': C=np.tile(hx('c94a3e'),(len(P),1))*(1+.05*n2)[:,None]; C=mix(C,hx('a8443a'),.6*sm(.86,1.,c[:,0])); C=mix(C,hx('d2675a'),.30*sm(.5,.0,c[:,0])); r=.80+.06*n2; k=0*n1; h+=.00012*n3;
     elif m=='lid': C=mix(np.tile(hx('5a9079'),(len(P),1)),hx('447060'),1-sm(.76,.86,c[:,0])); r=.66+0*n1; k=0*n1
-    elif m=='eyelid': e,w=cells(P*np.array([230,230,230.]),6); C=mix(np.tile(hx('5b957b'),(len(P),1)),DEEP,.18*w); ln=np.exp(-((c[:,0]-.335-.13*(2*c[:,1]-1)**2)/(.115*(1-.45*(2*c[:,1]-1)**2)))**4)*(1-sm(.42,.49,np.abs(c[:,1]-.5))); C=mix(C,hx('1c211c'),.95*ln); h+=.00014*sm(0,.3,e)-.0006*ln; r=.8+0*n1
+    elif m=='lidskin':      # the face's own skin at the place where the shut lid lies: nothing is drawn on it (as 'head' above, without the scales of the crown)
+        P=P.copy()
+        for t in 'LR': q=(P[:,0]>0)==(t=='L'); P[q,1]=ROOT['Lid'+t][1]+(P[q,1]-ROOT['Lid'+t][1])*EYES_Y
+        TW=P@np.linalg.qr(np.array([[.8,.3,.5],[-.4,.9,.2],[-.3,-.5,.8]]))[0]; n1=fb(TW,9,4,1); n2=fb(TW,45,3,9); D=c[:,:3]; y,z=D[:,1],D[:,2]; C=np.tile(SKIN,(len(P),1))*(1+.055*n1+.03*n2)[:,None]; C=mix(C,PALE,.72*sm(.38,.80,-y+.22*z+.05*n1))
+        for s_ in(1,-1):
+            d=unit(np.array([[s_*EYE[0],EYE[1],EYE[2]]]))[0]; an=np.arccos(np.clip(D@d,-1,1)); C=mix(C,DEEP,.22*np.exp(-(np.maximum(an,.10)/.19)**2)); dx=(D[:,0]-d[0])*s_; dy=D[:,1]-d[1]; lw=sm(.35,.9,-dy/np.maximum(an,1e-3))
+            for q_,w_,a_ in((.158,.0075,1.),(.198,.0075,.6)): cr=np.exp(-((an-q_-.018*dx/.1)/w_)**2)*lw*a_; h-=.0008*cr; C=mix(C,DEEP,.38*cr)
+        e,w=cells(P*np.array([125,125,125.]),8); pb=1-.6*sm(.38,.8,-y); sp=(1-sm(.03,.24,e))*pb; h+=.00009*sm(0,.5,e)*pb; C=mix(C,DEEP,(.10+.14*(w-.5))*pb*(1-sp)); C=mix(C,hx('86b598'),.14*sp); C=mix(C,DEEP,.16*sm(.05,.7,fb(P,26,3,41))*(1-sm(.38,.8,-y))); r=.68+.06*n2-.04*sp; k=0*n1; ao=np.maximum(ao,.6)
     elif m=='eye': C=np.tile(hx('140f0d'),(len(P),1)); r=.16+0*n1; k=.8+0*n1
     elif m=='mouth': C=np.tile(hx('241812'),(len(P),1)); r=.5+0*n1
     elif m=='claw': C=mix(np.tile(hx('6a5838'),(len(P),1)),hx('d8c79c'),c[:,0]); r=.4+0*n1; k=.3+0*n1
