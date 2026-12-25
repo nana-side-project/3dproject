@@ -96,7 +96,7 @@ Tones that belong to the whole and not to one file (thatch, rock) are in TONE, s
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
-A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel; its shadow stays.
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 

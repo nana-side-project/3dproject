@@ -26,7 +26,7 @@ void ghostVs(){
 /** In a plant's fragment shader: ghostCut(cover) before anything is drawn (left out where it is seen through and the
  *  scene is not multisampled); ghostCol(col) on the colour; ghostA(alpha) on the alpha. */
 export const GHOST_FS = LOOK2 ? /* glsl */ `
-// (look 2: such a plant is left out altogether, its shadow stays. Drawn at a third, leaves of true shapes and colours close to the lens
+// (look 2: such a plant is left out altogether, and its shadow and soft shade thin with it: land-shadow.ts, open2.ts. Drawn at a third, leaves of true shapes and colours close to the lens
 // read as pale leaves lying on the sand. It goes, and comes back, pixel by pixel on a fine even screen, in its own colour throughout)
 varying float vGh;
 bool ghostCut(){ return vGh > 0.0 && 1.0 - vGh <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }
@@ -121,6 +121,10 @@ export function makeGhosts() {
       since = EVERY; this.update(eye, ask, 0);
       for (const p of live) { p.g = p.t; write(p); if (p.t === 0) live.delete(p); }
     },
+    /** Those seen through now, or on their way, the most first. */
+    thin(): GhostPlant[] { return live.size > 1 ? [...live].sort((a, b) => b.g - a.g || a.r - b.r) : [...live]; },
+    /** All of them as they are kept here, list by list (a new list whenever one is filled again): for who looks for a way past them (live/cam2.ts). */
+    all: (): readonly (readonly GhostPlant[])[] => [fixed, ...moving.values()],
     /** LAB: hold the points by hand (null: none; undefined: back to the camera's). */
     lab(pts: THREE.Vector3[] | null | undefined) { held = pts === undefined ? undefined : pts && (() => pts); since = EVERY; },
     /** LAB: the growing beach plant nearest (x, z), as it is held here. */

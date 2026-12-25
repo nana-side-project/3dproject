@@ -19,7 +19,7 @@ import { LOOK2 } from './look';
 import { look2Before, look2Gone, look2Movers, look2Others, look2Plants } from './light2';
 import { loadModelFile, quietly } from './model-file';
 import { castStuff, M2ZOOM, stuffMat, type Stuff, type Use } from './models2-mat';
-import { frustumOf, inView, LENS, standAs, standFor } from '../ocean/plant-cull';
+import { frustumOf, inView, LENS, lensZoom, standAs, standFor } from '../ocean/plant-cull';
 export type { Use } from './models2-mat';
 
 export type Lod = 'near' | 'mid' | 'far';
@@ -327,7 +327,7 @@ export interface ManyOpts extends Use, Reach {
   /** How it stands on the old one's place: each old matrix times this. */ fit?: THREE.Matrix4;
   shadow?: boolean;
 }
-interface Part { draw: Draw; name: string; at: Int32Array; n: number; mat: Float32Array; ver: number; shade: List | null; holder: THREE.InstancedMesh | null; col: Float32Array }
+interface Part { draw: Draw; name: string; at: Int32Array; n: number; mat: Float32Array; ver: number; shade: List | null; holder: THREE.InstancedMesh | null; col: Float32Array; painted: number }
 interface Chunk { x: number; z: number; box: THREE.Box3; is: number[] }
 const crowds = new Set<Many>();
 // (crowds of one model, state and use — the forest's trees and the beach's — fill the same draws)
@@ -340,7 +340,7 @@ export class Many {
   constructor(public old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) { if (MODELS2) { crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); }); } }
   private part(name: string) {
     let k = this.parts.findIndex((p) => p.name === name); if (k >= 0) return k;
-    const draw = drawFor(this.model!, name, this.o), p: Part = { draw, name, at: new Int32Array(0), n: 0, mat: new Float32Array(0), ver: 0, shade: null, holder: null, col: new Float32Array(0) };
+    const draw = drawFor(this.model!, name, this.o), p: Part = { draw, name, at: new Int32Array(0), n: 0, mat: new Float32Array(0), ver: 0, shade: null, holder: null, col: new Float32Array(0), painted: 0 };
     if (this.o.shadow !== false && draw.shade.length) {
       if (this.o.plant) { // (as today's plants: gathered by land-shadow.ts from the list of all of them, under a mesh no camera draws)
         const s = draw.shade[0], h = p.holder = quietly(() => new THREE.InstancedMesh(s.geo, s.mat, 1)); h.count = 0; h.layers.mask = 0; h.name = `${this.o.id} ${name} shade`; h.frustumCulled = false; h.matrixAutoUpdate = h.matrixWorldAutoUpdate = false; h.raycast = () => {};
@@ -397,7 +397,9 @@ export class Many {
     }
     for (let i = 0; i < this.n; i++) if (want[i] !== this.code[i]) { same = false; break; }
     if (lod.busy) same = false;
-    const pv = stand?.painted ?? 0; if (same && pv === this.painted) return false; this.painted = pv; this.code.set(want); return true;
+    const pv = stand?.painted ?? 0; if (same && pv === this.painted) return false;
+    if (this.o.plant && stand && pv !== this.painted) for (const p of this.parts) { let news = false; for (let k = 0; k < p.n; k++) { const g = stand.col[p.at[k]]; if (p.col[k] !== g) { p.col[k] = g; news = true; } } if (news) p.painted++; }   // (for their shadows, which thin with them: land-shadow.ts)
+    this.painted = pv; this.code.set(want); return true;
   }
   /** @internal */
   lay(hot: Set<Draw>, v: Eye) {
@@ -420,7 +422,7 @@ export { ready as models2Ready };
 export function models2View(cam: THREE.Camera, hides?: (b: THREE.Box3) => boolean) {
   if (!root) return;
   // (a long lens counts as nearer; a flat one as the view before it)
-  if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = M2ZOOM.value = Math.max(0.2, LENS / cam.projectionMatrix.elements[5]);
+  if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) lens = M2ZOOM.value = Math.max(0.2, lensZoom(LENS / cam.projectionMatrix.elements[5]));
   frustumOf(cam, _f); const zoom = lens, e = eye(), t = performance.now(); let v = eyes.get(cam); if (!v) eyes.set(cam, v = { t: -1e9, at: new THREE.Vector3(1e9, 0, 0), zoom, cut: true });
   v.cut = t - v.t > 500 || t < v.t || v.at.distanceToSquared(e) > 9 || Math.abs(Math.log(zoom / v.zoom)) > 0.15; v.t = t; v.zoom = zoom; v.at.copy(e);
   for (const f of models2Views) f(e, zoom, cam, v);
