@@ -21,6 +21,7 @@ const IS: Readonly<Record<string, () => Fits>> = {
   seastone: () => fit('ishigaki', 'a', M([0, 0, 0], [0, 0, 0], 0.62)),
   tuft: () => fit('ashi', 'thatch', M([0, 0, 0], [0, 0, 0], [0.32, 0.42, 0.32])),
   husk: () => fit('yashi-gara', 'soaked-wet', M([0, -0.034, 0], [0, 0, 0], 1.15)),
+  peg: () => fit('koya-kui', 'whole', M([0, 0, 0], [0, 0, 0], [0.42, 0.243, 0.42])),
   jar: () => fit('tsubo', 'oil'), pot: () => fit('tsubo', 'green', M([0, 0, 0], [0, 0, 0], [0.56, 0.42, 0.56])),
   cane: () => fit('hobashira', 'cut', M([0.018, 0, 0], [0, 0, H], 0.52)),
   cord: () => fit('dot-dogu', 'rope', M([0, 0, -0.1], [0, 0, 0], [1.6, 1.6, 0.2])),

@@ -1117,16 +1117,17 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   };
   // (made when first needed: three.js draws an id for each thing it makes)
   let stoneGeo: THREE.BufferGeometry | null = null, coralM: THREE.Material | null = null, wallG: THREE.Group | null = null, nestG: THREE.Group | null = null, ledgeG: THREE.Group | null = null;
-  function stoneMesh(i: number, sx: number, sy = sx) {
+  function stoneMesh(i: number, sx: number, sy = sx, own = true) {
     stoneGeo ??= new THREE.DodecahedronGeometry(0.24); coralM ??= smat(0xd6cfbd, 0.05);
-    const m = new THREE.Mesh(stoneGeo, coralM); m.scale.set(sx * (0.9 + hash(i) * 0.35), sy * (0.75 + hash(i + 7) * 0.3), sx * (0.9 + hash(i + 3) * 0.3)); m.rotation.set(hash(i + 1) * 3, hash(i + 2) * 3, 0); if (T2) D2.dressStone(T2, m, hash(i)); return m;
+    const m = new THREE.Mesh(stoneGeo, coralM); m.scale.set(sx * (0.9 + hash(i) * 0.35), sy * (0.75 + hash(i + 7) * 0.3), sx * (0.9 + hash(i + 3) * 0.3)); m.rotation.set(hash(i + 1) * 3, hash(i + 2) * 3, 0); if (T2 && own) D2.dressStone(T2, m, hash(i)); return m;
   }
   const clearG = (g: THREE.Group) => { while (g.children.length) g.remove(g.children[0]); };
   function drawWall() {
     const w = village.wall; if (!w.n && !w.pile && !wallG) return;
     if (!wallG) { wallG = new THREE.Group(); group.add(wallG); }
     clearG(wallG);
-    for (let i = 0; i < Math.min(w.n, WALL_N); i++) { const st = wallStone(i), m = stoneMesh(i, 1.4); m.position.set(st.x, st.y, st.z); wallG.add(m); }
+    for (let i = 0; i < Math.min(w.n, WALL_N); i++) { const st = wallStone(i), m = stoneMesh(i, 1.4, 1.4, false); m.position.set(st.x, st.y, st.z); wallG.add(m); }
+    if (T2) D2.dressWall(T2, [...wallG.children] as THREE.Mesh[], catchG, L.h);
     const pa = w.pile > 0 ? stonePile() : null;
     if (pa) for (let i = 0; i < Math.min(w.pile, 8); i++) { const a = i * 2.4, d = 0.2 + Math.sqrt(i) * 0.25, x = pa[0] + Math.cos(a) * d, z = pa[1] + Math.sin(a) * d, m = stoneMesh(100 + i, 1.1); m.position.set(x, L.h(x, z) + 0.12 + (i > 4 ? 0.2 : 0), z); wallG.add(m); }
   }
@@ -3275,7 +3276,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     r.task = null;
   }
   const fire2 = LOOK2 ? makeFire2(group, PIT, solids) : null; fire2?.hide(...flames, sparksM);   // (look 2: the fire and its light, robots/fire2.ts; today's go on, not drawn)
-  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
+  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer, L.h); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
     const n = Math.min(80, byId.rakko.stats.shells);

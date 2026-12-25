@@ -3,6 +3,11 @@
 // turn and shift). Called from where today's shapes are made, one line there each. Nothing here is read by the island.
 import * as THREE from 'three';
 import { MODELS2 } from '../render/models2';
+import { wallModel } from './drywall2';
+import { mulberry32 } from '../core/math';
+import { look2Gone } from '../render/light2';
+import { quietly } from '../render/model-file';
+import { litter } from './acting/litter';
 import { isIn, Things2, type Fit, type Fits } from './things2';
 type P3 = [number, number, number];
 /** A place, a turn (radians, x y z) and a size, as a matrix. */
@@ -36,10 +41,31 @@ export function dressFinds(T: Things2, finds: { id: string; geo: THREE.BufferGeo
   const own = new Set<THREE.Object3D>(onShelf); T.wear(shelf, [fit('tana', 'whole')], shelf.children.filter((c) => !own.has(c)));
 }
 /** The bench, the log on it, the shavings, what is in the hands. */
-export function dressBench(T: Things2, bench: THREE.Group, log: THREE.Mesh, piece: THREE.Mesh, chips: THREE.InstancedMesh, held: THREE.Mesh[], flyer: THREE.Mesh) {
+export function dressBench(T: Things2, bench: THREE.Group, log: THREE.Mesh, piece: THREE.Mesh, chips: THREE.InstancedMesh, held: THREE.Mesh[], flyer: THREE.Mesh, ground: (x: number, z: number) => number) {
   T.wear(bench, [fit('sagyodai', 'whole')], bench.children.filter((c) => c !== log && c !== piece));
   T.wearShape(log); T.wearShape(flyer); for (const h of held) T.wearShape(h);
-  T.wearEach(chips, { id: 'ita', state: 'chip', shadow: false });
+  T.wearEach(chips, { id: 'ita', state: 'chip', shadow: false }); dressLitter(T, bench, ground);
+}
+/** What comes off the wood, on the bench and at its foot: curls, a few ends of boards, pegs. As much of it as acting/litter.ts says, each
+ *  piece in its own place; the strip along his side of the bench, where the work lies, is kept clear. Drawing only. */
+function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: number) => number) {
+  const r = mulberry32(5011), of = (a: number, b: number) => a + (b - a) * r(), TOP = 0.495, on: THREE.Matrix4[] = [], foot: THREE.Matrix4[] = [];
+  for (let i = 0; i < 26; i++) { const s = of(1.5, 2.5); on.push(M([of(-0.5, 0.3), TOP + 0.0055 * s, of(-0.135, 0.045)], [of(-0.25, 0.25), of(0, 6.28), of(-0.2, 0.2)], s)); }
+  for (let i = 0; i < 34; i++) { const s = of(1.5, 2.8), a = of(0, 6.28), d = 0.31 + 0.5 * r() * r() + 0.08 * r(); foot.push(M([Math.cos(a) * d * 1.25, 0.005 * s, Math.sin(a) * d], [of(-0.3, 0.3), of(0, 6.28), of(-0.25, 0.25)], s)); }
+  const curls = [...on, ...foot].map((m, i) => ({ m, low: i >= on.length, at: r() })).sort((a, b) => a.at - b.at), bits = (m: THREE.Matrix4[], low = false) => m.map((q) => ({ m: q, low, at: 0 }));
+  const board = (x: number, y: number, z: number, turn: number, long: number, wide: number, tip = 0) => M([x, y, z], [0, turn, tip], [long / 0.9, 0.42, wide / 0.14]), peg = (x: number, y: number, z: number, turn: number) => M([x, y, z], [0, turn, Math.PI / 2], [0.42, 0.243, 0.42]);
+  const crowd = (all: { m: THREE.Matrix4; low: boolean; at: number }[], o: { id: string; state: string; shadow?: boolean }) => {
+    const src = quietly(() => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), all.length); m.count = 0; m.frustumCulled = false; m.raycast = () => {}; m.layers.mask = 0; look2Gone.add(m); return m; }), W = new THREE.Matrix4(), p = new THREE.Vector3(), was = new THREE.Matrix4(); let n0 = -1;
+    T.root.add(src); T.wearEach(src, o); T.ticks.push(() => {
+      src.visible = bench.visible && (bench.parent?.visible ?? true); let n = 0; while (n < all.length && all[n].at <= 0.3 + 0.7 * litter.k) n++;
+      if (n === n0 && was.equals(bench.matrixWorld)) return; if (!was.equals(bench.matrixWorld)) { was.copy(bench.matrixWorld); all.forEach((q, i) => { W.multiplyMatrices(was, q.m); if (q.low) { p.setFromMatrixPosition(W); W.elements[13] = ground(p.x, p.z) + q.m.elements[13]; } src.setMatrixAt(i, W); }); }
+      n0 = src.count = n; src.instanceMatrix.needsUpdate = true;
+    });
+  };
+  crowd(curls, { id: 'ita', state: 'chip', shadow: false });
+  crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.5, 0.012, 0.36, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
+  crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(-0.36, 0.013, 0.42, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
+  let t0 = performance.now(); T.ticks.push(() => { const t = performance.now(); litter.rest(Math.min(0.1, (t - t0) / 1000)); t0 = t; });
 }
 /** The bundle of thatch as it is carried. (A plank or a pole in the hand is a piece of the pier, the hut or the house on its way: drawn by whoever draws those.) */
 export function dressCarried(T: Things2, grass: THREE.BufferGeometry) {
@@ -95,6 +121,11 @@ export function dressCraft(T: Things2, c: { stack: THREE.Group; logs: THREE.Mesh
 }
 /** A stone from the sea in a wall, a heap, a nest or a ledge (i: its number there). */
 export function dressStone(T: Things2, m: THREE.Mesh, r: number) { T.wear(m, [wet(fit('ishigaki', abcd[Math.min(3, Math.floor(r * 4))]))]); }
+/** The wall by the house: its stones together as one wall laid dry (drywall2.ts); catcher: the rain-catcher, which stands in its line. */
+export function dressWall(T: Things2, stones: THREE.Mesh[], catcher: THREE.Object3D, ground: (x: number, z: number) => number) {
+  const m = stones[0]; if (!m) return; m.updateMatrix(); const back = m.matrix.clone().invert(), of: (Fits | null)[] = [null, null];
+  T.wear(m, () => { const k = catcher.visible ? 1 : 0; if (!of[k]) { const w = wallModel({ stones: stones.map((q) => ({ x: q.position.x, z: q.position.z })), catcher: k ? { x: catcher.position.x, z: catcher.position.z } : null, ground }); of[k] = [fit(w.id, 'whole', back.clone().multiply(new THREE.Matrix4().setPosition(w.at)))]; } return of[k]; }, stones);
+}
 export function dressBoard(T: Things2, m: THREE.Mesh) { T.wear(m, [fit('ita', 'board')]); }
 export function dressLog(T: Things2, m: THREE.Mesh) { T.wear(m, [fit('maruta', 'whole')]); }
 export function dressPit(T: Things2, g: THREE.Group, cm: number) { T.wear(g, [fit('nendo-ike', 'whole', M([0, 0, 0], [0, 0, 0], [cm / 50, 1, cm / 50]))], meshes(g)); }
