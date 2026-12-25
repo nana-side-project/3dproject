@@ -1,6 +1,6 @@
 import numpy as np
 from PIL import Image, ImageFilter
-R=np.random.default_rng(7); T='/tmp/claude-0/s/752797339573/scratchpad/style-B/tex/'
+R=np.random.default_rng(7); T='WORK/style-B/tex/'
 def noise(h,w,fmin=2,beta=1.6,ax=1,ay=1,fmax=1e9,seed=None):
     r=np.random.default_rng(seed) if seed is not None else R
     fy=np.fft.fftfreq(h,1/h)[:,None]*ay; fx=np.fft.rfftfreq(w,1/w)[None]*ax

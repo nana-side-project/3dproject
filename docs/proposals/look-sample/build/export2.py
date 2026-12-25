@@ -2,7 +2,7 @@
 import bpy,numpy as np,sys,json,struct,io,math,time,os,re,subprocess
 from mathutils import Matrix,Vector
 from PIL import Image
-R0='/tmp/claude-0/s/752797339573/scratchpad/'; HERE=R0+'sunB/build/'; TMP=R0+'sunB/tmp/'; TEX=R0+'style-B/tex/'
+R0='WORK/'; HERE=R0+'sunB/build/'; TMP=R0+'sunB/tmp/'; TEX=R0+'style-B/tex/'
 RAYS=int(sys.argv[1]) if len(sys.argv)>1 else 256; WEBP=int(sys.argv[2]) if len(sys.argv)>2 else 88
 bpy.ops.wm.open_mainfile(filepath=TMP+'sunB.blend')
 def lin(h): c=[int(h[i:i+2],16)/255 for i in(0,2,4)]; return np.array([((x+.055)/1.055)**2.4 if x>.04045 else x/12.92 for x in c])

@@ -391,7 +391,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
     const laid = groundTiles([keep], p.array, E1, 80); g.setIndex(laid.index); g.addGroup(0, keep.length, 0);   // (the normals first: summed in the order they were)
     const outer = new THREE.Mesh(g, [shoreMat]); outer.frustumCulled = false;
     group.add(outer);
-    reef.tiles(g, laid.tiles); grounds.push({ half: E1, n: N - 1, pos: p.array }); reef.ground(grounds);
+    reef.tiles(g, laid.tiles); grounds.push({ half: E1, n: N - 1, pos: p.array }); if (l2) reef.ground(grounds);   // (what the ground hides: asked with look 2 only, reef.behind)
     if (l2) oc.sea2Floors = [floorGeo, g];   // (look 2: the ground as drawn, for the sea's edge on it: render/sea2.ts)
   }
 

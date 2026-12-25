@@ -2,7 +2,7 @@
 import bpy,numpy as np,sys,json,struct,io,math,time,os
 from mathutils import Matrix,Vector
 from PIL import Image
-S='/tmp/claude-0/s/752797339573/scratchpad/style-B/'; HERE=S+'live/build/'; sys.path.insert(0,S+'scripts')
+S='WORK/style-B/'; HERE=S+'live/build/'; sys.path.insert(0,S+'scripts')
 SPP=int(sys.argv[1]) if len(sys.argv)>1 else 32
 bpy.ops.wm.open_mainfile(filepath=S+'style-B.blend'); sc=bpy.context.scene
 def lin(h): c=[int(h[i:i+2],16)/255 for i in(0,2,4)]; return np.array([((x+.055)/1.055)**2.4 if x>.04045 else x/12.92 for x in c])

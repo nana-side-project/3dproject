@@ -1,5 +1,5 @@
 from PIL import Image,ImageDraw,ImageFont; import subprocess
-S='/tmp/claude-0/s/752797339573/scratchpad/'; O=S+'sunB/out/'
+S='WORK/'; O=S+'sunB/out/'
 fp=subprocess.run("fc-list :lang=ja file | head -1",shell=True,capture_output=True,text=True).stdout.strip().rstrip(':').strip()
 F=lambda n: ImageFont.truetype(fp,n) if fp else ImageFont.load_default(n)
 def lab(m,t):
