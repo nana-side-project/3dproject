@@ -110,9 +110,9 @@ export interface Held { lies: number; q: number; push: number; put: number }
 const held: Held = { lies: 0, q: 1, push: 0, put: 0 };
 export function heldOf(s: Snap): Held | null {
   const u = s.p * 6, v = s.p * 4;
-  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(3.1, 3.5, u); held.q = 0.36 * sm(3.15, 3.75, u) + 0.64 * sm5(3.5, 5, u); held.put = 0; }
+  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(3.1, 3.5, u); held.q = 0.36 * sm(3.15, 3.75, u) + 0.64 * sm5(3.5, 5, u) - 0.09 * Math.max(0, Math.sin((u - 4.9) / 0.55 * Math.PI)) * (u > 4.9 ? Math.max(0, 1 - (u - 4.9) / 1.1) : 0); held.put = 0; }
   else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.12, sm5(1.1, 2.2, v)); held.put = sm(1.8, 2.3, v); held.push = sm(2.9, 3.3, v); }
-  else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1; } else return null;
+  else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1 - 0.025 * clamp(M.amp) * (0.5 - 0.5 * Math.cos(M.run * 5.2)); } else return null;   // (it rocks in its hollow at each pull)
   return held;
 }
 
@@ -416,7 +416,7 @@ export const kame: Character = {
     const J = rig.joints, P = partsOf(rig), top = nodeOf(J.JBody), r = J.JBody.rest.p, sc = (rig as Body).scale ?? 1;
     top.position.set(r.x + c[CH.bodyX] / sc, r.y + (c[CH.bodyY] + c[K.heaveY]) / sc, r.z + (c[CH.bodyZ] + c[K.lead]) / sc);
     // (a raised neck is not the neck alone: the fore-flippers press, and the front of the shell comes up with it)
-    const high = sm(0.2, 1, c[K.neckUp] - c[CH.neckPitch] / 1.1) * (1 - sm(0.04, 0.2, -c[CH.bodyPitch])), ash = clamp(c[K.tilt]), firm = clamp(c[CH.fore]) * (1 - 0.8 * clamp(M.amp)); top.position.y += ((0.012 + 0.03 * firm) * high * (1 - 0.8 * clamp(M.amp)) - 0.034) * ash / sc;   // (on his way he slides on his belly, a little in the sand: held up, he seemed to float)
+    const high = sm(0.2, 1, c[K.neckUp] - c[CH.neckPitch] / 1.1) * (1 - sm(0.04, 0.2, -c[CH.bodyPitch])), ash = clamp(c[K.tilt]), firm = clamp(c[CH.fore]) * (1 - 0.8 * clamp(M.amp)); top.position.y += ((0.012 + 0.03 * firm) * high * (1 - 0.8 * clamp(M.amp)) - 0.034 - 0.014 * clamp(M.amp)) * ash / sc;   // (on his way he slides on his belly, a little in the sand: held up, he seemed to float)
     turn(top, c[CH.bodyPitch] + c[K.heavePitch] - (0.045 * (1 - 0.6 * clamp(M.amp)) + 0.085 * firm) * high * ash, c[CH.bodyYaw], c[CH.bodyRoll]);
     // the ground's slope (actor.ts turns only those whose feet it plants)
     const k = clamp(c[K.tilt]); if (k > 0.001) { _q.setFromEuler(_e.set(-M.pitch * k, 0, M.roll * k)); top.quaternion.premultiply(_q); }

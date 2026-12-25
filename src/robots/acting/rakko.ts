@@ -173,7 +173,7 @@ function drawn() {
 /* ---------- postures ---------- */
 /** On its back, water at a third of the body: head up along its chest, feet out of the water. h: 0 head laid back .. 1 looking down its chest. */
 function onBack(c: Chan, s: Snap, h = 0.7) {
-  rollTo = Math.PI; c[B.bodyY] = -0.305; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
+  rollTo = Math.PI; c[I.tailPitch] += 0.6; c[B.bodyY] = -0.305; c[B.feet] = c[B.fore] = 0; c[I.up] = 0; c[I.low] = 0;
   const t = s.now, sway = 0.5 + s.rough; c[B.bodyRoll] += 0.13 * noise(t * 0.5, 3) * sway; c[B.bodyPitch] += -0.04 + 0.07 * noise(t * 0.55, 5) * sway; c[B.bodyY] += 0.03 * noise(t * 0.6, 9) * sway;
   { const over = sm(0.8, 2.7, Math.abs(wrap(roll.x))); h = lerp(-0.35, h, over); } c[B.neckPitch] += 0.05 + 0.33 * h; c[B.headPitch] += 0.05 + 0.50 * h;   // (its head goes round with it and comes up along its chest only then)
   c[B.chestPitch] += 0.12 * h; c[I.waistPitch] += 0.03; c[I.tailPitch] = -0.12 + 0.06 * noise(t * 0.5, 7); c[I.tailYaw] = 0.18 * noise(t * 0.45, 8);
@@ -450,7 +450,7 @@ export const rakko: Character = {
   },
   ground(g: Ground, s: Snap, c: Chan) {
     // its own angles and clocks first: every other layer reads them
-    alive = s.now; dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; own = false; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.36; spinHalf = 0.35;
+    alive = s.now; dt = Math.max(1e-4, s.dt); jump = s.jump; head = g.head; gx = g.x; gy = g.y; gz = g.z; hands = null; own = false; grips[0] = grips[1] = false; held.kind = ''; held.size = 1; held.open = 0; stone.out = 0; rollTo = 0; spinTo = 0; rollHalf = 0.44; spinHalf = 0.35;
     if (s.spell !== lastSpell) { lastSpell = s.spell; since = 0; } else since += dt; const w = wet(s); if (w !== wasWet) { if (w) wetAge = 0; else dryAge = 0; wasWet = w; } wetAge += dt; dryAge += dt; if (jump) { wetAge = dryAge = 99; } if (s.kind === 'forage') lastDive = 0; else lastDive += dt; afloat = w ? 1 : clamp((s.wet ? s.depth : 0) / FLOATS);
     // (where it begins to swim its ground is the water's top at once; the body goes there from where it was, in half a second: apply() adds this past the springs, which would come too late for a step)
     const y = g.y; if (Number.isNaN(lastY) || jump) { seatOff.x = seatOff.v = 0; } else if (Math.abs(y - lastY) > 0.06) seatOff.x += lastY - y; lastY = y; spring(seatOff, 0, 0.12, dt);

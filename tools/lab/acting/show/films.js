@@ -10,7 +10,7 @@ export const FILMS = [
     track: { who: 0, sm: 1.6 }, cam: [{ t: 0, p: [2.1, .85, 3.5], a: [.1, .48, 0], f: 52 }] },
   { name: 'dot-bench', about: 'ドットが作業台で木を削る', from: 1, upto: 12,
     cast: [S('dot', [1.65, .2, -Math.PI / 2], [{ stand: .05, holds: 'wood' }, { go: [BENCH.x, BENCH.z], job: 'craft', act: 'work', dur: 40, holds: 'piece', data: { place: 'bench', n: 0, what: 'wood' } }, { go: [1.6, 1.8] }, { stand: .5 }], { slots: { bench: [{ at: { x: BENCH.x, y: .495, z: BENCH.z }, q: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } }] } })],
-    bench: BENCH, cam: [{ t: 0, p: [-1.5, .95, 3.0], a: [-.02, .5, .2], f: 50 }] },
+    bench: BENCH, cam: [{ t: 0, p: [-1.55, 1.4, 2.8], a: [-.02, .5, .2], f: 50 }] },
   { name: 'dot-think', about: 'ドットが考えて、当たっていたことにうなずく', from: 1.7, upto: 10.4,
     cast: [S('dot', [-1.6, -.9, 1.2], [{ go: [0, .1] }, { stand: 1.4, look: { x: .45, y: .1, z: .6 }, event: ev('first', .05, { x: .45, y: .1, z: .6 }) }, { stand: 4.2, look: { x: .45, y: .1, z: .6 }, set: { thinking: 0, thinkWhy: 'new' } }, { stand: 3, set: { thinking: -1 }, event: ev('confirmed', .2, { x: .45, y: .1, z: .6 }, 2) }], { items: [{ x: .45, z: .6, ry: .5, kind: 'drift0' }] })],
     track: { who: 0, sm: 1.5 }, cam: [{ t: 0, p: [1.6, .8, 3.4], a: [.18, .42, 0], f: 48 }] },
@@ -22,8 +22,7 @@ export const FILMS = [
     cast: [S('lantern', [1.9, -.5, -1.2], [{ go: [.4, .1], job: 'fetch', dur: 3, holds: 'stone', data: { n: 0, kind: 'stone', item: 0 } }, { go: [-1, .5], job: 'stack', dur: 5, holds: '', data: { place: 'cairn', n: 2 } }, { stand: 2 }], { items: [{ x: .4, z: .1, ry: .4, s: .9, kind: 'stone' }], slots: { cairn: [0, 1, 2, 3].map(k => ({ at: { x: -1.6, y: .1 + .22 * k, z: .7 } })) }, next: { what: 'cairn', n: 2, appears: 'now' }, solid: [{ x: -1.6, z: .7, r: .12 }] })],
     stand: [['tsumi-ishi/a', -1.6, .1, .7, 0, 1.2], ['tsumi-ishi/b', -1.6, .32, .7, 1, 1]], 
     shots: [{ from: .5, upto: 10.1, track: { who: 0, sm: 1.8 }, cam: [{ t: 0, p: [-1.6, .75, 3.5], a: [-.25, .33, 0], f: 52 }] },
-      { from: 10.1, upto: 11.5, cam: [{ t: 0, p: [-.6, 1.05, 4.1], a: [-.95, .36, .4], f: 54 }] },
-      { from: 11.5, upto: 13.2, cam: [{ t: 0, p: [-2.75, .7, 3.6], a: [-1.0, .36, .3], f: 52 }] }] },   // (from the other side: there one sees the foot come down beside the pile, not in it)
+      { from: 10.1, upto: 13.2, cam: [{ t: 0, p: [-2.75, .7, 3.6], a: [-1.0, .36, .3], f: 52 }] }] },   // (from the other side: there one sees the foot come down beside the pile, not in it)
   { name: 'lantern-meet', about: 'やって来たドットとランタンがあいさつする', from: 1.3, upto: 8.2,
     cast: [S('lantern', [.5, .1, -.5], [{ stand: 2.4 }, { stand: 12, look: { x: -1.1, y: .7, z: .1 }, eyes: 'dot', set: { meet: 0 } }]),
       S('dot', [-2.5, -.7, 1.2], [{ go: [-.25, .0] }, { stand: 12, eyes: 'lantern', set: { meet: 0 } }])],
@@ -45,7 +44,7 @@ export const FILMS = [
   /* ---------- Kamemaru ---------- */
   { name: 'kame-crawl', about: 'カメマルがのんびり這う', from: .4, upto: 6.4,
     cast: [S('kame', [-.9, -.5, .9], [{ go: [1.6, 1.3] }, { stand: 2 }])],
-    track: { who: 0, sm: 2 }, cam: [{ t: 0, p: [1.65, .68, 2.6], a: [.05, .21, 0], f: 58 }] },
+    track: { who: 0, sm: 2 }, cam: [{ t: 0, p: [1.75, .85, 2.6], a: [.05, .2, 0], f: 58 }] },
   { name: 'kame-coconut', about: 'カメマルがヤシの実をすくって首にのせて運ぶ', from: 2.6, upto: 13.6,
     cast: [S('kame', [-1.35, -.05, 1.45], [{ go: [.2, .2], job: 'find', act: 'pick', dur: 6, holds: 'drift', set: { findKind: 0 }, data: { item: 0 } }, { go: [2.4, 1.3] }, { stand: 1 }], { items: [{ x: .2, z: .2, ry: 2.25, kind: 'drift0' }] })],
     track: { who: 0, sm: 2 }, cam: [{ t: 0, p: [.5, .5, 3.1], a: [.3, .27, 0], f: 44 }] },

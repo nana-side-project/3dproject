@@ -448,7 +448,7 @@ const craft: Act = (s, c, h, props, w, m) => {
   lead[0].copy(axis).multiplyScalar((go_((phase + 0.14 / per) % 1) - along) * on);
   // low over the work on bent knees; hips go over the forward foot with the stroke, the back stretches after it, and he draws the lot home
   const deep = sm(1.6, 2.8, s.t) * sm(2.1, 3.4, l), go = (fwd - 0.4) * on; braced(c, sm(1.7, 2.7, s.t) * sm(2.2, 3.2, l), 0.02, -0.02, 0.125);
-  hipAt(c, 0.095 * go, (-0.022 - 0.012 * press * on) * deep, -0.035 * deep); hips(c, 4 + 3 * deep, 12 * go); chest(c, 3 + 1 * deep + 4 * fwd * on, lerp(-14, 22, fwd) * on, -7 * go); head(c, (-17 + 13 * sight) * deep, 0, -9 * deep * (1 - look1));   // (no lower than this, and the head a little to the side: the plane goes by below his mouth)
+  hipAt(c, 0.095 * go, (-0.022 - 0.012 * press * on) * deep, -0.035 * deep); hips(c, 4 + 3 * deep, 12 * go); chest(c, 3 + 1 * deep + 4 * fwd * on, lerp(-14, 22, fwd) * on, -7 * go); head(c, (-22 + 18 * sight) * deep, 0, -9 * deep * (1 - look1));   // (no lower than this, and the head a little to the side: the plane goes by below his mouth)
   if (kit.reach > 0 || kit.has && kit.k < 1) fetches(c, kit.reach, kit.k, kit.has);
   if (s.t < 2.1) clasp(c, h, R, log, 1, false);   // (his hand goes from the log to the pack)
   if (kit.reach > 0 && !kit.has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, kit.reach); fingers(c, 1, 'open', kit.reach); } if (kit.reach > 0) elbow(c, 1, 0.8, 0.9, 0.35, kit.reach);
