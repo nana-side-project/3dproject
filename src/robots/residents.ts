@@ -4915,7 +4915,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     // where the watched one is going
     const ft = focused?.task;
-    marker.visible = !!ft && !ft.arrived && ['gather', 'collect', 'fetch', 'craft', 'place', 'pile', 'stack', 'chop', 'till', 'plant', 'harvest', 'fire', 'survey', 'base', 'post', 'deck', 'find', 'shelve'].includes(ft.kind);
+    // (not in look 2: a flat ring that no light falls on, at night a pale stain on the sand or a field)
+    marker.visible = !acting && !!ft && !ft.arrived && ['gather', 'collect', 'fetch', 'craft', 'place', 'pile', 'stack', 'chop', 'till', 'plant', 'harvest', 'fire', 'survey', 'base', 'post', 'deck', 'find', 'shelve'].includes(ft.kind);
     if (marker.visible) {
       markT += dt;
       marker.position.set(ft!.x, L.h(ft!.x, ft!.z) + 0.06, ft!.z);

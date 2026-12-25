@@ -212,6 +212,12 @@ void main(){
   rough *= mix(1.0, texture2D(tM2r, vUv).g, vPbr.w);
   #endif
   #endif
+  #ifdef M_LEAF
+  // (no two leaves alike: dark old ones, a few young and pale. And a leaf bends, as its flat shape does not: its light goes partly by the
+  // way the crown is open there, so a tree is seen as a round thing in soft layers and not as cut card)
+  { float own = fract(vLv.z * 23.7 + 0.31), o2 = fract(vLv.z * 91.3 + 0.17); A *= mix(vec3(0.70, 0.76, 0.74), vec3(1.16, 1.10, 0.98), own) * mix(vec3(1.0), vec3(1.32, 1.12, 0.72), smoothstep(0.86, 1.0, o2));
+    n = normalize(n + normalize(vAO.xyz + vec3(0.0, 0.02, 0.0)) * 0.55); }
+  #endif
   vec4 opA = open2At(vWp + ng * 0.25);
   if (gone) discard;
   #ifdef M_GLOW
@@ -237,7 +243,7 @@ void main(){
   // under a roof, on a wall's lee or in the thick of the leaves. ground2.ts goes by the same rain)
   float wt = 0.0;
   #ifndef M_GLASS
-  { wt = s2Wet() * smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V); A *= mix(vec3(1.0), vec3(0.56, 0.57, 0.60), wt * smoothstep(0.25, 0.8, uM2.x) * (1.0 - 0.6 * step(0.001, uM2.z))); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
+  { wt = s2Wet() * smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V); A *= mix(vec3(1.0), uM2.z > 0.001 ? vec3(0.60, 0.70, 0.56) : vec3(0.56, 0.57, 0.60), wt * (uM2.z > 0.001 ? 1.0 : smoothstep(0.25, 0.8, uM2.x))); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
   #endif
   float vis = l2Vis(vWp, ng, 0.05 * step(0.001, uM2.z), 1.0), tr = uM2.z;
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
@@ -267,12 +273,15 @@ void main(){
   #endif
   vec3 amb = A * E + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
   vec3 lm = l2Lamps(A, vWp, n);
+  #ifdef M_LEAF
+  lm = mix(lm, dot(lm, vec3(0.3, 0.55, 0.15)) * vec3(1.05, 0.98, 0.55), 0.55) * 0.62;   // (a small lamp close to a bush: olive in the dark, not a green lit from inside)
+  #endif
   #ifdef M_WARM
   lm += A * 2.2 * vec3(1.0, 0.32, 0.03);
   #endif
   vec3 c = A * dirL + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm + l2Edge(A, n, -normalize(vEye)) * vis * occ;   // (by moon and stars colours are half gone; not where a lamp shines)
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5); float am = l2Amb * 0.6;   // (its own hollows are worked out: the screen's shade takes less)
-  vec3 col = l2Sheen(l2Enc(c), n, vWp, clamp(rough, 0.12, 1.0), mix(uM2.y * (1.0 - tr * 0.6), max(uM2.y, 0.85), wt), vis, occ * occ);
+  vec3 col = l2Sheen(l2Enc(c), n, vWp, clamp(rough, 0.12, 1.0), mix(uM2.y * (1.0 - tr * 0.6), max(uM2.y, tr > 0.001 ? 0.5 : 0.85), wt), vis, occ * occ);
   #ifdef M_WATER
   // (under the sea and just out of it: the reef's light, on the same colours — less what its own hollows keep out)
   vec3 under = reefLit(l2Enc(A) * 0.62 * mix(0.5, 1.0, clamp(V * 1.6 + g, 0.0, 1.0)), vWp, n, 0.5 * clamp(V * 1.5, 0.0, 1.0));

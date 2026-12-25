@@ -22,6 +22,11 @@ export function quietly<T>(f: () => T): T {
   try { return f(); } finally { Math.random = keep; }
 }
 
+/** Draws n of the world's chance, for things that are no longer made or are made elsewhere. The numbers are kept: a bare
+ *  `Math.random();` is thrown out by the build's minifier, which holds it to do nothing, and the published
+ *  page then parts from the source. (The two such loops in shore.ts and forest.ts are older than the new look and drop out of both looks alike: left as they are.) */
+export function spend(n: number) { let k = 0; for (let i = 0; i < n; i++) k += Math.random(); if (k < 0) throw Error('chance below nothing'); }
+
 const TURNS = 20000;   // (how many turns of the microtask queue a build may take: a large file takes some hundreds)
 
 interface Parts { buf: ArrayBuffer; pictures: ImageBitmap[] }

@@ -400,7 +400,7 @@ export class Post {
       // white ball much bigger than the sun, laid over the trunks in front of it. Under the water, as before)
       // (at night, the lamps and the fire glow as they did: there is no bright sky then)
       const nt = this.compMat.uniforms.uNight.value as number;
-      d.uThr.value = this.air ? 2.2 - 1.1 * nt : 1.1; d.uCap.value = this.air ? 20 + (1e4 - 20) * nt * nt : 1e4;
+      d.uThr.value = this.air ? 2.2 - 1.1 * nt : 1.1; d.uCap.value = this.air ? 20 + (1e4 - 20) * nt * nt : 1e4; if (S2U.uS2On.value) d.uCap.value = Math.min(d.uCap.value, 30);   // (look 2's island: one stray pixel, thousands of times too bright, was a pale ball over a corner of the night)
       let src: THREE.Texture = this.main.texture;
       this.mips.forEach((m, i) => {
         d.tSrc.value = src; d.uFirst.value = i === 0 ? 1 : 0; d.tVol.value = this.volHist[this.histIdx].texture;

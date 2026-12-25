@@ -46,6 +46,6 @@ export class Soles {
 export function beamMat(color: number) {
   const m = mat(/* glsl */ `varying vec3 vWp; varying vec3 vN; varying float vT; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
     /* glsl */ `varying vec3 vWp; varying vec3 vN; varying float vT; uniform vec3 uBeamC; uniform float uBeamK; uniform float uBeamY;
-void main(){ float e = abs(dot(normalize(vN), normalize(cameraPosition - vWp))); gl_FragColor = vec4(uBeamC * uBeamK * e * e * vT * vT * smoothstep(0.02, 0.3, vWp.y - uBeamY), 0.0); }`, { uniforms: { uBeamC: { value: new THREE.Color(color) }, uBeamK: { value: 0 }, uBeamY: { value: 0 } } });
+void main(){ float e = abs(dot(normalize(vN), normalize(cameraPosition - vWp))); gl_FragColor = vec4(uBeamC * uBeamK * e * e * vT * vT * smoothstep(0.02, 0.3, vWp.y - uBeamY) * smoothstep(0.5, 2.2, distance(cameraPosition, vWp)), 0.0); }   // (none right before the lens: it lay as a pale stain over a corner of the picture)`, { uniforms: { uBeamC: { value: new THREE.Color(color) }, uBeamK: { value: 0 }, uBeamY: { value: 0 } } });
   Object.assign(m, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.name = 'beam'; return m;
 }

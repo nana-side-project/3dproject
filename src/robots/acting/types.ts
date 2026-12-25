@@ -115,6 +115,7 @@ export interface Acting {                                          // what resid
   cause(r: Resident, why: string): void;                           // before a.next()
   line(r: Resident, f: Frame | { act: string } | undefined, at: [number, number] | undefined, conv: number): void;  // in say()
   mark(r: Resident, kind: EvKind, at?: V3, who?: Id, data?: string): void;
+  /** Where its body is drawn (m, world; null: not drawn): at a piece of work up to .7 m from the island's own point for it. */ drawnAt(id: Id): { x: number; y: number; z: number } | null;
   /** Which way it shows its face (rad, world, as the island's head): its body's way as it is drawn, and a third of what its head is turned from that, for that may be a glance; null: not drawn. */ drawnFace(id: Id): number | null;
   drawnHead(id: Id, out: V3): boolean;                             // false: not drawn, use the old place
 }

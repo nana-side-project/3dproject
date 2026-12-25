@@ -200,6 +200,7 @@ export function makeActing(w: Land): OnIsland {
     line: safe((r, f, at, conv) => { snaps.get(r.id as Id)!.say(f, at, conv); }),
     mark: safe((r, kind, at, who, data) => { happen(r.id as Id, kind, at, who, data); }),
     drawnHead(id, out) { const o = ones.get(id); if (!o || !ready[id] || o.snap.s.hidden) return false; o.actor.head(out); return true; },
+    drawnAt(id) { const o = ones.get(id); return !o || !ready[id] || o.snap.s.hidden ? null : o.actor.ground; },
     drawnFace(id) { const o = ones.get(id); if (!o || !ready[id] || o.snap.s.hidden) return null; (o.rig.marks.at_look.node as THREE.Object3D).getWorldQuaternion(_fq); _fv.set(0, 0, 1).applyQuaternion(_fq); const h = o.actor.ground.head, d = Math.hypot(_fv.x, _fv.z) > 0.2 ? Math.atan2(_fv.x, _fv.z) - h : 0; return h + 0.35 * Math.atan2(Math.sin(d), Math.cos(d)); },
     count() {
       let draws = 0, tris = 0, shadow = 0; group.updateWorldMatrix(true, false);

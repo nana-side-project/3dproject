@@ -24,7 +24,7 @@ export function dress(id: Id, root: THREE.Object3D): NewBody {
     const lod = m.name.split('__')[1]; if (lod === 'shadow') shadow.push(m); else parts[Math.max(0, LEVELS.indexOf(lod as 'near'))].push(m); });
   if (!parts[0].length) throw Error(`${id}: no near level in its file`);
   for (const p of parts) for (const m of p) { const m0 = m.material as THREE.MeshPhysicalMaterial; let k = mats.get(m0); if (!k) mats.set(m0, k = actorMaterial(m0, m.geometry, skin, false, id === 'rakko' || id === 'kame')); m.material = k; if (m0.name === 'glass') m.renderOrder = 3; }
-  if (id === 'rakko') for (const p of parts) snug(p);
+  if (id === 'rakko') for (const p of parts) { snug(p); for (const m of p) if (/fur/.test(m.name)) lashes(m); }
   // (Rakko's eyes, to be met from a few steps away: a little larger than they were made. Kamemaru's are made so, lids and all)
   root.traverse((o) => { if (/^JSock[LR]$/.test(o.name)) o.scale.multiplyScalar(1.16); });
   // (its shadow: the coarse shape if the file has one, or the coarsest level's opaque parts)
@@ -41,6 +41,17 @@ export function dress(id: Id, root: THREE.Object3D): NewBody {
   B.show(0); return B;
 }
 
+/** Which points of Rakko's fur are lids (1), and which their edges (up to 2), for the material: skin and not hair, a dark line where they meet. */
+function lashes(m: THREE.SkinnedMesh) {
+  const A = m.geometry.attributes, B = m.skeleton.bones, out = new Float32Array(A.position.count), v = new THREE.Vector3();
+  for (let i = 0; i < out.length; i++) for (let k = 0; k < 4; k++) if (A.skinWeight.getComponent(i, k) > 0.5) {
+    const n = A.skinIndex.getComponent(i, k), up = /^JLid/.test(B[n].name) ? 1 : /^JLow/.test(B[n].name) ? -1 : 0; if (!up) continue;
+    // (each a half ball round its own pole, turned about x by as much as art/objects/rakko/body.py says)
+    v.fromBufferAttribute(A.position, i).applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[n]).normalize(); const a = up > 0 ? -1.02 : 0.98, from = Math.acos(Math.max(-1, Math.min(1, up * (v.y * Math.cos(a) + v.z * Math.sin(a)))));
+    out[i] = 1 + Math.max(0, Math.min(1, (from - 1.22) / 0.3));
+  }
+  m.geometry.setAttribute('_lid', new THREE.BufferAttribute(out, 1));
+}
 /** Rakko's kelp lies on its neck however that bends: each point of the round goes with the fur right under it. (In the file it
  *  hangs on two joints, stiffly: on all fours, the head up, it stood off as a hoop.) The loose ends keep their own joints. */
 function snug(p: THREE.SkinnedMesh[]) {

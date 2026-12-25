@@ -595,6 +595,8 @@ export const rakko: Character = {
     set('JTail', c[I.tailPitch] + 1.2 * u + 0.5 * us * wk + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
       const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.555 * li - 0.34 * (1 - li), 0, 0); set(`JLow${S}`, -0.40 * sm(0.2, 1, c[I.lidLow] / 0.45), 0, 0);   // (the lower lid rises the last third, a little later: they meet, and neither goes over the other)
+      // (and the eye goes back into the fur as it shuts: at full size the lids stood out of the face as two more eyes, brown ones)
+      { const j = J[`JSock${S}`]; if (j) { const q = j.rest.q, d = -0.0155 * sm(0.35, 1, li); nodeOf(j).position.set(j.rest.p.x + 2 * (q.x * q.z + q.w * q.y) * d, j.rest.p.y + 2 * (q.y * q.z - q.w * q.x) * d, j.rest.p.z + (1 - 2 * (q.x * q.x + q.y * q.y)) * d); } }
       move(`JArm${S}`, 0, 0, -0.045 * us); const legs = LEGS[k]; set(`JThigh${S}`, c[legs[0]] - 0.75 * cu, 0, sn * c[legs[1]]); set(`JKnee${S}`, c[legs[2]] + 0.9 * cu, 0, 0); set(`JFoot${S}`, c[legs[3]], 0, 0); set(`JToes${S}`, c[legs[4]], 0, 0);
       const fr = lo * (1 - cFore) * (1 - us) * (1 - sm(0, 1, afloat));   // (a free paw with the forehand down lies ahead of it on the sand)
       set(`JArm${S}`, c[k ? I.pawR : I.pawL] - 0.75 * fr, 0, sn * 0.06); set(`JElbow${S}`, c[k ? I.elbowR : I.elbowL] - 0.5 * fr, 0, 0); set(`JPaw${S}`, 1.25 * fr, 0, 0); set(`JCurl${S}`, (hands && hands.goals[k].w > 0.3 ? 0.35 * hands.goals[k].w : 0), 0, 0);

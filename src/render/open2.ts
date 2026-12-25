@@ -190,8 +190,9 @@ export class OpenSky {
       this.apart(r, () => { this.showG.viewport.set(0, GN, MAPN, MAPN); this.full(r, this.fm, this.showG); }); O2.tOpG.value = this.showG.texture; O2.uOpMap.value.set(-w.half, -w.half, 1 / (2 * w.half), 1); }
   }
   /** Once a frame, before the picture. ms: the clock on the wall. */
-  update(r: THREE.WebGLRenderer, root: THREE.Object3D, cam: THREE.Vector3, who: Who[], world: OpenWorld, ms: number) {
-    for (let i = 0; i < 4; i++) { const p = who[i], s = p && SIZE[p.id]; if (p && s) { O2.uOpB.value[i].set(p.pos.x, p.pos.y + s[1] * 0.5, p.pos.z, s[0]); O2.uOpH.value.setComponent(i, s[1] * 0.5); } else O2.uOpB.value[i].set(0, -1000, 0, 1); }
+  update(r: THREE.WebGLRenderer, root: THREE.Object3D, cam: THREE.Vector3, who: Who[], world: OpenWorld, ms: number, drawnAt?: (id: string) => { x: number; y: number; z: number } | null) {
+    // (under the body as it is drawn: at the bench it stands a good half metre from the island's own point for it, robots/acting)
+    for (let i = 0; i < 4; i++) { const p = who[i], s = p && SIZE[p.id]; if (p && s) { const q = drawnAt?.(p.id) ?? p.pos; O2.uOpB.value[i].set(q.x, q.y + s[1] * 0.5, q.z, s[0]); O2.uOpH.value.setComponent(i, s[1] * 0.5); } else O2.uOpB.value[i].set(0, -1000, 0, 1); }
     if (world !== this.world) { this.world = world; this.mapFor = -1; O2.uOpMap.value.w = 0; } if (who.length) world.live(who.map((q) => q.sp.home));
     const f = world.felled(); if (f !== this.mapFor) { this.mapFor = f; this.row = 0; } if (this.row < MAPN) this.mapRows(r, 6 * this.perFrame);
     const dot = who.find((q) => q.id === 'dot'); this.out = !dot || !look2Level(); if (this.out || !dot) { O2.uOpW.value.w = 0; return; }

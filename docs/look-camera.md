@@ -6,7 +6,7 @@ For the viewer team. Code: `src/live/cam2.ts` (pure), its use: `src/main.ts` (`c
 
 ## Two cameras
 
-Today's fleet (`fleet.ts`, `fixed.ts`, `watch.ts`, the director, the programme) runs on in look 2, untouched: who is on the air, when, by which camera number, and every pose it works out. The life reads *that* camera where it reads one (what is placed "out of sight", birds, fish). So the residents' life, their chance and the save cannot depend on the look.
+Today's fleet (`fleet.ts`, `fixed.ts`, `watch.ts`, the director, the programme) runs on in look 2, untouched: who is on the air, when, by which camera number, and every pose it works out. The life reads *that* camera where it reads one (what is placed "out of sight", birds, fish). So the residents' life, their chance and the save cannot depend on the look. Whatever is not the picture (sightings, the day's log, whales, the director) takes the way the lens looks from `LIFE_FWD` (`src/render/common.ts`), never from `U.uCamFwd`, which is the rig's.
 
 A second one, the *rig*, only moves the lens the picture is drawn with. It is set after today's camera has moved and is taken off again before the next frame. It draws no chance.
 
@@ -15,7 +15,7 @@ What follows from it:
 - The director's pause after a line follows today's camera, as with look off. Whether a bubble is shown, and where, follows the rig: that is the head the viewer sees.
 - The programme decides *whom* to show, as before. The rig decides only from where.
 
-The rig steps aside, and today's camera is on the air, for: the bridge and the sky camera, a resident's own eyes, the opening, a resident in the water, the crab's close-up, and when there is nowhere good to stand.
+The rig steps aside, and today's camera is on the air, for: the bridge and the sky camera, a resident's own eyes, the opening, a resident in the water, the crab's close-up, and when there is nowhere good to stand. The crab's close-up only while today's lens is within 3 m of a crab that is out, in the open and looking at it, for ten seconds, and then not for 45 s: before, a night with crabs about was mostly today's lens on its way, in a wall or a bush.
 
 ## Where it stands
 
@@ -31,11 +31,11 @@ What is left is weighed:
 | a leaf at the picture's edge (0.35) | another resident right before the lens |
 | the others in the picture | far off and wide |
 
-Which way the face is turned is read from the body as it is drawn (its way, and a third of the head's turn), slowly averaged: at a bench it differs from the island's own number, and a glance must not move the camera. The hearth's roof and stone wall, and the house, are part of what the lens keeps clear of (`hearthSolids`, `wallSolids`, `houseSolids`). A roof across the foreground costs 2, a post near the lens 0.3 to 0.6.
+Which way the face is turned is read from the body as it is drawn (its way, and a third of the head's turn), slowly averaged: at a bench it differs from the island's own number, and a glance must not move the camera. The hearth's roof and stone wall, and the house, are part of what the lens keeps clear of (`hearthSolids`, `wallSolids`, `houseSolids`). A roof across the foreground costs 2, a post near the lens 0.3 to 0.9.
 
 The resident stands a sixth of the picture away from the middle, with the room on the side it faces.
 
-**At a bench** (`act: 'work'`): nearer (3.5 m), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each).
+**At a bench** (`act: 'work'`): nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
 
 **Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Never while a line is being said. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
 
@@ -55,7 +55,11 @@ A real band of sea shows about the house only from some 6 m up, looking to +z. A
 
 ## Camera 06 (the house)
 
-With look 2 it has a pose and a lens of its own (`placeFixed2`): 10 m off at 50° instead of 8.5 m at 70°, with the house, the hearth, the bench and the fire in the picture and sky over the roof. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before. What it gives up: today's shows a strip of sea and all six beds from higher up; this one has neither, and the fire is at the edge of the picture. In the lab's pictures only: on the live page it has not been seen on the air yet.
+With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
+
+**In to the one at work.** When someone works with its hands near the house, the whole is shown for 8 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. The programme, the number and the length of the shot stay as they are.
+
+The flat ring on the ground where the watched one is heading (residents.ts `marker`) is not drawn in look 2: no light falls on it, and at night it was a pale stain in the picture.
 
 ## Plants left out before the lens
 

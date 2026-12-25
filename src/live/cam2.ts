@@ -37,7 +37,7 @@ const LENS: [number, number][] = [[3.5, 46], [4.6, 40], [5.4, 50]], SMALL = 0.8;
 /** Seconds between two looks for a better place for the one filmed; and for each of the others in turn, so that a cut finds its way ready. */
 const EACH = 1, ROUND = 2.5;
 /** And the one for a pair of hands at work: closer in the picture, what stands about left out. */
-const CLOSE: [number, number] = [3.5, 35];
+const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44];
 const UPS = [0.95, 1.45, 2.1], WAYS = 24;
 /** Nearer than this to something that cannot be gone through, the lens does not go (m, past its own size). */
 export const CLEAR = 0.35;
@@ -71,6 +71,15 @@ function through(ax: number, ay: number, az: number, bx: number, by: number, bz:
   const u = ay + dy * t0, v = ay + dy * t1; return Math.max(u, v) > s.y0 && Math.min(u, v) < s.y1;
 }
 
+/** Whether a lens at p stands in the open and has q in sight: in no wall, trunk, bush or crown, and none of them between. */
+export function openView(w: World2, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number }): boolean {
+  let ok = true; const t = { x: q.x, y: q.y + 0.08, z: q.z }, s1 = Math.hypot(p.x - q.x, p.z - q.z) / 2 + 0.6;
+  const no = (s: { x: number; z: number; r: number; y0: number; y1: number }, by: number) => { if ((Math.hypot(s.x - p.x, s.z - p.z) < s.r + by && p.y > s.y0 - 0.1 && p.y < s.y1 + 0.1) || through(p.x, p.y, p.z, t.x, t.y, t.z, s, 0.25)) ok = false; };
+  w.solids?.each((p.x + q.x) / 2, (p.z + q.z) / 2, s1, (s) => no(s, 0.25));
+  if (ok) for (const l of w.plants?.() ?? []) for (const b of l) if (Math.hypot(b.x - p.x, b.z - p.z) < b.r + 2 * s1) no(b, 0.1);
+  return ok && !(w.over && inLeaves(w, p.x, p.y, p.z));
+}
+
 const COLS = [-0.92, -0.72, -0.52, -0.32, -0.12, 0.12, 0.32, 0.52, 0.72, 0.92], ROWS = [0.8, 0.45, 0.15, -0.12, -0.5];
 const REACH: number[] = []; for (let t = 0.5; t < 150; t += t < 8 ? 0.5 : t < 24 ? 1.2 : t < 60 ? 3 : 8) REACH.push(t);
 
@@ -85,7 +94,7 @@ export class Search {
     const k = this.small ? SMALL : 1;
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
     if (keep) this.list.push({ ...keep, score: 0, parts: null as unknown as Parts });
-    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, ...LENS] : LENS) for (const up of UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
+    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, ...LENS] : LENS) for (const up of UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
   }
   private busy() { return !this.small && (this.r as { act?: string }).act === 'work'; }
   /** The camera's place for a way to stand (null: it cannot be there). */
@@ -122,12 +131,12 @@ export class Search {
       const x = o.pos.x - p.x, z = o.pos.z - p.z, d = Math.hypot(x, z), h = headOf(o); if (d > 14 || Math.abs(o.pos.y - this.g) > 2) continue; const w = turn(Math.atan2(x, z), c.a + Math.PI), half = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9);
       if (d < 0.9 || (d < c.d - 0.2 && through(p.x, p.y, p.z, this.x, this.g + midOf(this.r), this.z, { x: o.pos.x, z: o.pos.z, r: 0.4, y0: this.g, y1: this.g + h }, 0.3))) with2 -= 1; else if (Math.abs(w) < half * 1.05) with2 += d < c.d * 0.7 ? -0.6 : d < 9 ? 0.12 : 0.05; }
     // (one that works with its hands at something before it: nearer, from a little higher, over the board's edge, and from its right, where the work lies open)
-    const job = this.busy() ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) : 0;
+    const job = this.busy() ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : c.fov === NEARER[1] ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) : 0;
     // (and not over a roof: it fills the foot of the picture)
     const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 2.2) ? 2 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
-    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 0.6 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) bar += l < 2 ? 0.6 : 0.3; }
-    c.score = job - roof - Math.min(1.2, bar) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.1 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
+    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 0.6 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) bar += l < 2 ? 0.9 : 0.3; }
+    c.score = job - roof - Math.min(1.4, bar) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.1 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {
@@ -294,13 +303,15 @@ export function hearthSolids(at: { x: number; y: number; z: number }, rot: numbe
 export function wallSolids(stones: readonly { x: number; y: number; z: number }[]): Solid[] {
   const out: Solid[] = []; for (const q of stones) { const o = out.find((s) => Math.hypot(s.x - q.x, s.z - q.z) < 0.2); if (o) { o.y0 = Math.min(o.y0, q.y - 0.3); o.y1 = Math.max(o.y1, q.y + 0.24); } else out.push({ kind: 'post', x: q.x, z: q.z, r: 0.34, y0: q.y - 0.3, y1: q.y + 0.24 }); } return out;
 }
+/** Where someone works for minutes on end within that picture, and which way the face looks then: seen from the front, or not at all. */
+export interface Work2 { x: number; z: number; head: number }
 /** Another pose and lens for a place's camera (with look 2, the house's: 06): so far off that the whole of `t` (r wide, tall high)
  *  is in the picture and `aims` with it, low enough that the sky stands over the roof or high enough that the sea shows past the
  *  trees; what lies behind and before it weighed as for a resident. */
-export type Placed2 = Pose & { fov: number; score: number };
+export type Placed2 = Pose & { fov: number; score: number; parts?: Record<string, number> };
 export function placeFixed2(...q: Parameters<typeof placing2>): Placed2 | null { const g = placing2(...q); for (;;) { const s = g.next(); if (s.done) return s.value; } }
 /** The same, one pose tried at a time. */
-export function* placing2(t: { x: number; y: number; z: number; r: number }, w: World2, tall: number, aims: readonly { x: number; z: number }[] = []): Generator<undefined, Placed2 | null> {
+export function* placing2(t: { x: number; y: number; z: number; r: number }, w: World2, tall: number, aims: readonly { x: number; z: number }[] = [], work: Work2 | null = null, all?: Placed2[]): Generator<undefined, Placed2 | null> {
   const land = new Land(w, t.x, t.z); land.fresh(0); let best: Placed2 | null = null;
   const near: Solid[] = []; w.solids?.each(t.x, t.z, 22, (s) => { near.push(s); }); const own = (s: Solid) => s.kind === 'house', rest = near.filter((s) => !own(s));
   const n = aims.length, cx = (t.x * 1.6 + aims.reduce((s, q) => s + q.x, 0)) / (1.6 + n), cz = (t.z * 1.6 + aims.reduce((s, q) => s + q.z, 0)) / (1.6 + n), lit: Ground = { h: (i, j) => land.h(i, j), over: (i, j) => land.over(i, j) };
@@ -314,15 +325,22 @@ export function* placing2(t: { x: number; y: number; z: number; r: number }, w: 
     let hid = 0, bushy = 0; const about = land.about(x, z, 17);
     for (const [u, v] of [[0, tall * 0.95], [0, tall * 0.45], [-t.r * 0.8, tall * 0.4], [t.r * 0.8, tall * 0.4]]) { const X = t.x - cy * u, Z = t.z + sy * u, Y = t.y + v; if (rest.some((s) => s.kind === 'trunk' && through(x, y, z, X, Y, Z, s, t.r))) hid += 0.6; for (const s of about) if (through(x, y, z, X, Y, Z, s, t.r)) bushy += 0.35; }
     for (const q of aims) { const Y = w.h(q.x, q.z) + 0.6; if (near.some((s) => (own(s) || s.kind === 'trunk') && through(x, y, z, q.x, Y, q.z, s, 0.6))) hid += 1.2; for (const s of about) if (through(x, y, z, q.x, Y, q.z, s, 0.4)) bushy += 0.4; }
-    let sea = 0, sky = 0, close = 0, all = 0;
+    let sea = 0, sky = 0, close = 0, n50 = 0; const side = [0, 0];
     for (const u of COLS) for (const v of ROWS) {
       const X = u * tw, Y = v * th, ry = sp + Y * cp, rz = cp - Y * sp, l = Math.sqrt(X * X + ry * ry + rz * rz), ux = (sy * rz - cy * X) / l, uy = ry / l, uz = (cy * rz + sy * X) / l; let what = 'sky', at = 0;
       for (const q of REACH) { const X1 = x + ux * q, Y1 = y + uy * q, Z1 = z + uz * q; if (Y1 > 26) break; const g = land.h(X1, Z1); if (Y1 < Math.max(0, g)) { what = g < -0.1 ? 'sea' : 'land'; break; } if (land.bush(X1, Y1, Z1, []) || inLeaves(lit, X1, Y1, Z1)) { what = 'leaf'; at = q; break; } if (q < 20 && near.some((s) => Y1 > s.y0 && Y1 < s.y1 && (s.x - X1) ** 2 + (s.z - Z1) ** 2 < s.r * s.r)) { what = 'thing'; break; } }
-      all++; if (what === 'sea') sea++; else if (what === 'sky') sky++; else if (what === 'leaf' && at < 8) close++;
+      n50++; if (what === 'sea') sea++; else if (what === 'sky') sky++; else if (what === 'leaf') { if (at < 8) close++; if (at < 12 && v > -0.2 && Math.abs(u) > 0.4) side[u < 0 ? 0 : 1]++; }
     }
-    const score = 1.4 * Math.min(1, sea / all / 0.1) + 0.7 * Math.min(1, sky / all / 0.3) - 2 * smooth(0.1, 0.4, close / all) - hid - Math.min(2, bushy) - 0.12 * Math.max(0, up - 2.8) - 0.02 * d;
+    // (whoever works there: the face, large enough to be read; or not in the picture; not the back)
+    let face = 0; if (work && across(work) < 1.05) { const dw = Math.hypot(work.x - x, work.z - z), ahead = sy * (work.x - x) + cy * (work.z - z), f = Math.abs(turn(Math.atan2(x - work.x, z - work.z), work.head)) * 180 / Math.PI, Y = w.h(work.x, work.z) + 0.85;
+      if (ahead > 1) { const clear = across(work) < 0.88 && !near.some((s) => through(x, y, z, work.x, Y, work.z, s, 0.5)) && !about.some((s) => through(x, y, z, work.x, Y, work.z, s, 0.4)); face = f < 80 ? (clear ? 0.8 * (1 - smooth(48, 80, f)) * (1 - 0.6 * smooth(6, 14, dw)) : 0) : -0.9 * smooth(80, 110, f) * (1 - smooth(7, 17, dw)); } }
+    // (thin posts standing before all the rest, and a tree at one side with the other open)
+    let bars = 0; for (const s of rest) if (s.r < 0.3 && s.kind !== 'trunk') { const e = Math.hypot(s.x - x, s.z - z); if (e < 0.6 * to && across(s) < 1 && sy * (s.x - x) + cy * (s.z - z) > 0) bars += 0.12; }
+    const S = [side[0] / 12, side[1] / 12], frame = Math.min(1, Math.max(S[0], S[1]) * 1.5) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3));
+    const score = 1.4 * Math.min(1, sea / n50 / 0.1) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d + face + 0.6 * frame - Math.min(0.8, bars);
     yield;
-    if (!best || score > best.score + 1e-9) best = { x, y, z, ang: a, off: 0, el: 0, dist: d, lx: cx, ly, lz: cz, fov, score };
+    const got: Placed2 = { parts: all && { sea: sea / n50, sky: sky / n50, close: close / n50, hid, bushy, face, frame, bars }, x, y, z, ang: a, off: 0, el: 0, dist: d, lx: cx, ly, lz: cz, fov, score }; all?.push(got);
+    if (!best || score > best.score + 1e-9) best = got;
   }
   return best;
 }

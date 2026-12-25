@@ -157,7 +157,7 @@ vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
     }
     hid = max(hid, 1.0 - smoothstep(0.15, 0.75, op.w + dot(op.xyz, r) * 0.4));
     vec3 sky = mix(s2Air(r), l2Sky(vec3(0.0, 1.0, 0.0)) * vec3(0.075, 0.10, 0.06), hid * 0.93);
-    float fr = 0.02 + 0.98 * pow(1.0 - max(dot(V, nw), 0.0), 5.0); c = l2Enc(mix(l2Lin(c), sky, fr * smoothstep(0.0, 0.35, pd)));
+    float fr = 0.06 + 0.94 * pow(1.0 - max(dot(V, nw), 0.0), 3.2); c = l2Enc(mix(l2Lin(c) * (1.0 - 0.25 * pd), sky, fr * smoothstep(0.0, 0.35, pd)));   // (a little more of a mirror than water is: seen from a man's height the sky in it is what tells a puddle from a stain)
   }
   return c;
 }` : ''}

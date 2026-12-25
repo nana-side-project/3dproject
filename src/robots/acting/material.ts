@@ -44,6 +44,9 @@ attribute vec4 _pbr; varying vec4 vPbr;
 #ifdef A_RING
 attribute vec4 _ring; varying vec4 vRing;
 #endif
+#ifdef FUR
+attribute float _lid; varying float vLid;
+#endif
 #ifdef CASTS
 uniform vec4 uL2Dir; uniform vec4 uL2T;
 #endif
@@ -67,6 +70,9 @@ void main(){
   #endif
   #ifdef A_RING
   vRing = _ring;
+  #endif
+  #ifdef FUR
+  vLid = _lid;
   #endif
   #ifdef CASTS
   // (the ground asks for its shadow from a little way toward the light, or it would shade itself: light2.ts l2Shadow. What stands
@@ -95,6 +101,9 @@ varying vec4 vPbr;
 #endif
 #ifdef A_RING
 varying vec4 vRing;
+#endif
+#ifdef FUR
+varying float vLid;
 #endif
 #ifdef P_MAP
 uniform sampler2D uMap;
@@ -159,6 +168,10 @@ void main(){
   #endif
   gl_FragColor = vec4(fogIt(l2Enc(A * uHue * (0.03 + 1.7 * lit)), vWp), 1.0);
   #else
+  #ifdef FUR
+  // (its lids: bare skin of the coat's own brown, without gloss or strands, and the dark line of the lashes where they meet)
+  float lid = step(0.5, vLid), lash = lid * smoothstep(1.6, 1.9, vLid); A = mix(A, vec3(0.022, 0.0145, 0.0105), lid); A *= 1.0 - 0.93 * lash; rough = mix(rough, 1.0, lid); coat *= 1.0 - lid; n = normalize(mix(n, n0, lid));
+  #endif
   vec3 V = normalize(uCamPos - vWp); float nv = clamp(dot(n, V), 0.0, 1.0);
   vec4 opn = open2At(vWp + n0 * 0.25); float all = open2Face(opn, n0), rn = s2Wet() * smoothstep(0.25, 0.7, all) * smoothstep(-0.55, 0.3, n0.y);   // (rn: in the rain, what of it lies open to the sky)
   float wet = max(max(uSkinWet, 0.85 * rn), 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y));
@@ -199,7 +212,7 @@ void main(){
   #endif
   vec3 col = actorLight(A * (1.0 - 0.6 * metal), n, vWp, vis, occ); am = l2Amb * dry;
   #ifdef FUR
-  col = l2Sheen(col, n, vWp, rough, 0.07 + 0.69 * wet, vis, occ);
+  col = l2Sheen(col, n, vWp, rough, (0.07 + 0.69 * wet) * (1.0 - 0.9 * lid), vis, occ);
   col = l2Enc(l2Lin(col) * mix(vec3(1.0), vec3(1.14, 0.96, 0.74), furDark * (1.0 - 0.6 * wet)));   // (the sky's light comes back out of a brown coat brown)
   #elif defined(PAWS)
   col = l2Sheen(col, n, vWp, rough, mix(0.35, 1.0, eye), vis, occ);

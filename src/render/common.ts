@@ -15,6 +15,9 @@ milkyTex.wrapS = THREE.RepeatWrapping;
 // Windows GPUs reset when a shader samples both flat and 3D textures)
 const EMPTY_CAVE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); EMPTY_CAVE.needsUpdate = true;
 
+/** The way today's camera looks: what the sea's life, the guide's finds and the director go by. The picture's own way is U.uCamFwd: with look 2 the stream's
+ *  camera stands elsewhere (live/cam2.ts), and nothing that is remembered or draws chance may hang on that. */
+export const LIFE_FWD = new THREE.Vector3(0, 0, -1);
 export const U = {
   uTime: { value: 0 },
   uA2C: { value: 0 },   // (1 while the scene is drawn multisampled: cut-out edges fade by alpha to coverage instead of a hard cut)

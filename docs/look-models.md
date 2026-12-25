@@ -137,3 +137,11 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **A low sun.** The fine shadow square is widened and moved ahead of the camera (`uL2Deep`), so that posts and people throw their long shadows; what lies in the shade gets no orange from its neighbours.
 - **The ground's map** (`ground2.ts`) is sent layer by layer only once the whole has been sent: before that a layer alone left the rest black.
 - **A bed just sown** shows nothing until the crop has grown a little: the heaped earth is higher than the old slab.
+
+## Chance in the published page
+
+The build's minifier throws out a call whose value nobody uses, and `Math.random();` is one. A draw that is owed must be taken with `spend(n)` (`src/render/model-file.ts`). Only a built page shows the difference:
+
+```
+BUILT=1 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
+```

@@ -15,7 +15,7 @@ import { sightRange } from './unseen';
 import { R, rr, smooth, hyp } from '../core/math';
 import { WHALE_GEO, whaleMaterial, MANTA_GEO, mantaMaterial } from '../ocean/models';
 import { logEvent, type Env, type Subject } from './env';
-import { U } from '../render/common';
+import { LIFE_FWD, U } from '../render/common';
 import { waterTopAt } from '../ocean/air';   // (the sea's still top: it rises and falls with the tide — ADR 0009)
 
 type Kind = 'whale' | 'manta';
@@ -258,7 +258,7 @@ export function makeBreach(oc: any) {
       }
       // its show over and on its way down into the blue: gone (or up for the next leap) only once it is far
       // off or out of the picture, never in front of the camera
-      const fwd = U.uCamFwd.value as THREE.Vector3, dx = cx - cam.x, dy = y + wt - cam.y, dz = cz - cam.z, dd = hyp(dx, dy, dz);
+      const fwd = LIFE_FWD, dx = cx - cam.x, dy = y + wt - cam.y, dz = cz - cam.z, dd = hyp(dx, dy, dz);
       if (up > airT + (l.kind === 'whale' ? 22 : 12) && (dd - L > sightRange(oc) || (dd > L + 12 && dx * fwd.x + dy * fwd.y + dz * fwd.z < dd * 0.25))) {   // (far: as far as this water lets one see)
         series++;
         if (l.left > 1) { const c = place(l.kind, cam, fx_, fz_, new THREE.Vector3(cx, 0, cz), l.dir); if (c) { begin(l.kind, c, l.dir, l.left - 1); leap!.t = WARN - (l.kind === 'whale' ? rr(10, 16) : rr(3, 6)); return; } }

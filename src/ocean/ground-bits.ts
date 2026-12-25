@@ -169,9 +169,9 @@ const bitMat = () => mat(
      float rib = (1.0 - smoothstep(0.0, 0.1, abs(vUl.y))) * step(1e-4, abs(vUl.x) + abs(vUl.y)), lat = smoothstep(0.7, 1.0, abs(fract(vUl.x * 5.0 - abs(vUl.y) * 1.3) - 0.5) * 2.0) * step(1e-4, abs(vUl.x) + abs(vUl.y));
      vec3 alb = vCol * (1.0 + (0.16 * rib + 0.1 * lat) * (1.0 - smoothstep(0.06, 0.25, fw)) * leaf);
      float vis = l2Vis(vWp, n, 0.012, 1.0); vec4 op = open2At(vWp + vec3(0.0, 0.05, 0.0));
-     float wt = s2Wet() * smoothstep(0.25, 0.75, op.w); alb *= mix(vec3(1.0), vec3(0.78, 0.80, 0.84), wt * (1.0 - 0.5 * leaf));   // (rain: as the ground they lie on)
+     float wt = s2Wet() * smoothstep(0.25, 0.75, op.w); alb *= mix(vec3(1.0), vec3(0.62, 0.66, 0.60), wt * (1.0 - 0.3 * leaf));   // (rain: as the ground they lie on)
      vec3 c = airLit2(alb, n, vWp, 0.6 * leaf, vis, op.w * mix(0.8, 1.0, smoothstep(-0.4, 0.7, n.y))); float am = l2Amb;
-     c = l2Sheen(c, n, vWp, mix(0.6, 0.45, wt), 0.35, vis, op.w); l2Amb = am;
+     c = l2Sheen(c, n, vWp, mix(0.6, 0.45, wt), mix(0.35, 0.14, wt), vis, op.w); l2Amb = am;
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */
