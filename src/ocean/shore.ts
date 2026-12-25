@@ -140,8 +140,25 @@ vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
   vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
   // (wet by the sea, or with rain: a film on the grains, and still water in the hollows that mirrors the sky)
-  float am = l2Amb, wk = max(landWet * landWet * 0.8, g2Rain.x * 1.35);
-  c = l2Sheen(c, n, wp, mix(mix(0.42, 0.33, g2Rain.x), 0.07, g2Rain.y), mix(wk, 2.6, g2Rain.y), vis, occ); l2Amb = am;
+  float am = l2Amb, wk = max(landWet * landWet * 0.8, g2Rain.x * 0.8), pd = g2Rain.y;
+  c = l2Sheen(c, n, wp, mix(0.42, 0.33, g2Rain.x), wk * (1.0 - pd), vis, occ); l2Amb = am * (1.0 - 0.5 * pd);
+  if (pd > 0.0) {   // (a puddle: its bed seen through it, and at a slant what stands beyond — the trees, dark, and the sky over and between them)
+    vec3 V = normalize(uCamPos - wp); vec2 rp = vec2(0.0); float far = smoothstep(14.0, 5.0, distance(uCamPos, wp));
+    for (int i = 0; i < 2; i++) {   // (rings where drops fall)
+      vec2 q = wp.xz * (i == 0 ? 3.1 : 5.3) + float(i) * 7.3, id = floor(q); float t = uTime * 1.3 + hash2(id) * 9.0, k = floor(t), a = t - k;
+      vec2 o = q - id - 0.5 - (vec2(hash2(id + k * 3.7), hash2(id.yx + k * 5.1 + 2.0)) - 0.5) * 0.4; float r = length(o);
+      rp += o / max(r, 0.02) * sin((r - a * 0.32) * 55.0) * smoothstep(0.07, 0.0, abs(r - a * 0.32)) * (1.0 - a) * 0.16;
+    }
+    vec3 nw = normalize(vec3(rp.x * far + 0.012 * (vn2(wp.xz * 9.0 + uTime) - 0.5), 1.0, rp.y * far + 0.012 * (vn2(wp.zx * 9.0 - uTime) - 0.5))), r = reflect(-V, nw); r.y = max(r.y, 0.02);
+    vec2 to = r.xz / max(length(r.xz), 1e-3); float up = r.y / max(length(r.xz), 1e-3), hid = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float D = i == 0 ? 3.5 : i == 1 ? 8.0 : 17.0; vec2 q = wp.xz + to * D; float cr = textureLod(tCover, clamp(q / uLandHalf * 0.5 + 0.5, 0.0, 1.0), 1.0).r;
+      hid = max(hid, smoothstep(0.08, 0.4, cr) * smoothstep(1.15, 0.8, (wp.y + up * D) / (wp.y + 2.4 + 3.6 * vn2(q * 0.45) + 0.7 * vn2(q * 2.6))));
+    }
+    hid = max(hid, 1.0 - smoothstep(0.15, 0.75, op.w + dot(op.xyz, r) * 0.4));
+    vec3 sky = mix(s2Air(r), l2Sky(vec3(0.0, 1.0, 0.0)) * vec3(0.075, 0.10, 0.06), hid * 0.93);
+    float fr = 0.02 + 0.98 * pow(1.0 - max(dot(V, nw), 0.0), 5.0); c = l2Enc(mix(l2Lin(c), sky, fr * smoothstep(0.0, 0.35, pd)));
+  }
   return c;
 }` : ''}
 `;
@@ -160,11 +177,11 @@ function crowns(x: number, z: number) {
 }
 
 // today's shapes and the made models that stand in for them (public/models, art/OBJECTS.md)
-const MADE: Record<string, Pick<ManyOpts, 'id' | 'state'>> = {
+const MADE: Record<string, Pick<ManyOpts, 'id' | 'state' | 'lean'>> = {
   naupaka: { id: 'kusatobera', state: 'whole' },
   drift: { id: 'ryuboku', state: 'whole' },
   pandanus: { id: 'adan', state: 'full' },
-  heliotrope: { id: 'monpanoki', state: 'whole' },
+  heliotrope: { id: 'monpanoki', state: 'whole', lean: true },
   rock: { id: 'iwa', state: (_i, x, z) => 'abcd'[Math.floor(hash(x * 2.7 + 3, z * 1.9) * 4) & 3] },
 };
 

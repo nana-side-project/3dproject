@@ -25,11 +25,13 @@ What is left is weighed:
 
 | for | against |
 |---|---|
-| the face, three quarters from the front best (1.5) | a wall of leaves behind (0.8) |
+| the face, three quarters from the front best (2.3) | a wall of leaves behind (0.8) |
 | the sea behind (1.1), the sky (0.5), the house (0.2) | leaves close before the lens (1.6) |
 | light from the side (0.35) | bushes that must be left out of the picture (0.3 each) |
 | a leaf at the picture's edge (0.35) | another resident right before the lens |
 | the others in the picture | far off and wide |
+
+Which way the face is turned is read from the body as it is drawn, slowly averaged: at a bench it differs from the island's own number, and a glance must not move the camera. The hearth's roof and stone wall, and the house, are part of what the lens keeps clear of (`hearthSolids`, `wallSolids`, `houseSolids`). A roof across the foreground costs 1.3, a post near the lens 0.3 to 0.6.
 
 The resident stands a sixth of the picture away from the middle, with the room on the side it faces.
 

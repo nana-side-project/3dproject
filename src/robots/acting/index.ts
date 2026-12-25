@@ -189,6 +189,7 @@ export function makeActing(w: Land): OnIsland {
     line: safe((r, f, at, conv) => { snaps.get(r.id as Id)!.say(f, at, conv); }),
     mark: safe((r, kind, at, who, data) => { happen(r.id as Id, kind, at, who, data); }),
     drawnHead(id, out) { const o = ones.get(id); if (!o || !ready[id] || o.snap.s.hidden) return false; o.actor.head(out); return true; },
+    drawnFace(id) { const o = ones.get(id); if (!o || !ready[id] || o.snap.s.hidden) return null; (o.rig.marks.at_look.node as THREE.Object3D).getWorldQuaternion(_fq); _fv.set(0, 0, 1).applyQuaternion(_fq); return Math.hypot(_fv.x, _fv.z) > 0.2 ? Math.atan2(_fv.x, _fv.z) : null; },
     count() {
       let draws = 0, tris = 0, shadow = 0; group.updateWorldMatrix(true, false);
       group.traverseVisible((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const g = m.geometry, n = (g.index ? Math.min(g.index.count, g.drawRange.count) : Math.min(g.attributes.position.count, g.drawRange.count)) / 3 * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1); if (!n) return; if ((m.material as THREE.Material).name === 'actor shadow') shadow += n; else { draws++; tris += n; } });
@@ -196,6 +197,8 @@ export function makeActing(w: Land): OnIsland {
     },
   };
 }
+
+const _fq = new THREE.Quaternion(), _fv = new THREE.Vector3();
 
 /* ---------- things in their hands, from the island's own shapes ---------- */
 const side = (y: number, s: number, z = 0): Grip => ({ p: { x: 0, y, z }, along: { x: 0, y: 1, z: 0 }, out: { x: 0, y: 0, z: s }, r: 0.045, as: 'bar' });
