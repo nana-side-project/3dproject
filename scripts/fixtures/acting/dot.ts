@@ -25,6 +25,7 @@ export const scenes: Scene[] = [
   sc('plant', [{ go: [0, 2], job: 'plant', act: 'pick', dur: 12, data: { x: 0, z: 2.6 } }, { stand: 0.8 }]),
   sc('harvest', [{ go: [0, 2], job: 'harvest', act: 'pick', dur: 12, data: { x: 0, z: 2.6 } }, { stand: 0.8 }]),
   sc('harvest-early', [{ go: [0, 2], job: 'harvest-early', act: 'pick', dur: 7, data: { x: 0, z: 2.6 } }, { stand: 0.8 }]),
+  sc('twist-bench', [{ go: [0, 2.6], job: 'twist', act: 'work', dur: 26 }, { stand: 0.5 }], { slots: bench }),
   sc('twist', [{ go: [0, 1], job: 'twist', act: 'work', dur: 20 }, { stand: 0.8 }]),
   sc('house-post', [{ go: [0, 2], job: 'house', act: 'dig', dur: 40 }, { stand: 0.8 }], { slots: { house: many(3, { at: { x: 0, y: 0.8, z: 2.6 } }) }, next: { what: 'house', n: 2, appears: 'fly' } }),
   sc('house-rafter', [{ go: [0, 2], job: 'house', act: 'work', dur: 30 }, { stand: 0.8 }], { slots: { house: many(19, { at: { x: 0, y: 2.3, z: 2.6 }, q: q(0.8, 0, 0) as never }) }, next: { what: 'house', n: 18, appears: 'fly' } }),

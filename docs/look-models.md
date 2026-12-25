@@ -47,6 +47,8 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 
 - The bank's material on an InstancedMesh of your own, without `raw`: `instanceColor` is (seen through, in, out). In and out up to 1 are shares: count them up over half a second and a view at rest is never dotted (this is what `swap` and `many` do). Above 1.5 they are metres, blended over 16% of the distance: simpler, but a thing that stays in that band stays dotted.
 
+**4. A model made here from the stuff of another**: `derive(id, from, make)` waits for the file `from` and registers what `make` returns under a new name, inside `quietly`. For a shape that depends on what the island has built: `src/robots/drywall2.ts` lays the stone wall this way, from the rock of `ishigaki`. Use a random row of your own (`mulberry32`), never the world's.
+
 ## Options (all three)
 
 | Option | Does |

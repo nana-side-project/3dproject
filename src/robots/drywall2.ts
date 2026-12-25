@@ -26,10 +26,15 @@ function blocks(w: WallAt, a0: number, along: (x: number, z: number) => number):
     if (low(a) && y + hy * 0.4 > LOW) return; if (face > 0 && Math.abs(a - ac) < 0.29 + ha * 0.5) return;   // (the hollow the tubes stand in, open on the outer side)
     const d = deep(y), hb = d * (0.42 + 0.1 * r()); out.push({ a, y, b: face * (d - hb + (r() - 0.5) * 0.035), ha, hy, hb, face, tone: 0.8 + 0.34 * r(), warm: r(), seed: r() * 50, open: Math.min(1, 0.72 + y * 0.3), tilt: (r() - 0.5) * 0.06 });
   };
+  // (the island's middle course is laid half a stone aside; drawn, both ends of the wall stand plumb, each closed by stones through its whole depth)
+  const first = w.stones.slice(0, 8).map((q) => along(q.x, q.z)), A0 = Math.min(...first) - WIDE / 2, A1 = Math.max(...first) + WIDE / 2;
   w.stones.forEach((q, i) => {
     const c = Math.floor(i / 8), a = along(q.x, q.z) - a0 * 0, y = c * HIGH; laid.add(c + '/' + (i % 8));
     for (const f of [1, -1] as const) {
-      const r = mulberry32(911 + i * 17 + (f > 0 ? 0 : 7)), cut = 0.36 + 0.28 * r(), L = a - WIDE / 2, wa = WIDE * cut, wb = WIDE - wa, one = r();
+      const r = mulberry32(911 + i * 17 + (f > 0 ? 0 : 7)), cut = 0.36 + 0.28 * r(), k8 = i % 8, close = c % 2 ? 0.34 : 0.22; let L = a - WIDE / 2, R = a + WIDE / 2;
+      if (k8 === 0) L = A0; if (k8 === 7) R = A1; const end = k8 === 0 ? L : k8 === 7 ? R - close : NaN;
+      if (end === end) { const m = end + close / 2, two = c === 1; if (f > 0) for (let n = 0; n < (two ? 2 : 1); n++) { const hy = HIGH / (two ? 4 : 2), cy = y + hy * (2 * n + 1); if (!(low(m) && cy + hy * 0.4 > LOW)) out.push({ a: m, y: cy, b: 0, ha: close / 2, hy, hb: deep(cy) + 0.004 + 0.012 * r(), face: 0, tone: 0.86 + 0.26 * r(), warm: r(), seed: r() * 50, open: 0.8, tilt: 0 }); } if (k8 === 0) L += close; else R -= close; }
+      const len = R - L, wa = len * cut, wb = len - wa, one = r();
       // (its stretch is cut in two along the wall, and one or both of them in two by height, never in line)
       const part = (x0: number, wide: number, two: boolean) => { const k = 0.4 + 0.2 * r(); if (two) { add(x0 + wide / 2, y + HIGH * k / 2, wide / 2, HIGH * k / 2, f, r); if (wide > 0.36 && r() < 0.5) { const m = 0.42 + 0.16 * r(); add(x0 + wide * m / 2, y + HIGH * (k + 1) / 2, wide * m / 2, HIGH * (1 - k) / 2, f, r); add(x0 + wide * (1 + m) / 2, y + HIGH * (k + 1) / 2, wide * (1 - m) / 2, HIGH * (1 - k) / 2, f, r); } else add(x0 + wide / 2, y + HIGH * (k + 1) / 2, wide / 2, HIGH * (1 - k) / 2, f, r); } else add(x0 + wide / 2, y + HIGH / 2, wide / 2, HIGH / 2, f, r); };
       part(L, wa, one > 0.45); part(L + wa, wb, one < 0.75);
