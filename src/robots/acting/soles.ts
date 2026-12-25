@@ -8,10 +8,10 @@ import type { Host, Id, Snap } from './types';
 import { clamp } from './math';
 
 /** Half length, half width of the spot under a sole; the same under the trunk; how high the trunk hangs when it throws none (m). */
-const SIZE: Record<Id, readonly [number, number, number, number, number]> = { dot: [0.18, 0.13, 0.26, 0.24, 0.42], lantern: [0.12, 0.12, 0.3, 0.3, 0.5], rakko: [0.14, 0.11, 0.4, 0.2, 0.34], kame: [0.12, 0.08, 0.46, 0.4, 0.3] };
+const SIZE: Record<Id, readonly [number, number, number, number, number]> = { dot: [0.18, 0.13, 0.26, 0.24, 0.42], lantern: [0.12, 0.12, 0.3, 0.3, 0.5], rakko: [0.14, 0.11, 0.4, 0.2, 0.34], kame: [0.13, 0.07, 0.46, 0.4, 0.3] };
 const VS = /* glsl */ `attribute float dark; varying vec2 vQ; varying float vD; void main(){ vQ = position.xz; vD = dark; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`;
 const FS = /* glsl */ `varying vec2 vQ; varying float vD; void main(){ float r = clamp(1.0 - dot(vQ, vQ), 0.0, 1.0); gl_FragColor = vec4(0.03, 0.035, 0.05, r * r * vD); }`;
-const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _y = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+const _h = new THREE.Vector3(), _p = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _y = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 
 export class Soles {
   readonly mesh: THREE.InstancedMesh; private dark: THREE.InstancedBufferAttribute;
@@ -24,7 +24,12 @@ export class Soles {
   }
   draw(s: Snap, host: Host, head: number) {
     const near = !s.wet && !s.hidden; this.mesh.visible = near; if (!near) return; const Z = SIZE[this.id], L = this.body.legs, D = this.dark.array as Float32Array; let i = 0;
-    for (const l of L) { l.mark.getWorldPosition(_p); this.put(i++, host, head, Z[0], Z[1], 0.7, 0.1, D); }
+    // (a flipper lies flat along the ground, and its mark is at the very tip: a spot there stuck out past it like soot. It lies under
+    // the blade instead, along it, and fainter: something so thin and so low shuts out little of the sky)
+    if (this.id === 'kame') for (const l of L) {
+      l.mark.getWorldPosition(_p); l.up.getWorldPosition(_h); const dx = _p.x - _h.x, dz = _p.z - _h.z, far = Math.hypot(dx, dz), y = _p.y; _p.set(_h.x + dx * 0.55, y, _h.z + dz * 0.55);
+      this.put(i++, host, far > 1e-3 ? Math.atan2(dx, dz) : head, Math.min(Z[0], far * 0.42), Z[1], 0.45, 0.1, D);
+    } else for (const l of L) { l.mark.getWorldPosition(_p); this.put(i++, host, head, Z[0], Z[1], 0.7, 0.1, D); }
     this.body.node(this.id === 'rakko' ? 'JWaist' : 'JBody').getWorldPosition(_p); this.put(i, host, head, Z[2], Z[3], 0.42, Z[4], D);
     this.mesh.instanceMatrix.needsUpdate = true; this.dark.needsUpdate = true;
   }

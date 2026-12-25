@@ -51,6 +51,12 @@ function slot(id: string): Slot {
 /** f with the model once it is here (at once if it is). Never called if models are off, or the file will not come. Make
  *  things of three's in it by quietly() only. */
 export function bank(id: string, f: (m: Model) => void) { const s = slot(id); if (s.model) f(s.model); else if (MODELS2 && !s.failed) s.wait.push(f); }
+/** A model made here out of the stuff of another (one that depends on what the island has built so far: robots/drywall2.ts),
+ *  under a name of its own, once that other is in. make: inside quietly. */
+export function derive(id: string, from: string, make: (m: Model) => Model) {
+  if (!MODELS2 || slots.has(id)) return; const s: Slot = { model: null, failed: false, wait: [] }; slots.set(id, s);
+  bank(from, (m) => { try { s.model = quietly(() => make(m)); } catch (x) { console.error('model', id, x); s.failed = true; s.wait.length = 0; return; } for (const f of s.wait.splice(0)) try { f(s.model); } catch (x) { console.error('model', id, x); } });
+}
 function next() { while (renderer && busy < 2 && queue.length) { busy++; void fetchOne(queue.shift()!).finally(() => { busy--; next(); }); } }
 async function fetchOne(id: string) {
   const s = slots.get(id)!;
