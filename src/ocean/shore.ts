@@ -15,6 +15,7 @@ import { look2For } from '../render/look';
 import { SEA_REACH } from '../render/sea-reach';
 import { OPEN2 } from '../render/open2';
 import { GroundBits } from './ground-bits';
+import { Yard2 } from './yard2';
 import { GROUND2_HEAD, GROUND2_ALBEDO, CANOPY2_HEAD, CANOPY2, ground2Uniforms } from '../render/ground2';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
 import { WORLD } from './scenery';
@@ -138,7 +139,9 @@ vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
   float vis = l2Vis(wp, n, 0.0, mix(1.0, 0.22 + 0.78 * dapple(wp, wp.y + 8.0), landCan));
   vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
-  float am = l2Amb; c = l2Sheen(c, n, wp, 0.42, landWet * landWet * 0.8, vis, occ); l2Amb = am;
+  // (wet by the sea, or with rain: a film on the grains, and still water in the hollows that mirrors the sky)
+  float am = l2Amb, wk = max(landWet * landWet * 0.8, g2Rain.x * 1.3);
+  c = l2Sheen(c, n, wp, mix(mix(0.42, 0.33, g2Rain.x), 0.07, g2Rain.y), mix(wk, 2.6, g2Rain.y), vis, occ); l2Amb = am;
   return c;
 }` : ''}
 `;
@@ -517,11 +520,19 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   const near2 = (x: number, z: number, y: number, r: number) => !homes.some(([a, b], i) => Math.hypot(x - a, z - b) < (off.length ? 1.6 : i ? 5 : 9) + r) && !solids.hit(x, z, { r: r + 0.15, y0: 0, y1: 2, step: 0.03 }, y);
   let off: number[][] = [], offIs = '';   // (the ground they live, work and walk on: residents.ts keptOff)
   const kept = (x: number, z: number, r: number) => off.some(([ax, az, bx, bz, w]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 < (w + r) ** 2; });
+  const shrubs = (x0: number, z0: number, x1: number, z1: number) => [...lists.naupaka.filter((p) => p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1).map((p) => ({ x: p.x, z: p.z, r: 0.8 * p.s })), ...lists.heliotrope.filter((p) => p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1).map((p) => ({ x: p.x, z: p.z, r: 0.42 * p.s }))];
+  // (what gathers about Dot's home: ocean/yard2.ts)
+  const gaps = (x0: number, z0: number, R: number) => {   // (all that stands within R, once, by squares of 2 m)
+    const at = new Map<number, [number, number, number][]>(), key = (i: number, j: number) => i * 4096 + j, add = (x: number, z: number, r: number) => { for (let j = Math.floor((z - r - 1.2) / 2); j <= (z + r + 1.2) / 2; j++) for (let i = Math.floor((x - r - 1.2) / 2); i <= (x + r + 1.2) / 2; i++) { const k = key(i, j), l = at.get(k); if (l) l.push([x, z, r]); else at.set(k, [[x, z, r]]); } };
+    solids.each(x0, z0, R, (s) => { const y = f(s.x, s.z); if (s.y1 > y + 0.03 && s.y0 < y + 0.6) add(s.x, s.z, s.r); }); for (const p of shrubs(x0 - R, z0 - R, x0 + R, z0 + R)) add(p.x, p.z, p.r);
+    return (x: number, z: number) => { let d = 1.2; for (const [a, b, r] of at.get(key(Math.floor(x / 2), Math.floor(z / 2))) ?? []) d = Math.min(d, Math.hypot(a - x, b - z) - r); return d; };
+  };
+  const yard = l2 && native ? new Yard2(group, { f: T.drawn, can, sand, gaps, shrubs, felled: () => forest.clearings }) : null;
   const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
-    shrubs: (x0, z0, x1, z1) => [...lists.naupaka.filter((p) => p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1).map((p) => ({ x: p.x, z: p.z, r: 0.8 * p.s })), ...lists.heliotrope.filter((p) => p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1).map((p) => ({ x: p.x, z: p.z, r: 0.42 * p.s }))] }) : null;
-  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join(); if (is !== offIs) { offIs = is; off = offs; bits?.anew(); } } } : null;
+    shrubs, extra: (k) => yard?.extra.get(k) }) : null;
+  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); bits?.anew(); } if (items) yard?.mind(items); } } : null;
   return {
-    bits, open,
+    bits, open, yard,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
     update(cam: THREE.Vector3, near: number) {
