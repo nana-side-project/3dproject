@@ -1125,9 +1125,13 @@ Lane H. Roof over the woodpile. States: whole. Frozen: posts 1.25 at (+-.6, +-.4
 
 See also `takigi`: Firewood pile with leaf roof.
 
+## hamasasage
+
+Lane H. The field's crop in look 2, decided: ハマササゲ (*Vigna marina*). It takes the place of `sakumotsu`, which look 2 no longer draws. States: sown, g12, g25, g37, g50, g60, g75, g88, g100, dry-young, dry. True size in every state: the island must not scale it. Fills a square of ±.298 about its foot, so that four of them, turned by quarter turns, stay in the plot's 1.15 m. Which state at which growth: `CROP` in src/robots/things2-table.ts. Anchors, data: none.
+
 ## sakumotsu
 
-Lane H. The field's crop: which plant is for the owner to say (question 3 of the plan). States: seedling, leafy, flowering, ripe. Frozen: within r .25, height about .3 at full size; the fruit a part named `fruit`. Anchors, data: none. Budget: 2500/500/60/60. Builder: src/robots/residents.ts:412-418,422-427, src/robots/residents.ts:407-428.
+No longer drawn: see `hamasasage`. Lane H. The field's crop: which plant was for the owner to say (question 3 of the plan). States: seedling, leafy, flowering, ripe. Frozen: within r .25, height about .3 at full size; the fruit a part named `fruit`. Anchors, data: none. Budget: 2500/500/60/60. Builder: src/robots/residents.ts:412-418,422-427, src/robots/residents.ts:407-428.
 
 **Crops (unnamed plant with one orange fruit)**
 

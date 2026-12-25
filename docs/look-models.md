@@ -121,3 +121,9 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - The dug plots are heaped by `soilLook` / `shapeSoil` (ground-bits.ts), each on the sand as it slopes there. The model `hatake` is no longer drawn.
 - Rain: `g2Rain` (how wet, how much of a puddle) goes from the ground's colour to its light (`landLit`, shore.ts). Puddles stand where the walked sand's shapes lie lowest.
 - LAB: `seaglass.cur.shore.yard.stats()` says how many of each, and how long laying and painting took.
+
+## 畑のハマササゲ / The field's crop (look 2)
+
+- `dressPlot` (src/robots/things2-table.ts) hangs a model of `hamasasage` (art/objects/hamasasage) on each of a plot's four places. The state comes from the plot's own growth (`CROP`), read only; the model is never scaled. A later state is the earlier one with more leaves, runners, flowers and pods. Its foot follows the earth as it is heaped (`earthAt`).
+- After a storm the withered plant stands on the tilled plot till it is sown again. That is kept in `withered` (residents.ts), for the look only, not in the save: after a reload the plot is bare.
+- LAB: `seaglass.cur.residents.fieldDev` sets the plots so far on for a picture: `for (const pl of F.PLOTS) { pl.s = 2; pl.at = seaglass.clock.ms - 0.6 * F.GROW; } F.draw()`.

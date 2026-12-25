@@ -448,9 +448,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return { g, soil, crops, x: w.x, z: w.z, ok: y > 0.35, s: 0, at: 0 };   // s: 0 wild, 1 tilled, 2 sown
   });
   if (LOOK2) for (const pl of PLOTS) soilLook(pl.soil);   // (dug earth, heaped: the look only)
-  if (T2) for (const pl of PLOTS) D2.dressPlot(T2, pl);
   const GROW = islandWait(36 * 3600e3);   // a day and a half from seed to harvest, on the island's clock (ADR 0006)
   const growth = (pl: typeof PLOTS[0]) => (pl.s === 2 ? Math.min(1, (clockMs - pl.at) / GROW) : 0);
+  const withered = new Map<object, number>();   // (look 2 only, not kept with the save: how far on each plot's crop was when a storm took it — what is left stands there brown till the plot is sown again)
+  if (T2) for (const pl of PLOTS) D2.dressPlot(T2, pl, () => growth(pl), () => withered.get(pl) ?? 0, (x, z) => L.h(x, z));
   function drawField() {
     for (const pl of PLOTS) {
       pl.soil.visible = pl.s >= 1;
@@ -1215,7 +1216,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       village.house.weighed = false;
     }
     const flat = PLOTS.filter((pl) => pl.ok && pl.s === 2);
-    if (flat.length) { for (const pl of flat) pl.s = 1; drawField(); add(lost, 'dot', `畑の作物（${flat.length}区画）`); }
+    if (flat.length) { for (const pl of flat) { withered.set(pl, growth(pl)); pl.s = 1; } drawField(); add(lost, 'dot', `畑の作物（${flat.length}区画）`); }
     for (const r of list) if (r.sp.living) {
       const h0 = village.onsetHunger[r.id] ?? r.hunger;
       if (r.hunger > 0.8) add(lost, r.id, 'おなか（台風のあいだ食べられず、弱った）');
@@ -2999,7 +3000,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         note(r, 'chop', {}, '若木を切り倒した（枝は薪にして棚の脇へ）'); break;
       }
       case 'till': if (tk.data.s === 0) { tk.data.s = 1; drawField(); note(r, 'till', {}, '畑を耕した'); } break;
-      case 'plant': if (tk.data.s === 1) { tk.data.s = 2; tk.data.at = clockMs; drawField(); note(r, 'plant', {}, '種をまいた'); } break;
+      case 'plant': if (tk.data.s === 1) { tk.data.s = 2; tk.data.at = clockMs; withered.delete(tk.data); drawField(); note(r, 'plant', {}, '種をまいた'); } break;
       case 'haul': if (village.raft.parts > 0 && !village.raft.hauled) { const quick = !!tk.data?.quick; village.raft.hauled = true; village.raft.quick = quick; drawRaft(); note(r, 'haul', {}, quick ? '台風が来て、急いで筏を浜の上へ引き上げた' : '台風に備えて、筏を浜の上へ引き上げた'); } break;
       case 'harvest-early': if (tk.data.s === 2 && growth(tk.data) >= 0.6) { const ripe = growth(tk.data) >= 1; tk.data.s = 1; r.stats.food += ripe ? 4 : 2; drawField(); village.prepSaved.push('畑の実'); note(r, 'harvest', { food: r.stats.food }, `台風に備えて、畑の実を${ripe ? '' : '早めに'}収穫した`); } break;
       case 'harvest': if (tk.data.s === 2 && growth(tk.data) >= 1) { tk.data.s = 1; r.stats.food += 4; drawField(); note(r, 'harvest', { food: r.stats.food }, '畑で収穫した'); } break;
@@ -4971,6 +4972,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   };
   Object.assign(res, { keptOff, built2, builtOld: { stack: () => stackG, hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
   (res as any).huskDev = huskDev;
+  (res as any).fieldDev = { PLOTS, GROW, growth, withered, now: () => clockMs, draw: drawField };   // (for the lab's pictures: a crop so far on)
   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
   (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)
   (res as any).huskSites = () => husk.sites(); (res as any).huskRepool = (was: { id: string; x: number; z: number }) => tidePool(was.x, was.z);   // (the pool's place, for checks)   // (the developer's record of the science side's refusals: read by checks, never by a resident)
