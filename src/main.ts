@@ -2616,7 +2616,7 @@ function enterOcean(oc: Ocean, writeUrl = true) {
   if (oc.dolphins) { oc.dolphins.fx.splash = bigSplash; oc.dolphins.fx.bubbles = bubblesAt; }
   if (oc.sealions) oc.sealions.fx.bubbles = bubblesAt;
   // (heard from where the camera is: in the air or under the water, and how far, the depth included)
-  const leapHeard = (x: number, z: number) => ({ d: hyp(x - camera.position.x, z - camera.position.z, camera.position.y), under: overSea(camera.position) < 0 });
+  const leapHeard = (x: number, z: number) => { const c = camToday().position; return { d: hyp(x - c.x, z - c.z, c.y), under: overSea(c) < 0 }; };
   oc.breach.fx.sound = (big: number, x: number, z: number) => { const h = leapHeard(x, z); breachSound(big, h.d, h.under); };
   oc.breach.fx.rise = (big: number, x: number, z: number) => { const h = leapHeard(x, z); breachRise(big, h.d, h.under); };
   lastPhase = '';
@@ -3980,7 +3980,7 @@ function frameBody(ts: number) {
     { const F = U.uFoam.value, fs = cur.breach.foams; for (let i = 0; i < 3; i++) { const f = fs[fs.length - 1 - i]; if (f) { const k = f.age / f.life; F[i].set(f.x, f.z, f.r * (1 + 1.6 * Math.sqrt(k)), Math.min(1, f.age * 4) * (1 - k)); } else F[i].w = 0; } }
     const ff = cur.flyfish;
     if (ff) {
-      ff.update(dt, { splash: splashAt, stream: streamAt, plop: (p: THREE.Vector3) => plop(p.distanceTo(camera.position)) });
+      ff.update(dt, { splash: splashAt, stream: streamAt, plop: (p: THREE.Vector3) => plop(p.distanceTo(camToday().position)) });
       // (at night only written down: chased over the dark water there would be nothing to see)
       if (ff.st.fresh) { ff.st.fresh = false; seaLog('sighting', `${guideEntries(cur.loc).find((e) => e.id === 'tobiuo')?.ja ?? 'トビウオ'}の群れが水面から飛び出した`, skyNow!.night > 0.5 ? undefined : () => (ff.flying() ? ff.lead : null)); }
       // now and then: from the sky, a low run to put some up; from just under the surface, a few bursting out overhead
@@ -4060,7 +4060,7 @@ function frameBody(ts: number) {
     shafts.visible = !TIERS[tier].vol && !air;
     updateAir(camera, renderer.domElement.height, renderer.getPixelRatio());
     cur.birds?.update(dt, drone.pos, fx, fz, air, (sp, t) => { seaLog('observe', t); say('bird', { name: sp.ja }); }, cur.bait?.attract,
-      { splash: splashAt, bubbles: (x, y, z) => bubblesAt(x, y, z, 1), plop: (p) => plop(p.distanceTo(camera.position)) });
+      { splash: splashAt, bubbles: (x, y, z) => bubblesAt(x, y, z, 1), plop: (p) => plop(p.distanceTo(camToday().position)) });
     updateSplash(dt, snowMat.uniforms.uPx.value);
     stepMeteors(clock.live ? dt : dt * clock.speed, dt, clock.ms, camera.position, U.uStarM.value, { sunAir: skyNow!.sunAir, moonI: U.uMoonI.value, cloud: U.uCloud.value }, air, (t) => { seaLog('observe', t); say('meteor'); });
     // the guide: its own trips to the sky, and a word now and then when nothing much is happening
@@ -4126,7 +4126,7 @@ function frameBody(ts: number) {
     } else if (usePost()) post.render(renderer, oceanScene, camera, air ? topScene : null, setRefraction);
     }
     if (!cur.shore) U.uHaze.value = 0;
-    cur.shore?.update?.(camera.position, ({ low: 50, lite: 60, medium: 70, high: 85, ultra: 100 } as const)[seaTier]);   // (the island's trees, near the camera)
+    cur.shore?.update?.(camera.position, ({ low: 50, lite: 60, medium: 70, high: 85, ultra: 100 } as const)[seaTier], camToday().position);   // (the island's trees, near the camera)
     cur.residents?.bubbles(camera, innerWidth, innerHeight);
     if (usePost()) { if (!noPip) renderPip(dt, air, drawing); }
     else if (drawing) {

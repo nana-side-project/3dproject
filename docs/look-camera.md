@@ -6,7 +6,7 @@ For the viewer team. Code: `src/live/cam2.ts` (pure), its use: `src/main.ts` (`c
 
 ## Two cameras
 
-Today's fleet (`fleet.ts`, `fixed.ts`, `watch.ts`, the director, the programme) runs on in look 2, untouched: who is on the air, when, by which camera number, and every pose it works out. The life reads *that* camera where it reads one (what is placed "out of sight", birds, fish). So the residents' life, their chance and the save cannot depend on the look. Whatever is not the picture (sightings, the day's log, whales, the director) takes the way the lens looks from `LIFE_FWD` (`src/render/common.ts`), never from `U.uCamFwd`, which is the rig's.
+Today's fleet (`fleet.ts`, `fixed.ts`, `watch.ts`, the director, the programme) runs on in look 2, untouched: who is on the air, when, by which camera number, and every pose it works out. The life reads *that* camera where it reads one (what is placed "out of sight", birds, fish). So the residents' life, their chance and the save cannot depend on the look. Whatever is not the picture (sightings, the day's log, whales, the director) takes the way the lens looks from `LIFE_FWD` (`src/render/common.ts`), never from `U.uCamFwd`, which is the rig's. What is made about the camera and draws ids for it (the forest's meshes: `src/ocean/forest.ts` `owed`) is counted from `camToday()`.
 
 A second one, the *rig*, only moves the lens the picture is drawn with. It is set after today's camera has moved and is taken off again before the next frame. It draws no chance.
 

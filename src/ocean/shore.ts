@@ -552,8 +552,8 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     bits, open, yard,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
-    update(cam: THREE.Vector3, near: number) {
-      forest.update(cam, near); nativeUpdate(cam); bits?.update(cam, performance.now(), near); (canopyMat.uniforms.uNear as { value: number }).value = near;
+    update(cam: THREE.Vector3, near: number, life?: THREE.Vector3) {
+      forest.update(cam, near, life); nativeUpdate(cam); bits?.update(cam, performance.now(), near); (canopyMat.uniforms.uNear as { value: number }).value = near;
       // under the trees? then the air there is hazy (render/common.ts fogAir)
       const inF = Math.abs(cam.x) < FAR && Math.abs(cam.z) < FAR && cam.y > 0 && can(cam.x, cam.z) > 0.5 && cam.y < top(cam.x, cam.z).y - 0.5 ? 1 : 0;
       U.uHaze.value += (inF - U.uHaze.value) * 0.05;
