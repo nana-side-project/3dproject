@@ -11,6 +11,11 @@
 //    refused every second, and it sets off within ten minutes more
 //  6 a step off the pier's landing, its first plank laid: onto the deck, not sent back to the landing and on again by turns
 //    (Dot, four hours; wood-stall-check, 12/25)
+//  7 to one who keeps walking, walled round: the long search is gone through once and ends in "no way", not begun again at
+//    every step the other takes (science on #221, 12/25)
+//  8 to one who walks three metres on and stops: come to the end of the way planned at first, the way is planned again and it
+//    gets there, not standing at the old end until the 300 s are up
+//  9 a goal that keeps on moving, just ahead: planned again a second apart at the least, not every frame
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/way-gap-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -87,6 +92,36 @@ for (const [when, hr, x, z] of [['evening', 18.9, -58.8, -165.6], ['evening', 18
   while (s < 120 && dot.task === t && !t.arrived) { step(1); s++; if ((t.via ?? '') !== was) { was = t.via ?? ''; turns++; } }
   R.village.deck = deck;
   want('6 a step off the pier\'s landing: onto the deck', t.arrived && turns <= 4, `${t.arrived ? 'there' : 'not there'} after ${s} s, landing and straight on by turns ${turns} times`);
+}
+// (7, 8, 9: frames of a twentieth of a second; Lantern goes, the other two stand)
+const lan = R.list.find((r: any) => r.id === 'lantern'), stand = (r: any) => { r.task = { kind: 'wander', x: r.pos.x, z: r.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true }; };
+/** Lantern at (80.2, -78.2) and Dot at (72, -120), at five in the afternoon (at ten in the morning Lantern goes off to something of its own at once), Lantern sent on the errand given. */
+const send = (errand: any) => {
+  put(17, 72, -120); rocks.length = 0; for (let k = 0; k < 5; k++) { R.list.forEach(stand); step(1); }   // (up and about first, whatever hour it was before)
+  dot.pos.set(72, R.pierHost.G(72, -120), -120); lan.pos.set(80.2, R.pierHost.G(80.2, -78.2), -78.2); lan.talk = lan.resume = lan.path = lan.goal = lan.went = undefined; lan.holding = ''; lan.wet = lan.stuck = false; lan.blocked = 0;
+  lan.mo.noWay = []; lan.mo.lastPlan = lan.mo.search = undefined; return lan.task = { x: 72, z: -120, act: 'look', dur: 3, t: 0, arrived: false, ...errand } as any;
+};
+const frame = () => { for (const r of R.list) if (r !== lan && r !== dot) stand(r); step(0.05); lan.battery = 1; };
+const walkOn = (x: number, z: number) => { if (dot.task?.kind !== 'survey' || dot.task.arrived) dot.task = { kind: 'survey', x, z, act: 'look', dur: 5, t: 0, arrived: false }; };
+{ // 7
+  const t = send({ kind: 'ask', data: { to: 'dot', what: 'wood' } }); ring(62, -122.5, 16);
+  let k = 0, begun = 0, was: any, leg = 0, walked = 0;
+  for (; k < 1200 && lan.task === t; k++) {
+    if (dot.task?.arrived) leg = 1 - leg; walkOn(...([[52, -125], [72, -120]] as const)[leg]);
+    const x = dot.pos.x, z = dot.pos.z; frame(); walked += Math.hypot(dot.pos.x - x, dot.pos.z - z);
+    const S = lan.mo.search; if (S && S !== was) begun++; was = S;
+  }
+  want('7 to one walking about, walled round: looked for once, then no way', lan.task !== t && lan.went === 'no way' && begun === 1 && walked > 0.5, `${lan.task === t ? 'still looking' : lan.went} after ${(k * 0.05).toFixed(1)} s, begun ${begun} time(s), the other ${walked.toFixed(1)} m on`);
+}
+{ // 8
+  const t = send({ kind: 'ask', data: { to: 'dot', what: 'wood' } });
+  let k = 0; for (; k < 2400 && lan.task === t && !t.arrived; k++) { if (Math.hypot(dot.pos.x - 72, dot.pos.z + 120) < 3) walkOn(40, -140); else stand(dot); frame(); }
+  want('8 to one who walks 3 m on and stops: there within two minutes', t.arrived, `${t.arrived ? 'there' : 'not there'} after ${(k * 0.05).toFixed(1)} s, ${Math.hypot(lan.pos.x - dot.pos.x, lan.pos.z - dot.pos.z).toFixed(1)} m from it`);
+}
+{ // 9
+  const t = send({ kind: 'survey' }); let plans = 0, was: any; const x0 = lan.pos.x, z0 = lan.pos.z;
+  for (let k = 0; k < 600; k++) { stand(dot); if (k % 10 === 0) { t.x = lan.pos.x - 0.5 + (k % 20 ? 0.4 : 0); t.z = lan.pos.z - 1.2; } frame(); if (lan.path && lan.path !== was) plans++; was = lan.path; }
+  want('9 a goal moving on just ahead for half a minute: planned at most once a second', lan.task === t && !t.arrived && plans > 5 && plans <= 31, `${plans} times, ${Math.hypot(lan.pos.x - x0, lan.pos.z - z0).toFixed(1)} m gone`);
 }
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');
 process.exit(bad ? 1 : 0);

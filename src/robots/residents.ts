@@ -3269,23 +3269,32 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     else if (!fast && onPierWay(r.pos.x, r.pos.z) && onPierWay(tx, tz)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }   // (along the pier: straight)
     else if (!fast && ((G(r.pos.x, r.pos.z) > 0.2 && G(tx, tz) > 0.2) || swimWay)) {
       const P = r.path;
+      // (come to the last of a way to one who has walked on and stopped, less than the four metres off that would have it planned
+      // again: planned again from here, not stood at its old end until it gave up after 300 s; science on #221, 12/25. A second of
+      // walking at least between two plans, so one who keeps walking does not have it searched every frame; and a way planned to
+      // where the other is now ends there, so one who stands has it planned once)
+      const age = P ? ((P as any).age = ((P as any).age ?? 0) + dt) : 0;
+      const atEnd = !!P && age > 1 && P.pts.length === 1 && Math.hypot(P.pts[0][0] - r.pos.x, P.pts[0][1] - r.pos.z) < 0.9 && Math.hypot(P.tx - tx, P.tz - tz) > 0.25;
       // (a way planned to the same place a moment ago, dropped since because it was pushed back off a trunk: that way again,
       // not the whole island searched anew — up to six times a second while wedged; life-run 2026-10-09)
       const LP = (r.mo as any).lastPlan as { t: number; tx: number; tz: number; pts: [number, number][] | null } | undefined;
       if (!P && LP && clockMs - LP.t < 5000 && Math.hypot(LP.tx - tx, LP.tz - tz) < 1) {
         if (!LP.pts) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }
-        r.path = { pts: LP.pts.map((q) => [q[0], q[1]] as [number, number]), tx, tz, t: clockMs };
+        r.path = { pts: LP.pts.map((q) => [q[0], q[1]] as [number, number]), tx: LP.tx, tz: LP.tz, t: clockMs };   // (to where it leads, up to a metre off: put right at its end, below)
       }
-      else if (!P || (P as any).house || (Math.hypot(P.tx - tx, P.tz - tz) > 4 && clockMs - P.t > 3000)) {   // (out of the house: a way planned afresh)
+      else if (!P || atEnd || (P as any).house || (Math.hypot(P.tx - tx, P.tz - tz) > 4 && clockMs - P.t > 3000)) {   // (out of the house: a way planned afresh)
         const nw = noWayAt(r, tx, tz);
         if (nw && clockMs - nw.t < NO_WAY_MS) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }   // (found none there a little while ago)
         const C = Math.min(4, Math.max(1, d0 / 160)), pad = Math.min(0.5, C * 0.5), wide = { ...B, r: B.r + pad };
         const base = r.id === 'lantern' ? lanternCost(r.mo.bad) : swimWay ? swimCost : walkCost;
         const costFor = (body: typeof B, f = base) => (x: number, z: number) => { const c = f(x, z); return isFinite(c) && solids.hit(x, z, body, G(x, z)) ? Infinity : c; };
         // (a long way keeps a margin round what is solid; where the only way is a narrow gap, it goes through at its own width)
-        // (still looking, from here to there: on with it, not begun again)
-        let S = (r.mo as any).search as { by: Search; tx: number; tz: number; x: number; z: number; t: number } | undefined;
-        if (S && (clockMs - S.t > 60e3 || Math.hypot(S.tx - tx, S.tz - tz) > 0.25 || Math.hypot(S.x - r.pos.x, S.z - r.pos.z) > 0.5)) S = undefined;
+        // (still looking, from here to there: on with it, not begun again. On the same errand and the same leg of it, though the one
+        // it goes to has walked on: finished for where it was begun for — begun again at every quarter of a metre it never ended,
+        // Lantern standing for as long as Dot walked; science on #221, 12/25)
+        const leg = (r.task as any)?.via ?? '';
+        let S = (r.mo as any).search as { by: Search; tx: number; tz: number; x: number; z: number; t: number; task: unknown; leg: string } | undefined;
+        if (S && (clockMs - S.t > 60e3 || ((S.task !== r.task || S.leg !== leg) && Math.hypot(S.tx - tx, S.tz - tz) > 0.25) || Math.hypot(S.x - r.pos.x, S.z - r.pos.z) > 0.5)) S = undefined;
         let pts = S ? null : d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
           ?? (B !== BODY[r.id] ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id])) : null)
           ?? (r.sp.swims && base !== swimCost ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B, swimCost)) : null)
@@ -3299,16 +3308,17 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (!pts) {
           const own = costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost);
           S ??= { by: searchAll(r.pos.x, r.pos.z, tx, tz, [...(d0 > 20 ? [{ cost: own, wide: true }] : []),
-            ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...(d0 <= 640 ? otherGrids(own) : [])]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs };
+            ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...(d0 <= 640 ? otherGrids(own) : [])]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs, task: r.task, leg };
           S.t = clockMs;
           if (!stepSearch(S.by, Math.max(SEARCH_FRAME, SEARCH_S * dt))) { (r.mo as any).search = S; (r.mo as any).lastPlan = undefined; r.path = undefined; r.went = 'looking'; r.walk = 0; return false; }
           pts = S.by.way;
         }
         (r.mo as any).search = undefined; if (r.went === 'looking') r.went = undefined;
-        (r.mo as any).lastPlan = { t: clockMs, tx, tz, pts: pts ? pts.map((q) => [q[0], q[1]]) : null };
-        if (pts) wayFound(r, tx, tz); else noteNoWay(r, tx, tz, false);
+        const gx = S ? S.tx : tx, gz = S ? S.tz : tz;   // (where it was looked for, which is where it leads)
+        (r.mo as any).lastPlan = { t: clockMs, tx: gx, tz: gz, pts: pts ? pts.map((q) => [q[0], q[1]]) : null };
+        if (pts) wayFound(r, gx, gz); else noteNoWay(r, gx, gz, false);
         if (!pts) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }
-        r.path = { pts, tx, tz, t: clockMs };
+        r.path = { pts, tx: gx, tz: gz, t: clockMs };
       }
       const pts = r.path!.pts;
       while (pts.length > 1 && Math.hypot(pts[0][0] - r.pos.x, pts[0][1] - r.pos.z) < 0.9) pts.shift();
