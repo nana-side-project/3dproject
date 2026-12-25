@@ -3,17 +3,18 @@
 // stood in for by the next finer one. Everything of three.js's is made here, inside quietly(): none of the world's chance
 // is drawn, now or at the first frame (the joints' picture is made here too).
 import * as THREE from 'three';
-import { loadModelFile, quietly } from '../../render/model-file';
+import { quietly } from '../../render/model-file';
+import { modelFile } from '../../render/models2';
 import { actorCaster, actorMaterial, heldBall, newSkin, type Skin } from './material';
 import type { Id } from './types';
 
-const FILE: Record<Id, string> = { dot: 'dot', lantern: 'lantern', rakko: 'rakko', kame: 'kamemaru' };
+export const FILE: Readonly<Record<Id, string>> = { dot: 'dot', lantern: 'lantern', rakko: 'rakko', kame: 'kamemaru' };
 const TALL: Record<Id, number> = { dot: 1.2, lantern: 1.1, rakko: 1.1, kame: 0.9 };
 export const LEVELS = ['near', 'mid', 'far'] as const; export type Level = 0 | 1 | 2 | 3;   // (3: none of it)
 export interface NewBody { id: Id; root: THREE.Object3D; skin: Skin; parts: THREE.SkinnedMesh[][]; shadow: THREE.SkinnedMesh[]; level: Level; show(level: Level): void; tris: number[]; dispose(): void }
 
-export async function loadBody(id: Id, base = import.meta.env?.BASE_URL ?? './'): Promise<NewBody> {
-  const g = await loadModelFile(`${base}models/${FILE[id]}.glb`);
+export async function loadBody(id: Id): Promise<NewBody> {
+  const g = await modelFile(FILE[id]);
   return quietly(() => dress(id, g.scene));
 }
 /** (inside quietly) */
@@ -60,8 +61,8 @@ function snug(p: THREE.SkinnedMesh[]) {
 
 /** Things of their own (tools, a slate, a stone) from a file of the kit, by name, the near shape of each (and the middle
  *  one, if `mid`: not shown until props.ts asks for it), dressed as the bodies are: `wood__near__end` is part of `wood`. A thing within another (the stars on the slate) comes along inside it. */
-export async function loadThings(file: string, mid = false, base = import.meta.env?.BASE_URL ?? './'): Promise<Map<string, THREE.Object3D>> {
-  const g = await loadModelFile(`${base}models/${file}.glb`), out = new Map<string, THREE.Object3D>();
+export async function loadThings(file: string, mid = false): Promise<Map<string, THREE.Object3D>> {
+  const g = await modelFile(file), out = new Map<string, THREE.Object3D>();
   quietly(() => {
     const skin = newSkin(), mats = new Map<THREE.Material, THREE.Material>(), away: THREE.Object3D[] = [];
     g.scene.traverse((o) => { if (mid && /__mid$/.test(o.name)) { o.visible = false; o.parent!.userData.mid = true; } else if (/__(mid|far|shadow|hull)$/.test(o.name)) away.push(o); const m = o as THREE.Mesh; if (!m.isMesh) return; const m0 = m.material as THREE.MeshPhysicalMaterial; let k = mats.get(m0); if (!k && m.geometry.attributes.normal) mats.set(m0, k = actorMaterial(m0, m.geometry, skin, true, file.startsWith('rakko'))); if (k) m.material = k; });

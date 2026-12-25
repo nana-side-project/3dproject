@@ -66,7 +66,7 @@ URL のハッシュだけを変更した場合も `hashchange` から世界を�
 - 描いている位置は最大で約1 m、島の位置と違う（手が仕事に届くため）。島の判断は島の位置で行う。
 - 体のどれかが読めない・動かせないときは、その住人だけ古い体に戻る。
 - 手に持つ物・作業中の物は、モデルバンクの同じモデル（`things2`）か、建てた物の部材（`built2` の `piece()`）で描く。どの名前がどのモデルかは `acting/made.ts` の表だけに書く。手の計算は今の形（大きさの記録）のまま、描く形だけを替える。モデルのない物（果物・種・石板・掘った穴・切った竹1本・蒸留器の細い柱）は acting 自身の形。
-- 道具・胸の石と食べ物・箱は体と同じファイル群（`dot-dogu`・`rakko-ishi`・`rakko-tabemono`・`lantern-slate`）から読む。体と acting だけが使うファイルは `object.json` に `"bank": false` と書き、バンクの一覧（`manifest.json`）に入れない。
+- 道具・胸の石と食べ物・箱は体と同じファイル群（`dot-dogu`・`rakko-ishi`・`rakko-tabemono`・`lantern-slate`）から読む。体と acting だけが使うファイルは `object.json` に `"bank": false` と書く。一覧（`manifest.json`）には大きさと `own` の印だけが載り、バンクは出さない。体は景色より先に取り寄せ（`modelsFirst`）、失敗したら間をあけて3回まで取り直す。
 - 光はバンクのモデルと同じ式（夜の色・火・影・まわりからの薄暗さ）。片方を変えたらもう片方も変える（`acting/material.ts` と `render/models2-mat.ts`）。
 - 確認：`npm run check:acting:life`（`tools/lab/life-guard/acting-life.ts`。新しい体の有無で乱数・暮らし・保存が同じ。ブラウザが要るので手で回し、夜間の検査には入れない）、`scripts/acting-launch-check.ts`、`scripts/acting-check.ts`（手・足・関節の数値。**まだ全部は通らない**：いま落ちている数を検査ごとに `scripts/fixtures/acting/known.json` に控え、夜間の検査は数が増えたときに落ちる。緑でも「全部合格」ではない。減ったら `KNOWN=write` で控えを下げる）、`tools/lab/acting-live.mts`（島での連続写真）、`tools/lab/join-look.cjs`（島での1枚ずつ。だれが何をどの形で持っているか、古い体が描かれていないか、描画数も出す）。
 

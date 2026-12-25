@@ -25,9 +25,12 @@ export function quietly<T>(f: () => T): T {
 const TURNS = 20000;   // (how many turns of the microtask queue a build may take: a large file takes some hundreds)
 
 interface Parts { buf: ArrayBuffer; pictures: ImageBitmap[] }
+const ahead = new Map<string, Promise<Parts>>();
+/** A file and its pictures fetched beforehand, nothing built: the next loadModelFile of the same address takes it. Resolves when it is here or could not be had (then it is asked for again). */
+export async function fetchAhead(url: string): Promise<void> { if (!ahead.has(url)) ahead.set(url, partsOf(url)); try { await ahead.get(url); } catch { ahead.delete(url); } }
 
 export async function loadModelFile(url: string): Promise<GLTF> {
-  const { buf, pictures } = await partsOf(url);
+  const had = ahead.get(url); ahead.delete(url); const { buf, pictures } = await (had?.catch(() => partsOf(url)) ?? partsOf(url));
   const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
   await MeshoptDecoder.ready;
   // (a turn of its own: nothing of the world's is waiting in this one. By a message and not a timer: under app-check.ts's

@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import { U } from './common';
 import { LOOK2 } from './look';
 import { look2Before, look2Gone, look2Movers, look2Others, look2Plants } from './light2';
-import { loadModelFile, quietly } from './model-file';
+import { fetchAhead, loadModelFile, quietly } from './model-file';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { castStuff, M2ZOOM, stuffMat, type Stuff, type Use } from './models2-mat';
 import { frustumOf, inView, LENS, lensZoom, standAs, standFor } from '../ocean/plant-cull';
 export type { Use } from './models2-mat';
@@ -34,7 +35,8 @@ export const MODELS2 = LOOK2 && typeof document !== 'undefined' && asked !== '0'
 const only = asked && asked !== '0' && asked !== '1' ? new Set(asked.split(',')) : null;
 
 /* ---------- the files ---------- */
-interface Entry { file: string; bytes: number; upto: { near: number; mid: number }; anchors: Model['anchors']; sway: boolean }
+/** own: read by code of its own (the residents' bodies, robots/acting/bodies.ts), never by the bank. */
+interface Entry { file: string; bytes: number; own?: true; upto: { near: number; mid: number }; anchors: Model['anchors']; sway: boolean }
 type Slot = { model: Model | null; failed: boolean; wait: ((m: Model) => void)[] };
 const slots = new Map<string, Slot>(), pictures = new Map<string, THREE.Texture>(), queue: string[] = [];
 let list: Promise<Record<string, Entry>> | null = null, renderer: THREE.WebGLRenderer | null = null, camera: THREE.Camera | null = null, tiers: () => boolean = () => false, busy = 0;
@@ -58,18 +60,31 @@ export function derive(id: string, from: string, make: (m: Model) => Model) {
   if (!MODELS2 || slots.has(id)) return; const s: Slot = { model: null, failed: false, wait: [] }; slots.set(id, s);
   bank(from, (m) => { try { s.model = quietly(() => make(m)); } catch (x) { console.error('model', id, x); s.failed = true; s.wait.length = 0; return; } for (const f of s.wait.splice(0)) try { f(s.model); } catch (x) { console.error('model', id, x); } });
 }
-function next() { while (renderer && busy < 2 && queue.length) { busy++; void fetchOne(queue.shift()!).finally(() => { busy--; next(); }); } }
+/** What the manifest says of a file, and its address: one for whoever asks, with its size in it, so that a file made anew is not taken from an old cache. */
+async function entryOf(id: string): Promise<Entry | undefined> {
+  list ??= fetch(`${base()}models/manifest.json`).then((r) => { if (!r.ok) throw Error('manifest: ' + r.status); return r.json(); });
+  return (await list.catch((x) => { list = null; throw x; }))[id];
+}
+const addressOf = (id: string, e?: Entry) => (e ? `${base()}${e.file}?${e.bytes}` : `${base()}models/${id}.glb`);
+/** Asked for up to four times, 2, 6 and 18 seconds apart: a line that drops for a moment costs nobody their model. */
+async function patiently<T>(f: () => Promise<T>): Promise<T> { for (let t = 0; ; t++) try { return await f(); } catch (x) { if (t > 2) throw x; await later(2000 * 3 ** t); } }
+/** A file of public/models for code that reads it itself (robots/acting/bodies.ts): the bank's address, and as patiently. */
+export const modelFile = (id: string): Promise<GLTF> => patiently(async () => loadModelFile(addressOf(id, await entryOf(id))));
+/** These before the scenery: fetched at once, nothing built yet (their own code does that, by modelFile), while the bank
+ *  waits for them — for so long at most: a slow line does not keep the island in its old shapes. */
+export function modelsFirst(ids: string[]) {
+  if (!ids.length) return; held++;
+  void Promise.race([Promise.allSettled(ids.map(async (id) => fetchAhead(addressOf(id, await entryOf(id))))), later(FIRST_MS)]).then(() => { held--; next(); });
+}
+let held = 0; const FIRST_MS = 20000;
+function next() { while (renderer && !held && busy < 2 && queue.length) { busy++; void fetchOne(queue.shift()!).finally(() => { busy--; next(); }); } }
 async function fetchOne(id: string) {
   const s = slots.get(id)!;
-  for (let t = 0; ; t++) {
-    try {
-      list ??= fetch(`${base()}models/manifest.json`).then((r) => { if (!r.ok) throw Error('manifest: ' + r.status); return r.json(); });
-      const e = (await list.catch((x) => { list = null; throw x; }))[id]; if (!e) { console.warn('no model called', id); s.failed = true; return; }
-      const g = await loadModelFile(`${base()}${e.file}?${e.bytes}`), m = quietly(() => read(id, e, g.scene)); s.model = m;
-      for (const f of s.wait.splice(0)) try { f(m); } catch (x) { console.error('model', id, x); }
-      return;
-    } catch (x) { if (t > 2) { console.warn('model not loaded; as it was:', id, x); s.failed = true; s.wait.length = 0; return; } await later(2000 * 3 ** t); }
-  }
+  try {
+    const m = await patiently(async () => { const e = await entryOf(id); if (!e || e.own) return null; const g = await loadModelFile(addressOf(id, e)); return quietly(() => read(id, e, g.scene)); });
+    if (!m) { console.warn('no model called', id); s.failed = true; s.wait.length = 0; return; } s.model = m;
+    for (const f of s.wait.splice(0)) try { f(m); } catch (x) { console.error('model', id, x); }
+  } catch (x) { console.warn('model not loaded; as it was:', id, x); s.failed = true; s.wait.length = 0; }
 }
 const share = (t: THREE.Texture | null | undefined): THREE.Texture | null => {
   if (!t) return null; const had = pictures.get(t.name); if (had) { if (had !== t) t.dispose(); return had; }

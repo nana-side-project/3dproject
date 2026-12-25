@@ -4,11 +4,12 @@
 // ?act=dot,rakko : only these get their new body (a look at one part's work, or to leave out one that fails).
 import * as THREE from 'three';
 import { quietly } from '../../render/model-file';
+import { modelsFirst } from '../../render/models2';
 import { look2Movers } from '../../render/light2';
 import type { ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
-import { loadBody, loadThings, type Level, type NewBody } from './bodies';
+import { FILE, loadBody, loadThings, type Level, type NewBody } from './bodies';
 import { dot, useStage } from './dot';
 import { kame, heldOf, thingAt, rolls, FIND_R } from './kamemaru';
 import type { Land } from './land';
@@ -92,7 +93,9 @@ export function makeActing(w: Land): OnIsland {
       });
     } catch (e) { console.warn(`acting: ${id} keeps its old body —`, e); }
   }
-  // (asked for at the first update, never while the island is being built: the loader lends chance a stream of its own while it
+  // (fetched now and before the scenery: they are what people come to see. Nothing is built of them yet)
+  modelsFirst([['dot', 'dot-dogu'], ['lantern', 'lantern-slate'], ['rakko', 'rakko-tabemono'], ['kame']].filter(([id]) => wanted(id as Id)).flatMap(([id, ...more]) => [FILE[id as Id], ...more]));
+  // (built at the first update, never while the island is being built: the loader lends chance a stream of its own while it
   // unpacks, and whatever of the building went on in between would draw from that one. tools/lab/life-guard/acting-life.ts)
   const load = async () => {
     const own = async (id: Id, file: string, mid = false) => wanted(id) ? loadThings(file, mid).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
