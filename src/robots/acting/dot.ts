@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Deed, type Ev, type Gesture, type Ground, type HandGoal, type Id, type Hands, type Host, type Props, type Rig, type Shape, type Sign, type Snap, type Tint, type V3, type Work } from './types';
 import type { Body, Limb } from './rig';
 import { applyBase } from './plain';
-import { forkLength, passOn } from './props';
+import { BOTH as BOTH_HOLD, GIVEN, forkLength, passOn, type Thing } from './props';
 import { built, deedOf, itemNear, passer, sea } from './deeds';
 import { people } from './state';
 import { clamp, euler, exact, frameOf, hk, lerp, noise, sm, sm5, twoBone, wrap } from './math';
@@ -243,11 +243,12 @@ function pick(s: Snap, c: Chan, h: Hands, props: Props, kind: string, from: Pose
   const R = rideOf(kind), W = massOf(R), [a, b] = dot.timing.pick, d = lerp(0.42, 0.52, W), m = lerp(0.6, 0.72, W), e = lerp(0.78, 0.9, W), u = t / dur, low = from.p.y < 0.3;
   const q = clamp((u - d) / (m - d)), A = q ** lerp(1, 1.6, W) * q * (3 - 2 * q), B = sm5(m - 0.02, e, u), down = eager(clamp(u / b)), legs = down * (1 - 0.75 * A - 0.25 * B), back = down * (1 - 0.15 * A - 0.85 * B);
   const slack = W * span(u, b + 0.02, b + 0.07, d - 0.03, d + 0.02), pull = W * span(u, d - 0.05, d + 0.02, d + 0.07, m), heave = W * span(u, m - 0.02, m + 0.08, e - 0.08, e + 0.03), sinks = W * span(u, e - 0.07, e, e + 0.01, 1.02);
-  if (low) { const k = mem.calm; hipAt(c, 0, -0.15 * legs * k, -0.125 * legs * k); hips(c, 41 * back * k); chest(c, 15 * back * k); } else { lean(c, 5 * back); chest(c, 14 * back); }
+  if (low) { const k = mem.calm; hipAt(c, 0, -0.16 * legs * k, -0.125 * legs * k); hips(c, 40 * back * k); chest(c, 13 * back * k); const up = sm(b - 0.08, b + 0.08, u); head(c, (-12 - 12 * up) * back * k, 0, 7 * back * k); } else { lean(c, 5 * back); chest(c, 14 * back); }
   burden(c, R, B); hipAt(c, 0, 0.018 * slack - 0.03 * pull - 0.045 * sinks, -0.02 * pull); chest(c, -6 * slack + 6 * pull - 9 * heave + 5 * sinks); lean(c, -6 * heave); head(c, 5 * pull + 6 * heave - 4 * sinks);
   // (at the length of his arms before his knees, then up)
   onChest(P2, R.at); setPose(P4, lerp(from.p.x, P2.p.x, 0.6), low ? lerp(0.32, 0.15, W) : (from.p.y + P2.p.y) / 2 + 0.03, low ? Math.max(0.25, from.p.z - 0.03) : lerp(from.p.z, P2.p.z, 0.75)); mixPose(P3, from, P2, 0.3 * A + 0.7 * B); P3.p.copy(from.p).addScaledVector(_a.copy(P4.p).sub(from.p), A).addScaledVector(_a.copy(P2.p).sub(P4.p), B);
-  const up = 0.5 * A + 0.5 * B; lookAt(c, P3.p.x, P3.p.y, P3.p.z, (1 - 0.75 * sm(e - 0.1, 1, u)) * sm(-0.02, a, u + 0.02));
+  const up = 0.5 * A + 0.5 * B; lookAt(c, P3.p.x, P3.p.y, P3.p.z, (1 - 0.75 * sm(e - 0.1, 1, u)) * (1 - (low ? 0.6 : 0) * sm(b - 0.06, b + 0.1, u)) * sm(-0.02, a, u + 0.02));   // (once he has it he looks up over it: bent and looking straight down he showed nobody his face)
+  { const tries = Math.max(slack, pull, 0.8 * heave); if (tries > 0) { c[F.open] = Math.min(c[F.open], -0.42 * tries); c[F.wide] += 0.12 * tries; c[F.mouth] = Math.min(c[F.mouth], -0.35 * tries); } dotGlad(c, W * span(u, e - 0.06, e, 0.97, 1.04)); }
   const go = sm5(a * 0.35, b, u), near = sm(b - 0.03, b + 0.02, u), gap = 0.05 * (1 - near);
   // the hands come open from the outside, stop a finger's breadth off, close
   P4.q.copy(P3.q); P4.p.copy(P3.p); P4.p.y -= gap * 0.6; if (go > 0) { clasp(c, h, R, P4, go, false, low ? 1 - sm(0.4, 0.95, up) : 0); for (const x of BOTH) if (h.goals[hand(x)].w > 0) { const g = h.goals[hand(x)], k = 1 - near; turnW(_y, x * 0.035 * k, 0, 0); g.p.x += _y.x; g.p.z += _y.z; g.claims = near >= 1; fingers(c, x, 'open', k); } }
@@ -431,22 +432,23 @@ function shoulderHands(c: Chan, h: Hands, o: Pose, u: number) {
   const a = near(lerp(0.24, 0.262, u), lerp(0.3, 0.19, u)), b = near(-0.02, 0.32), r = 0.05, e = sm(0, 0.12, u);
   palm(h, 1, a.x, a.y - r, a.z, -0.6, 0.5, 0.3, 0, 1, 0.15, e, true); elbow(c, 1, 0.75, -0.9, 0.3, u); fingers(c, 1, 'hook'); const w = 1 - sm(0.55, 0.8, u); if (w > 0) { palm(h, -1, b.x, b.y - r * 0.8, b.z - 0.02, 0.6, 0.3, 0.7, 0, 0.9, 0.4, e, w >= 0.999); h.goals[1].w *= w; elbow(c, -1, 0.8, -0.6, -0.4); fingers(c, -1, 'hook'); }
 }
+const OVER = 0.14;   // (how much higher a log is carried over the bench)
 /** Plane: sole on the wood all the way, the whole body goes along; the right hand keeps the log. */
 const craft: Act = (s, c, h, props, w, m) => {
   const R = RIDE.wood, axis = _A0.set(1, 0, 0).applyQuaternion(_q.set(w.q.x, w.q.y, w.q.z, w.q.w).premultiply(_q2.setFromAxisAngle(UP, -mem.g.head))); if (axis.x < 0) axis.negate(); const yaw = Math.atan2(-axis.z, axis.x), bed = m.y, p = s.p, l = left(s);
   const made = FORM[rideOf('piece').shape] ?? FORM.beam, grown = sm(0.04, 0.9, p) * (s.ends === 'world' ? 0 : 1), half = lerp(0.038, made?.flat ? 0.03 : 0.045, grown), lay = setPose(P1, m.x, bed + half, m.z, 0, yaw, 0), q = { p: lay.p.clone(), q: lay.q.clone() };
   // the log goes down on the bench, hands on it
   const down = sm5(0.3, 1.5, s.t), away = s.ends === 'world' ? 0 : clamp(1 - l / 2.1), CH1 = chapter(s, [1.1, 0.35, 1, 0.45, 0.4], 3.1, 4.5), look1 = CH1.i === 3 && !s.quick ? span(CH1.u, 0.05, 0.3, 0.75, 0.95) : 0, turn = CH1.i === 1 ? CH1.u : CH1.i > 1 ? 1 : 0, sweep = CH1.i === 4 || (s.quick && CH1.i === 3) ? span(CH1.t, 0.1, 0.6, CH1.len - 0.8, CH1.len - 0.2) : 0;
-  onChest(P2, R.at); if (s.t < 1.5) { mixPose(P3, P2, q, down, 0.04); show(props, 'held', 'wood', P3); clasp(c, h, R, P3, 1, false); chest(c, 8 * down); lookAt(c, m.x, bed, m.z, sm(0, 0.4, s.t)); if (down >= 0.98) return; return; }
+  onChest(P2, R.at); P2.p.y += OVER; if (s.t < 1.5) { mixPose(P3, P2, q, down, 0.04); show(props, 'held', 'wood', P3); clasp(c, h, R, P3, 1, false); chest(c, 8 * down); lookAt(c, m.x, bed, m.z, sm(0, 0.4, s.t)); if (down >= 0.98) return; return; }
   const roll = turn * Math.PI * (CH1.i > 1 ? 1 : 1), log: Pose = { p: q.p, q: q.q.clone().multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), roll)) }; if (look1 > 0) { log.p = q.p.clone(); log.p.y += 0.07 * look1; log.p.z += 0.05 * look1; log.q.multiply(_q.setFromAxisAngle(_b.set(0, 1, 0), -0.5 * look1)); }
-  const planing = CH1.i === 0 || CH1.i === 2, per = s.quick ? 0.75 : 0.9, phase = CH1.t / per, f = phase % 1, fwd = f < 0.58 ? sm(0, 0.58, f) : 1 - sm5(0.6, 1, f), press = f < 0.58 ? 1 : 0, on = planing ? sm(0, 0.5, CH1.t) * sm(0, 0.5, CH1.len - CH1.t) : 0;
+  const planing = CH1.i === 0 || CH1.i === 2, per = s.quick ? 0.75 : 0.9, strokes = 4 * per, round = strokes + 1.7, rt = planing && !s.quick ? CH1.t % round : 0, sight = span(rt, strokes + 0.15, strokes + 0.55, round - 0.4, round - 0.05), phase = (planing && !s.quick ? rt : CH1.t) / per, f = phase % 1, fwd = f < 0.58 ? sm(0, 0.58, f) : 1 - sm5(0.6, 1, f), press = f < 0.58 ? 1 : 0, on = planing ? sm(0, 0.5, CH1.t) * sm(0, 0.5, CH1.len - CH1.t) * (s.quick ? 1 : (CH1.t < round ? 1 : sm(0, 0.35, rt)) * (1 - sm(strokes - 0.12, strokes + 0.3, rt))) : 0;   // (four strokes, then he looks along what they did)
   const kit = kitOf(s, 1.5, s.ends === 'world' ? -1 : 4.1);
   const go_ = (q: number) => lerp(-0.04, 0.24, q < 0.58 ? sm(0, 0.58, q) : 1 - sm5(0.6, 1, q)), o = _T, along = lerp(-0.04, 0.24, fwd), top = bed + half * 2 + (planing ? 0.03 * (1 - on) + (1 - press) * 0.006 : 0.05); o.p.set(m.x + axis.x * along, top, m.z + axis.z * along - (1 - on) * 0.05); o.q.setFromAxisAngle(UP, yaw + Math.PI / 2); if (press) o.q.multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), 0));
   const rest = 1 - on; if (rest > 0) o.p.lerp(_c.set(m.x + 0.3, bed + 0.001, m.z - 0.1), sm(0, 1, rest)), o.p.y += 0.06 * Math.sin(rest * Math.PI);   // (between strokes it lies on the bench by his left, under his hand)
   lead[0].copy(axis).multiplyScalar((go_((phase + 0.14 / per) % 1) - along) * on);
   // low over the work on bent knees; hips go over the forward foot with the stroke, the back stretches after it, and he draws the lot home
   const deep = sm(1.6, 2.8, s.t) * sm(2.1, 3.4, l), go = (fwd - 0.4) * on; braced(c, sm(1.7, 2.7, s.t) * sm(2.2, 3.2, l), 0.02, -0.02, 0.125);
-  hipAt(c, 0.095 * go, (-0.035 - 0.012 * press * on) * deep, -0.09 * deep); hips(c, 4 + 10 * deep, 12 * go); chest(c, 3 + 4 * deep + 4 * fwd * on, lerp(-14, 22, fwd) * on, -7 * go); head(c, -20 * deep);
+  hipAt(c, 0.095 * go, (-0.022 - 0.012 * press * on) * deep, -0.035 * deep); hips(c, 4 + 3 * deep, 12 * go); chest(c, 3 + 1 * deep + 4 * fwd * on, lerp(-14, 22, fwd) * on, -7 * go); head(c, (-22 + 18 * sight) * deep, 0, -9 * deep * (1 - look1));   // (no lower than this, and the head a little to the side: the plane goes by below his mouth)
   if (kit.reach > 0 || kit.has && kit.k < 1) fetches(c, kit.reach, kit.k, kit.has);
   if (s.t < 2.1) clasp(c, h, R, log, 1, false);   // (his hand goes from the log to the pack)
   if (kit.reach > 0 && !kit.has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, kit.reach); fingers(c, 1, 'open', kit.reach); } if (kit.reach > 0) elbow(c, 1, 0.8, 0.9, 0.35, kit.reach);
@@ -462,9 +464,9 @@ const craft: Act = (s, c, h, props, w, m) => {
     else show(props, 'held', 'wood', log)?.mesh?.scale.set(len / 0.84, half / 0.038, made?.flat ? lerp(1, 2.2, grown) : half / 0.038); }
   const hx = m.x - axis.x * 0.27, hz = m.z - axis.z * 0.27; palm(h, -1, hx, bed + half * 2 + (look1 ? 0.07 * look1 : 0), hz, 0.15, -0.1, 1, 0, -1, 0, 1, look1 === 0); fingers(c, -1, 'hook'); elbow(c, -1, 0.9, 0.1, -0.6);
   if (turn > 0 && turn < 1) { const t2 = Math.sin(turn * Math.PI); chest(c, 0, 0, 0); h.goals[1].p.y += 0.015 * t2; }
-  if (look1 > 0) { hipAt(c, 0, -0.03 * look1, -0.02 * look1); head(c, 0, 0, -9 * look1); eyes(c, 1 - 0.35 * look1); lookAt(c, m.x + 0.25, bed + 0.2, m.z, look1); } else lookAt(c, m.x + axis.x * along * 0.8 * on, bed + 0.05, m.z, 1);
+  if (look1 > 0) { hipAt(c, 0, -0.03 * look1, -0.02 * look1); head(c, 0, 0, -9 * look1); eyes(c, 1 - 0.35 * look1); lookAt(c, m.x + 0.25, bed + 0.2, m.z, look1); } else { lookAt(c, m.x + axis.x * lerp(along * on, 0.32 - 0.4 * sm(strokes + 0.5, round - 0.3, rt), sight), bed + 0.05, m.z + 0.1 * deep, 1); if (sight > 0) { hips(c, 0, 0, 5 * sight); head(c, 0, 0, 12 * sight); c[F.open] = Math.min(c[F.open], -0.3 * sight); } }
   if (sweep > 0) { const q2 = wave(CH1.t, 1.1); palm(h, 1, m.x + 0.12 + 0.16 * q2, bed + half * 2 + 0.05, m.z - 0.02, -0.8, -0.15, 0.6, 0, -1, 0, sweep); fingers(c, 1, 'flat', sweep); if (CH1.t % 1.1 < 0.1) chips(props, s, 5000 + Math.floor(CH1.t / 1.1), m.x + 0.1, bed + 0.06, m.z, 0.9, 0.3, 0.2, 5, SHAVE, WOOD, 0.4); }
-  if (planing && on > 0.9 && press && f > 0.12) chips(props, s, Math.floor(s.t / per) + 10, m.x + axis.x * along, top + 0.05, m.z + axis.z * along, 0.1, 0.8, -0.35, 2, SHAVE, 0xe6cfa2, 0.5);
+  if (planing && on > 0.9 && press && f > 0.12) chips(props, s, Math.floor(s.t / per) + 10, m.x + axis.x * along, top + 0.05, m.z + axis.z * along, 0.1, 0.9, -0.3, 3, SHAVE, 0xe6cfa2, 0.5);
   if (away > 0) { liftOn(P3, { p: log.p.clone(), q: log.q.clone().multiply(_q.setFromAxisAngle(_b.set(0, 0, 1), -Math.PI / 2)) }, away); show(props, 'held', rideOf('piece').shape, P3); shoulderHands(c, h, P3, away); chest(c, -8 * away, 16 * span(away, 0.1, 0.4, 0.6, 1)); }
 };
 
@@ -806,13 +808,16 @@ function faceOf(s: Snap, c: Chan) {
   if (s.arrived && s.act === 'work') { self.jobT = self.kind === s.kind ? self.jobT + s.dt : 0; self.kind = s.kind; if (self.jobT > 40) self.longAt = s.now; }
 }
 
+/** Something is well: his eyes a little narrower, the mouth wider, his light up. Small, and only for a moment. */
+export const dotGlad = (c: Chan, k: number) => { if (k <= 0) return; c[F.open] = Math.min(c[F.open], -0.38 * k); c[F.mouth] = Math.max(c[F.mouth], 0.7 * k); c[CH.light] = Math.max(c[CH.light], 1 + 0.45 * k); };
+
 function gestureOf(g: Gesture, age: number, s: Snap, c: Chan, h: Hands) {
   mem.hands = h; const u = age / g.dur, on = sm(0, 0.22, age) * (1 - sm(g.dur - 0.35, g.dur, age)), no = full(s), l = s.line ?? s.hears, conv = l?.conv ?? 0, z: S1 = hk(conv, 3) < 0.5 ? 1 : -1, sits = c[CH.feet] < 0.5, lone = !no && !sits;
   const to = l?.to ? people.get(l.to) : null, at = g.at, b = at ? bear(at) : 0;
   switch (g.name) {
     case 'greet': {
       const far = to ? Math.hypot(to.x - s.x, to.z - s.z) > 6 : false, q = free1(to ? bear(to) : 0); if (no) { chest(c, -7 * on); hipAt(c, 0, 0.012 * on, 0); head(c, -5 * on); return; }
-      if (s.meet === 0) { const k = once(age, 0.35, Math.min(g.dur, 2.2) - 0.4, Math.min(g.dur, 2.2)), w = Math.sin(clamp((age - 0.35) / 1.4) * Math.PI * 6); air(c, q, 0.44 + 0.055 * w, 0.84, 0.05, 0.25 + 0.35 * w, 0.95, 0, 0, 0, 1, k, 'open'); elbow(c, q, 1, -0.5, -0.1, k); chest(c, -2 * k, 0, -q * 5 * k); head(c, -3 * k, 0, q * 5 * k); return; }
+      if (s.meet === 0) { const k = once(age, 0.35, Math.min(g.dur, 2.2) - 0.4, Math.min(g.dur, 2.2)), w = Math.sin(clamp((age - 0.35) / 1.4) * Math.PI * 6); dotGlad(c, k); air(c, q, 0.52 + 0.085 * w, 0.8 - 0.02 * w * w, 0.04, 0.3 + 0.5 * w, 0.95, 0, 0, 0, 1, k, 'open'); elbow(c, q, 1, -0.5, -0.1, k); chest(c, -2 * k, 0, -q * 5 * k); head(c, -3 * k, 0, q * 5 * k); return; }
       const k = once(age, 0.25, 1.0, 1.4); air(c, q, 0.33, (far ? 0.82 : 0.67), 0.15, 0.15, 1, 0.05, 0, 0, 1, k, 'open'); elbow(c, q, 0.8, -0.8, -0.3, k); head(c, -4 * k); return;
     }
     case 'ask': head(c, 0, 0, z * 20 * on); if (lone) { const k = once(age, 0.3, Math.min(g.dur, 2) - 0.4, Math.min(g.dur, 2)); air(c, -z as S1, 0.34, 0.5, 0.2, 0.5, 0.1, 0.8, 0.1, 1, 0.1, k, 'open'); } return;
@@ -941,7 +946,11 @@ export const dot: Character = {
     const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h); arrive(h);
   },
   load(s, c, h) {
-    if (busyHands) return;  const R = rideOf(s.holding); burden(c, R); clasp(c, h, R, R.at); if (stage) show(stage, 'held', R.shape, R.at, 1, true); arrive(h);
+    if (busyHands) return; const R = rideOf(s.holding), over = OVER * (s.kind === 'craft' && !s.arrived && s.speed > 0.02 ? 1 - sm(0.35, 1.0, s.togo) : 0), at = over > 0 ? setPose(P4, 0, 0, 0) : R.at; if (at !== R.at) { at.p.copy(R.at.p); at.q.copy(R.at.q); at.p.y += over; }   // (up over the edge of the bench as he comes to it)
+    const T = stage ? show(stage, 'held', R.shape, at, 1, true) as unknown as Thing | null : null, g = T ? T.given : 9, k = sm(BOTH_HOLD, GIVEN, g);
+    burden(c, R, k); if (T && k < 1) { lean(c, 4 * (1 - k));  }
+    // (out of another's hands: his own stay on it all the way from there to where he carries it)
+    if (T && k < 1 && T.f.on === 'root') { P4.p.copy(T.f.p); P4.q.copy(T.f.q); clasp(c, h, R, P4, 1, false); } else clasp(c, h, R, at); arrive(h);
   },
   face(s, c, tint: Tint) { state(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,
@@ -968,7 +977,7 @@ function workOf(s: Snap, host: Host): Work | null {
     case 'take': case 'woodtake': { const q = slot('stack'); return R(0.3, 0.9, 'wood', q?.at ?? v3(s.tx, y + 0.05, s.tz), q?.q ?? IDQ); }
     case 'wallfetch': { const q = slot('pile'); return R(0.3, 0.9, 'stone', q?.at ?? v3(s.tx, y + 0.11, s.tz)); }
     case 'husk-clear': case 'cord-clear': case 'sail-clear': case 'cord-takein': case 'sail-takein': { const q = slot(s.kind.split('-')[0]); return R(0.32, 0.9, s.kind[0] === 'h' ? 'husk' : 'grass', q?.at ?? v3(s.tx, y + 0.08, s.tz)); }
-    case 'craft': { const b = slot('bench'); return R(0.36, 0.75, 'wood', b?.at ?? v3(s.tx, y + 0.495, s.tz), b?.q ?? IDQ, 'plane'); }
+    case 'craft': { const b = slot('bench'); return R(0.36, 1.0, 'wood', b?.at ?? v3(s.tx, y + 0.495, s.tz), b?.q ?? IDQ, 'plane'); }
     case 'chop': case 'fell': case 'fuel': { const x = typeof s.data.x === 'number' ? s.data.x : s.tx, z = typeof s.data.z === 'number' ? s.data.z : s.tz; return R(0.57, 1.3, 'tree', v3(x, host.ground(x, z), z), IDQ, 'axe'); }
     case 'till': case 'plant': case 'replant': case 'harvest': case 'harvest-early': { const x = typeof s.data.x === 'number' ? s.data.x : s.tx, z = typeof s.data.z === 'number' ? s.data.z : s.tz, d = s.kind === 'till' ? 0.5 : s.kind[0] === 'h' ? 0.4 : 0.38; return R(d, 1.3, 'plot', v3(x, host.ground(x, z), z), IDQ, s.kind === 'till' ? 'hoe' : null); }
     case 'place': { const q = slot('hut', mem.n), n = mem.n; const at = q?.at ?? v3(s.tx, y + (n < 4 ? 0.85 : n < 18 ? 1.66 : 0.3), s.tz); return R(n < 4 ? 0.335 : n < 18 ? 0.52 : 0.36, 1.3, hutForm(n), at, q?.q ?? IDQ, n < 4 ? null : n < 18 ? 'fork' : 'hammer', 'fly', n < 4 ? 0.1 : n < 18 ? 0.09 : 0.08); }

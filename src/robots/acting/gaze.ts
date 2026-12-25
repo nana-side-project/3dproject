@@ -6,7 +6,7 @@ import { CH, type Chan, type Character, type Host, type Id, type Rig, type Snap,
 import type { Body } from './rig';
 import type { JobProps } from './props';
 import { eyesOf } from './state';
-import { clamp, noise } from './math';
+import { clamp, noise, sm } from './math';
 
 interface Way { neck: number; head: number; chest: number; yaw: number; up: number; down: number }
 /** How each spreads a look over its joints: shares of neck and head, of the chest; furthest turn, up and down of the head. */
@@ -32,13 +32,14 @@ export class Gaze {
     if (q.w > 0 && (q.w > w || !to)) { to = q.p; w = q.w; share = 1; key = q.key; }
     if (!to && s.look) { to = s.look; w = 0.8; key = 'look'; }
     // (on the way: the thing it goes to in the last second and a half; before that, the way itself, and into a bend)
-    if (!to && s.speed > 0.02 && s.goal) { const near = s.togo < s.speed * 1.5 + 0.1; if (near) { _v.set(s.tx, this.host.ground(s.tx, s.tz), s.tz); w = 0.8; key = 'goal'; if (s.id === 'dot') _v.y = Math.max(_v.y, s.y + 0.85 - 0.42 * Math.max(0.3, s.togo)); /* (never straight down between his own feet: from afar that is a hanging head) */ } else { const m = s.bendIn < s.speed ? s.bendIn + 1.5 : 3; const h = s.head + (s.bendIn < s.speed ? s.bendBy * 0.6 : 0) + 0.12 * noise(s.now * 0.35, 3 + s.id.length); _v.set(s.x + Math.sin(h) * m, s.y + this.rig.height * 0.55, s.z + Math.cos(h) * m); w = 0.5; key = 'way'; } to = _v; }
+    if (!to && s.speed > 0.02 && s.goal) { const near = s.togo < s.speed * 1.5 + 0.1; if (near) { _v.set(s.tx, this.host.ground(s.tx, s.tz), s.tz); w = 0.8; key = 'goal'; if (s.id === 'dot') _v.y = Math.max(_v.y, s.y + 0.85 - 0.42 * Math.max(0.3, s.togo)); /* (never straight down between the feet: from afar that is a hanging head) */ } else { const m = s.bendIn < s.speed ? s.bendIn + 1.5 : 3; const h = s.head + (s.bendIn < s.speed ? s.bendBy * 0.6 : 0) + 0.12 * noise(s.now * 0.35, 3 + s.id.length); _v.set(s.x + Math.sin(h) * m, s.y + this.rig.height * 0.55, s.z + Math.cos(h) * m); w = 0.5; key = 'way'; } to = _v; }
     this.k += ((to ? w : 0) - this.k) * (1 - Math.exp(-s.dt / 0.12)); if (s.jump) this.k = to ? w : 0;
     if (to) {
-      const b = this.rig as Body; b.node('at_look').getWorldPosition(_e); const h = this.root(s), dx = to.x - _e.x, dy = to.y - _e.y, dz = to.z - _e.z, cs = Math.cos(h), sn = Math.sin(h), x = dx * cs - dz * sn, z = dx * sn + dz * cs;
-      const y = Math.atan2(x, Math.max(z, -2)), p = -Math.atan2(dy, Math.max(0.12, Math.hypot(x, z)));
+      const b = this.rig as Body; b.node('at_look').getWorldPosition(_e); const h = this.root(s), dx = to.x - _e.x, dy = to.y - _e.y, dz = to.z - _e.z, cs = Math.cos(h), sn = Math.sin(h), x = dx * cs - dz * sn, z = dx * sn + dz * cs, flat = Math.hypot(x, z), d = Math.hypot(flat, dy);
+      // (right below the face there is no side to turn to, and the head's own turning moves the eye as much as the look: the nearer, the calmer it follows)
+      const y = Math.atan2(x, Math.max(z, -2)) * sm(0.05, 0.22, flat), p = -Math.atan2(dy, Math.max(0.12, flat)), calm = 1 - Math.exp(-s.dt / (0.02 + 0.13 * (1 - sm(0.2, 0.8, d))));
       if (key !== this.key || Math.abs(y - this.yaw) > 0.35 || Math.abs(p - this.pitch) > 0.35) { if (key !== this.key) this.wait = this.ch.timing.delay * 0.7 * (1 + 0.5 * tint.slow); this.key = key; }
-      this.yaw = y; this.pitch = p; if (s.jump) this.wait = 0; if (this.wait > 0) this.wait -= s.dt; else { this.hy = y; this.hp = p; }
+      this.yaw = y; this.pitch = p; if (s.jump) { this.wait = 0; this.hy = y; this.hp = p; } if (this.wait > 0) this.wait -= s.dt; else { this.hy += (y - this.hy) * calm; this.hp += (p - this.hp) * calm; }
     } else this.key = '';
     const k = this.k * share, y = clamp(this.hy, -2.2, 2.2), over = Math.sign(y) * Math.max(0, Math.abs(y) - 0.61), body = c[CH.bodyPitch] + c[CH.chestPitch];
     if (W.head > 0) {

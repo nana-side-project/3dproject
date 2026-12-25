@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CH, type Chan, type Grip, type Host, type Id, type Quat, type Side, type Snap, type Timing, type V3, type Work } from './types';
 import { hk, lerp, noise } from './math';
 import { L, R, inWorld, onThing, type JobHands, type Target } from './hands';
-import { TOOL_EDGE, WEIGHT, forkLength, passOn, passed, spot, type JobProps, type Spot } from './props';
+import { TOOL_EDGE, WEIGHT, forkLength, lately, passOn, passed, spot, type JobProps, type Spot } from './props';
 import { people } from './state';
 
 /** Who does it: the character's own numbers and ways, handed to every block. dollOf(id) in this file gives a plain one. */
@@ -222,13 +222,19 @@ export function receive(d: Doer, s: Snap, c: Chan, h: JobHands, p: JobProps, gri
   const o = passed(s.id); if (!o || s.holding || s.speed > 0.05 || s.act === 'sleep' || s.wet) return false; const v = local(p, o.p, _w), far = Math.hypot(v.x, v.z), side = Math.atan2(v.x, v.z); if (far > REACH_OUT[s.id] || Math.abs(side) > 2.3) { if (far < 6) p.look(o.p, 0.9); return false; }
   // (the island turns nobody to the one who gives: its feet stay, hips, chest and head come round)
   const tw = Math.abs(side) < 0.2 ? 0 : clamp((2.3 - o.left) / 0.9), bw = clamp(side * 0.5, -0.62, 0.62); c[CH.bodyYaw] += bw * smooth(tw, 0, 1); c[CH.chestYaw] += clamp(side - bw, -0.6, 0.6) * smooth(tw, 0, 1);
-  p.look(o.p, 0.92); if (o.left > 1.6) return false; const cr = d.carry(o.kind, s), g = grips ?? (cr.grips.length ? cr.grips : p.grips(o.shape)), u = clamp((1.6 - o.left) / 1.1); if (!g.length) return false;
+  p.look(s.id === 'dot' ? V(o.p.x, o.p.y + 0.14, o.p.z) : o.p, 0.92, s.id === 'dot' ? 0.7 : 1); if (o.left > 1.6) return false; const cr = d.carry(o.kind, s), g = grips ?? (cr.grips.length ? cr.grips : p.grips(o.shape)), u = clamp((1.6 - o.left) / 1.1); if (!g.length) return false;
   // (no further than its arms go without its head coming into the other's face: the last bit the thing comes to it)
   const near = Math.min(1, ARMS[s.id] / Math.max(0.01, far)), rx = p.body.root.position.x, rz = p.body.root.position.z, at = V(rx + (o.p.x - rx) * near, o.p.y, rz + (o.p.z - rz) * near);
   const [a, b] = swap(p, spot('', at, o.q), g); const W = (x: Grip, i: number): Target => { _w.set(x.p.x, x.p.y, x.p.z).multiplyScalar(o.size).applyQuaternion(_q.set(o.q.x, o.q.y, o.q.z, o.q.w)); const q = V(_w.x + at.x, _w.y + at.y, _w.z + at.z); _w.set(x.along.x, x.along.y, x.along.z).applyQuaternion(_q); const al = V(_w.x, _w.y, _w.z); _w.set(x.out.x, x.out.y, x.out.z).applyQuaternion(_q); void i; return inWorld('taking', q, 'flat', true, V(_w.x, _w.y, _w.z), al); };
   h.to(L, W(a, 0), u, 0.03); if (cr.hands === 2) h.to(R, W(b, 1), u, 0.03); c[CH.bodyPitch] += 0.08 * u; return true;
 }
-const ARMS: Record<Id, number> = { dot: 0.38, lantern: 0.6, rakko: 0.26, kame: 1 };
+/** Just after a thing has gone from one to the other: whoever got it looks at it, then up at the one it came from, with a small nod; whoever
+ *  gave it sees it taken, then sees their face. Says where to look (null: nowhere in particular) and how far down the nod is, 0..1. */
+export function thanks(id: Id, thing: V3 | null): { at: V3 | null; thing: boolean; nod: number; glad: number } | null {
+  const a = lately(id); if (!a || a.t > 3) return null; const who = people.get(a.who) ?? null, t = a.t, up = a.got ? 1.0 : 0.75;
+  return { thing: t < up, at: t < up ? thing ?? who : t < up + 1.5 ? who : null, nod: a.got ? plateau(t, 1.35, 1.6, 1.66, 2.05) : 0.55 * plateau(t, 1.9, 2.1, 2.15, 2.45), glad: a.got ? plateau(t, 0.35, 0.6, 2.4, 3) : 0 };
+}
+const ARMS: Record<Id, number> = { dot: 0.43, lantern: 0.6, rakko: 0.26, kame: 1 };
 const REACH_OUT: Record<Id, number> = { dot: 0.75, lantern: 0.8, rakko: 0.6, kame: 1 };
 
 /* ---------- work above its head: the fork and the rope (3.4) ---------- */

@@ -25,6 +25,7 @@ export function halfOf(ch: Character, name: string): number {
 }
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 /** How fast a hand goes at the most (m/s; a goal that leaps is caught up with), and turns (rad/s). */
+export const RAKKO_FLOATS = 0.205;   // (m of water under which it still walks)
 const LEAP = 5, SPIN: Record<string, number> = { dot: 11, rakko: 11, lantern: 9, kame: 3 };
 const UP = new THREE.Vector3(0, 1, 0), PULL_BACK = 0.06, HIP_LEAN = 0.75, CHEST_LEAN = 0.55;
 
@@ -39,7 +40,7 @@ export class Actor {
   /** How far each hand stayed from where it was to be, after the reach (m): 0, 1. For the tests and for parts that must not claim a touch. */
   readonly miss = [0, 0];
   private half: Float32Array; private prev: Chan; private fade: Fade; private spell = NaN; private asked = 0; private ready = false; private braced = 0; private restLegs: { L: Limb; endQ: THREE.Quaternion; arm: number; fore: boolean }[]; private armOf: Limb[];
-  private loaded = 0; private heave = 0; private assist: { a: number; b: number } | null = null;
+  private loaded = 0; private heave = 0; private swam = false; private rootY = 0; private assist: { a: number; b: number } | null = null;
   private handWas = [0, 1].map(() => ({ w: 0, on: '', d: V(), t: 9, last: V(), goal: V(), turn: Q(), seen: false })); private topRest: V3;
   constructor(readonly ch: Character, readonly body: Body, readonly host: Host, readonly parts: Parts) {
     const n = ch.channels.length; BASE.forEach((b, i) => { if (ch.channels[i] !== b) throw Error(`${ch.id}: its channels must begin with BASE (${b} at ${i})`); });
@@ -71,11 +72,15 @@ export class Actor {
     if (this.turns) for (let i = 0; i < 2; i++) { const o = this.fore[i], to = Math.min(1, this.handWas[i].w), a = jump ? 1 : 1 - Math.exp(-dt / 0.07); o.m += (to - o.m) * a; o.k += (o.m - o.k) * a; o.was.copy(o.q); o.dt = jump ? 9 : dt; o.n = 0; }
     // 1, 2: where it stands, and its feet
     if (jump) { stance.reset(s); if (this.work) { stance.step({ ...s, dt: 1e-3, jump: true }, this.work, this.host); } planter.reset(stance.x, stance.z, stance.head, this.host.ground); this.ready = true; }
-    const swims = s.wet && s.depth > (ch.id === 'kame' ? 0.5 : 0.5 * body.height); this.loaded += ((s.holding ? 1 : 0) - this.loaded) * (1 - Math.exp(-dt / 0.2));
+    const swims = s.wet && s.depth > (ch.id === 'kame' ? 0.5 : ch.id === 'rakko' ? RAKKO_FLOATS : 0.5 * body.height); this.loaded += ((s.holding ? 1 : 0) - this.loaded) * (1 - Math.exp(-dt / 0.2));
     stance.step(s, this.work, this.host);
-    if (swims) { planter.reset(stance.x, stance.z, stance.head, this.host.ground); planter.y.x = s.y; }
+    // (Rakko's feet are taken off the bottom, not away from it: as long as they bear anything they go on walking there, and where it comes to stand again they are set down anew)
+    const lets = swims && ch.id === 'rakko' && !jump && shown[CH.feet] > 0.01;
+    if (swims && !lets) { planter.reset(stance.x, stance.z, stance.head, this.host.ground); planter.y.x = s.y; }
+    else if (!swims && this.swam && ch.id === 'rakko') planter.reset(stance.x, stance.z, stance.head, this.host.ground);
     else planter.step(dt, stance.x, stance.z, stance.head, stance.vx, stance.vz, stance.turn, this.loaded, this.host.ground);
-    const g = this.ground; g.x = stance.x; g.z = stance.z; g.head = stance.head; g.y = planter.y.x; g.pitch = planter.pitch.x; g.roll = planter.roll.x; g.atWork = stance.atWork; g.toWork = stance.toWork;
+    this.swam = swims; this.rootY = lets ? s.y : planter.y.x;
+    const g = this.ground; g.x = stance.x; g.z = stance.z; g.head = stance.head; g.y = this.rootY; g.pitch = planter.pitch.x; g.roll = planter.roll.x; g.atWork = stance.atWork; g.toWork = stance.toWork;
     // 3 .. 7: what is wanted
     this.fromRest(); h.clear(); if (swims) goal[CH.feet] = goal[CH.fore] = 0;
     goal[CH.bodyX] += planter.over() * ch.gait.sway; ch.ground?.(g, s, goal);
@@ -116,7 +121,7 @@ export class Actor {
     const { body, shown, planter, stance, ch } = this, root = body.root, A = Actor, top = body.top, sc = body.scale;
     // the body runs ahead and behind within a step (Kamemaru's heave), nothing on the whole
     const hv = ch.gait.heave ?? 0; this.heave = hv ? Math.sin((planter.phase - 0.05) * Math.PI * 2) * hv * planter.k : 0;
-    root.position.set(stance.x + Math.sin(stance.head) * this.heave, planter.y.x, stance.z + Math.cos(stance.head) * this.heave); root.quaternion.setFromAxisAngle(UP, stance.head);
+    root.position.set(stance.x + Math.sin(stance.head) * this.heave, this.rootY, stance.z + Math.cos(stance.head) * this.heave); root.quaternion.setFromAxisAngle(UP, stance.head);
     ch.apply(shown, body);
     const on = clamp(shown[CH.feet]), tilt = TILT[ch.id] * on; A.q.setFromEuler(Actor.e.set(-planter.pitch.x * tilt, 0, planter.roll.x * tilt, 'YXZ')); top.quaternion.premultiply(A.q);
     top.position.y -= planter.dip(this.loaded) / sc * on;
@@ -152,8 +157,11 @@ export class Actor {
       if (w < 0.001 && !(g && g.w > 0)) { if (arm >= 0) { this.miss[arm] = 0; armDone[arm] = true; this.handWas[arm].w = 0; } continue; }
       if (w > 0.001) {
         this.footGoal(L, f, A.a, A.q); A.at.copy(A.a);
-        if (w < 0.999) { const tip = L.end ?? L.mark; A.a.lerp(tip.getWorldPosition(A.b), 1 - w); A.q.slerp(tip.getWorldQuaternion(A.r), 1 - w); }
+        // (Rakko's limbs fold the other way afloat: its joints go over from the one to the other, not its paw, or an elbow would snap round at the end)
+        const over = w < 0.999 && this.ch.id === 'rakko'; if (over) { this.held[0].copy(L.up.quaternion); this.held[1].copy(L.lo!.quaternion); if (L.end) this.held[2].copy(L.end.quaternion); }
+        if (w < 0.999 && !over) { const tip = L.end ?? L.mark; A.a.lerp(tip.getWorldPosition(A.b), 1 - w); A.q.slerp(tip.getWorldQuaternion(A.r), 1 - w); }
         this.toe = clamp(wrap(f.yaw - this.stance.head), -0.7, 0.7) * 0.8 * w; this.solve(L, A.a, L.end ? A.q : null, L.end, true);
+        if (over) { L.up.quaternion.slerp(this.held[0], 1 - w); L.lo!.quaternion.slerp(this.held[1], 1 - w); if (L.end) L.end.quaternion.slerp(this.held[2], 1 - w); L.up.updateMatrixWorld(true); }
         // (an ankle at the end of its range: the sole keeps its place and gives up its tilt)
         if (planter.heel && w > 0.999) { L.end!.getWorldQuaternion(A.r); if (A.r.angleTo(A.q) > 0.01) for (let k = 0; k < 5; k++) { L.end!.getWorldQuaternion(A.r); A.h.copy(L.markP).multiplyScalar(-body.scale).applyQuaternion(A.r); A.a.copy(L.markP).multiplyScalar(body.scale).applyQuaternion(A.q).add(A.keep.copy(A.at)).add(A.h); this.solve(L, A.a, A.q, L.end, true); } }
         if (planter.heel) { const j = body.joints[L.spec.name === 'l' ? 'JToeL' : 'JToeR']; if (j && w > 0.5) (j.node as THREE.Object3D).quaternion.set(j.rest.q.x, j.rest.q.y, j.rest.q.z, j.rest.q.w).multiply(A.t.setFromAxisAngle(A.d.set(1, 0, 0), -Math.min(0.9, f.roll) * w)); }   // (the toes stay flat)

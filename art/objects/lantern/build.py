@@ -226,6 +226,9 @@ def shapes():
         M=MT(tuple(-x for x in PET)); n=6 if TOL else 12
         P(part,sector(slim([(.0262,-.0062),(.0340,-.0090),(.0405,-.0150),(.0445,-.0215),(.0458,-.0270),(.0452,-.0300),(.0440,-.0326,.4),(.0360,-.0300,.6),(.0300,-.0205,.6),(.0238,-.0130,.6)],True),HALF,n),'orange',M,dustm=REST['Foot'])
         P(part,sector(slim([(.0465,-.0315),(.0480,-.0335),(.0480,-.0390),(.0445,-.0420),(.0070,-.0420),(.0045,-.0400),(.0045,-.0372),(.0330,-.0322),(.0435,-.0317)],True),HALF,n),'rubber',M)
+        # a toe on each petal: flat on the ground it is a little more foot; shut on a thing, three of them reach down round it
+        T=[(.0385,-.0245,-.0405,.0115),(.0580,-.0265,-.0412,.0105),(.0730,-.0318,-.0418,.0082),(.0810,-.0392,-.0420,.0046)]; v=[(x*w_,-r_,z_) for r_,hi,lo,w_ in T for x,z_ in((-1,lo),(1,lo),(.72,hi),(-.72,hi))]; f=[(i*4+j,i*4+(j+1)%4,(i+1)*4+(j+1)%4,(i+1)*4+j) for i in range(3) for j in range(4)]+[(3,2,1,0),(12,13,14,15)]
+        P(part,(v,f),'joint',M,smooth=30)
         if k: P(part,bolt(.0050,.0024),'steel',M@RZ(-120*k if k==1 else 120)@frame(((1 if k==1 else -1)*.0425,0,-.0205),((1 if k==1 else -1)*.80,0,.60)))
 
 

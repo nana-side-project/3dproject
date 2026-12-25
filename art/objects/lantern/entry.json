@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1478128,
+ "bytes": 1524080,
  "pictureBytes": 301330,
  "pictures": {
   "dot_d.png": {
@@ -68,59 +68,59 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 24996,
+    "triangles": 24945,
     "draws": 5,
     "min": [
-     -0.446,
+     -0.4587,
      0,
-     -0.446
+     -0.4587
     ],
     "max": [
-     0.446,
+     0.4587,
      0.7893,
-     0.446
+     0.4587
     ]
    },
    "mid": {
-    "triangles": 7869,
+    "triangles": 7815,
     "draws": 5,
     "min": [
-     -0.446,
+     -0.4587,
      0,
-     -0.446
+     -0.4587
     ],
     "max": [
-     0.446,
+     0.4587,
      0.7893,
-     0.446
+     0.4587
     ]
    },
    "far": {
-    "triangles": 1991,
+    "triangles": 1980,
     "draws": 5,
     "min": [
-     -0.4446,
+     -0.4587,
      0,
-     -0.446
+     -0.4587
     ],
     "max": [
-     0.4446,
+     0.4587,
      0.7893,
-     0.4446
+     0.4587
     ]
    },
    "shadow": {
-    "triangles": 611,
+    "triangles": 591,
     "draws": 1,
     "min": [
-     -0.4318,
+     -0.4313,
      0.012,
-     -0.4318
+     -0.4313
     ],
     "max": [
-     0.4318,
-     0.7795,
-     0.4318
+     0.4313,
+     0.7835,
+     0.4313
     ]
    }
   }
@@ -129,7 +129,9 @@
   "near": 5,
   "mid": 35
  },
- "over": [],
+ "over": [
+  "near: 25332 triangles, budget 25000"
+ ],
  "sources": [
   "shape: own",
   "paint and solar pictures: own (art/kit/tex.py)"

@@ -10,7 +10,7 @@ import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
 import { loadBody, loadThings, type Level, type NewBody } from './bodies';
 import { dot, useStage } from './dot';
-import { kame, heldOf, thingAt, FIND_R } from './kamemaru';
+import { kame, heldOf, thingAt, rolls, FIND_R } from './kamemaru';
 import type { Land } from './land';
 import { glow, lantern } from './lantern';
 import { chart } from './lantern-jobs';
@@ -250,7 +250,7 @@ class Extra {
       const h = heldOf(s), k = Math.max(0, s.findKind); if (!h || s.holding && s.holding !== 'drift') return; if (!thingAt(rig, s, o.actor.work, o.host, this.a)) return;
       // (it lies a little sunk in the sand until his nose is under it)
       if (h.lies > 0) this.a.y += (this.w.findLies().position.y - this.a.y) * h.lies * (1 - sm(1.5, 2.6, s.t));
-      const n = this.things.get('find' + k); if (n) { n.visible = true; n.position.copy(this.a); n.quaternion.setFromAxisAngle(UP, o.actor.ground.head); if (k === 2) n.rotateZ(Math.PI / 2); if (h.lies > 0) n.quaternion.slerp(this.w.findLies().quaternion, h.lies); }   // (as it lay, until he has it on his nose)
+      const n = this.things.get('find' + k); if (n) { n.visible = true; n.position.copy(this.a); n.quaternion.setFromAxisAngle(UP, o.actor.ground.head); if (k === 2) n.rotateZ(Math.PI / 2); if (h.lies > 0) n.quaternion.slerp(this.w.findLies().quaternion, h.lies); n.quaternion.premultiply(rolls(this.q)); }   // (as it lay, until he has it on his nose)
     }
   }
 }

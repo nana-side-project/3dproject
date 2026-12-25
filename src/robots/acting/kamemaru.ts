@@ -58,8 +58,8 @@ function beat(c: Chan, ph: number, size: number, mid: number) {
 function wings(c: Chan, k: number, up: number, back: number) { for (const s of [0, 1]) { c[K.flUpL + s] += up * k; c[K.flBackL + s] += back * k; c[K.wristUpL + s] -= 0.3 * k; c[K.tipUpL + s] -= 0.12 * k; } }
 
 /* ---------- what he keeps between updates: the drawing's own, never read by the island ---------- */
-interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[] }
-const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0] };
+interface Mem { stroke: number; lead: number; amp: number; was: number; speed: number; afloat: number; gx: Spring; gz: Spring; v: number; deck: number; pitch: number; roll: number; head: number; pushed: number; run: number; feet: V3[]; up: V3[]; air: number[]; dry: boolean; side: number; dt: number }
+const M: Mem = { stroke: 0, lead: 0, amp: 0, was: 0, speed: 0, afloat: 0, gx: { x: 0, v: 0 }, gz: { x: 0, v: 0 }, v: 0, deck: 0, pitch: 0, roll: 0, head: 0, pushed: 0, run: 0, feet: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], up: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], air: [0, 0], dry: true, side: 1, dt: 0.016 };
 const resetMem = () => { M.stroke = M.lead = M.amp = M.was = M.speed = M.afloat = M.v = M.pitch = M.roll = M.run = 0; M.gx.x = M.gx.v = M.gz.x = M.gz.v = 0; };
 
 /* ---------- the breath of a dive (46 s: up 14, at the top 18, down 12; the island moves him, R:3846) ---------- */
@@ -85,29 +85,35 @@ const ROUND: readonly (readonly [string, number])[] = [['JNeckB', 0.07], ['JNeck
 /** How big around the thing is that he carries (m), by the island's list of what the sea brings (residents.ts DRIFT). */
 export const FIND_R: readonly number[] = [0.12, 0.085, 0.05, 0.036];
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+let rolled = 0, turned = 0;   // (rad: how far it has rolled over his head, from the snout backward; pushed along before that, forward)
+/** How it has turned by rolling, from how it lay: round the line across him. Before the turn it has of its own. */
+export function rolls(out: THREE.Quaternion) { return out.setFromAxisAngle(_e2.set(Math.cos(M.head), 0, -Math.sin(M.head)), turned - rolled * (1 - held.lies)); }
+const _e2 = new THREE.Vector3();
 /** Its middle in the world, q of the way from the snout to the notch. The joints must be up to date. */
 export function onHim(rig: Rig, q: number, r: number, out: THREE.Vector3) {
   const shell = nodeOf(rig.joints.JBody), top = nodeOf(rig.joints.JNeck), head = nodeOf(rig.joints.JHead).getWorldPosition(_a);
   // (in the notch: out of the shell, the neck and the head, whichever way they are just now)
   shell.localToWorld(out.set(0, NOTCH.y + NOTCH.ny * r, NOTCH.z + NOTCH.nz * r));
-  for (let k = 0; k < 4; k++) {
-    shell.worldToLocal(_b.copy(out)); _b.y -= 0.03; const e = Math.sqrt((_b.x / (0.4 + r)) ** 2 + (_b.y / (0.262 + r)) ** 2 + (_b.z / (0.475 + r)) ** 2); if (e < 1 && e > 0.2) { _b.multiplyScalar(1 / e); _b.y += 0.03; out.copy(shell.localToWorld(_b)); }
+  // (and down by its weight until it lies on them: with the neck low a fixed place would leave it in the air)
+  for (let k = 0; k < 16; k++) {
+    if (k < 13) out.y -= 0.016;
+    shell.worldToLocal(_b.copy(out)); _b.x *= 0.6; _b.y -= 0.03; const e = Math.sqrt((_b.x / (0.4 + r)) ** 2 + (_b.y / (0.262 + r)) ** 2 + (_b.z / (0.475 + r)) ** 2); if (e < 1 && e > 0.2) _b.multiplyScalar(1 / e); _b.y += 0.03; out.copy(shell.localToWorld(_b));
     for (const [n, R] of ROUND) { const o = top.getObjectByName(n); if (!o) continue; o.getWorldPosition(_p); _b.subVectors(out, _p); const d = _b.length(); if (d < R + r && d > 1e-5) out.addScaledVector(_b, (R + r - d) / d); }
   }
-  if (q > 0.999) return out;
+  if (q > 0.999) { shell.getWorldQuaternion(_q); _n.set(0, 0, 1).applyQuaternion(_q); _n.y = 0; _n.normalize(); _b.subVectors(out, head); rolled = (HEAD_R + r) / r * (FRONT - Math.atan2(_b.dot(_n), _b.y)); return out; }
   // (on its way: round the head from behind over the top to the snout, in the upright plane he looks along)
-  _n.set(0, 0, 1).applyQuaternion(shell.getWorldQuaternion(_q)); _n.y = 0; _n.normalize(); _b.subVectors(out, head); const back = Math.atan2(_b.dot(_n), _b.y), far = _b.length(), th = lerp(FRONT, back, q), rho = lerp(HEAD_R + r, far, sm(0.35, 1, q)), side = _b.addScaledVector(_n, -_b.dot(_n)); side.y = 0;
+  _n.set(0, 0, 1).applyQuaternion(shell.getWorldQuaternion(_q)); _n.y = 0; _n.normalize(); _b.subVectors(out, head); const back = Math.atan2(_b.dot(_n), _b.y), far = _b.length(), th = lerp(FRONT, back, q), rho = lerp(HEAD_R + r, far, sm(0.35, 1, q)), side = _b.addScaledVector(_n, -_b.dot(_n)); side.y = 0; rolled = (HEAD_R + r) / r * (FRONT - th);
   out.copy(head).addScaledVector(_n, Math.sin(th) * rho).addScaledVector(side, sm(0.5, 1, q)); out.y += Math.cos(th) * rho; return out;
 }
 /** Shares of the way over `find` (6 s) and `shelve` (4 s), for the thing: where it is and how far. */
-export interface Held { lies: number; q: number; push: number; put: number; spin: number }
-const held: Held = { lies: 0, q: 1, push: 0, put: 0, spin: 0 };
+export interface Held { lies: number; q: number; push: number; put: number }
+const held: Held = { lies: 0, q: 1, push: 0, put: 0 };
 export function heldOf(s: Snap): Held | null {
   const u = s.p * 6, v = s.p * 4;
-  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(2.75, 3.1, u); held.q = 0.2 * sm(3.1, 3.7, u) + 0.8 * sm5(3.5, 5, u); held.put = 0; }
+  if (s.kind === 'find' && s.arrived) { held.push = 0; held.lies = 1 - sm(3.1, 3.5, u); held.q = 0.36 * sm(3.15, 3.75, u) + 0.64 * sm5(3.5, 5, u) - 0.09 * Math.max(0, Math.sin((u - 4.9) / 0.55 * Math.PI)) * (u > 4.9 ? Math.max(0, 1 - (u - 4.9) / 1.1) : 0); held.put = 0; }
   else if (s.kind === 'shelve' && s.arrived) { held.push = 0; held.lies = 0; held.q = lerp(1, 0.12, sm5(1.1, 2.2, v)); held.put = sm(1.8, 2.3, v); held.push = sm(2.9, 3.3, v); }
-  else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1; } else return null;
-  held.spin = 0; return held;
+  else if (s.holding) { held.lies = held.push = held.put = 0; held.q = 1 - 0.025 * clamp(M.amp) * (0.5 - 0.5 * Math.cos(M.run * 5.2)); } else return null;   // (it rocks in its hollow at each pull)
+  return held;
 }
 
 const _lie = new THREE.Vector3();
@@ -115,8 +121,9 @@ const _lie = new THREE.Vector3();
 export function thingAt(rig: Rig, s: Snap, w: Work | null, host: Host, out: THREE.Vector3): boolean {
   const h = heldOf(s); if (!h) return false; const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1; onHim(rig, h.q, r, out);
   const fx = Math.sin(M.head), fz = Math.cos(M.head), nose = nodeOf(rig.marks.at_nose).getWorldPosition(_n);
-  if (s.t < 0.5) M.pushed = 0;
-  if (h.lies > 0) { M.pushed = Math.max(M.pushed, clamp((nose.x - s.tx) * fx + (nose.z - s.tz) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - s.y - r) ** 2)), 0, 0.14)); const x = s.tx + fx * M.pushed, z = s.tz + fz * M.pushed; out.lerp(_lie.set(x, host.ground(x, z) + r, z), h.lies); }
+  if (s.t < 0.5) { M.pushed = 0; if (s.kind === 'find') turned = 0; } const was = M.pushed;
+  if (h.lies > 0) { const hd = nodeOf(rig.joints.JHead).getWorldPosition(_p), ahead = (hd.x - s.tx) * fx + (hd.z - s.tz) * fz + Math.sqrt(Math.max(0, (HEAD_R + r) ** 2 - (hd.y - s.y - r) ** 2));   // (the snout, or the round of the head: it never goes into the thing)
+    M.pushed = Math.max(M.pushed, clamp(Math.max(ahead, (nose.x - s.tx) * fx + (nose.z - s.tz) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - s.y - r) ** 2))), 0, 0.3)); turned += (M.pushed - was) / r; const x = s.tx + fx * M.pushed, z = s.tz + fz * M.pushed; out.lerp(_lie.set(x, host.ground(x, z) + r, z), h.lies); }
   out.y = Math.max(out.y, host.ground(out.x, out.z) + r);
   // (on the board it stops at the near edge; the snout pushes it to its place)
   if (h.put > 0 && w) { const y = w.at.y + r, at = clamp((nose.x - w.at.x) * fx + (nose.z - w.at.z) * fz + Math.sqrt(Math.max(0, r * r - (nose.y - y) ** 2)), -0.08, 0); M.pushed = Math.max(h.put < 1 ? -0.08 : M.pushed, at); const k = lerp(h.put < 1 ? -0.08 : M.pushed, 0, h.push); out.lerp(_lie.set(w.at.x + fx * k, y, w.at.z + fz * k), h.put);
@@ -311,8 +318,8 @@ export const kame: Character = {
   },
 
   ground(g: Ground, s: Snap, c: Chan) {
-    if (s.jump) resetMem(); const dt = Math.max(1e-4, s.dt), w = g.walk, afloat = s.wet ? sm(0.3, 0.75, s.depth) : 0, bottom = s.wet ? s.under : 0;
-    M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.head = g.head;
+    if (s.jump) resetMem(); const dt = M.dt = Math.max(1e-4, s.dt), w = g.walk, afloat = s.wet ? sm(0.3, 0.75, s.depth) : 0, bottom = s.wet ? s.under : 0;
+    M.dry = !s.wet; M.run = (M.run + s.speed * dt) % 550; M.afloat = afloat * (1 - bottom); M.pitch = g.pitch; M.roll = g.roll; M.head = g.head;
     // the stroke goes with the way he makes: quicker with speed and going up; its clock stands still while he does
     if (s.wet) M.stroke = (M.stroke + dt * lerp(0.17, 0.3, clamp((s.speed + 1.2 * Math.max(0, s.rise)) / 0.85))) % 100;
     // (the shared part plants the feet; how a flipper goes to its place is his own: apply() below. So `feet` is never asked for)
@@ -322,7 +329,7 @@ export const kame: Character = {
     // the heave. Its size grows and goes with the ground covered, so that the shell is never drawn going back
     const ds = s.speed * dt; if (!s.wet || afloat < 0.5) { const goal = s.togo > 0.001 ? clamp(s.togo / 0.4) : s.speed > 0.02 ? 1 : M.amp; M.amp = s.togo > 0.001 && goal < M.amp ? goal : Math.min(Math.max(goal, M.amp), M.amp + ds / 0.4); if (s.arrived && s.speed < 0.02) M.amp *= Math.exp(-dt / 0.5); } else M.amp = Math.max(0, M.amp - ds / 0.4);
     const ph = w.phase, L = leadAt(ph) * M.amp, up = swell(ph, 0.02, 0.2, 0.42, 0.58) * w.k; M.v = dt > 0 ? (L - M.lead) / dt : 0; if (s.jump) M.v = 0; M.lead = L;
-    c[K.lead] = L; c[K.heaveY] = L * Math.tan(g.pitch) + 0.036 * up; c[K.heavePitch] = -0.1 * up + 0.03 * swell(ph, 0.5, 0.6, 0.62, 0.8) * w.k;
+    c[K.lead] = L; c[K.heaveY] = L * Math.tan(g.pitch) + 0.024 * up; c[K.heavePitch] = -0.055 * up + 0.03 * swell(ph, 0.5, 0.6, 0.62, 0.8) * w.k;
     // the head does not go with the shell all the way: it stays behind the heave, nods as he drops, reaches with the flippers
     if (w.k > 0.01) { const reach = swell(ph, 0.6, 0.85, 0.97, 1) + (ph < 0.15 ? 1 - sm(0, 0.15, ph) : 0); c[K.neckOut] += (0.55 * reach - 0.25 * up) * w.k; c[K.neckUp] += (s.hunger > 0.8 ? 0.06 : 0.3) * w.k; c[HP] += (0.1 * swell(ph, 0.5, 0.64, 0.7, 0.95) + 0.05) * w.k; c[N] += clamp(s.turn * 0.6, -0.45, 0.45) * w.k; if (s.bendIn < 0.9) c[N] += clamp(s.bendBy, -0.6, 0.6) * 0.5 * (1 - s.bendIn / 0.9) * w.k;
       for (const q of [0, 1]) { c[K.hindBackL + q] += hindAt(ph) * w.k * M.amp; c[K.hindUpL + q] += hindUp(ph) * w.k * M.amp; } c[K.tail] += 0.12 * Math.sin(TAU * ph) * w.k; }
@@ -362,7 +369,7 @@ export const kame: Character = {
     if ((s.kind === 'find' || s.kind === 'shelve') && s.arrived) return;
     c[K.neckUp] = Math.min(c[K.neckUp], 0.12) + 0.06; c[K.neckOut] += s.kind === 'shelve' ? lerp(-0.5, 1.1, sm(0.1, 1, s.togo)) : 1.1; c[CH.bodyPitch] -= 0.03; c[K.heavePitch] *= 0.45; c[K.heaveY] *= 0.8; c[HP] -= 0.05; c[N] *= 0.6;
     // by its weight: the neck pressed lower under it, the front of the shell down, tipping to the side at every heave, head nodding after
-    const m = massOf(s) * (s.kind === 'shelve' ? sm(0.3, 1.2, s.togo) : 1), k = M.amp * m, up = Math.max(0, c[K.heaveY]) / 0.036; c[K.neckDown] += 0.24 * m; c[CH.bodyPitch] += 0.045 * m; c[CH.bodyRoll] += 0.05 * Math.sin(M.run * 5.2) * k; c[HP] += 0.07 * Math.min(1, up) * k; c[HP] -= 0.1 * m;
+    const m = massOf(s) * (s.kind === 'shelve' ? sm(0.3, 1.2, s.togo) : 1), k = M.amp * m, up = Math.max(0, c[K.heaveY]) / 0.024; c[K.neckDown] += 0.24 * m; c[CH.bodyPitch] += 0.045 * m; c[CH.bodyRoll] += 0.05 * Math.sin(M.run * 5.2) * k; c[HP] += 0.07 * Math.min(1, up) * k; c[HP] -= 0.1 * m;
   },
 
   face(s: Snap, c: Chan, tint: Tint) {
@@ -409,16 +416,18 @@ export const kame: Character = {
     const J = rig.joints, P = partsOf(rig), top = nodeOf(J.JBody), r = J.JBody.rest.p, sc = (rig as Body).scale ?? 1;
     top.position.set(r.x + c[CH.bodyX] / sc, r.y + (c[CH.bodyY] + c[K.heaveY]) / sc, r.z + (c[CH.bodyZ] + c[K.lead]) / sc);
     // (a raised neck is not the neck alone: the fore-flippers press, and the front of the shell comes up with it)
-    const high = sm(0.2, 1, c[K.neckUp] - c[CH.neckPitch] / 1.1) * (1 - sm(0.04, 0.2, -c[CH.bodyPitch])), ash = clamp(c[K.tilt]), firm = clamp(c[CH.fore]); top.position.y += (0.012 + 0.03 * firm) * high * ash / sc;
-    turn(top, c[CH.bodyPitch] + c[K.heavePitch] - (0.045 + 0.085 * firm) * high * ash, c[CH.bodyYaw], c[CH.bodyRoll]);
+    const high = sm(0.2, 1, c[K.neckUp] - c[CH.neckPitch] / 1.1) * (1 - sm(0.04, 0.2, -c[CH.bodyPitch])), ash = clamp(c[K.tilt]), firm = clamp(c[CH.fore]) * (1 - 0.8 * clamp(M.amp)); top.position.y += ((0.012 + 0.03 * firm) * high * (1 - 0.8 * clamp(M.amp)) - 0.034 - 0.014 * clamp(M.amp)) * ash / sc;   // (on his way he slides on his belly, a little in the sand: held up, he seemed to float)
+    turn(top, c[CH.bodyPitch] + c[K.heavePitch] - (0.045 * (1 - 0.6 * clamp(M.amp)) + 0.085 * firm) * high * ash, c[CH.bodyYaw], c[CH.bodyRoll]);
     // the ground's slope (actor.ts turns only those whose feet it plants)
     const k = clamp(c[K.tilt]); if (k > 0.001) { _q.setFromEuler(_e.set(-M.pitch * k, 0, M.roll * k)); top.quaternion.premultiply(_q); }
     neck(c, P);
+    // (his cheek lies on the sand, never in it: the neck goes down only as far as that)
+    if (M.dry && P.neck[3]) { const low = c[K.neckDown], floor = (rig as Body).root.position.y + (HEAD_R - 0.012) * sc; for (let i = 0; i < 4; i++) { const y = P.neck[3].getWorldPosition(_n).y - floor; if (y >= 0) break; c[K.neckDown] = Math.min(c[K.neckDown], 1) + y / 0.4; neck(c, P); } c[K.neckDown] = low; }
     for (const s of [0, 1]) {
       const m = s ? -1 : 1, S = P.side[s]; turn(S.fl, clamp(c[K.flTwistL + s], -0.85, 0.85), clamp(c[K.flBackL + s], -1.1, 0.94) * m, clamp(c[K.flUpL + s], -0.72, 0.74) * m);
       S.fl.position.copy(S.bone.at); turn(S.wrist, 0, 0, clamp(c[K.wristUpL + s], -0.85, 0.85) * m); turn(S.tip, 0, 0, clamp(c[K.tipUpL + s], -0.65, 0.65) * m);
       turn(S.hind, 0, clamp(c[K.hindBackL + s], -0.88, 0.88) * m, clamp(c[K.hindUpL + s], -0.58, 0.58) * m); turn(S.hindTip, 0, clamp(c[K.hindFanL + s], -0.48, 0.48) * m, 0);
-      if (S.lid) { _q.setFromAxisAngle(X, 2.25 * clamp(c[CH.lids])); S.lid.quaternion.copy(S.lidQ).multiply(_q); S.lid.position.copy(S.lidP).addScaledVector(_n.set(0, 0, 1).applyQuaternion(S.lidQ), -0.003 * clamp(c[CH.lids] * 4)); }
+      if (S.lid) { _q.setFromAxisAngle(X, 2.25 * clamp(c[CH.lids])); S.lid.quaternion.copy(S.lidQ).multiply(_q); S.lid.position.copy(S.lidP).addScaledVector(_n.set(0, 0, 1).applyQuaternion(S.lidQ), -0.003 * clamp(c[CH.lids] * 4) - 0.0022 * sm(0.6, 1, c[CH.lids])); if (S.eye) S.eye.position.copy(S.eyeP).addScaledVector(_n.set(0, 0, 1).applyQuaternion(S.lidQ).applyQuaternion(S.eye.quaternion), 0.0002 * sm(0.55, 1, c[CH.lids])); { const k = sm(0.6, 1, c[CH.lids]); S.lid.scale.set(1 + 0.42 * k, 1 + 0.13 * k, 1 + 0.13 * k); } }   // (closed, the lid goes over the rim to both sides: one long line on the round of the face, not a bead in a ring)
     }
     const w = clamp(c[CH.fore]); if (w > 0.001) press(rig as Body, P, top, w, c);
     if (P.throat) P.throat.position.copy(P.throatP).add(_n.set(0, -0.018 * clamp(c[K.throat]), 0));
@@ -434,7 +443,7 @@ function nod(t: number, c: Chan) { const a = swell(t, 0, 0.5, 0.6, 1.0), b = swe
 /* ---------- channels to joints ---------- */
 const X = new THREE.Vector3(1, 0, 0);
 const turn = (o: THREE.Object3D, x: number, y: number, z: number) => { o.quaternion.setFromEuler(_e.set(x, y, z)); };
-interface SideOf { fl: THREE.Object3D; wrist: THREE.Object3D; tip: THREE.Object3D; hind: THREE.Object3D; hindTip: THREE.Object3D; bone: { at: THREE.Vector3; la: number; lb: number; qa: THREE.Quaternion; qb: THREE.Quaternion; slope: number }; lid: THREE.Object3D | null; lidQ: THREE.Quaternion; lidP: THREE.Vector3 }
+interface SideOf { fl: THREE.Object3D; wrist: THREE.Object3D; tip: THREE.Object3D; hind: THREE.Object3D; hindTip: THREE.Object3D; bone: { at: THREE.Vector3; la: number; lb: number; qa: THREE.Quaternion; qb: THREE.Quaternion; slope: number }; lid: THREE.Object3D | null; lidQ: THREE.Quaternion; lidP: THREE.Vector3; eye: THREE.Object3D | null; eyeP: THREE.Vector3 }
 interface PartsOf { neck: (THREE.Object3D | null)[]; at: THREE.Vector3[]; side: SideOf[]; throat: THREE.Object3D | null; throatP: THREE.Vector3; tail: THREE.Object3D; sprout: THREE.Object3D; stem: THREE.Object3D | null; leaf: (THREE.Object3D | null)[] }
 const seen = new WeakMap<object, PartsOf>();
 /** The joints this file moves, those of the body beside those of the contract (a stick body has not all of them: stand-ins). */
@@ -443,7 +452,7 @@ function partsOf(rig: Rig): PartsOf {
   const top = nodeOf(rig.joints.JBody), get = (n: string) => top.getObjectByName(n) ?? null, none = quietly(() => new THREE.Object3D()), or = (n: string) => get(n) ?? none;
   const chain = [get('JNeck'), get('JNeckB'), get('JNeckC'), get('JHead')];
   p = { neck: chain, at: chain.map((o) => o ? o.position.clone() : new THREE.Vector3()), throat: get('JThroat'), throatP: get('JThroat')?.position.clone() ?? new THREE.Vector3(), tail: or('JTail'), sprout: or('JSprout'), stem: get('JStem'), leaf: [get('JLeafL'), get('JLeafR')],
-    side: ['L', 'R'].map((S) => { const lid = get(`JLid${S}`), at = or(`JFront${S}`).position.clone(), a = or(`JWrist${S}`).position.clone(), b = nodeOf(rig.marks[`at_sole_f${S.toLowerCase()}`]).position.clone(), up = new THREE.Vector3(0, 1, 0); return { bone: { at, la: a.length(), lb: b.length(), qa: frameOf(new THREE.Quaternion(), a, up).invert(), qb: frameOf(new THREE.Quaternion(), b, up).invert(), slope: -Math.asin(b.y / b.length()) }, fl: or(`JFront${S}`), wrist: or(`JWrist${S}`), tip: or(`JTip${S}`), hind: or(`JBack${S}`), hindTip: or(`JTipBack${S}`), lid, lidQ: lid?.quaternion.clone() ?? new THREE.Quaternion(), lidP: lid?.position.clone() ?? new THREE.Vector3() }; }) };
+    side: ['L', 'R'].map((S) => { const lid = get(`JLid${S}`), at = or(`JFront${S}`).position.clone(), a = or(`JWrist${S}`).position.clone(), b = nodeOf(rig.marks[`at_sole_f${S.toLowerCase()}`]).position.clone(), up = new THREE.Vector3(0, 1, 0); return { bone: { at, la: a.length(), lb: b.length(), qa: frameOf(new THREE.Quaternion(), a, up).invert(), qb: frameOf(new THREE.Quaternion(), b, up).invert(), slope: -Math.asin(b.y / b.length()) }, fl: or(`JFront${S}`), wrist: or(`JWrist${S}`), tip: or(`JTip${S}`), hind: or(`JBack${S}`), hindTip: or(`JTipBack${S}`), lid, lidQ: lid?.quaternion.clone() ?? new THREE.Quaternion(), lidP: lid?.position.clone() ?? new THREE.Vector3(), eye: get(`JEye${S}`), eyeP: get(`JEye${S}`)?.position.clone() ?? new THREE.Vector3() }; }) };
   seen.set(rig, p); return p;
 }
 // A flipper to its place on the sand. It is one long blade: it lies flat whichever way it reaches, bends within its own plane at
@@ -466,16 +475,18 @@ function press(rig: Body, P: PartsOf, top: THREE.Object3D, w: number, c: Chan) {
 }
 // how the neck bends: the pitch of each of its three parts against the body when it is all the way up and all the way down, the
 // share of a turn each has taken, and how far each slides (y, z) as it goes up
-const RAISE = [-0.24, -0.5, -0.42], LOWER = [0.3, 0.74, 0.7], SHARE = [0.4, 0.75, 1], SLIDE = [[0, 0.05], [0.03, 0.03], [0.055, 0.01], [0.09, 0.0]] as const, OUT = [0.05, 0.035, 0.015, 0];
+const RAISE = [-0.34, -0.62, -0.26], LOWER = [0.3, 0.74, 0.7], SHARE = [0.4, 0.75, 1], SLIDE = [[0, 0.05], [0.03, 0.03], [0.055, 0.01], [0.09, 0.0]] as const, OUT = [0.05, 0.035, 0.015, 0], BOW = [-0.34, 0.04, 0.32];
 const _w = [new THREE.Quaternion(), new THREE.Quaternion()], _inv = new THREE.Quaternion();
 function neck(c: Chan, P: PartsOf) {
   const u = clamp(c[K.neckUp] + Math.max(0, -c[CH.neckPitch]) / 1.1, 0, 1), d = clamp(c[K.neckDown] + Math.max(0, c[CH.neckPitch]) / 0.8), out = clamp(c[K.neckOut] + c[CH.neckSlide] / 0.1, -0.5, 1.15), yaw = clamp(c[CH.neckYaw], -1.25, 1.25), three = !!P.neck[1];
+  M.side += ((Math.abs(yaw) > 0.08 ? Math.sign(yaw) : M.side < 0 ? -1 : 1) - M.side) * (1 - Math.exp(-M.dt / 0.8)); const bend = u * M.side, thin = three ? 1 - 0.1 * u : 1;   // (up, it is a neck and no post: a slow bow to one side and back, and a little slimmer half way)
   let was = _w[0].identity(), now = _w[1];
   for (let i = 0; i < 4; i++) {
     const o = P.neck[i]; if (!o) continue; const j = three ? i : i === 0 ? 1 : 3;
-    if (j < 3) now.setFromEuler(_e.set(RAISE[j] * u + LOWER[j] * d, yaw * SHARE[j], c[CH.neckRoll] * SHARE[j]));
+    if (j < 3) now.setFromEuler(_e.set(RAISE[j] * u + LOWER[j] * d, yaw * SHARE[j], clamp(c[CH.neckRoll] * SHARE[j] + BOW[j] * bend, -0.29, 0.29)));
     else now.setFromEuler(_e.set(clamp(c[HP] + c[CH.neckPitch] + 0.12 * d, -1.05, 1), clamp(yaw + c[CH.headYaw], -1.5, 1.5), clamp(c[CH.neckRoll] + c[HR], -0.45, 0.45)));
     o.quaternion.copy(_inv.copy(was).invert()).multiply(now);
+    if (three && i === 1) o.scale.setScalar(thin); else if (three && i === 3) o.scale.setScalar(1 / thin);
     const S = SLIDE[j]; o.position.copy(P.at[i]); o.position.y += S[0] * u; o.position.z += S[1] * u + OUT[j] * out; const t = was; was = now; now = t;
   }
 }

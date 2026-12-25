@@ -6,7 +6,7 @@ import type { Body } from './rig';
 import type { JobHands } from './hands';
 import type { JobProps } from './props';
 import { rakkoHolds } from './rakko';
-import { FIND_R, heldOf, onHim } from './kamemaru';
+import { FIND_R, heldOf, onHim, rolls } from './kamemaru';
 import { clamp, sm5 } from './math';
 
 const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
@@ -18,7 +18,7 @@ const has = (p: JobProps, shape: string, other: string) => (p.grips(shape).lengt
  *  for the hand-over and the tests. The film page, which has no Extra, asks for them to be drawn. */
 let drawn = false; export const drawHolds = (on: boolean) => { drawn = on; };
 export class Holds {
-  private gripped = -1; private turn = 0; private item = -1;
+  private gripped = -1; private turn = 0; private item = -1; private own = 0;
   constructor(readonly body: Body) {}
   /** After the reach, before the things are drawn. work: where the job has the thing or its place. */
   show(s: Snap, h: JobHands, p: JobProps, item: { x: number; z: number; ry: number } | null, n: number, work: V3 | null) {
@@ -40,9 +40,10 @@ export class Holds {
     const H = heldOf(s); if (!H) return; if (H.lies >= 1 && H.push <= 0) return;
     const r = FIND_R[Math.max(0, s.findKind)] ?? 0.1, yaw = this.body.root.rotation.y || s.head; onHim(this.body, H.q, r, _p);
     if (H.lies > 0 && item) { const g = p.floor(item.x, item.z); _a.set(item.x + Math.sin(yaw) * 0.1 * H.push, g + r * 0.85, item.z + Math.cos(yaw) * 0.1 * H.push); _p.lerp(_a, clamp(H.lies)); }
+    _p.y = Math.max(_p.y, p.floor(_p.x, _p.z) + r * 0.94);   // (never pressed down into the sand)
     if (H.put > 0 && work) _p.lerp(_a.set(work.x, work.y, work.z), H.put);
     if (drawn && !s.holding && n >= 0) p.veil(n);
-    _q.setFromAxisAngle(_y, (item && !s.holding ? item.ry : s.head)); if (H.push && item) _q.premultiply(_r.setFromAxisAngle(_a.set(Math.cos(yaw), 0, -Math.sin(yaw)), H.push * 0.1 / r));
+if (item && !s.holding) this.own = item.ry - s.head; _q.setFromAxisAngle(_y, s.head + this.own).premultiply(rolls(_r));
     const t = p.it('held', has(p, driftShape(s), 'coconut')); t.unseen(!drawn).by = 'hand'; t.scaled(1).lies(_p, _q, 1);
   }
 }
