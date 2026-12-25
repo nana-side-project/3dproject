@@ -1011,10 +1011,10 @@ export const dot: Character = {
 /** A hand says it touches once it has had the time to come there (the springs, and a hand moves at 5 m/s at most). */
 const heldOn = ['', ''], heldT = [0, 0];
 function arrive(h: Hands) { for (let i = 0; i < 2; i++) { const g = h.goals[i], k = g.claims ? 'x' + g.on : ''; if (k !== heldOn[i]) { heldOn[i] = k; heldT[i] = 0; } heldT[i] += mem.dt; if (g.claims && heldT[i] < 0.32) g.claims = false; } }
-/** The bench by the raft (residents.ts: shorebench), a log to each part: a pair of legs bound where it is to stand, the other pair, then a log
- *  laid across them and pegged down. */
+/** The bench by the raft (residents.ts: shorebench), a log to each part: the legs bound where it is to stand, then a log laid across
+ *  them and pegged down. */
 const setUp: Act = (s, c, h, props, w, m) => {
-  if (mem.n < 2) { lash(s, c, h, props, w, m); return; }
+  if (mem.n < 1) { lash(s, c, h, props, w, m); return; }
   const to = { p: V(m.x, m.y + 0.075, m.z), q: poseOfWorld(P1, w.at, w.q).q.clone() }, d = 2.4, l = left(s), k = sm(d, d + 0.6, s.t) * sm(0, 0.8, l); if (s.t < d) { put(s, c, h, props, 'wood', to, s.t, d + 0.4, false); return; }
   show(props, 'held', 'wood', to); const top = to.p.y + 0.036, t = s.t - d, st = strokes(t, 1.6, s.dur - d - 2.6 * s.rate, 0.8, s.spell, [4, 4], 2.4), x = m.x + 0.14;
   hammer(c, h, props, 'hammer', st, x, top, m.z, kitOf({ ...s, t }, 0.2), 0.22); palm(h, -1, m.x - 0.14, top, m.z - 0.02, 0.3, -0.1, 0.9, 0, -1, 0, k, k >= 1); fingers(c, -1, 'hook'); lookAt(c, x, top, m.z, k);
@@ -1038,7 +1038,7 @@ function workOf(s: Snap, host: Host): Work | null {
     case 'wallfetch': { const q = slot('pile'); return R(0.3, 0.9, 'stone', q?.at ?? v3(s.tx, y + 0.11, s.tz)); }
     case 'husk-clear': case 'cord-clear': case 'sail-clear': case 'cord-takein': case 'sail-takein': { const q = slot(s.kind.split('-')[0]); return R(0.32, 0.9, s.kind[0] === 'h' ? 'husk' : 'grass', q?.at ?? v3(s.tx, y + 0.08, s.tz)); }
     case 'twist': { const b = slot('bench'); return b ? R(0.36, 1.0, 'rope', b.at, b.q ?? IDQ) : here(s, y); }
-    case 'topget': case 'topput': { const q = slot('shore', s.data.home ? 3 : 2); return R(0.36, 0.9, 'benchtop', q?.at ?? v3(s.tx, y + 0.05, s.tz), q?.q ?? IDQ); }
+    case 'topget': case 'topput': { const q = slot('shore', s.data.home ? 3 : 1); return R(0.36, 0.9, 'benchtop', q?.at ?? v3(s.tx, y + 0.05, s.tz), q?.q ?? IDQ); }
     case 'offer': { const q = slot('raft'); return R(0.34, 0.9, 'piece', q?.at ?? v3(s.tx, y + 0.08, s.tz), IDQ); }
     case 'craft': case 'fit': { const b = slot('bench'); return R(0.36, 1.0, 'wood', b?.at ?? v3(s.tx, y + 0.495, s.tz), b?.q ?? IDQ, 'hammer'); }
     case 'chop': case 'fell': case 'fuel': { const x = typeof s.data.x === 'number' ? s.data.x : s.tx, z = typeof s.data.z === 'number' ? s.data.z : s.tz; return R(0.57, 1.3, 'tree', v3(x, host.ground(x, z), z), IDQ, 'axe'); }
@@ -1048,7 +1048,7 @@ function workOf(s: Snap, host: Host): Work | null {
     case 'house': case 'sail-rig': { const n = mem.n, q = slot(s.kind === 'house' ? 'house' : 'sail', n), k = s.kind === 'sail-rig' ? 'long' : n < 6 ? 'long-post' : n < THATCH ? 'long' : n < THATCH + 8 ? 'grass' : n < THATCH + 12 ? 'lattice' : n < THATCH + 16 ? 'daub' : n < THATCH + 17 ? 'floor' : 'desk', low = n < 6 || n >= THATCH + 8; const at = q?.at ?? v3(s.tx, y + (low ? 0.6 : 2.0), s.tz); const up = n < 6 && s.arrived && s.t > 0.58 * s.dur; return R(low ? (n < 6 ? up ? 0.365 : 0.46 : 0.38) : 0.62, 1.1, up ? k + ':up' : k, at, q?.q ?? IDQ, n < 6 ? 'hoe' : null, n >= THATCH + 8 ? 'now' : 'fly', up ? 0.1 : 0); }
     case 'wall': { const q = slot('wall', mem.n); return R(0.32, 1.0, 'stone', q?.at ?? v3(s.tx, y + 0.12, s.tz)); }
     case 'deck': { const q = slot('plank', mem.n); return R(0.4, 0.8, 'plank', q?.at ?? v3(s.tx, y, s.tz), q?.q ?? IDQ, 'hammer', 'fly'); }
-    case 'shorebench': { const q = slot('shore', mem.n); return R(mem.n < 2 ? 0.34 : 0.36, 0.9, 'wood', q?.at ?? v3(s.tx, y + 0.08, s.tz), q?.q ?? IDQ, mem.n < 2 ? null : 'hammer'); }
+    case 'shorebench': { const q = slot('shore', mem.n); return R(mem.n < 1 ? 0.34 : 0.36, 0.9, 'wood', q?.at ?? v3(s.tx, y + 0.08, s.tz), q?.q ?? IDQ, mem.n < 1 ? null : 'hammer'); }
     case 'lash': case 'cord-lash': { const q = slot('raft'); return R(0.34, 0.9, 'piece', q?.at ?? v3(s.tx, y + 0.08, s.tz), IDQ); }
     case 'haul': { const q = slot('raft'), at = q?.at ?? v3(s.tx, y, s.tz), d = Math.hypot(s.x - at.x, s.z - at.z) || 1; mem.raft = { ...at }; return R(0.5, 0.6, 'raft', v3(at.x + (s.x - at.x) / d * 2, y, at.z + (s.z - at.z) / d * 2), IDQ, 'rope'); }
     case 'husk-beat': { const q = slot('husk'); mem.shown = !!q; return R(0.4, 0.9, 'husk', q?.at ?? v3(s.tx, y, s.tz), IDQ, 'mallet'); }

@@ -50,10 +50,10 @@ export function dressBench(T: Things2, bench: THREE.Group, log: THREE.Mesh, piec
  *  stands (residents.ts drawShoreBench); and what comes off the wood there, less of it on so small a top. */
 export function dressShoreBench(T: Things2, bench: THREE.Group, ground: ((x: number, z: number) => number) | null) {   // (ground null: its top alone, laid by at home)
   bench.children.forEach((m, i) => {
-    if (m.userData.part === 3) T.wear(m, [fit('ita', 'board', M([0, -0.021, 0], [i % 2 ? Math.PI : 0, 0, i % 2 ? 0.012 : -0.01], [0.89 + 0.05 * (i % 2), 0.7, 0.66]))]);
-    else T.wear(m, [fit('maruta', 'whole', M([0, 0, 0], [0, 0.9 + i * 1.7, Math.PI / 2 * (i % 2 ? 1 : -1)], [0.52, 0.9, 0.9]))]);
+    if (m.userData.part === 2) T.wear(m, [fit('ita', 'board', M([0, -0.021, 0], [i % 2 ? Math.PI : 0, 0, i % 2 ? 0.012 : -0.01], [0.89 + 0.05 * (i % 2), 0.7, 0.66]))]);
+    else T.wear(m, [fit('maruta', 'whole', M([0, -0.012, 0], [(i % 2) * 0.2, i > 1 ? Math.PI : 0, 0], [1, 0.6, 0.95]))]);
   });
-  if (ground) dressLitter(T, bench, ground, { of: shoreLitter, top: 0.457, x: 0.7, z: 0.5, bits: false });
+  if (ground) dressLitter(T, bench, ground, { of: shoreLitter, top: 0.437, x: 0.7, z: 0.5, bits: false });
 }
 /** What comes off the wood, on the bench and at its foot: curls, a few ends of boards, pegs. As much of it as acting/litter.ts says, each
  *  piece in its own place; the strip along his side of the bench, where the work lies, is kept clear. Drawing only. */
