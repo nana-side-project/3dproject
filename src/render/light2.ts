@@ -192,9 +192,9 @@ vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
   // in the rain everything out under the sky has a skin of water: the sky lies in it, most at a slant, and in the low
   // places of level ground it stands
   if (wt > 0.0) {
-    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.7, 0.30 + 1.2 * smoothstep(0.40, 0.66, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35), lie);
+    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.7, 0.33 + 1.3 * smoothstep(0.40, 0.66, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35), lie);
     float e = 1.0 - nv; vec3 up = s2Air(normalize(vec3(r.x, abs(r.y) + 0.05, r.z)));
-    c += up * (0.05 + 0.55 * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
+    c += up * (0.05 + 0.62 * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
   }
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5);
   return l2Enc(c);
