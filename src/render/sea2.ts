@@ -152,6 +152,7 @@ void main(){
 
   /* the sky in it */
   float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0);
+  c *= mix(vec3(1.0), vec3(0.56, 1.16, 1.22), smoothstep(0.05, 0.9, dep) * smoothstep(0.20, 0.42, uAirSun.y) * (1.0 - 0.75 * smoothstep(0.45, 1.0, uS2Sea.x)));   // (the soft film takes colour from what is bright: under a high sun the water is given its turquoise back)
   F = min(F * mix(0.8 + 0.2 * low, 0.32 + 0.44 * low, smoothstep(4.0, 34.0, d)), 0.46 + 0.24 * low);
   vec3 R = reflect(dir, n); R.y = abs(R.y) + 0.04 + 0.1 * smoothstep(5.0, 60.0, d) * (1.0 - 0.6 * low); R = normalize(R);
   vec3 refl = l2Lin(textureLod(tSky, skyUv(R), 1.0 + 1.6 * smoothstep(2.0, 24.0, d) + 1.5 * uS2Sea.y).rgb);
