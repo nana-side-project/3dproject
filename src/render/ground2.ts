@@ -63,10 +63,10 @@ export function ground2Uniforms() {
  *  shader has no texture to spare. 0: earth spilled about the plots; 1: worn by feet; 2: leaves gathered; 3: ash. Painted anew
  *  when they have built, dug or moved. paint(what, x, z, r, f): f over what lies within r of (x, z), the larger value kept. */
 let yard: Uint8Array | null = null;
-export function yardMap(at: [number, number], draw: (paint: (what: 0 | 1 | 2 | 3, x: number, z: number, r: number, f: (x: number, z: number) => number) => void) => void) {
+export function yardMap(at: [number, number], draw: (paint: (what: 0 | 1 | 2 | 3, x: number, z: number, r: number | [number, number], f: (x: number, z: number) => number) => void) => void) {
   if (!LOOK2) return; yard ??= new Uint8Array(SIZE * SIZE * 4); yard.fill(0); const Y = yard, S = YSIDE / SIZE, x0 = at[0] - YSIDE / 2, z0 = at[1] - YSIDE / 2;
   draw((what, x, z, r, f) => {
-    const i0 = Math.max(0, Math.floor((x - r - x0) / S)), i1 = Math.min(SIZE - 1, Math.ceil((x + r - x0) / S)), j0 = Math.max(0, Math.floor((z - r - z0) / S)), j1 = Math.min(SIZE - 1, Math.ceil((z + r - z0) / S));
+    const [rx, rz] = typeof r === 'number' ? [r, r] : r, i0 = Math.max(0, Math.floor((x - rx - x0) / S)), i1 = Math.min(SIZE - 1, Math.ceil((x + rx - x0) / S)), j0 = Math.max(0, Math.floor((z - rz - z0) / S)), j1 = Math.min(SIZE - 1, Math.ceil((z + rz - z0) / S));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = 255 * f(x0 + (i + 0.5) * S, z0 + (j + 0.5) * S), k = (j * SIZE + i) * 4 + what; if (v > Y[k]) Y[k] = v; }
   });
   T.uG2Yard.value.set(x0, z0, 1 / YSIDE, 1);
@@ -168,7 +168,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
   vec3 rock = mix(vec3(0.6, 0.57, 0.52), rc * 1.3, 0.55) * (0.8 + 0.3 * n3);
   vec3 a = sand * sandW + grass * grassW + litter * litterW + rock * rockW;
   // rain: the open ground darkens, sand most (render/sky2.ts: the weather as this sky shows it)
-float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.79, 0.795, 0.82), rainW);
+float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.83, 0.835, 0.85), rainW);
   // (and stands in the hollows: where the walked sand's shapes, large and small, lie lowest)
   float pud = 0.0; if (s2Wet() > 0.0) pud = s2Wet() * (1.0 - smoothstep(0.415, 0.45, tB.r * 0.62 + tT.r * 0.26 + n2 * 0.12 - 0.03 * worn)) * sandW * dryH * (1.0 - earth);
   a = mix(a, a * vec3(0.70, 0.71, 0.72), pud); g2Rain = vec2(rainW * (sandW + 0.5 * litterW), pud);

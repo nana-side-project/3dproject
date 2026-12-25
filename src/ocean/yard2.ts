@@ -8,7 +8,7 @@
 //    a sole stands only close beside what a walker goes round anyway (a shrub, a trunk, a wall: robots/solids.ts), and
 //    gives way when a thing of the island comes to lie there.
 //  - Leaves, pebbles, shells, tufts, creepers go into the draws of ocean/ground-bits.ts; stones, branches, husks and low
-//    plants are the kit's models (render/models2.ts many), branches and low plants in the draws of the beach's and the forest's.
+//    plants are the kit's models (render/models2.ts many), the low plants in the draws of the forest's.
 //  - The same knowledge is painted into a map for the ground's shader (render/ground2.ts yardMap): earth spilled about the
 //    plots, ways worn into the sand, leaves under the shrubs, ash about the fire.
 import * as THREE from 'three';
@@ -37,12 +37,12 @@ const SOIL: V[] = [[0.40, 0.29, 0.20], [0.48, 0.35, 0.24], [0.34, 0.245, 0.17]];
 type ModelKind = 'stone' | 'drift' | 'husk' | 'nut' | 'low';
 const MODEL: Record<ModelKind, ManyOpts> = {
   stone: { id: 'iwa', state: (_i, x, z) => (hash(x * 2.7 + 3, z * 1.9) < 0.5 ? 'a' : 'c'), near: 3, mid: 11, end: 45 },
-  drift: { id: 'ryuboku', state: 'whole', plant: true },
+  drift: { id: 'ryuboku', state: 'whole', near: 3.5, mid: 12, end: 60 },
   husk: { id: 'yashi-gara', state: 'beaten-dry', near: 2.5, mid: 8, end: 24 },
   nut: { id: 'coconut', state: 'whole', near: 3, mid: 10, end: 30 },
   low: { id: 'shitakusa', state: (_i, x, z) => 'abc'[Math.min(2, Math.floor(hash(x * 6.1 + 2, z * 5.3) * 3))], plant: true, mid: 40, end: 40 },   // (as the forest's: ocean/forest.ts)
 };
-const MAX: Record<ModelKind, number> = { stone: 70, drift: 44, husk: 34, nut: 12, low: 240 };
+const MAX: Record<ModelKind, number> = { stone: 70, drift: 44, husk: 34, nut: 12, low: 300 };
 interface Thing { kind: ModelKind; x: number; z: number; r: number; m: THREE.Matrix4; off: boolean }
 
 export class Yard2 {
@@ -66,11 +66,10 @@ export class Yard2 {
       const q = r(); if (q < 0.16) put('shell', px, pz, 0.018 + r() * 0.028, tint(of(PALE, r), r, 0.12), 0.5, 0.12); else if (q < 0.27) put('coral', px, pz, 0.026 + r() * 0.044, tint(of(PALE, r), r, 0.14), 0.2, 0.3);
       else put('pebble', px, pz, 0.009 + 0.0135 * -Math.log(1 - r() * 0.965), tint(of(r() < 0.55 ? PALE : GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); }, a, long);
     const thing = (kind: ModelKind, x: number, z: number, r: number, turn: number, lean: number, sink: number, sx: number, sy = sx, sz = sx) => {
-      if (this.things.filter((t) => t.kind === kind).length >= MAX[kind]) return;
       const e = 0.25, n = new THREE.Vector3(-(w.f(x + e, z) - w.f(x - e, z)) / (2 * e), 1, -(w.f(x, z + e) - w.f(x, z - e)) / (2 * e)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, turn, 0, 'YXZ')));
       this.things.push({ kind, x, z, r, off: false, m: new THREE.Matrix4().compose(new THREE.Vector3(x, w.f(x, z) - sink, z), q, new THREE.Vector3(sx, sy, sz)) });
     };
-    const tuft = (r: () => number, x: number, z: number, s: number) => { if (ok(x, z, 0.1)) put('tuft', x, z, s, tint([1, 1, 1], r), 0.1, 0.02, 0.85 + r() * 0.35); };
+    const tuft = (r: () => number, x: number, z: number, s: number) => { if (ok(x, z, 0.1)) put(s < 0.21 && r() < 0.65 ? 'blades' : 'tuft', x, z, s, tint([1, 1, 1], r), 0.1, 0.02, 0.85 + r() * 0.35); };
     // small stones worn flat, no higher than a sole
     const cobbles = (r: () => number, x: number, z: number) => { const a = r() * 6.283; for (let k = 0, n = 2 + Math.floor(r() * 4); k < n; k++) { const s = (0.05 + r() * 0.065) * (k ? 0.8 : 1), q = k * 0.13, px = x + Math.cos(a + k * 0.8) * q, pz = z + Math.sin(a + k * 0.8) * q; if (ok(px, pz)) put('boulder', px, pz, s, tint(r() < 0.7 ? [1.36, 1.3, 1.2] : [1.0, 0.96, 0.9], r, 0.2), 0.3, 0.12, 0.75 + r() * 0.25); } };
     // a stone half sunk, a smaller one by it, grass where they meet the sand, what the wind has left in their lee
@@ -96,7 +95,7 @@ export class Yard2 {
         if (!p && q < 0.42 && g > 0.2) { stones(r, x, z); at.push({ x, z }); } else if (!p && q < 0.68 && g > 0.2 && d > 0.5) { branch(r, x, z, r() * 6.283); at.push({ x, z }); }
         else if (q < 0.84) { leaves(r, x, z, 20, 0.6); if (r() < 0.6) thing(r() < 0.35 ? 'nut' : 'husk', x, z, 0.12, r() * 6.283, (r() - 0.5) * 0.5, 0.012 + r() * 0.02, 0.85 + r() * 0.35); bits(r, x, z, 6, 0.5); }
         else { for (let k = 0; k < 3; k++) tuft(r, x + (r() - 0.5) * 0.4, z + (r() - 0.5) * 0.4, 0.16 + r() * 0.2); leaves(r, x, z, 8, 0.5); }
-      } else if (q < 0.24 && d > 0.85 && g > 0.6) { put('vine', x, z, 0.5 + r() * 0.4, tint([1, 1, 1], r, 0.16)); leaves(r, x, z, 6, 0.8); }
+      } else if (q < 0.24 && d > 1.2 && g > 0.6) { put('creeper', x, z, 0.6 + r() * 0.4, tint([1, 1, 1], r, 0.16)); leaves(r, x, z, 6, 0.8); }
       else if (q < 0.33 && d > 0.3) { cobbles(r, x, z); if (r() < 0.7) for (let k = 0; k < 2; k++) tuft(r, x + 0.14 + r() * 0.1, z + (r() - 0.5) * 0.3, 0.13 + r() * 0.16); leaves(r, x, z, 5, 0.4); }
       else if (q < 0.41 && d > 0.35) { const a = r() * 6.283, l = 0.42 + r() * 0.34; thing('drift', x, z, 0.2, -a, 0, 0.012, l, l * 0.55, l * 0.8); leaves(r, x, z, 5, 0.3, a, 2); bits(r, x, z, 9, 0.35, a, 2); }   // (a stick half in the sand)
       else if (q < 0.49 && d > 0.25) { thing('husk', x, z, 0.12, r() * 6.283, (r() - 0.5) * 0.4, 0.02 + r() * 0.02, 0.7 + r() * 0.35); leaves(r, x, z, 7, 0.4); bits(r, x, z, 8, 0.4); }   // (open sand: only what a foot steps over)
@@ -128,12 +127,14 @@ export class Yard2 {
       const rim = sm(0.12, 0.3, can) * (1 - 0.65 * sm(0.55, 0.9, can)); leaves(r, x, z, Math.round(16 * rim), 1.1);
       if (r() < 0.8 * rim && w.gap(x, z) > 0.12) { thing('low', x, z, 0.3, r() * 6.283, 0, 0.02, 0.3 + r() * 0.5); if (r() < 0.5) tuft(r, x + 0.25, z + 0.1, 0.15 + r() * 0.2); }
     }
+    // (the nearest, as many as there is room for)
+    const n: Record<string, number> = {}; this.things = this.things.sort((a, b) => (a.x - hx) ** 2 + (a.z - hz) ** 2 - (b.x - hx) ** 2 - (b.z - hz) ** 2).filter((t) => (n[t.kind] = (n[t.kind] ?? 0) + 1) <= MAX[t.kind]);
     this.fill(); shapeSoil(w.f); this.ms[0] = performance.now() - t0;
     // the map for the ground's shader
     const sh = w.shrubs(hx - 24, hz - 24, hx + 24, hz + 24), ways = off.filter(([ax, az, bx, bz, r]) => Math.hypot(bx - ax, bz - az) > 1.6 && r < 0.75), pit = off.filter(([ax, az, bx, bz, r]) => ax === bx && az === bz && Math.abs(r - 0.8) < 1e-6);
     yardMap([hx, hz], (paint) => {
       for (const p of plots) paint(0, p.x, p.z, 1.9, (x, z) => { const dx = x - p.x, dz = z - p.z, u = Math.abs(dx * p.c - dz * p.s) - 0.56, v = Math.abs(dx * p.s + dz * p.c) - 0.56; return 1 - sm(-0.1, 0.68, Math.hypot(Math.max(u, 0), Math.max(v, 0))); });
-      for (const [ax, az, bx, bz, r] of ways) { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); paint(1, (ax + bx) / 2, (az + bz) / 2, L / 2 + r + 0.6, (x, z) => { const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (L * L))), wob = 0.16 * Math.sin(t * L * 1.3 + ax); return 1 - sm(0.12, r + 0.3, Math.hypot(ax + dx * t - x + wob * dz / L, az + dz * t - z - wob * dx / L)); }); }
+      for (const [ax, az, bx, bz, r] of ways) { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); paint(1, (ax + bx) / 2, (az + bz) / 2, [Math.abs(dx) / 2 + r + 0.6, Math.abs(dz) / 2 + r + 0.6], (x, z) => { const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (L * L))), wob = 0.16 * Math.sin(t * L * 1.3 + ax); return 1 - sm(0.12, r + 0.3, Math.hypot(ax + dx * t - x + wob * dz / L, az + dz * t - z - wob * dx / L)); }); }
       for (const s of sh) paint(2, s.x, s.z, s.r * 1.9, (x, z) => 0.8 * (1 - sm(s.r * 0.55, s.r * 1.75, Math.hypot(x - s.x, z - s.z))));
       for (const c of w.felled()) paint(2, c.x, c.z, 1.5, (x, z) => 0.5 * (1 - sm(0.3, 1.4, Math.hypot(x - c.x, z - c.z))));
       for (const [x0, z0] of pit) paint(3, x0, z0, 1.7, (x, z) => 1 - sm(0.35, 1.5, Math.hypot(x - x0, z - z0)));

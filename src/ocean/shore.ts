@@ -140,7 +140,7 @@ vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
   vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
   // (wet by the sea, or with rain: a film on the grains, and still water in the hollows that mirrors the sky)
-  float am = l2Amb, wk = max(landWet * landWet * 0.8, g2Rain.x * 1.3);
+  float am = l2Amb, wk = max(landWet * landWet * 0.8, g2Rain.x * 1.6);
   c = l2Sheen(c, n, wp, mix(mix(0.42, 0.33, g2Rain.x), 0.07, g2Rain.y), mix(wk, 2.6, g2Rain.y), vis, occ); l2Amb = am;
   return c;
 }` : ''}

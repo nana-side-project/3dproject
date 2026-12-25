@@ -121,7 +121,7 @@ function tuft(n: number, seg: number, seed: number, wide: number, thin: number) 
 }
 // beach morning glory: runners along the sand, a leaf on a stalk every hand's breadth (two-lobed, like a goat's foot), and
 // a few pink flowers (m: its true size, about 2.6 m from end to end)
-function vine(seed: number) {
+function vine(seed: number, rows = 5) {
   const S = new Shape(), r = rnd(seed);
   const leaf = (at: V, yaw: number, L: number, col: V) => {
     const from = S.p.length / 3, tilt = 0.12 + r() * 0.35, ca = Math.cos(yaw), sa = Math.sin(yaw), rot = (x: number, y: number, z: number): V => { const Y = y * Math.cos(tilt) - z * Math.sin(tilt), Z = y * Math.sin(tilt) + z * Math.cos(tilt); return [at[0] + x * ca - Z * sa, at[1] + Y, at[2] + x * sa + Z * ca]; };
@@ -130,8 +130,8 @@ function vine(seed: number) {
     for (const s of [-1, 1]) { const e = edge.map(([x, z]) => S.v(rot(s * x * L, x * L * 0.30, z * L), [0, 1, 0], col, 1, 0.3, z * 2 - 1, s)); const T = (a: number, b: number, c: number) => (s > 0 ? S.tri(a, c, b) : S.tri(a, b, c)); T(mid[0], e[0], e[1]); T(mid[0], e[1], mid[1]); T(mid[1], e[1], e[2]); T(mid[1], e[2], e[3]); T(mid[1], e[3], mid[2]); T(mid[2], e[3], e[4]); }
     S.smooth(from); for (let k = from; k < S.p.length / 3; k++) if (S.n[k * 3 + 1] < 0) for (let j = 0; j < 3; j++) S.n[k * 3 + j] *= -1;
   };
-  for (let q = 0; q < 5; q++) {
-    let x = -1.25 + r() * 0.5, z = (q - 2) * 0.27 + (r() - 0.5) * 0.2, a = (r() - 0.5) * 0.5; const P: V[] = [], n = 13;
+  for (let q = 0; q < rows; q++) {
+    let x = -1.25 + r() * 0.5, z = (q - (rows - 1) / 2) * 0.27 + (r() - 0.5) * 0.2, a = (r() - 0.5) * 0.5; const P: V[] = [], n = 13;
     for (let i = 0; i < n; i++) { P.push([x, 0.012 + 0.018 * Math.abs(Math.sin(i * 1.7 + q)), z]); a += (r() - 0.5) * 0.5 - z * 0.12; x += Math.cos(a) * 0.19; z += Math.sin(a) * 0.19; }
     tube(S, P, P.map((_, i) => 0.0065 * (1 - 0.6 * i / n)), [0.50, 0.29, 0.17], 4);
     for (let i = 1; i < n; i++) for (const s of r() < 0.9 ? [-1, 1] : [r() < 0.5 ? -1 : 1]) {
@@ -175,7 +175,7 @@ const bitMat = () => mat(
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */
-interface Kind { name: string; geo: () => THREE.BufferGeometry; cell: number; R: number; max: number; cast?: boolean; put: (x: number, z: number, r: Rnd, G: Ground, out: Put) => void; tries: number;
+interface Kind { name: string; geo: () => THREE.BufferGeometry; cell: number; R: number; max: number; /** it throws a shadow: with this much of it (blades come one after another) */ cast?: number; put: (x: number, z: number, r: Rnd, G: Ground, out: Put) => void; tries: number;
   /** at the foot of a shrub: what gathers there. at(x, z): the ground there (null: not to lie there); R: how wide the shrub is */ foot?: (s: Shrub, r: Rnd, at: (x: number, z: number, clear?: number) => Ground | null, out: Put) => void }
 export interface Shrub { x: number; z: number; r: number }
 type Put = (x: number, z: number, s: number, tint: V, tilt?: number, sink?: number, sy?: number) => void;
@@ -194,12 +194,13 @@ const KINDS: Kind[] = [
   { name: 'leaf', geo: dryLeaf, cell: 4, R: 17, max: 3600, tries: 60, put: (x, z, r, G, o) => { const under = sm(0.25, 0.7, G.can); if (G.h > 0.95 && r() < (under * 0.62 + sm(0.02, 0.5, G.edge) * 0.13 + 0.004) * (1 - G.rock * 0.7)) o(x, z, 0.042 + r() * 0.036, vary(r() < 0.9 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); },
     foot: (s, r, at, o) => { for (let k = 0; k < 22; k++) { const [x, z] = round(s, r, 0.35, 1.5); if (at(x, z)) o(x, z, 0.036 + r() * 0.032, vary(r() < 0.86 ? pick(DRY, r) : pick(FRESH, r), r, 0.35), 0.42, -0.05, 0.5 + r() * 0.9); } } },
   { name: 'twig', geo: twig, cell: 4, R: 17, max: 500, tries: 7, put: (x, z, r, G, o) => { if (G.h > 0.95 && r() < sm(0.2, 0.7, G.can) * 0.55 + sm(0.1, 0.5, G.edge) * 0.05) o(x, z, 0.10 + r() * 0.24, vary([0.40, 0.31, 0.23], r, 0.5), 0.15, 0.05); } },
-  { name: 'tuft', geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 460, cast: true, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
+  { name: 'tuft', geo: () => tuft(24, 3, 71, 1, 0.017), cell: 8, R: 42, max: 760, cast: 0.35, tries: 12, put: (x, z, r, G, o) => { if (G.h > 1.25 && r() < G.sand * (1 - G.rock) * (1 - G.can * 0.8) * sm(0.05, 0.45, G.edge) * (0.25 + 0.75 * sm(0.4, 0.75, drift(x * 0.7, z * 0.7 + 9))) && G.clear(0.25)) { const s = 0.17 + r() * 0.21; o(x, z, s, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.3); } },
     foot: (s, r, at, o) => { for (let k = 0, n = 3 + Math.floor(r() * 5), a = r() * 6.283; k < n; k++) { a += r() < 0.6 ? 0.22 + r() * 0.2 : 1.2 + r() * 1.5; const q = s.r * (0.86 + 0.26 * r()), x = s.x + Math.cos(a) * q, z = s.z + Math.sin(a) * q; if (at(x, z, 0)) o(x, z, 0.20 + r() * 0.20, vary([1, 1, 1], r, 0.25), 0.1, 0.02, 0.85 + r() * 0.35); } } },
   { name: 'blades', geo: () => tuft(9, 2, 72, 1.5, 0.022), cell: 4, R: 16, max: 3000, tries: 90, put: (x, z, r, G, o) => { const w = Math.max(0, 1 - G.sand * 1.6 - G.rock * 1.5) * (1 - sm(0.2, 0.6, G.can)) * sm(0.9, 1.2, G.h); if (w > 0.05 && r() < w * (0.35 + 0.65 * drift(x * 2, z * 2))) o(x, z, 0.07 + r() * 0.10, vary([0.95, 1, 0.9], r, 0.3), 0.15, 0.02); } },
-  { name: 'vine', geo: () => vine(5), cell: 8, R: 48, max: 150, cast: true, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
+  { name: 'vine', geo: () => vine(5), cell: 8, R: 48, max: 170, cast: 0.6, tries: 3, put: (x, z, r, G, o) => { if (G.h > 1.15 && G.h < 4 && r() < G.sand * (1 - G.rock) * sm(0.5, 0.1, G.can) * sm(0.42, 0.75, drift(x * 0.45 + 20, z * 0.45)) * 0.9 && G.clear(1.1)) o(x, z, 0.85 + r() * 0.35, vary([1, 1, 1], r, 0.16), 0, 0, 1); },
     foot: (s, r, at, o) => { if (r() < 0.42) { const [x, z] = round(s, r, 1.35, 1.7), G = at(x, z, 0.75); if (G && G.h > 1.15 && G.sand > 0.6) o(x, z, 0.8 + r() * 0.3, vary([1, 1, 1], r, 0.16), 0, 0, 1); } } },
-  { name: 'boulder', geo: stone, cell: 8, R: 46, max: 220, cast: true, tries: 0, put: () => {},
+  { name: 'creeper', geo: () => vine(8, 2), cell: 8, R: 30, max: 60, cast: 1, tries: 0, put: () => {} },   // (two runners of the same: ocean/yard2.ts)
+  { name: 'boulder', geo: stone, cell: 8, R: 46, max: 320, cast: 1, tries: 0, put: () => {},
     foot: (s, r, at, o) => { if (r() < 0.6) { const a = r() * 6.283, big = 0.13 + r() * 0.17; for (let k = 0, n = 1 + Math.floor(r() * 2.6); k < n; k++) { const b = a + k * 0.42, q = s.r * (0.95 + 0.1 * r()) + big * 0.4, x = s.x + Math.cos(b) * q, z = s.z + Math.sin(b) * q; if (at(x, z, 0.05)) o(x, z, big * (k ? 0.35 + r() * 0.3 : 1), vary(r() < 0.75 ? [1.12, 1.1, 1.06] : [0.86, 0.84, 0.82], r, 0.16), 0.3, 0.12, 0.8 + r() * 0.4); } } } },
 ];
 
@@ -232,7 +233,7 @@ export class GroundBits {
         mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.decor = true; group.add(mesh);
         g.computeBoundingSphere(); const all = new Float32Array(k.max * 16), tints = new Float32Array(k.max * 4); let shade: THREE.InstancedMesh | null = null;
         if (k.cast) {   // (on no layer a camera looks at: only the shadows' own, render/land-shadow.ts)
-          const q = new THREE.BufferGeometry(), t = new THREE.InstancedBufferAttribute(tints, 4); for (const a in g.attributes) if (a !== 'aI') q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); q.setAttribute('aI', t); t.setUsage(THREE.DynamicDrawUsage);
+          const q = new THREE.BufferGeometry(), t = new THREE.InstancedBufferAttribute(tints, 4); for (const a in g.attributes) if (a !== 'aI') q.setAttribute(a, g.attributes[a]); q.setIndex(k.cast < 1 ? Array.from(g.index!.array).slice(0, Math.round(g.index!.count / 3 * k.cast) * 3) : g.index); q.setAttribute('aI', t); t.setUsage(THREE.DynamicDrawUsage);
           shade = new THREE.InstancedMesh(q, casts, 1); shade.instanceMatrix = new THREE.InstancedBufferAttribute(all, 16); shade.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           shade.count = 0; shade.visible = false; shade.frustumCulled = false; shade.matrixAutoUpdate = false; shade.layers.disableAll(); shade.userData.decor = shade.userData.l2Near = true; group.add(shade);
         }
@@ -342,15 +343,15 @@ export function soilLook(mesh: THREE.Mesh) {
          void main(){ vec2 q = vL.xy + vWp.xz * 0.13; vec4 t = texture(tG2, vec3(q / 1.2, 6.0)), b = texture(tG2, vec3(q.yx / 0.37 + 0.3, 6.0)), k = texture(tG2, vec3(q / 0.8 + 0.6, 1.0)); vec2 s = (t.ba - 0.502) * 1.4 + (b.ba - 0.502).yx * 1.5 + (k.ba - 0.502) * 2.6; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
            vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)); float up = clamp(vN.y, 0.0, 1.0);
            vec3 alb = clamp((0.5 * t.r + 0.5 * b.r) * 2.5 - 0.72 + (k.r - 0.5) * 0.35, 0.09, 1.0) * mix(vec3(0.54, 0.405, 0.295), vec3(0.76, 0.585, 0.44), clamp(t.g * 0.7 + b.g * 0.3, 0.0, 1.0)) * mix(0.72, 1.06, smoothstep(0.72, 0.99, up));
-           float e = vL.z + (b.r - 0.48) * 0.16 + (t.g - 0.4) * 0.05; alb = mix(mix(${SAND2}, alb, 0.72), alb, smoothstep(-0.03, 0.06, e)) * mix(vec3(1.0), vec3(0.76, 0.77, 0.79), s2Wet());
-           float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); float oc = op.w * open2Bodies(vWp, n); vec3 c = airLit2(alb, n, vWp, 0.0, vis, oc); float am = l2Amb, wt = s2Wet(); c = l2Sheen(c, n, vWp, 0.42, wt * 0.55, vis, oc); l2Amb = am; gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
+           float e = vL.z + (b.r - 0.48) * 0.16 + (t.g - 0.4) * 0.05; alb = mix(mix(${SAND2}, alb, 0.72), alb, smoothstep(-0.03, 0.06, e)) * mix(vec3(1.0), vec3(0.84, 0.845, 0.86), s2Wet());
+           float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); float oc = op.w * open2Bodies(vWp, n); vec3 c = airLit2(alb, n, vWp, 0.0, vis, oc); float am = l2Amb, wt = s2Wet(); c = l2Sheen(c, n, vWp, 0.45, wt * 0.4, vis, oc); l2Amb = am; gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
     }
     mesh.geometry = heaped(mesh, null); mesh.material = soilM!; mesh.userData.soil = true; soils.push(mesh);
   });
 }
 // one plot's earth (each its own: no two crumble alike), laid on the sand as it slopes there; aE: how far in from its edge
 function heaped(mesh: THREE.Mesh, f: ((x: number, z: number) => number) | null) {
-  const N = 42, W = 1.56, g = new THREE.PlaneGeometry(W, W, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute, E = new Float32Array(p.count), G = mesh.parent?.position, a = mesh.parent?.rotation.y ?? 0, c = Math.cos(a), s = Math.sin(a), k = (G?.x ?? 0) * 3.1 + (G?.z ?? 0) * 5.7, y0 = (G?.y ?? 0) + mesh.position.y;
+  const N = 36, W = 1.56, g = new THREE.PlaneGeometry(W, W, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position as THREE.BufferAttribute, E = new Float32Array(p.count), G = mesh.parent?.position, a = mesh.parent?.rotation.y ?? 0, c = Math.cos(a), s = Math.sin(a), k = (G?.x ?? 0) * 3.1 + (G?.z ?? 0) * 5.7, y0 = (G?.y ?? 0) + mesh.position.y;
   const no = (x: number, z: number, q: number) => Math.sin(x * q + 1.7 * Math.sin(z * q * 0.7 + k) + k) * Math.sin(z * q * 1.1 + 1.3 * Math.sin(x * q * 0.8 - k) + k * 1.7);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), rim = 0.075 * no(x, z, 5) + 0.05 * no(x, z, 12) + 0.028 * no(x, z, 29), cor = Math.hypot(Math.max(0, Math.abs(x) - 0.42), Math.max(0, Math.abs(z) - 0.42)), e = 0.195 - cor + rim;
