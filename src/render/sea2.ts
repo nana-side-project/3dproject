@@ -130,7 +130,7 @@ void main(){
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
   deep = mix(deep, 60.0, past * past);
-  float low = (1.0 - smoothstep(0.08, 0.34, uAirSun.y)) * (1.0 - uNight);   // (low: under a low sun the sky's colours lie on the water more than the water's own)
+  float low = (1.0 - smoothstep(0.08, 0.36, uAirSun.y)) * smoothstep(-0.22, -0.07, uAirSun.y) * (1.0 - 0.8 * smoothstep(0.45, 1.0, uS2Sea.x));   // (low: under a low sun the sky's colours lie on the water more than the water's own)
   vec3 bed = l2Lin(b2.rgb) * mix(1.0, uS2Bed, 1.0 - exp(-dep * 2.0)); bed *= mix(vec3(1.0), vec3(1.2, 1.36, 1.48), smoothstep(0.02, 0.3, dep) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
   // (corals seen from the beach: dark patches ever so sharp broke the calm of the lagoon. The further off, the more the light that
   // hangs in the water between lies over them)
@@ -144,16 +144,16 @@ void main(){
   // nets of light on a shallow floor
   float net = pow(clamp(1.0 - abs(r1.a - r2.b * 0.35 - r3.a * 0.45 + 0.1) * 3.6, 0.0, 1.0), 3.0) * exp(-deep * 1.0) * smoothstep(0.05, 0.3, deep) * fine;
   vec3 kd = key / max(E, vec3(1e-4));
-  vec3 c = sand * Tr * (1.0 + kd * net * 1.1) + body * (1.0 - exp(-vec3(0.3, 0.34, 0.42) * mk * tint)) * E * mix(1.35, mix(1.2, 0.62, min(uMoonI, 1.0)), uNight);
+  vec3 c = sand * Tr * (1.0 + kd * net * 1.1) + body * (1.0 - exp(-vec3(0.3, 0.34, 0.42) * mk * tint)) * E * mix(mix(1.35, 3.0, low), mix(2.0, 1.5, min(uMoonI, 1.0)), uNight);
   // (by night, and under a sky all cloud, the eye finds little of the lagoon's colour)
-  c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * mix(vec3(0.86, 1.03, 1.12), vec3(0.82, 1.0, 1.2), uNight), max(uNight * 0.72, smoothstep(0.45, 1.0, uS2Sea.x) * 0.46) * smoothstep(0.05, 0.6, dep));
+  c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * mix(vec3(0.86, 1.03, 1.12), vec3(0.30, 0.95, 1.50), uNight), max(uNight * 0.72, smoothstep(0.45, 1.0, uS2Sea.x) * 0.46) * smoothstep(0.05, 0.6, dep));
   // a face turned to the eye lets more of the lit water through; its back is the sky's
   float face = dot(g, normalize(V.xz + 1e-5)) * smoothstep(0.02, 0.3, dep); c *= 1.0 + clamp(face * mix(3.2, 8.0, near), -0.4, 0.7);
 
   /* the sky in it */
   float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0);
-  F = min(F * mix(0.8 + 0.2 * low, 0.32 + 0.38 * low, smoothstep(4.0, 34.0, d)), 0.46 + 0.2 * low);
-  vec3 R = reflect(dir, n); R.y = abs(R.y) + 0.04 + 0.1 * smoothstep(5.0, 60.0, d); R = normalize(R);
+  F = min(F * mix(0.8 + 0.2 * low, 0.32 + 0.44 * low, smoothstep(4.0, 34.0, d)), 0.46 + 0.24 * low);
+  vec3 R = reflect(dir, n); R.y = abs(R.y) + 0.04 + 0.1 * smoothstep(5.0, 60.0, d) * (1.0 - 0.6 * low); R = normalize(R);
   vec3 refl = l2Lin(textureLod(tSky, skyUv(R), 1.0 + 1.6 * smoothstep(2.0, 24.0, d) + 1.5 * uS2Sea.y).rgb);
   float lane = mix(smoothstep(0.36, 0.66, wide), 0.45, smoothstep(300.0, 1500.0, d));   // (lanes of wind: smoother water and rougher)
   F *= 0.62 + 0.76 * lane; F = mix(F, F * 0.75 + 0.05, uS2Sea.y);
@@ -162,8 +162,9 @@ void main(){
   vec3 H = normalize(L + V); float rough = sqrt(0.022 + 0.02 * smoothstep(5.0, 80.0, d) + lost + uS2Sea.y * 0.03), a2 = rough * rough * rough * rough + 1e-4, nh = max(dot(n, H), 0.0), dd = nh * nh * (a2 - 1.0) + 1.0;
   float spec = a2 / (3.14159 * dd * dd) * 0.25 * (0.02 + 0.98 * pow(clamp(1.0 - dot(H, V), 0.0, 1.0), 5.0));
   vec3 ng = normalize(vec3(-g.x - (r3.x + r1.x - 1.0) * 0.8, 1.0, -g.y - (r3.y + r1.y - 1.0) * 0.8)); float gl = pow(max(dot(ng, H), 0.0), 700.0) * 2.6 * (1.0 - uS2Sea.y);
-  vec3 Ls = Lc * 3.14159 * mix(1.0, 3.0, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));
-  c += Ls * min(spec * 0.9 + gl * (0.25 + F), 7.0) * aw * smoothstep(0.0, 0.1, film);
+  vec3 Ls = Lc * 3.14159 * mix(1.0, 7.5, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));
+  float thin = 1.0 - smoothstep(0.03, 0.30, dep);   // (on the last film the small ripples are too low to break the sun up: it lies there as a sheen, not as a white patch)
+  c += Ls * min(spec * 0.9 * (1.0 - 0.75 * thin) + gl * (0.25 + F), mix(7.0, 1.1, thin)) * aw * smoothstep(0.0, 0.1, film);
   // (wet sand mirrors the sky while the film has only just drained away)
   float gloss = (1.0 - aw) * wet * exp(-max(h - edge, 0.0) / (0.02 + run * 0.3)) * smoothstep(0.02, 0.1, run);
   float Fs = 0.02 + 0.98 * pow(clamp(1.0 - V.y, 0.0, 1.0), 5.0); c = mix(c, l2Lin(textureLod(tSky, skyUv(normalize(vec3(dir.x, abs(dir.y) + 0.05, dir.z))), 2.0).rgb), min(Fs, 0.5) * (gloss * 0.95 + mix(0.22, 0.6, low) * wet * (1.0 - aw)));
@@ -171,7 +172,8 @@ void main(){
   /* foam: a line at the film's edge as it comes, lace left behind it, the swell where it feels the bottom, crests in a wind */
   float keepL = 1.0 - smoothstep(0.05, 0.6, fp), froth = r3.a * 0.5 + r1.a * 0.5, thread = max(texture2D(tRip, p * 0.83 + t * vec2(0.011, 0.014) + (r1.xy - 0.5) * 0.09).b, r3.b * 0.7);
   float la = mix(0.4, thread * 0.42 + froth * 0.8, keepL), age = f < 0.3 ? 0.0 : (f - 0.3) / 0.7;                 // (la: where froth lies, 0 .. 1; age: since the film turned back)
-  float front = smoothstep(0.014 + 0.024 * froth, 0.0, abs(film - 0.011)) * step(0.0, film) * smoothstep(0.35, 0.72, la + 0.16 + 0.5 * (r2.a - 0.5) - age * 0.3) * 0.95;
+  float rope = smoothstep(0.30, 0.68, n1.a * 0.55 + r2.b * 0.2 + s2.a * 0.45);   // (thick here, nearly nothing there, as each tongue of water left it)
+  float front = smoothstep(mix(0.004, 0.020, rope) + mix(0.010, 0.034, rope) * froth, 0.0, abs(film - 0.011)) * mix(0.30, 1.0, rope) * step(0.0, film) * smoothstep(0.35, 0.72, la + 0.16 + 0.5 * (r2.a - 0.5) - age * 0.3) * 0.95;
   float lacy = smoothstep(0.2, 0.03, film) * aw * smoothstep(0.56 + 0.16 * age, 0.92 + 0.1 * age, la + 0.3 * (n1.a - 0.5) + 0.25 * (r2.a - 0.5) + 0.06) * (0.55 + 0.2 * wk);
   float foam = max(front, lacy) * calm;
   // (the little break a step out from the edge, where the last wave stands up)

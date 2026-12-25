@@ -72,22 +72,22 @@ export function land2Sky() {
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
   // the sun: its colour through the air (white high up, orange low down), stronger low down, where it only grazes the
   // ground (the camera opens up for it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
-  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(2.1, 1, sm(0.08, 0.55, sy)) * sm(-0.06, 0.01, sy) * (1 - (own ? 0.985 : 0.94) * veil) * (1 - 0.92 * sm(0, 0.35, rain));   // (and no shadows in the rain)
+  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(own ? 2.3 : 2.1, 1, sm(0.08, 0.55, sy)) * sm(-0.06, 0.01, sy) * (1 - (own ? 0.985 : 0.94) * veil) * (1 - 0.92 * sm(0, 0.35, rain));   // (and no shadows in the rain)
   const S0 = [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
   // (on the island none comes through full cloud, and less while one of its clouds stands before it: no sharp shadows in a storm)
   const mk = moonI * (own ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
-  L2U.uL2Moon.value.set(0.205, 0.25, 0.325).multiplyScalar(mk);
+  L2U.uL2Moon.value.set(...(own ? [0.058, 0.112, 0.205] : [0.205, 0.25, 0.325]) as V3).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
-  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? 2.2 : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? (0.58 + 0.24 * sm(0.03, 0.13, sy)) * (1 - veil) : 1.8) * sm(-0.16, 0.0, sy) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(2.2, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? -0.40 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   // (and with the sun low the shade is warmed by the light all about, not a flat grey; the island's own overcast keeps its cool grey)
-  const sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + 0.16 * gold), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 - 0.2 * gold);
+  const gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + (own ? 0.02 : 0.16) * gold), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 + (own ? 0.10 : -0.2) * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
@@ -98,7 +98,7 @@ export function land2Sky() {
   const up = skyE(0, 1, 0), q = Math.max(sy, 0) * 0.8;
   L2U.uL2Gnd.value.set(GROUND[0] * (sun[0] * q + up.x), GROUND[1] * (sun[1] * q + up.y), GROUND[2] * (sun[2] * q + up.z));
   // the night kept legible, as the old look has it (airlit.ts nightFill), as light
-  L2U.uL2Fill.value.set(0.074, 0.092, 0.158).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.35 * moonI) * (own ? 1 - 0.32 * (1 - moonI) : 1));
+  L2U.uL2Fill.value.set(...(own ? [0.013, 0.036, 0.080] : [0.074, 0.092, 0.158]) as V3).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.35 * moonI) * (own ? 1 - 0.32 * (1 - moonI) : 1));
 }
 const _e = new THREE.Vector3();
 /** The sky's light on a face turned to (x, y, z): the shader's l2Sky, for the CPU. */
@@ -186,7 +186,16 @@ vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
            + uL2Moon * A * (max(nm, 0.0) + trans * 0.4 * max(-nm, 0.0)) * vm;
   vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.035) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.6, 1.0, occ);
   vec3 lm = l2Lamps(A, wp, n);   // (the lamps, the fires: render/fire2-light.ts)
-  vec3 c = key + amb + lm;
+  vec3 c = key + amb + lm, V = normalize(uCamPos - wp); float nv = max(dot(n, V), 0.0), wt = s2Wet();
+  // by night a cold edge on what stands before the moon, where its light only grazes
+  if (uL2Moon.z > 0.001) { float e = 1.0 - nv, b = 0.5 - 0.5 * dot(V, uAirMoon); c += uL2Moon * (0.10 + 0.5 * A) * (e * e * e * b * b * 1.6 * (1.0 - smoothstep(0.55, 0.9, n.y))) * vm * occ; }
+  // in the rain everything out under the sky has a skin of water: the sky lies in it, most at a slant, and in the low
+  // places of level ground it stands
+  if (wt > 0.0) {
+    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.55, smoothstep(0.42, 0.72, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35) * 1.5, lie);
+    float e = 1.0 - nv; vec3 up = s2Air(normalize(vec3(r.x, abs(r.y) + 0.05, r.z)));
+    c += up * (0.03 + 0.6 * e * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
+  }
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5);
   return l2Enc(c);
 }

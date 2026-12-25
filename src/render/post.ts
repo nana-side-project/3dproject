@@ -227,16 +227,28 @@ export class Post {
       tScene: { value: null }, tVol: { value: null }, tBloom: { value: null }, tAO: { value: null }, uUseAO: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uVolTexel: { value: new THREE.Vector2() },
       tDepth: { value: null }, uNear: { value: 0.08 }, uFar: { value: 460 },
       uBloom: { value: 0.12 }, uUseVol: { value: 1 }, uUseBloom: { value: 1 }, uExposure: { value: 1.4 },
-      uTime: U.uTime, uAspect: { value: 1 }, uNight: U.uNight, uWB: { value: new THREE.Vector3(1, 1, 1) }, ...(LOOK2 ? { uS2On: S2U.uS2On } : {}),
+      uTime: U.uTime, uAspect: { value: 1 }, uNight: U.uNight, uWB: { value: new THREE.Vector3(1, 1, 1) }, ...(LOOK2 ? { uS2On: S2U.uS2On, uS2Fin: S2U.uS2Fin } : {}),
     },
     fragmentShader: /* glsl */ `
       uniform sampler2D tScene; uniform sampler2D tVol; uniform sampler2D tBloom; uniform sampler2D tAO; uniform float uUseAO; uniform vec2 uAOTexel; uniform vec2 uVolTexel;
       uniform sampler2D tDepth; uniform float uNear; uniform float uFar;
-      uniform float uAirK; uniform float uBloom; uniform float uUseVol; uniform float uUseBloom; uniform float uExposure; uniform float uTime; uniform float uAspect; uniform float uNight; uniform vec3 uWB;${LOOK2 ? ' uniform float uS2On;' : ''}
+      uniform float uAirK; uniform float uBloom; uniform float uUseVol; uniform float uUseBloom; uniform float uExposure; uniform float uTime; uniform float uAspect; uniform float uNight; uniform vec3 uWB;${LOOK2 ? ' uniform float uS2On; uniform vec4 uS2Fin;' : ''}
       varying vec2 vUv;
       ${NOISE}
       vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-      vec3 lin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }
+      vec3 lin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }${LOOK2 ? `
+      // the island's own finish (render/sky2.ts uS2Fin): the approved picture's film, whose lights go pale and soft instead of
+      // hard and whose shade keeps its colour (AgX's base curve; the numbers as in three.js's own tone mapping, MIT), then a
+      // slight S, lights a little warmer and shade a little cooler. Handed back as light
+      vec3 film2(vec3 c){
+        c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * c;
+        vec3 x = clamp((log2(max(c, 1e-6)) + 12.47393) / 16.5, 0.0, 1.0), x2 = x * x, x4 = x2 * x2;
+        x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+        x = clamp(mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * x, 0.0, 1.0);
+        x += uS2Fin.z * (x * x * (3.0 - 2.0 * x) - x);
+        float l = dot(x, vec3(0.2126, 0.7152, 0.0722)); x = l + (x - l) * uS2Fin.w; x *= 1.0 + (l - 0.35) * vec3(0.05, 0.012, -0.055);
+        return pow(max(x, 0.0), vec3(2.2));
+      }` : ''}
       void main(){
         vec2 c = vUv - 0.5;
         float r2 = dot(c * vec2(uAspect, 1.0), c * vec2(uAspect, 1.0));
@@ -266,7 +278,7 @@ export class Post {
         }
         if (uUseBloom > 0.5) col += texture2D(tBloom, vUv).rgb * uBloom;
         col *= uWB * uExposure;
-        col = aces(col);
+        col = ${LOOK2 ? 'mix(aces(col), film2(col * uS2Fin.x), uS2Fin.y * uS2On * uAirK)' : 'aces(col)'};
         col = pow(col, vec3(1.0 / 2.2));
         col *= 1.0 - smoothstep(${LOOK2 ? 'mix(0.18, 0.10, uS2On), mix(0.75, 1.10, uS2On), r2) * mix(0.42, 0.16, uS2On)' : '0.18, 0.75, r2) * 0.42'};                 // vignette
         col += (h12(gl_FragCoord.xy + fract(uTime * 7.13) * 517.0) - 0.5) * ${LOOK2 ? 'mix(0.012, 0.008, uS2On)' : '0.012'};  // fine grain, hides banding (a new pattern every frame)

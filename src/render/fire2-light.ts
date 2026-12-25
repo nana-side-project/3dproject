@@ -76,6 +76,6 @@ vec3 lamp(vec3 alb, vec3 wp, vec3 n){ return lamp0(alb, wp, n) + alb * pow(max(f
 // their hue kept between the two.
 vec3 l2Lamps(vec3 A, vec3 wp, vec3 n){
   vec3 lm = lamp0(vec3(1.0), wp, n); float lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
-  return A * (pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 1.15 + fire2(wp, n));
+  return A * (pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 0.55 + fire2(wp, n));
 }
 `;

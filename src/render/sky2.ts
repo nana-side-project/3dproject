@@ -24,6 +24,7 @@ export const S2U = {
   tS2A: { value: null as THREE.Texture | null }, tS2B: { value: null as THREE.Texture | null }, tS2Ci: { value: null as THREE.Texture | null },
   uS2T: { value: new THREE.Vector4(1, 0, 0, 0) },   // (how far from B to A; how far the clouds have gone since A and B were drawn, km)
   uS2W: { value: new THREE.Vector2(0.8, 0.34) },    // (the way the clouds go)
+  uS2Fin: { value: new THREE.Vector4(1, 1, 0.24, 1.1) },   // the finish over the island (render/post.ts film2): how far the camera is open besides its own exposure; how much of that film; its S; its colour
 };
 
 /* ---------- the table ---------- */
@@ -31,14 +32,15 @@ export const S2U = {
 const KEYS: [number, V3, V3, V3, V3, V3][] = [
   [-18, [.0014, .0032, .0094], [.0022, .0047, .0126], [.0022, .0047, .0126], [.0052, .0090, .0185], [.0050, .0088, .0182]],
   [-12, [.0021, .0050, .0168], [.0080, .0098, .0255], [.0034, .0070, .0205], [.0300, .0220, .0345], [.0070, .0118, .0270]],
-  [-7, [.0060, .0145, .0510], [.0560, .0350, .0800], [.0130, .0205, .0620], [.2600, .0880, .0520], [.0210, .0285, .0700]],
-  [-3, [.0140, .0350, .1180], [.2500, .0920, .1350], [.0600, .0560, .1550], [.7800, .2050, .0520], [.0850, .0780, .1750]],
-  [0, [.0300, .0620, .1700], [.4800, .1950, .1550], [.2050, .1400, .2150], [1.060, .3500, .0900], [.3700, .2150, .2450]],
-  [4, [.1950, .1850, .2150], [.7600, .4600, .2500], [.7000, .4300, .2750], [1.150, .6300, .2700], [.9600, .5900, .3500]],
-  [9, [.1500, .1850, .2600], [.6200, .4500, .3200], [.5800, .4300, .3400], [1.000, .7000, .4000], [.8400, .6200, .4400]],
-  [18, [.0370, .1190, .3620], [.1880, .3000, .5150], [.1080, .2380, .5300], [.6400, .6300, .6200], [.3700, .5100, .7100]],
-  [35, [.0450, .1260, .3700], [.1560, .3150, .6200], [.1200, .2820, .6050], [.4900, .6600, .8300], [.4000, .6200, .8500]],
-  [60, [.0450, .1240, .3750], [.1360, .3020, .6300], [.1270, .2960, .6250], [.4400, .6500, .8700], [.4200, .6400, .8700]],
+  [-7, [.0060, .0190, .0480], [.0640, .0440, .0560], [.0150, .0260, .0530], [.2700, .1000, .0520], [.0270, .0350, .0600]],
+  [-3, [.0260, .0530, .0880], [.3000, .1400, .0950], [.1000, .0820, .0920], [.8000, .2600, .0880], [.1700, .1150, .1100]],
+  [0, [.1900, .1420, .1350], [.6400, .3050, .1850], [.3800, .2250, .1750], [1.150, .4400, .1500], [.5500, .3050, .2150]],
+  [4, [.7200, .4350, .3200], [1.050, .5600, .3300], [.8600, .4800, .3250], [1.500, .7400, .3200], [1.150, .6200, .3700]],
+  [9, [.5600, .4150, .3400], [1.000, .6300, .4200], [.8000, .5400, .4000], [1.350, .8200, .4600], [1.050, .6900, .4600]],
+  [13.5, [.3500, .3000, .2950], [.7600, .5700, .4400], [.5700, .4650, .4100], [1.200, .8300, .5400], [.8800, .6700, .5200]],
+  [18, [.0480, .1350, .3650], [.2300, .3300, .5000], [.1300, .2550, .5200], [.7000, .6500, .5900], [.4200, .5300, .6900]],
+  [35, [.0600, .1620, .4300], [.1800, .3500, .6500], [.1450, .3250, .6400], [.5200, .6900, .8500], [.4400, .6500, .8600]],
+  [60, [.0600, .1600, .4350], [.1650, .3450, .6700], [.1550, .3400, .6650], [.4700, .6800, .8900], [.4500, .6700, .8900]],
 ];
 // (each column eased through its keys with no overshoot and no corner — Fritsch and Carlson's cubic, on the logarithm)
 const X = KEYS.map((k) => k[0]), COL: { y: number[]; m: number[] }[] = [];
@@ -73,9 +75,9 @@ export function sky2Colours(q: Sky2State) {
   // (a gale's cloud is thicker than a plain rain's: a step darker)
   // (and it goes with how high the sun stands above it: a grey noon is bright, a grey late afternoon is not)
   const high = Math.pow(sat(Math.sin((Math.min(el, 60) + 9) * Math.PI / 180) / 0.9336), 0.9);
-  const lum = mix(0.0042, 0.36, high * ss(-12, 3, el)) * mix(1, 0.42, storm * ss(-6, 12, el)) * (1 - 0.55 * ss(1.35, 1.9, S2WX.wave) * oc) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
-  const g: V3 = [lum * (0.90 + 0.16 * warm), lum * (0.985 - 0.02 * warm), lum * (1.14 - 0.12 * warm + 0.35 * night)];
-  const M: V3[] = [[.0034, .0088, .0270], [.0042, .0102, .0275], [.0042, .0102, .0275], [.0085, .0165, .0350], [.0085, .0165, .0350]];
+  const lum = mix(0.0042, 0.50, high * ss(-12, 3, el)) * mix(1, 0.70, storm * ss(-6, 12, el)) * (1 - 0.55 * ss(1.35, 1.9, S2WX.wave) * oc) + 0.010 * moon, warm = ss(-6, 3, el) * (1 - ss(6, 24, el));
+  const g: V3 = [lum * (0.955 + 0.12 * warm - 0.3 * night), lum * (0.99 - 0.02 * warm), lum * (1.055 - 0.09 * warm + 0.45 * night)];
+  const M: V3[] = [[.0030, .0116, .0290], [.0038, .0128, .0300], [.0038, .0128, .0300], [.0070, .0185, .0370], [.0070, .0185, .0370]];
   const out = [U.uS2Z.value, U.uS2Ms.value, U.uS2Mf.value, U.uS2Hs.value, U.uS2Hf.value], gk = [0.80, 0.92, 0.88, 1.16, 1.06];
   const c = [0, 0, 0]; const Z = [0, 0, 0];
   for (let k = 0; k < 5; k++) {
@@ -96,9 +98,14 @@ export function sky2Colours(q: Sky2State) {
   U.uS2Cm.value.set(0.060, 0.074, 0.100).multiplyScalar(q.moonI * night * mix(1, 0.3, oc));
   const a = [amb(0), amb(1), amb(2)];
   // (in shade a cloud is grey-blue, not the sky's own blue: half of what lights it there has been through other cloud)
-  const blue = mix(0.55, 0.92, 1 - ss(-9, 0, el)), al = a[0] * 0.3 + a[1] * 0.5 + a[2] * 0.2;
+  const blue = mix(0.55, 0.92, 1 - ss(12, 26, el)), al = a[0] * 0.3 + a[1] * 0.5 + a[2] * 0.2;
   U.uS2Ca.value.set(mix(mix(al, a[0], blue), g[0] * 1.34, oc), mix(mix(al, a[1], blue), g[1] * 1.34, oc), mix(mix(al, a[2], blue), g[2] * 1.34, oc));
   U.uS2Cb.value.set(mix(mix(al, a[0], blue) * 0.62, g[0] * 0.46, oc), mix(mix(al, a[1], blue) * 0.62, g[1] * 0.46, oc), mix(mix(al, a[2], blue) * 0.64, g[2] * 0.47, oc));
+  const gold = ss(-8, 1, el) * (1 - ss(10, 24, el)) * clear;
+  // the finish: the camera a little less open by day, so that sunlit sand keeps its colour; more under cloud
+  U.uS2Fin.value.set(mix(mix(1, mix(1.22, 0.95, ss(8, 26, el)), ss(-9, 0, el)) * (1 + 0.28 * ss(-10, -4, el) * (1 - ss(-2.5, 2, el))), 1.12, oc * day), 1, mix(0.28, 0.36, gold), mix(1.14, 1.06, oc) + 0.08 * gold);
+  // (and the shaded side of a low sun's clouds takes the rose of the sky all about, not a grey)
+  U.uS2Ca.value.x *= 1 + 0.32 * gold; U.uS2Ca.value.y *= 1 + 0.08 * gold; U.uS2Cb.value.x *= 1 + 0.45 * gold; U.uS2Cb.value.y *= 1 + 0.16 * gold; U.uS2Cb.value.z *= 1 + 0.10 * gold;
   // how far one sees: clear air to the islands and beyond; a downpour hides the next shore
   const vis = Math.exp(mix(mix(Math.log(52000), Math.log(16000), oc), Math.log(380), Math.pow(sat(q.rain), 0.7)));
   U.uS2Air.value.set(vis, sat(q.rain), storm, night);
