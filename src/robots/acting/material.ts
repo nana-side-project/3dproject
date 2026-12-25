@@ -18,10 +18,12 @@ export interface Skin {
   uSkinWet: { value: number }; uSkinWetY: { value: number };
   /** the lamp or eyes: how bright (1 as painted), and its colour as a tint */
   uShine: { value: number }; uHue: { value: THREE.Color };
+  /** how far its lids are shut, 0..1: what is seen of the eye between them then lies in their shade */
+  uEyeShut: { value: number };
   /** Lantern's ring: brightness, upper half, lower half, the dot in the middle, 0..1 each */
   uRing: { value: THREE.Vector4 };
 }
-export const newSkin = (): Skin => ({ uSkinWet: { value: 0 }, uSkinWetY: { value: -9 }, uShine: { value: 1 }, uHue: { value: new THREE.Color(1, 1, 1) }, uRing: { value: new THREE.Vector4(1, 1, 1, 1) } });
+export const newSkin = (): Skin => ({ uSkinWet: { value: 0 }, uSkinWetY: { value: -9 }, uShine: { value: 1 }, uHue: { value: new THREE.Color(1, 1, 1) }, uEyeShut: { value: 0 }, uRing: { value: new THREE.Vector4(1, 1, 1, 1) } });
 
 const VS = /* glsl */ `
 #include <common>
@@ -77,7 +79,7 @@ void main(){
 // (the pictures come decoded to light, as the hardware reads sRGB; the island's light takes display colours: l2Enc)
 const FS = /* glsl */ `
 varying vec3 vWp; varying vec3 vN;
-uniform float uSkinWet; uniform float uSkinWetY; uniform float uShine; uniform vec3 uHue; uniform vec4 uRing;
+uniform float uSkinWet; uniform float uSkinWetY; uniform float uEyeShut; uniform float uShine; uniform vec3 uHue; uniform vec4 uRing;
 uniform vec4 uSurf; uniform vec3 uFuzz; uniform vec3 uBase;   // (uSurf: roughness, coat, the coat's roughness, how strong the normal picture)
 #ifdef A_UV
 varying vec2 vUv;
@@ -220,6 +222,10 @@ void main(){
     em += A * uHue * 1.2 * uShine;
     #endif
     col = l2Enc(l2Lin(col) + em); sea = l2Enc(l2Lin(sea) + em); }
+  #endif
+  #ifdef EYES
+  // (nearly shut: no glint and no sky in the line between the lids)
+  { float dim = 1.0 - 0.85 * eye * smoothstep(0.6, 0.95, uEyeShut); col *= dim; sea *= dim; }
   #endif
   col = mix(sea, fogIt(col, vWp), dry);
   l2Amb = am;

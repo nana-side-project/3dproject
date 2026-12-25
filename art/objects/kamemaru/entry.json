@@ -6,8 +6,8 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 647240,
- "pictureBytes": 582316,
+ "bytes": 650212,
+ "pictureBytes": 581726,
  "pictures": {
   "kame_colour": {
    "px": 2048
@@ -25,7 +25,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 24853,
+    "triangles": 24966,
     "draws": 1,
     "min": [
      -0.564,
@@ -39,7 +39,7 @@
     ]
    },
    "mid": {
-    "triangles": 9117,
+    "triangles": 9174,
     "draws": 1,
     "min": [
      -0.564,
@@ -53,7 +53,7 @@
     ]
    },
    "far": {
-    "triangles": 1954,
+    "triangles": 1963,
     "draws": 1,
     "min": [
      -0.5621,
@@ -63,11 +63,11 @@
     "max": [
      0.5639,
      0.543,
-     0.7492
+     0.7447
     ]
    },
    "shadow": {
-    "triangles": 627,
+    "triangles": 628,
     "draws": 1,
     "min": [
      -0.4703,
@@ -77,7 +77,7 @@
     "max": [
      0.5621,
      0.5437,
-     0.7446
+     0.7445
     ]
    }
   }

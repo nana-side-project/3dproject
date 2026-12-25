@@ -167,7 +167,7 @@ const forcedTier = new URLSearchParams(location.search).get('tier') as Tier | nu
 // the start: asked for (?tier=), chosen by hand before, what this device settled on last time, or a guess
 const TIER_KEY = (() => { let g = ''; try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); g = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { /* hidden */ } return `seaglass.tier:${g}:${Math.round(screen.width * devicePixelRatio)}${LOOK2 ? ':look2' : ''}`; })();   // (look 2 asks more of the device: what it settles on is remembered apart, and the usual address keeps its own)
 const storedTier = (k: string) => { try { const v = localStorage.getItem(k) as Tier | null; return v && v in TIERS ? v : null; } catch (e) { return null; } };
-const manualTier = storedTier('seaglass.tierManual');
+const MANUAL_KEY = `seaglass.tierManual${LOOK2 ? ':look2' : ''}`, manualTier = storedTier(MANUAL_KEY);   // (and so is what is chosen by hand)
 let tier: Tier = forcedTier && forcedTier in TIERS ? forcedTier : SAFE ? 'low' : manualTier ?? storedTier(TIER_KEY) ?? detectTier(renderer.getContext());
 const post = new Post(TIERS[tier]);
 let keptN = 0;   // (look 2: every so often, where they live and walk now, for the ground's small things to keep off: residents.ts keptOff)
@@ -3531,14 +3531,14 @@ $('btnMusic').onclick = () => toggleMusic();
 // by hand: automatic → the lightest → … → the finest → automatic again (a tier chosen by hand is kept, and not adjusted)
 $('btnQuality').onclick = () => {
   if (!autoQ && tier === 'ultra') {
-    try { localStorage.removeItem('seaglass.tierManual'); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(MANUAL_KEY); } catch (e) { /* ignore */ }
     autoQ = true; qDowned = false; qUps = 0; fpsStart = 0; fpsN = 0; fpsAcc = 0; qSince = performance.now();
     setQuality(storedTier(TIER_KEY) ?? detectTier(renderer.getContext()));
     return;
   }
   const t = autoQ ? 'low' : TIER_ORDER[TIER_ORDER.indexOf(tier) + 1];
   autoQ = false; setQuality(t);
-  try { localStorage.setItem('seaglass.tierManual', t); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(MANUAL_KEY, t); } catch (e) { /* ignore */ }
 };
 $('btnHud').onclick = () => setHud(false);
 $('reveal').onclick = () => setHud(true);

@@ -88,6 +88,6 @@ b=os.path.getsize(out); pics=sum(p['bytes'] for p in G.pic.values()); lim=S.get(
 shared={mats.MAT[k][w] for k in SHARED for w in('d','n','extra') if mats.MAT[k].get(w)}; alone=b-sum(p['bytes'] for f,p in G.pic.items() if f in shared)   # (shared pictures are to be kept once for the whole island, so they do not count here)
 r3=lambda v:[round(float(x),4) for x in v]
 E=dict(id=id_,name=S['name'],lane=S['lane'],file=f'models/{id_}.glb',stateNames=o.states,bytes=b,pictureBytes=pics,pictures=G.pic,materials=sorted(own),states={st:{l:dict(triangles=TR[st,l],**(dict(draws=len({(X.mname(q),q.get('part','')) for q in o.meshes(st,l)})) if l!='shadow' else dict(draws=len({q.get('part','') for q in o.meshes(st,l)}))),min=r3(BO[st,l][0]),max=r3(BO[st,l][1])) for l in LODS if TR[st,l]} for st in o.states},upto=S.get('upto'),anchors=o.anchors,sway=bool(o.sway),sources=S.get('sources',[]),matched=MATCH)
-json.dump(E,open(o.dir+'entry.json','w'),indent=1,ensure_ascii=False); open(o.dir+'entry.json','a').write('\n'); subprocess.run(['node',KIT+'share.mjs',id_],check=True)   # (its pictures go to public/models/tex/, each once for all files)
+json.dump(E,open(o.dir+'entry.json','w'),indent=1,ensure_ascii=False); open(o.dir+'entry.json','a').write('\n')
 say(f'{out[len(REPO):]} {b/1e3:.0f} KB (pictures {pics/1e3:.0f} KB; without the shared ones {alone/1e3:.0f} KB)')
 if alone>lim: print(f'FAIL {alone} bytes without the shared pictures, at most {lim}'); sys.exit(1)

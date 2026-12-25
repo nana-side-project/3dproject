@@ -1,7 +1,7 @@
 // A sheet is rows of shots. A shot: { w, h, say, depth (m of water over it), air (no water: only shape and pose), dist, yaw, tilt, fov, fish: [...] }
 // a fish: { s: state, lod, old (today's own shape and skin), at: [x, y, z], yaw, roll, size, t (time), ph (phase), rate, bend, hide, drive: 'fish' | 'shark' | ... }
 import * as THREE from 'three'
-import { loadModelFile } from '../../../kit/stage/model-file.ts'
+import { loadModelFile } from '../../../../src/render/model-file.ts'
 import { U, COMMON } from '../../../../src/render/common.ts'
 import * as M from '../../../../src/ocean/models.ts'
 import { BONY, bonyGeometry, bonyFromShape } from '../../../../src/ocean/bony.ts'

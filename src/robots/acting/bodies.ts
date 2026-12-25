@@ -25,8 +25,8 @@ export function dress(id: Id, root: THREE.Object3D): NewBody {
   if (!parts[0].length) throw Error(`${id}: no near level in its file`);
   for (const p of parts) for (const m of p) { const m0 = m.material as THREE.MeshPhysicalMaterial; let k = mats.get(m0); if (!k) mats.set(m0, k = actorMaterial(m0, m.geometry, skin, false, id === 'rakko' || id === 'kame')); m.material = k; if (m0.name === 'glass') m.renderOrder = 3; }
   if (id === 'rakko') for (const p of parts) snug(p);
-  // (eyes to be met from a few steps away: a little larger than they were made)
-  root.traverse((o) => { if (/^JSock[LR]$/.test(o.name)) o.scale.multiplyScalar(1.16); else if (id === 'kame' && /^JEye[LR]$/.test(o.name)) o.scale.multiplyScalar(1.38); });
+  // (Rakko's eyes, to be met from a few steps away: a little larger than they were made. Kamemaru's are made so, lids and all)
+  root.traverse((o) => { if (/^JSock[LR]$/.test(o.name)) o.scale.multiplyScalar(1.16); });
   // (its shadow: the coarse shape if the file has one, or the coarsest level's opaque parts)
   const cast = actorCaster();
   if (!shadow.length) for (const m of (parts[2].length ? parts[2] : parts[1].length ? parts[1] : parts[0])) if (!/__(glass|glow|warm|face|solar)$/.test(m.name)) { const s = new THREE.SkinnedMesh(m.geometry, cast); s.name = 'shadow'; s.bind(m.skeleton, m.bindMatrix); m.parent!.add(s); shadow.push(s); }

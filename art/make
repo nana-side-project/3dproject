@@ -10,6 +10,7 @@ PY="$A/.venv/bin/python"; N="nice -n 5"; export PYTHONDONTWRITEBYTECODE=1
 one() { local id="$1"; shift; local mk=() st=() stills=1; for a in "$@"; do case "$a" in --fast) mk+=("$a");; --no-stills) stills=0;; --only=*|--states=*) st+=("$a");; *) echo "what is $a?"; exit 1;; esac; done
   [ -f "$A/objects/$id/object.json" ] || { echo "no art/objects/$id/object.json"; exit 1; }
   $N "$PY" "$A/kit/make.py" "$id" ${mk[@]+"${mk[@]}"}
+  node "$A/kit/share.mjs" "$id"   # (its pictures go to public/models/tex/, each once for all files; here and not in make.py, which the bodies' own build.py leaves before its end)
   if [ $stills = 1 ]; then node "$A/kit/old.mjs" "$id" 2>&1 | grep -v "Multiple instances" || true; $N node "$A/kit/stills.mjs" "$id" ${st[@]+"${st[@]}"}; fi; }
 case "${1:-}" in
   ''|-h|--help) sed -n 2,7p "$A/make";;

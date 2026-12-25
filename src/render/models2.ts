@@ -70,6 +70,8 @@ const addressOf = (id: string, e?: Entry) => (e ? `${base()}${e.file}?${e.bytes}
 async function patiently<T>(f: () => Promise<T>): Promise<T> { for (let t = 0; ; t++) try { return await f(); } catch (x) { if (t > 2) throw x; await later(2000 * 3 ** t); } }
 /** A file of public/models for code that reads it itself (robots/acting/bodies.ts): the bank's address, and as patiently. */
 export const modelFile = (id: string): Promise<GLTF> => patiently(async () => loadModelFile(addressOf(id, await entryOf(id))));
+/** The same, fetched only and nothing built: when it is here modelFile takes it at once. Fails when it will not come. */
+export const modelHere = (id: string): Promise<void> => patiently(async () => fetchAhead(addressOf(id, await entryOf(id))));
 /** These before the scenery: fetched at once, nothing built yet (their own code does that, by modelFile), while the bank
  *  waits for them — for so long at most: a slow line does not keep the island in its old shapes. */
 export function modelsFirst(ids: string[]) {

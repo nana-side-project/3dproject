@@ -63,7 +63,7 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 
 - Near, mid and far by each instance's own distance, with 6% of slack; a change is a cross-fade of about half a second, so nothing jumps and a view at rest shows no screen. After a cut the right level is there at once.
 - Only what the camera sees is drawn; shadows come from lists of everything, whichever way the camera looks. Things that have stood still for 2 s go into the shadows that are kept from frame to frame; carried things do not.
-- Each shared picture once over the network and on the graphics card. Shaders are made ready and pictures sent up before the model is first shown.
+- Each shared picture once over the network, decoded once, and among the bank's models once on the graphics card (the residents' bodies and tools, which their own code reads, put up their own: three of the pictures are there two or three times). Shaders are made ready and pictures sent up before the model is first shown.
 - The wind, for files with sway. Soft shade from the file's own, and from what stands about.
 
 ## One weather, one shadow, one kept ground
@@ -77,8 +77,8 @@ const mat = stuffMat(p.stuff, { raw: true, water: true, head: 'attribute float _
 ## What is fetched, and when
 
 - **Each picture once.** The files in `public/models/` hold shapes only; their pictures lie in `public/models/tex/`, one file a picture, named after what is in it (`rope_n-1024.f57cda2e.webp`), and the `.glb` names them. `src/render/model-file.ts` fetches and decodes them before it builds, once for the page. It takes that one form of outside picture (or pictures inside) and refuses any other.
-- `art/make <id>` does it for the object it made. **Files from elsewhere** (another branch, a tool of one's own, `art/kit/pack.mjs` by hand) may come with their pictures inside: put or merge them into `public/models/` as they are, then `node art/kit/manifest.mjs --manifest`, which moves the pictures out (`art/kit/share.mjs`), writes the new sizes into `art/objects/*/entry.json`, drops pictures no file names any more, and writes the manifest. Run again it changes nothing. In a merge conflict take either side of `manifest.json` and `entry.json`, the wanted side of the `.glb`, and run it. `scripts/look-files-check.ts` (in `check:fast`) fails if it was forgotten.
-- **First the residents' bodies and tools** (`modelsFirst`), then the scenery, two files at a time in the order it asked. All are asked for up to four times.
+- `art/make <id>` does it for the object it made, the residents' bodies too (`art/objects/rakko/levels.mjs`, run after it, leaves the pictures where they are). **Files from elsewhere** (another branch, a tool of one's own, `art/kit/pack.mjs` by hand) may come with their pictures inside: put or merge them into `public/models/` as they are, then `node art/kit/manifest.mjs --manifest`, which moves the pictures out (`art/kit/share.mjs`), writes the new sizes into `art/objects/*/entry.json`, drops pictures no file names any more, and writes the manifest. Run again it changes nothing. In a merge conflict take either side of `manifest.json` and `entry.json`, the wanted side of the `.glb`, and run it. `scripts/look-files-check.ts` (in `check:fast`) fails if it was forgotten.
+- **First the residents' bodies and tools** (`modelsFirst`), then the scenery, two files at a time in the order it asked. All are asked for up to four times. Each resident is built when its own body and things are here: a file that will not come keeps nobody else waiting.
 - **What the residents build** (the hut, the house, the pier, the raft) is fetched when a first piece of it is shown, or takes shape on the bench: before the rest of the queue. Until it is in, today's shape is drawn. So `built2.settled` is also true while nothing is built.
 
 ## Do not

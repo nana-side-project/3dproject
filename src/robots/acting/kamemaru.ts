@@ -428,7 +428,7 @@ export const kame: Character = {
       const m = s ? -1 : 1, S = P.side[s]; turn(S.fl, clamp(c[K.flTwistL + s], -0.85, 0.85), clamp(c[K.flBackL + s], -1.1, 0.94) * m, clamp(c[K.flUpL + s], -0.72, 0.74) * m);
       S.fl.position.copy(S.bone.at); turn(S.wrist, 0, 0, clamp(c[K.wristUpL + s], -0.85, 0.85) * m); turn(S.tip, 0, 0, clamp(c[K.tipUpL + s], -0.65, 0.65) * m);
       turn(S.hind, 0, clamp(c[K.hindBackL + s], -0.88, 0.88) * m, clamp(c[K.hindUpL + s], -0.58, 0.58) * m); turn(S.hindTip, 0, clamp(c[K.hindFanL + s], -0.48, 0.48) * m, 0);
-      if (S.lid && S.low) { S.lid.quaternion.copy(S.lidQ).multiply(_q.setFromAxisAngle(X, lidTurn.up)); S.low.quaternion.copy(S.lowQ).multiply(_q.setFromAxisAngle(X, lidTurn.low)); if (S.rim && S.eye) { _n.set(0, 0, 1).applyQuaternion(S.lidQ); S.rim.position.copy(_n).multiplyScalar(0.003 * lidTurn.sink - 0.0027 * lidTurn.rim); S.eye.position.copy(S.eyeP).addScaledVector(_n, -0.003 * lidTurn.sink); } }   // (the eye goes in a little as it shuts, and its rim with it: the lids lie flat in the face, with no ring round them)
+      if (S.lid && S.low) { S.lid.quaternion.copy(S.lidQ).multiply(_q.setFromAxisAngle(X, lidTurn.up)); S.low.quaternion.copy(S.lowQ).multiply(_q.setFromAxisAngle(X, lidTurn.low)); if (S.rim && S.eye) { _n.set(0, 0, 1).applyQuaternion(S.lidQ); S.rim.position.copy(_n).multiplyScalar(0.0093 * lidTurn.sink - 0.0062 * lidTurn.rim); S.eye.position.copy(S.eyeP).addScaledVector(_n, -0.0093 * lidTurn.sink); } }   // (the eye goes in a little as it shuts, and its rim with it: the lids lie flat in the face, with no ring round them)
     }
     const w = clamp(c[CH.fore]); if (w > 0.001) press(rig as Body, P, top, w, c);
     if (P.throat) P.throat.position.copy(P.throatP).add(_n.set(0, -0.018 * clamp(c[K.throat]), 0));
@@ -445,7 +445,7 @@ function nod(t: number, c: Chan) { const a = swell(t, 0, 0.5, 0.6, 1.0), b = swe
 // The two lids of each eye. The upper comes down about two thirds of the way; the lower rises the rest, a little after it and
 // slower, both when they shut and when they open. Pleased, they meet higher up: the lower lid's part is the larger then.
 // What stays between them when shut, a millimetre, is the eye itself: the fine dark line.
-const LID = { up: 1.605, low: 1.05, smile: 0.4, after: 0.07 }, lidTurn = { up: 0, low: 0, held: 0, rim: 0, sink: 0 };
+const LID = { up: 1.62, low: 1.065, smile: 0.3, after: 0.07 }, lidTurn = { up: 0, low: 0, held: 0, rim: 0, sink: 0 };
 function lidsAt(u: number, smile: number, dt: number) {
   const k = clamp(u / 0.94), more = LID.smile * smile; if (lidTurn.held < 0) lidTurn.held = k; lidTurn.held += (k - lidTurn.held) * (1 - Math.exp(-dt / LID.after));
   lidTurn.up = (LID.up - more) * k; lidTurn.low = -(LID.low + more) * sm(0.25, 1, lidTurn.held); lidTurn.rim = sm(0.05, 0.5, k); lidTurn.sink = sm(0.15, 0.8, k);

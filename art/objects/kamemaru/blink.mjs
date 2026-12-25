@@ -6,8 +6,8 @@ const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 const VIEW = { front: [0, 0, .75, 90], quarter: [40, 6, .5, 150], side: [80, 2, .5, 150], above: [30, 38, .5, 150], below: [30, -22, .5, 150], far: [25, 8, 5, 234] }
 const shots = []
 for (const d of dirs.split(',')) { const [yaw, up, r, f] = VIEW[d], y = yaw / 57.3, u = up / 57.3, A = d === 'front' ? [0, eye[1] - .03, eye[2]] : d === 'far' ? [.03, .6, .24] : eye, F = f
-  for (let i = 0; i < N; i++) { const k0 = N === 1 ? a : a + (b - a) * i / (N - 1), k = Math.min(1, k0 / .94), more = .4 * +smile, L = [(1.605 - more) * k, 0, 0], W = [-(1.05 + more) * sm(.25, 1, k - +lag * .1), 0, 0]
-    const m = .003 * sm(.15, .8, k), q = .0027 * sm(.05, .5, k) - m
+  for (let i = 0; i < N; i++) { const k0 = N === 1 ? a : a + (b - a) * i / (N - 1), k = Math.min(1, k0 / .94), more = .3 * +smile, L = [(1.62 - more) * k, 0, 0], W = [-(1.065 + more) * sm(.25, 1, k - +lag * .1), 0, 0]
+    const m = .0093 * sm(.15, .8, k), q = .0062 * sm(.05, .5, k) - m
     shots.push({ words: `${d} ${k0.toFixed(2)}`, fresh: false, w, h, pose: { JLidL: { r: L }, JLidR: { r: L }, JLowL: { r: W }, JLowR: { r: W }, JEyeL: { p: [-.62, -.124, -.772].map(x => x * m) }, JEyeR: { p: [.62, -.124, -.772].map(x => x * m) }, JRimL: { p: [-.62, -.124, -.772].map(x => x * q) }, JRimR: { p: [.62, -.124, -.772].map(x => x * q) } }, cam: { p: [A[0] + r * Math.sin(y) * Math.cos(u), -(A[1] + r * Math.cos(y) * Math.cos(u)), A[2] + r * Math.sin(u)], a: [A[0], -A[1], A[2]], f: F } }) } }
 const js = path.join(os.tmpdir(), `blink-${process.pid}.json`); fs.writeFileSync(js, JSON.stringify(shots)); const cols = N <= 6 ? N : Math.ceil(N / 2)
 const e = spawnSync('node', [path.join(import.meta.dirname, 'stills.mjs'), js, out, String(cols), String(cols * w)], { stdio: 'inherit' }); fs.rmSync(js); process.exit(e.status)

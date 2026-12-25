@@ -4,7 +4,7 @@
 // ?act=dot,rakko : only these get their new body (a look at one part's work, or to leave out one that fails).
 import * as THREE from 'three';
 import { quietly } from '../../render/model-file';
-import { modelsFirst } from '../../render/models2';
+import { modelHere, modelsFirst } from '../../render/models2';
 import { look2Movers } from '../../render/light2';
 import type { ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
@@ -30,6 +30,8 @@ import { CH, type Acting, type Character, type Ev, type EvKind, type Grip, type 
 import { emptyRecord } from './record';
 
 const CAST: Readonly<Record<Id, Character>> = { dot, lantern, rakko, kame }, IDS: readonly Id[] = ['dot', 'lantern', 'rakko', 'kame'];
+/** The file of each one's own things: Dot's tools, Lantern's slate, what Rakko eats. */
+const OWN: Readonly<Partial<Record<Id, string>>> = { dot: 'dot-dogu', lantern: 'lantern-slate', rakko: 'rakko-tabemono' };
 const asked = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('act') : null;
 const wanted = (id: Id) => !asked || asked.split(',').includes(id);
 /** Metres to the nearest eye at which a coarser body will do, and how often it is moved there. */
@@ -79,29 +81,35 @@ export function makeActing(w: Land): OnIsland {
   }
 
   /* ---------- the bodies ---------- */
-  async function come(id: Id, ishi: Map<string, THREE.Object3D> | null) {
-    const r = byId[id]; if (!r || !wanted(id)) return;
+  async function come(id: Id, mine: Map<string, THREE.Object3D> | null) {
+    const r = byId[id];
     try {
       const body = await loadBody(id);
       quietly(() => {
         const ch = CAST[id], snap = snaps.get(id)!, rig = rigOf(body.root, id), parts = makeParts(ch, rig, host) as JobParts, actor = new Actor(ch, rig, host, parts), L = w.light[id];
         const beam = new THREE.Mesh(w.beamGeo[id], beamMat(L.c)); beam.visible = false; beam.raycast = () => {};
-        const beamAt = (rig.marks.at_light?.node ?? rig.marks.at_look.node) as THREE.Object3D, extra = id === 'rakko' || id === 'kame' ? new Extra(id, w, ishi) : null;
+        const beamAt = (rig.marks.at_light?.node ?? rig.marks.at_look.node) as THREE.Object3D, extra = id === 'rakko' || id === 'kame' ? new Extra(id, w, mine) : null;
         body.root.visible = false; parts.props.group.visible = false; const soles = new Soles(id, rig); group.add(body.root, parts.props.group, beam, soles.mesh); if (extra) group.add(extra.group);
         ones.set(id, { id, r, ch, snap, host, body, rig, parts, actor, beam, beamAt, record: emptyRecord(), owed: 0, turn: 0, wet: 0, extra, soles, was: { holding: r.holding, wet: r.wet, wear: 0, roof: false, tried: r.tried }, late: [], dead: false, seen: false });
         actors.set(id, actor); bodies.set(id, body);
+        const all = IDS.flatMap((k) => ones.get(k) ?? []); ones.clear(); for (const o of all) ones.set(o.id, o);   // (always gone through in the same order, whoever came first)
       });
     } catch (e) { console.warn(`acting: ${id} keeps its old body —`, e); }
   }
   // (fetched now and before the scenery: they are what people come to see. Nothing is built of them yet)
-  modelsFirst([['dot', 'dot-dogu'], ['lantern', 'lantern-slate'], ['rakko', 'rakko-tabemono'], ['kame']].filter(([id]) => wanted(id as Id)).flatMap(([id, ...more]) => [FILE[id as Id], ...more]));
+  const filesOf = (id: Id) => [FILE[id], OWN[id]].filter((f): f is string => !!f); modelsFirst(IDS.filter(wanted).flatMap(filesOf));
   // (built at the first update, never while the island is being built: the loader lends chance a stream of its own while it
   // unpacks, and whatever of the building went on in between would draw from that one. tools/lab/life-guard/acting-life.ts)
   const load = async () => {
-    const own = async (id: Id, file: string, mid = false) => wanted(id) ? loadThings(file, mid).catch((e) => { console.warn(`acting: ${file} in plain shapes —`, e); return null; }) : null;
-    // (one after another: two files unpacked at once would each hand the other's chance back: render/model-file.ts)
-    const dogu = await own('dot', 'dot-dogu', true), slate = await own('lantern', 'lantern-slate'), ishi = await own('rakko', 'rakko-tabemono');
-    for (const id of IDS) { stock(w, id, id === 'dot' ? dogu : id === 'lantern' ? slate : id === 'rakko' ? ishi : null); await come(id, ishi); }
+    // (whoever's files are here comes next: one that will not come, asked for again and again, holds up nobody else. One
+    // after another: two files unpacked at once would each hand the other's chance back, render/model-file.ts)
+    const here = new Map(IDS.filter((id) => byId[id] && wanted(id)).map((id) => [id, Promise.allSettled(filesOf(id).map(modelHere)).then(([body, things]) => ({ id, body, things }))]));
+    while (here.size) {
+      const { id, body, things } = await Promise.race(here.values()), file = OWN[id]; here.delete(id); let mine: Map<string, THREE.Object3D> | null = null;
+      if (body.status === 'rejected') { console.warn(`acting: ${id} keeps its old body —`, body.reason); continue; }
+      if (file) try { if (things.status === 'rejected') throw things.reason; mine = await loadThings(file, id === 'dot'); } catch (e) { console.warn(`acting: ${file} in plain shapes —`, e); }
+      stock(w, id, mine); await come(id, mine);
+    }
   };
   let settled = false, begun: Promise<void> | null = null;
   function draw(o: One, dt: number, d: number) {
@@ -112,7 +120,7 @@ export function makeActing(w: Land): OnIsland {
     o.actor.update(s);
     if (o.id === 'lantern') for (const g of SLATES) for (const q of g.children) { const n = Number(q.name.slice(1)); if (q.name[0] === 's' && q.name !== 'slate') q.visible = n < chart.stars; else if (q.name[0] === 'l') q.visible = n < chart.lines; }
     // its light, its wet coat, its beam
-    const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99;
+    const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99; S.uEyeShut.value = c[CH.lids];
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
     o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); const u = (o.beam.material as THREE.ShaderMaterial).uniforms; u.uBeamK.value = 0.16 * s.lightK; u.uBeamY.value = o.actor.ground.y; }
     o.extra?.draw(o); if (d < 35) o.soles.draw(s, host, o.actor.ground.head); else o.soles.mesh.visible = false; return true;

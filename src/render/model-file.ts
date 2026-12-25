@@ -26,8 +26,8 @@ const TURNS = 20000;   // (how many turns of the microtask queue a build may tak
 
 interface Parts { buf: ArrayBuffer; pictures: ImageBitmap[] }
 const ahead = new Map<string, Promise<Parts>>();
-/** A file and its pictures fetched beforehand, nothing built: the next loadModelFile of the same address takes it. Resolves when it is here or could not be had (then it is asked for again). */
-export async function fetchAhead(url: string): Promise<void> { if (!ahead.has(url)) ahead.set(url, partsOf(url)); try { await ahead.get(url); } catch { ahead.delete(url); } }
+/** A file and its pictures fetched beforehand, nothing built: the next loadModelFile of the same address takes it. Fails if it could not be had (whoever asks next asks anew). */
+export async function fetchAhead(url: string): Promise<void> { let p = ahead.get(url); if (!p) ahead.set(url, p = partsOf(url)); try { await p; } catch (x) { if (ahead.get(url) === p) ahead.delete(url); throw x; } }
 
 export async function loadModelFile(url: string): Promise<GLTF> {
   const had = ahead.get(url); ahead.delete(url); const { buf, pictures } = await (had?.catch(() => partsOf(url)) ?? partsOf(url));
