@@ -1,0 +1,40 @@
+import './node-land';
+import * as THREE from 'three';
+const START = process.env.START ?? '2026-11-12T08:00:00+09:00';
+let now = Date.parse(START); Date.now = () => now;
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
+const { mulberry32 } = await import('../src/core/math'); Math.random = mulberry32(Number(process.env.SEED ?? 2));
+const { loadLand } = await import('../src/ocean/land');
+const { DOTWORLD } = await import('../src/data/locations');
+const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far);
+const { buildOcean } = await import('../src/ocean/build');
+const fakeEl = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }), addEventListener() {}, removeEventListener() {} });
+Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: fakeEl, createElementNS: fakeEl, getElementById: () => null } });
+const { loadIslandWeather, islandWeather, setIslandEpoch } = await import('../src/world/island-time');
+setIslandEpoch(Date.parse(START));
+const { regrowBed } = await import('../src/robots/body');
+await loadIslandWeather();
+import { readFileSync } from 'node:fs';
+// the same search with other grids, from the places it fails: is there really a way?
+import { findPath } from '../src/robots/path';
+const src = readFileSync('src/robots/path.ts', 'utf8').replace('wide = false)', 'wide = false, CELL = 0, sh = [0, 0])').replace('const C = Math.min(4, Math.max(1, dist / 160))', 'const C = CELL || Math.min(4, Math.max(1, dist / 160))').replace('- M, z0 = Math.min(sz, tz) - M', '- M - sh[0] * C, z0 = Math.min(sz, tz) - M - sh[1] * C').replace('n++ < 160000', 'n++ < 3e6').replace('+ 2 * M) / C) + 1, H', '+ 2 * M) / C) + 2, H').replace('+ 2 * M) / C) + 1, N', '+ 2 * M) / C) + 2, N');
+const { writeFileSync } = await import('node:fs'); writeFileSync('scripts/zz-circle-path2.ts', src);
+const { findPath: fp2 } = await import('./zz-circle-path2' as any);
+const R: any = buildOcean(loc).residents, cam = new THREE.Vector3(0, 50, 0); R.setBrain(null); R.update(1, now, cam);
+const v = R.village; R.list[0].stats.built = 99; v.house.n = 99; v.wall.n = 8; R.update(1, now += 1000, cam);
+const G = R.pierHost.G; let B: any; const dot = R.list.find((q: any) => q.id === 'dot'), h0 = R.solids.hit.bind(R.solids); R.solids.hit = (x: number, z: number, b: any, f: number) => { B ??= b; return h0(x, z, b, f); };
+dot.task = { kind: 'survey', x: dot.pos.x + 9, z: dot.pos.z + 2, act: 'look', dur: 5, t: 0, arrived: false }; for (const r of R.list) if (r !== dot) r.task = { kind: 'wander', x: r.pos.x, z: r.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true };
+R.update(1, now += 1000, cam); R.solids.hit = h0; console.log('body', B);
+const cost = (b: any, edge = false) => (x: number, z: number) => { const g = G(x, z), c = edge && g < 0.3 ? (g < 0.2 ? Infinity : 6) : R.walkCost(x, z); return isFinite(c) && h0(x, z, b, g) ? Infinity : c; };
+const T: [number, number] = (process.env.TO ?? '69.63,-144.79').split(',').map(Number) as any, len = (p: any, s: any) => { if (!p) return 'none'; let n = 0, q = s; for (const w of p) { n += Math.hypot(w[0] - q[0], w[1] - q[1]); q = w; } return n.toFixed(0) + 'm'; };
+for (const s of (process.env.ATS ?? '-58.8,-165.6 -52.5,-160 -56,-162.1 -60.9,-167.7 -57.18,-163.05 87.32,-117.61 2.62,-105.55 317.52,64.75').split(' ').map((q) => q.split(',').map(Number))) {
+  const row = [`(${s}) g ${G(s[0], s[1]).toFixed(2)} inside a solid ${h0(s[0], s[1], B, G(s[0], s[1]))?.kind ?? '-'}`]; const t = (l: string, f: () => any) => { const a = performance.now(), p = f(); row.push(`${l} ${len(p, s)} ${(performance.now() - a).toFixed(0)}ms`); };
+  t('now', () => findPath(s[0], s[1], ...T, cost(B)));
+  t('now edge', () => findPath(s[0], s[1], ...T, cost(B, true)));
+  t('now edge wide', () => findPath(s[0], s[1], ...T, cost(B, true), true));
+  for (const sh of [[0.5, 0], [0, 0.5], [0.5, 0.5]]) t('shift ' + sh, () => fp2(s[0], s[1], ...T, cost(B, true), false, 0, sh));
+  t('half cell', () => fp2(s[0], s[1], ...T, cost(B), false, 0.5)); t('half cell edge', () => fp2(s[0], s[1], ...T, cost(B, true), false, 0.5)); t('quarter edge', () => fp2(s[0], s[1], ...T, cost(B, true), false, 0.25));
+  console.log(row.join(' | '));
+}
+process.exit(0);

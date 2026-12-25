@@ -1,0 +1,53 @@
+--- a/src/robots/path.ts	2026-12-25 07:15:43.154388832 +0000
++++ a/src/robots/path.ts	2026-12-25 08:16:17.925476487 +0000
+@@ -6,12 +6,12 @@
+ 
+ export type Cost = (x: number, z: number) => number;
+ 
+-export function findPath(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false): [number, number][] | null {
++export function findPath(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false, shift: readonly [number, number] = [0, 0], fine = 1): [number, number][] | null {
+   const dist = Math.hypot(tx - sx, tz - sz);
+   // (wide: a way that may go a long way round — round a bay, back along the beach it came by — searched further out)
+-  const C = Math.min(4, Math.max(1, dist / 160)), M = wide ? Math.max(90, dist) : Math.max(25, dist * 0.35);
+-  const x0 = Math.min(sx, tx) - M, z0 = Math.min(sz, tz) - M;
+-  const W = Math.ceil((Math.abs(tx - sx) + 2 * M) / C) + 1, H = Math.ceil((Math.abs(tz - sz) + 2 * M) / C) + 1, N = W * H;
++  const C = Math.min(4, Math.max(1, dist / 160)) * fine, M = wide ? Math.max(90, dist) : Math.max(25, dist * 0.35);
++  const x0 = Math.min(sx, tx) - M - shift[0] * C, z0 = Math.min(sz, tz) - M - shift[1] * C;
++  const W = Math.ceil((Math.abs(tx - sx) + 2 * M) / C + shift[0]) + 1, H = Math.ceil((Math.abs(tz - sz) + 2 * M) / C + shift[1]) + 1, N = W * H;
+   const cx = (i: number) => x0 + (i % W + 0.5) * C, cz = (i: number) => z0 + (Math.floor(i / W) + 0.5) * C;
+   const at = (x: number, z: number) => Math.min(H - 1, Math.max(0, Math.floor((z - z0) / C))) * W + Math.min(W - 1, Math.max(0, Math.floor((x - x0) / C)));
+   const s = at(sx, sz), g = at(tx, tz);
+--- a/src/robots/residents.ts	2026-12-25 07:15:43.154388832 +0000
++++ a/src/robots/residents.ts	2026-12-25 08:16:17.929587795 +0000
+@@ -3219,7 +3219,7 @@
+   function noteNoWay(r: Resident, x: number, z: number, failed: boolean) {
+     const ws: NoWay[] = (r.mo as any).noWay ??= []; let w = noWayAt(r, x, z);
+     if (!w) { w = { x, z, t: clockMs, n: 0 }; ws.push(w); if (ws.length > 8) ws.shift(); }
+-    w.t = clockMs; if (failed) w.n++;
++    if (!failed || process.env.FIX_T !== '1' || clockMs - w.t > NO_WAY_MS) w.t = clockMs; if (failed) w.n++;
+   }
+   const wayFound = (r: Resident, x: number, z: number) => { const ws = (r.mo as any).noWay as NoWay[] | undefined; if (ws?.length) (r.mo as any).noWay = ws.filter((w) => Math.hypot(w.x - x, w.z - z) >= 1); };
+   /** A place its tasks have found no way to, time and again: set aside a while. */
+@@ -3275,12 +3275,13 @@
+         const base = r.id === 'lantern' ? lanternCost(r.mo.bad) : swimWay ? swimCost : walkCost;
+         const costFor = (body: typeof B, f = base) => (x: number, z: number) => { const c = f(x, z); return isFinite(c) && solids.hit(x, z, body, G(x, z)) ? Infinity : c; };
+         // (a long way keeps a margin round what is solid; where the only way is a narrow gap, it goes through at its own width)
+-        const pts = d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
++        let pts = d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
+           ?? (B !== BODY[r.id] ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id])) : null)
+           ?? (r.sp.swims && base !== swimCost ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B, swimCost)) : null)
+           ?? (G(r.pos.x, r.pos.z) < 0.3 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], edgeCost)) : null)   // (on the strip by the water's edge, where the dry way does not reach: along the edge as it came)
+           ?? (d0 > 20 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost), true) : null)
+           ?? (!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], wadeCost), true) : null);   // (a walker found standing in the shallows: it wades back to the land, not stopped there for want of a dry way)   // (and last, the long way round: back the way it came, round a bay — life-run 2026-10-09)   // (one that swims, with no way on foot: round by the water — it came ashore where the land does not join up)   // (a log carried makes it wider: where only its own width goes through — the way it came in — the log is dragged through)
++        if (!pts && process.env.FIX_G === '1') for (const [a, b, fine] of [[0.5, 0, 1], [0, 0.5, 1], [0.5, 0.5, 1], [0, 0, 0.5]] as const) if ((pts = findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost), false, [a, b], fine))) break;
+         (r.mo as any).lastPlan = { t: clockMs, tx, tz, pts: pts ? pts.map((q) => [q[0], q[1]]) : null };
+         if (pts) wayFound(r, tx, tz); else noteNoWay(r, tx, tz, false);
+         if (!pts) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }
+@@ -3777,6 +3778,7 @@
+       const v0 = viaDoor(r, tk.x, tk.z) ?? viaPier(r, tk.x, tk.z), k0 = v0 ? v0.join() : '';
+       const via = v0 && !((tk as any).viaDone as string[] | undefined)?.includes(k0) ? v0 : null, vk = via ? k0 : '';
+       if ((tk as any).via !== vk) { (tk as any).via = vk; r.path = undefined; }   // (a new leg: its way planned again)
++      if (process.env.FIX_P === '1') { const q = (r.mo as any).prog; if (!q || !r.path || Math.hypot(q.x - r.pos.x, q.z - r.pos.z) > 0.5) (r.mo as any).prog = { x: r.pos.x, z: r.pos.z, t: clockMs }; else if (clockMs - q.t > 30e3) { r.path = undefined; (r.mo as any).lastPlan = undefined; q.t = clockMs; } }
+       if (via) { if (move(r, via[0], via[1], dt, !!tk.wet, fast)) ((tk as any).viaDone ??= []).push(vk); tk.arrived = false; }
+       else tk.arrived = move(r, tk.x, tk.z, dt, !!tk.wet, fast);
+       const from = (r.mo as any).taskFrom as { x: number; z: number; far: number } | undefined;
