@@ -67,15 +67,16 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
   const { V, dot, R, H } = A, noon = sim, none = (what: string, set: () => void, back: () => void) => { set(); R.update(0.001, sim, new THREE.Vector3()); dot.holding = 'wood'; const o = A.step(), [, n] = draws(() => H.wanted()); dot.holding = ''; const o2 = A.step(); back(); return !o && !o2 && n === 0 ? '' : what; };
   const seen = V.map.seen, wrong = [
     none('hut not up', () => { dot.stats.built = 23; }, () => { dot.stats.built = 24; }), none('no island seen', () => { V.map.seen = {}; }, () => { V.map.seen = seen; }),
-    none('raft whole', () => { V.raft.parts = 6; }, () => { V.raft.parts = 0; }), none('pieces enough', () => { V.spare = 2; V.raft.parts = 4; }, () => { V.spare = 0; V.raft.parts = 0; }),
+    none('raft whole', () => { V.raft.parts = 6; }, () => { V.raft.parts = 0; }),
     none('typhoon', () => R.setWeather({ ...WX, typhoon: true }), () => R.setWeather(WX)), none('rain', () => R.setWeather({ ...WX, rain: 2 }), () => R.setWeather(WX)),
     none('too late in the day to cross yet', () => { sim = Date.parse('2026-10-07T14:00:01+09:00'); }, () => { sim = noon; }),
     none('dark', () => { sim += 13 * 3.6e6; }, () => { sim = noon + 24 * 3.6e6; }),
   ].filter(Boolean);
-  { const at = (t: string, reached: any) => { sim = Date.parse(`2026-10-07T${t}+09:00`); V.map.reached = reached; R.update(0.001, sim, new THREE.Vector3()); dot.holding = 'wood'; const w = H.wanted(); dot.holding = ''; return w; }, was = V.map.reached, r = [at('13:59:58', {}), at('14:00:01', {}), at('14:00:01', { sopunu: 1 })]; V.map.reached = was; sim = noon + 24 * 3.6e6;
+  { const at = (t: string, reached: any) => { sim = Date.parse(`2026-10-07T${t}+09:00`); V.map.reached = reached; R.update(0.001, sim, new THREE.Vector3()); dot.holding = 'wood'; const w = H.wanted(); dot.holding = ''; return w; }, was = V.map.reached, r = [at('13:59:58', {}), at('14:00:01', {}), at('14:00:01', { sopunu: 1 })]; V.spare = 2; V.raft.parts = 4; const put = at('13:00:00', {}); V.spare = 0; V.raft.parts = 0; V.map.reached = was; sim = noon + 24 * 3.6e6;
+    want('1 pieces put by enough for the raft: wanted all the same, to fit them', put, `${put}`);
     want('1 begun by two in the afternoon, until the first crossing is made', r.join() === 'true,false,true', r.join()); }
   R.update(0.001, sim, new THREE.Vector3()); Object.assign(V.raft, { parts: 0, hauled: false }); const s = saved(R);
-  want('1 before it is wanted: not offered, no draw, nothing drawn, no field in the save', !wrong.length && !H.group() && !('beachBench' in s.village), wrong.join(', ') || `eight states, from ${new Date(noon + 9 * 3.6e6).toISOString().slice(0, 16)}`);
+  want('1 before it is wanted: not offered, no draw, nothing drawn, no field in the save', !wrong.length && !H.group() && !('beachBench' in s.village), wrong.join(', ') || `seven states, from ${new Date(noon + 9 * 3.6e6).toISOString().slice(0, 16)}`);
 }
 { // 2
   const top = tideTop(loc), said: string[] = []; let ok = true;

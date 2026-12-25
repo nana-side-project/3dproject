@@ -1226,8 +1226,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     for (let k = 0, found = 0; k < RAFT_TRIES * 4 && found < RAFT_TRIES; k++) { village.raft.x = village.raft.z = NaN; const at = raftAt(); if (at) { found++; first ??= at; if (shorePlace()) { if (shoreSpot!.shaded) return; open ??= at; } } }   // (the search finds no shore about one time in two)
     first = open ?? first; if (first) { village.raft.x = first[0]; village.raft.z = first[1]; }
   }
-  /** Whether it would make it now (or go on with it): the raft wanted and short of more pieces than are at hand, on the shore
-   *  with a place beside it, no typhoon here or looked for, dry and light. Before its first crossing it is begun by two in the
+  /** Whether it would make it now (or go on with it): the raft wanted and not whole (pieces put by are to be
+   *  fitted too: science, 12/25 10:55), on the shore with a place beside it, no typhoon here or looked for, dry and light. Before its first crossing it is begun by two in the
    *  afternoon or not that day: the bench and the raft take some three hours, and later than that they would cost the light
    *  to cross by (the hut up at four, seed 2: the first crossing a day later). The raft is then made as it always was. */
   const SHORE_BY = 14;
@@ -1235,7 +1235,6 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const v = village, dot = byId.dot, b = shoreV.beachBench;
     if (!raftShort() || !Number.isFinite(v.raft.x) || v.raft.hauled || voyaging || knowsPrep(dot) || !shoreFine() || (b && b.n >= SHORE_N)) return false;
     if (!b && !Object.keys(v.map.reached).length && localHour(clockMs) >= SHORE_BY) return false;
-    if (RAFT_N - v.raft.parts - v.spare - (dot.holding === 'piece' ? 1 : 0) < 1) return false;
     const at = shoreAt(); return !!at && !setAside(dot, ...shoreStand(at));
   }
   /** Whether the piece in its hands is to be fitted at the bench by the raft before it is lashed. (Rain, dusk, the top taken
