@@ -1110,14 +1110,23 @@ export function fishMaterial(sp, shade = false, low = false, opts: { bony?: stri
          alb = mix(uC2, uC1, smoothstep(-0.004, 0.008, ey - 0.012 + 0.01 * s));
          alb = mix(alb, uC2 * 1.1, (1.0 - smoothstep(0.0008, 0.002, abs(ey - 0.03 + 0.04 * s - 0.006 * sin(s * 40.0)))) * smoothstep(0.2, 0.25, s) * 0.6);
          #elif BONY == 8
-         // titan triggerfish: each scale dark at its middle, pale at its rim: a mosaic; a dark band from the eye
-         // down over the snout like a moustache, the rest of the snout pale
+         // titan triggerfish: each scale dark at its middle, pale at its rim: a mosaic; a dark streak along the
+         // upper lip (the moustache), a dark wedge from the nape through the eye to the pectoral, the cheek yellow between
          alb = mix(alb, uC2 * 1.3, (1.0 - smoothstep(0.3, 0.7, rr)) * 0.8 * smoothstep(0.22, 0.28, s) * isBody);
-         vec2 em = vec2(vL.z - uEyeP.x, vL.y - uEyeP.y);   // (from the eye toward the snout)
-         float tt = clamp(em.x / max(0.47 - uEyeP.x, 0.01), 0.0, 1.0);
-         float band = abs(em.y - tt * (uMouth.y * 1.28 + 0.02 - uEyeP.y) + 0.004);
-         alb = mix(alb, uC1 * 1.25, smoothstep(0.32, 0.2, s) * isBody * 0.6);
-         alb = mix(alb, uC2 * 0.8, (1.0 - smoothstep(0.012, 0.018, band)) * step(0.0, em.x) * isBody);
+         // (s, ey: fractions of the whole length; the eye at .21,.095; the tail fin's base at .72)
+         float moY = 0.013 - 0.33 * (s - 0.015);                                       // the streak along the upper lip and back under the cheek
+         float moW = mix(0.017, 0.008, smoothstep(0.03, 0.17, s));
+         float below = 1.0 - smoothstep(-0.003, 0.003, ey - moY);
+         float wx = 0.21 + 0.5 * (0.095 - ey);                                        // the dark wedge: nape, eye, gill opening, the pectoral's base
+         float wH = mix(0.024, 0.042, smoothstep(0.1, 0.0, ey));
+         float face = (1.0 - smoothstep(wx - wH - 0.004, wx - wH + 0.004, s)) * isBody;
+         alb = mix(alb, mix(uC3, vec3(0.66, 0.72, 0.74), below), face * smoothstep(0.085, 0.07, ey - 0.12 * s));   // yellow cheek, pale chin
+         float wedge = (1.0 - smoothstep(wH - 0.004, wH + 0.004, abs(s - wx))) * smoothstep(-0.045, -0.025, ey) * isBody;
+         alb = mix(alb, uC2 * 0.7, wedge * 0.92);
+         float net = smoothstep(0.55, 0.8, rr) * smoothstep(0.085, 0.11, ey) * (1.0 - smoothstep(0.26, 0.3, s)) * isBody * fine;
+         alb = mix(alb, uC3, net * 0.6);                                               // yellow specks over the top of the head
+         alb = mix(alb, uC2 * 0.55, (1.0 - smoothstep(moW - 0.003, moW + 0.003, abs(ey - moY))) * (1.0 - smoothstep(0.15, 0.18, s)) * isBody);
+         alb = mix(alb, vec3(0.80, 0.83, 0.78), smoothstep(0.52, 0.57, s) * (1.0 - smoothstep(0.66, 0.71, s)) * isBody * 0.6);   // the pale tail stock
          #endif
          alb *= 1.0 - (0.1 * shadeR + 0.13 * rim) * scl;
          // the lips: full and paler, the gape a dark line between them back to the corner of the mouth
@@ -1159,7 +1168,8 @@ export function fishMaterial(sp, shade = false, low = false, opts: { bony?: stri
            #elif BONY == 6
            alb = mix(uC1, uC3, 0.55); edgeC = vec3(0.85, 0.86, 0.85); edgeK = 0.8 * step(vFin, 1.5) * step(8.0, abs(vB.x));
            #elif BONY == 8
-           alb = uC1 * 1.1; edgeC = uC2; edgeK = 0.85;
+           alb = mix(uC1, uC3, 0.65) * 1.1; edgeC = uC2 * 0.5; edgeK = 0.95;
+           if (vL.z < -0.42) alb = mix(alb, uC2 * 0.55, smoothstep(-0.52, -0.48, vL.z));   // (the tail: dark at its base, yellow, a black margin)
            #endif
            alb = mix(alb, edgeC, smoothstep(0.84, 0.96, vB.y) * edgeK);
            alb *= 0.88 + 0.22 * ray * (1.0 - 0.5 * vB.y);
@@ -1209,6 +1219,25 @@ export function fishMaterial(sp, shade = false, low = false, opts: { bony?: stri
          alb = mix(uC1, uC2, smoothstep(0.02, 0.22, y));
          float bar = abs(fract(z * (uBands == 3.0 ? 4.2 : uBands) + 0.1) - 0.5);   // bar count per species (3 = the default four)
          alb = mix(alb, uC3, (1.0 - smoothstep(0.1, 0.15, bar)) * step(-0.45, z) * step(z, 0.35) * smoothstep(-0.14, 0.0, y));
+       #elif PAT == 25
+         // sergeants (Abudefduf): five upright bars behind the head, none through the eye; uBands: the bar the yellow
+         // back reaches to; uEdge 1: a dark streak along each tail lobe (A. sexfasciatus). The bars' places read from
+         // photographs, the body behind the gill cover stretched evenly to the model's
+         // (yellow to the fifth bar, A. troschelii: its bars stand a little further forward)
+         bool far = uBands > 4.0;
+         vec4 at = far ? vec4(0.158, 0.040, -0.116, -0.243) : vec4(0.152, -0.003, -0.167, -0.310);
+         float ye = far ? -0.36 : -0.17;
+         alb = mix(uC1, uC2, smoothstep(0.05, 0.13, y) * smoothstep(ye - 0.02, ye + 0.02, z) * (1.0 - smoothstep(0.2, 0.32, z)));
+         float aw = max(0.008, fwidth(z) * 0.7);
+         float b1 = (1.0 - smoothstep(0.032 - aw, 0.032 + aw, abs(z - at.x))) * smoothstep(-0.13, -0.09, y);
+         float b2 = 1.0 - smoothstep(0.039 - aw, 0.039 + aw, abs(z - at.y));
+         float b3 = 1.0 - smoothstep(0.039 - aw, 0.039 + aw, abs(z - at.z));
+         float b4 = 1.0 - smoothstep(0.032 - aw, 0.032 + aw, abs(z - at.w));
+         float b5 = 1.0 - smoothstep(0.020 - aw, 0.020 + aw, abs(z - (far ? -0.327 : -0.402)));
+         float bars = max(max(b1, b5), max(max(b2, b3), b4) * smoothstep(-0.24, -0.18, y));
+         float lobe = abs(abs(y) - (0.045 + 0.64 * (-0.43 - z)));
+         bars = max(bars, uEdge * step(z, -0.42) * (1.0 - smoothstep(0.018, 0.028, lobe)));
+         alb = mix(alb, uC3, bars);
        #elif PAT == 7
          alb = uC1 * (0.9 + 0.12 * sin(z * 80.0) * sin(y * 80.0));
          alb = mix(alb, uC2, step(0.8, sin(z * 70.0 + sin(y * 40.0) * 1.5)) * step(0.1, z));
