@@ -1134,12 +1134,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // Dot's own second workplace, a small one beside the raft, where a piece is held to the raft and trimmed till it lies true
   // against its neighbour, then lashed: the rough shaping stays at the hut's bench, the fitting is done where the raft lies
   // (science on #221, 12/25). Used from the making of the first raft on (the owner, 12/25), and at every mending after a storm.
-  // Three logs, brought one at a time (a support, the other, one split in two for the top), and four metres of rope to tie
-  // the top. Until the raft is to be made nothing of it is: no step offered, no place looked for, nothing drawn, nothing in
+  // Two logs, brought one at a time (one sawn across and each half split: four short legs; one split in two for the top), and
+  // four metres of rope to tie the top. (Science had three. Logs are what he waits for on the shore just then: with a third
+  // the first raft came five hours later and the first crossing a day.) Until the raft is to be made nothing of it is: no step offered, no place looked for, nothing drawn, nothing in
   // the save. No draw of the island's chance is made for it at any time.
   const shoreV = village as typeof village & { beachBench?: BeachBench };
-  const SHORE_N = 3, SHORE_ROPE = 4, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
-  /** Its solids as its parts stand (along its length, radius): one end, the other, the top between. */
+  const SHORE_N = 2, SHORE_ROPE = 4, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
+  /** Its solids as its parts stand (along its length, radius): the legs at one end, at the other, the top between. */
   const SHORE_SOLID: [number, number][] = [[-0.3, 0.14], [0.3, 0.14], [0, 0.17]];
   type ShoreAt = { x: number; z: number; face: number };
   /** A place on the ground from its middle: lx along it, lz toward the side Dot works from. */
@@ -1268,10 +1269,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function drawShoreBench() {
     const b = shoreV.beachBench, at = shoreAt(); drawShoreTop(); if (!b || !at) { if (shoreG) shoreG.visible = false; return; }
     shoreG ??= quiet('shore-bench', () => {
-      // (three logs as they wash up, 0.8 m long and some 8 cm through: two cut in half for the legs, one split for the top)
-      const g = new THREE.Group(), leg = new THREE.CylinderGeometry(0.037, 0.043, 0.42, 7), half = shoreHalf();
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(leg, wood2); m.position.set(sx * 0.29, 0.2, sz * 0.08); m.rotation.set(-sz * 0.17, 0, sx * 0.1); m.userData.part = sx < 0 ? 1 : 2; g.add(m); }
-      for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, itemMat.wood); m.position.set(0, 0.455, sz * 0.046); m.userData.part = 3; g.add(m); }
+      // (two logs as they wash up, 0.8 m long and some 8 cm through: one sawn across, its halves split, for the four legs; one split for the top)
+      const g = new THREE.Group(), half = shoreHalf();
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, wood2); m.scale.x = 0.5; m.position.set(sx * 0.29, 0.19, sz * 0.08); m.rotation.set(-sz * 0.17, 0, sx * (Math.PI / 2 + 0.1)); m.userData.part = 1; g.add(m); }
+      for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, itemMat.wood); m.position.set(0, 0.435, sz * 0.046); m.userData.part = 2; g.add(m); }
       g.name = 'shore-bench'; group.add(g); return g;
     });
     shoreG.visible = true; shoreG.position.set(at.x, L.h(at.x, at.z), at.z); shoreG.rotation.y = b.face + Math.PI;
@@ -1290,7 +1291,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (benchLog.parent !== to) { to.add(benchLog, benchPiece); benchLog.visible = benchPiece.visible = false; if (!on) benchLog.position.y = benchPiece.position.y = 0.53; }
     if (!on || !tk) return;
     const k = tk.kind === 'fit' ? 1 : Math.min(1, tk.t / tk.dur);   // (one being fitted is a piece already: trimmed where it did not lie true)
-    benchLog.visible = k < 1; benchPiece.visible = true; benchLog.position.y = 0.497; benchPiece.position.y = 0.49;
+    benchLog.visible = k < 1; benchPiece.visible = true; benchLog.position.y = 0.477; benchPiece.position.y = 0.47;
     benchLog.geometry = items.geo.wood; benchLog.scale.set(Math.max(0.05, 1 - k), 1 - k * 0.3, 1 - k * 0.3);
     lying(raftLogs[0], benchPiece); benchPiece.scale.setScalar(0.5); benchPiece.scale.y *= Math.max(0.02, k);
     // (the shavings at the end of each stroke: where they fly, by their number — not a draw of the island's)
@@ -1509,7 +1510,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     houseLook.posts.forEach(([x, z], i) => { if (houseLook.parts[i].visible) { const w = atHouse(x, z); out.push({ kind: 'post', x: w.x, z: w.z, r: 0.08, y0: hy - 0.3, y1: hy + EAVE_H }); } });
     houseLook.wallDots.forEach((dots, j) => { if (houseLook.parts[W0 + j].visible) for (const [x, z] of dots) { const w = atHouse(x, z); out.push({ kind: 'post', x: w.x, z: w.z, r: 0.12, y0: hy - 0.3, y1: hy + EAVE_H }); } });
     for (let i = 0; i < Math.min(8, village.wall.n); i++) { const st = wallStone(i); out.push({ kind: 'post', x: st.x, z: st.z, r: 0.34, y0: st.y - 0.4, y1: st.y + 1.0 }); }   // (the stone wall's first course)
-    if (shoreV.beachBench) for (const [lx, r0] of SHORE_SOLID.slice(0, shoreTopOn() ? 3 : Math.min(2, shoreV.beachBench.n))) { const b = shoreAt()!, [x, z] = shoreLocal(b, lx, 0); out.push({ kind: 'bench', x, z, r: r0, y0: L.h(b.x, b.z) - 0.2, y1: L.h(b.x, b.z) + 0.5 }); }   // (the bench by the raft: as much of it as stands)
+    if (shoreV.beachBench) for (const [lx, r0] of SHORE_SOLID.slice(0, shoreTopOn() ? 3 : 2)) { const b = shoreAt()!, [x, z] = shoreLocal(b, lx, 0); out.push({ kind: 'bench', x, z, r: r0, y0: L.h(b.x, b.z) - 0.2, y1: L.h(b.x, b.z) + 0.5 }); }   // (the bench by the raft: as much of it as stands)
     return out;
   });
   const bonds: Record<string, Bond> = {};
@@ -2120,7 +2121,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!r.holding) for (const it of items.list) if (it.kind === 'wood' && (!it.by || it.by === r.id) && known(`wood#${it.id}`) && !((it.away?.[r.id] ?? 0) > clockMs)) o.push({ id: `gather:wood#${it.id}`, action: 'gather', label: `流木を拾う（${Math.round(Math.hypot(it.x - r.pos.x, it.z - r.pos.z))}m）`, targetId: `wood#${it.id}` });
     // (steps that become possible later are offered too, for planning, marked with what they need)
     o.push({ id: 'craft:bench', action: 'craft', label: r.holding === 'wood' && craftAt(r).shore ? '筏のそばの浜の作業台で流木を部材に削る' : '作業台で流木を部材に削る', targetId: 'bench', ...(r.holding === 'wood' ? {} : { ready: false, needs: '流木を持っていること' }) });
-    if (r.id === 'dot' && shoreWanted()) { const n = shoreV.beachBench?.n ?? 0, rope = n === SHORE_N - 1 && village.house.rope < SHORE_ROPE; o.push({ id: 'shorebench:build', action: 'shorebench', label: `筏のそばの浜に、部材を筏に合わせて削る作業台を作る（${n + 1}/${SHORE_N}。木3本と縄${SHORE_ROPE}m）`, targetId: 'shorebench', ...(rope ? { ready: false, needs: `縄${SHORE_ROPE}m（いま${village.house.rope}m）` } : r.holding === 'wood' ? {} : { ready: false, needs: '流木を持っていること' }) }); }
+    if (r.id === 'dot' && shoreWanted()) { const n = shoreV.beachBench?.n ?? 0, rope = n === SHORE_N - 1 && village.house.rope < SHORE_ROPE; o.push({ id: 'shorebench:build', action: 'shorebench', label: `筏のそばの浜に、部材を筏に合わせて削る作業台を作る（${n + 1}/${SHORE_N}。木2本と縄${SHORE_ROPE}m）`, targetId: 'shorebench', ...(rope ? { ready: false, needs: `縄${SHORE_ROPE}m（いま${village.house.rope}m）` } : r.holding === 'wood' ? {} : { ready: false, needs: '流木を持っていること' }) }); }
     if (r.id === 'dot' && !r.holding) { const w = topWanted(r); if (w) o.push({ id: 'shorebench:top', action: 'shorebench', label: w === 'house' ? '台風に備えて、浜の作業台の天板を家へ運ぶ' : '家に運んでおいた天板を、浜の作業台に戻す', targetId: 'shorebench' }); }
     // (Dot's purpose, ADR 0006: the world widened — from the beach, the islands on the horizon put on its map)
     // (a raft for the crossing: pieces lashed on the beach; once whole, to an island it has seen — the world judges the day)
@@ -3044,7 +3045,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const b = (shoreV.beachBench ??= { n: 0, at: [at.x, at.z], face: at.face, plank: 'none', made: 0, fitted: 0 });
         r.holding = ''; r.stats.wood = 0; b.n++;
         if (b.n >= SHORE_N) { b.plank = 'beach'; village.house.rope -= SHORE_ROPE; b.doneAt = clockMs; note(r, 'shorebench', {}, `浜の作業台の天板を、縄${SHORE_ROPE}mで縛った。作業台ができた（${b.n}/${SHORE_N}）`); }
-        else note(r, 'shorebench', {}, b.n === 1 ? `筏のそばの浜に、作業台の支えを立てた（1/${SHORE_N}）` : `浜の作業台の、もう片方の支えを立てた（${b.n}/${SHORE_N}）`);
+        else note(r, 'shorebench', {}, `筏のそばの浜に、作業台の脚を立てた（${b.n}/${SHORE_N}）`);
         drawShoreBench(); break;
       }
       // (a piece held to the raft, trimmed at the bench beside it, lashed: one step of its own mind's)
