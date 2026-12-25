@@ -14,6 +14,7 @@ MAT=dict(
  vine=M(**two('vine'),rough=.40,nstr=.5,trans=.30,note='soft, notched: グンバイヒルガオ'),
  helio=M(**two('helio'),rough=.82,nstr=.5,spec=.35,trans=.16,note='silvery felt: モンパノキ'),
  hau=M(**two('hau'),rough=.55,nstr=.5,spec=.6,trans=.34,note='heart shaped, dull: オオハマボウ, ハスノハギリ'),
+ yuuna=M(**two('yuuna'),rough=.42,nstr=.6,spec=.75,trans=.34,note='heart with ribs from its foot, softly glossy: オオハマボウ. Use kit/leaf.py, or leave the picture'"'"'s foot free (leaf.FOOT)'),
  pand=M(**two('pand'),rough=.45,nstr=.7,spec=.7,trans=.18,note='long blades, parallel veins: アダン, reeds, cut leaves (col 3 = dry)'),
  petal=M(rough=.55,trans=.33,note='no picture: petals, thin shavings, thin grass; colour by vertex'),
  stem=M(rough=.7,note='no picture: green stems, small plain things; colour by vertex'),
@@ -48,7 +49,7 @@ MAT=dict(
 )
 # paint for robots: (roughness, metal, clear coat, how much the scratch and smudge picture shows), colours are sRGB hex
 PAINT=dict(shell=('efebe1',(.95/1.25,0,.35,1)),orange=('ee8a2a',(.8,0,.3,1)),teal=('35a89c',(.8,0,.3,1)),joint=('23282c',(1.15/1.25,0,0,1)),rubber=('1b1d1f',(.64,0,0,0)),steel=('a9adb0',(.64,1,0,1)),bezel=('0a0c0e',(.176,0,.6,0)),finger=('6d777c',(.8,0,0,1)))
-LEAF=('calo','scae','vine','helio','hau','pand','petal'); SOFT=('dot','face','glass','glow','warm','far','solar')   # LEAF: thin, lit from both sides; SOFT: no closed solid for the tracer's inside test
+LEAF=('calo','scae','vine','helio','hau','yuuna','pand','petal'); SOFT=('dot','face','glass','glow','warm','far','solar')   # LEAF: thin, lit from both sides; SOFT: no closed solid for the tracer's inside test
 def path(fn):
     import os
     for p in (TEX+fn,PH+fn,OBJ+fn):

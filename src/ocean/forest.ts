@@ -326,7 +326,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
   // render/models2.ts. Which model goes by the kind, which clump by the place; no draw of the world's dice. A model has
   // levels of its own by each tree's distance, so from then on all of a kind are in its first mesh, near and far)
   const bank: (Many | null)[] = new Array(G).fill(null), KIND_ID = ['teriha', 'hau', 'hasunoha', 'gajumaru'];
-  const model = (g: number): ManyOpts => g < YOUNG ? { id: 'ki-' + KIND_ID[g >> 1], state: 'ab'[g & 1], plant: true, near: 14, mid: 55 } : g < SHRUB ? { id: 'wakagi', state: KIND_ID[g - YOUNG], plant: true }
+  const model = (g: number): ManyOpts => g < YOUNG ? { id: 'ki-' + KIND_ID[g >> 1], state: 'ab'[g & 1], plant: true, ...(g >> 1 === 1 ? { near: 8.5, mid: 38 } : { near: 12, mid: 46 }) } : g < SHRUB ? { id: 'wakagi', state: KIND_ID[g - YOUNG], plant: true }
     : { id: 'shitakusa', state: (_i, x, z) => 'abc'[Math.min(2, Math.floor(hash(x * 6.1 + 2, z * 5.3) * 3))], plant: true, mid: 40, end: 40 };
   const shownAs = (g: number) => !!bank[g]?.shown;
   let modelN = 0; const room: number[] = new Array(G * 2).fill(0);

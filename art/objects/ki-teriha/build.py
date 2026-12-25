@@ -40,7 +40,7 @@ def build(o):
             if l=='mid': blossom(fl,Bag(),sh,keep,np.random.default_rng(sd),14,0,True)
             fl.out('flowers','petal',smooth=0)
             m=dress(b,Q,o.spec['triangles'][l]-w.tris()-fl.tris()-fr.tris()-4,'calo',.50,cls,big,**{**dict(stalk=.10,tint=(1.10,1.04,.80),dark=(.82,.46),old=.005),**k}); b.out('leaves','calo',smooth=180); print(f'  {l}: {m} of {len(Q["P"])} leaves, wood {w.tris()}')
-        level('near',N,(26,20),(8,7),4,((6,.24),(4,.40),(3,.36)),1.,dict(twig=1,disp=skin,ring=.14))
+        level('near',N,(26,20),(8,7),4,((10,.20),(8,.40),(6,.40)),1.,dict(twig=1,disp=skin,ring=.14),curved=(.25,.75,.22,.02))
         level('mid',N*48//100,(12,12),(5,5),3,((2,.70),(1,.30)),1.38,dict(disp=lambda g: skin(g) if g==0 else None,twig=False,ring=.22,col=(.84,)*3))
         level('far',N*60//100,(4,5),(3,3),3,((1,1.),),1.85,dict(twig=False,ring=.2,mini=9,weld=0,fat=1.3,col=(.84,)*3),plain=True,old=0)
         o.shape(st,'shadow'); keep=pick(sh,175); w,b=Bag(),Bag(); t.wood(w,keep,(3,4),(2,3),3,twig=False,mini=9,weld=0); dress(b,Q,396-w.tris(),'calo',.95,((1,1.),),2.2,flat_=True); w.add(np.concatenate(b.v),np.concatenate(b.f),np.concatenate(b.uv)); w.out('cast','bark')

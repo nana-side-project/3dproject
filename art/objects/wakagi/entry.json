@@ -9,8 +9,8 @@
   "hasunoha",
   "gajumaru"
  ],
- "bytes": 2887720,
- "pictureBytes": 1949394,
+ "bytes": 3664312,
+ "pictureBytes": 2585564,
  "pictures": {
   "calo_d.png": {
    "px": 1024,
@@ -28,6 +28,14 @@
    "px": 1024,
    "bytes": 537524
   },
+  "yuuna_d.png": {
+   "px": 1024,
+   "bytes": 140240
+  },
+  "yuuna_n.png": {
+   "px": 1024,
+   "bytes": 495930
+  },
   "hau_d.png": {
    "px": 1024,
    "bytes": 144100
@@ -41,7 +49,8 @@
   "bark",
   "calo",
   "hau",
-  "petal"
+  "petal",
+  "yuuna"
  ],
  "states": {
   "teriha": {
@@ -104,7 +113,7 @@
   },
   "hau": {
    "near": {
-    "triangles": 2989,
+    "triangles": 6229,
     "draws": 3,
     "min": [
      -0.0247,
@@ -118,7 +127,7 @@
     ]
    },
    "mid": {
-    "triangles": 896,
+    "triangles": 1794,
     "draws": 3,
     "min": [
      -0.0247,

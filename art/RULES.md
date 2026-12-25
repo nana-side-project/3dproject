@@ -91,6 +91,8 @@ def build(o):
 
 Read the one-line descriptions in `art/kit/helpers.py` and `art/kit/lib.py`: bevel, wear, pipe, culm (bamboo), rope, lash, bind, thatch, rosettes, blob, lighter (a coarser copy; `smooth=180` for stone, clay and skin, or thinning leaves razor folds), tuck (the shadow shape drawn in under the near one), lathe, rbox, tube, leaves.
 
+**Leaves people stand beside** (near level) come from `art/kit/leaf.py`: `fine` (a curved outline, a midrib bent as an arc, blades cupped to both sides, normals of the true surface; `kr=(k,r)`: k points a side, r on the midrib, 2(k+r) triangles), `spirals` (rosettes of them, by how much of each leaf is seen) and `petal`. A new outline goes into `EDGE`; trees use them through `dress(..., curved=(least bend, most, cup, wave))` in `ki-teriha/grow.py`.
+
 ## Rules that are checked
 
 **Axes and origin.** In `build.py` you work in Blender's axes: z up, front towards **-y**. The file and everything in `object.json` use the island's: **x right, y up, z towards the front**. So Blender (x, y, z) = island (x, z, -y) and a point of the island (x, y, z) is (x, -z, y) in Blender. Metres. **The origin stays exactly where today's shape has it** (table: "on the ground", "centred", "in its middle"); the island's code places, turns and stacks things by it.
