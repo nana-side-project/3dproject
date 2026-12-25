@@ -51,7 +51,7 @@ A real band of sea shows about the house only from some 6 m up, looking to +z. A
 
 ## Camera 06 (the house)
 
-With look 2 it has a pose and a lens of its own (`placeFixed2`): 10 m off at 50° instead of 8.5 m at 70°, with the house, the hearth, the bench and the fire in the picture and sky over the roof. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
+With look 2 it has a pose and a lens of its own (`placeFixed2`): 10 m off at 50° instead of 8.5 m at 70°, with the house, the hearth, the bench and the fire in the picture and sky over the roof. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before. What it gives up: today's shows a strip of sea and all six beds from higher up; this one has neither, and the fire is at the edge of the picture. In the lab's pictures only: on the live page it has not been seen on the air yet.
 
 ## Plants left out before the lens
 
