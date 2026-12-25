@@ -5,7 +5,7 @@
 //   with look off (src/live/fleet.ts, fixed.ts), else as look 2 takes them (src/live/cam2.ts). With EXTRA '&live' the picture is the live page's own camera's, whatever the shot asks.
 //   AT noon,eve,night,rain,moon (MOMENTS), ONLY bench,fire,field,shore,house, SHOTS file.json (your own; see tools/lab/frames.json), TOP 8: what costs most, DO: js run once before (s, res)
 const fs = require('fs'), path = require('path'), zlib = require('zlib'); const { chromium } = require('playwright'); const E = process.env;
-const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30, 'clear'], eve: [17, 40, 'clear'], dusk: [19, 50, 'clear'], night: [20, 10, 'clear'], late: [22, 30, 'clear'], moon: [21, 30, 'clear', 'full'], rain: [12, 0, 'rain'], raineve: [17, 0, 'rain'], cloud: [12, 0, 'cloudy'] };
+const MOMENTS = { noon: [12, 0, 'clear'], dawn: [6, 50, 'clear'], half: [16, 30, 'clear'], ten: [9, 40, 'clear'], after: [15, 30, 'clear'], eve: [17, 40, 'clear'], dusk: [19, 50, 'clear'], night: [20, 10, 'clear'], late: [22, 30, 'clear'], moon: [21, 30, 'clear', 'full'], rain: [12, 0, 'rain'], raineve: [17, 0, 'rain'], cloud: [12, 0, 'cloudy'] };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), OUT = E.OUT || 'frames', TAG = E.TAG || 'now', [W, H] = (E.SIZE || '960x540').split('x').map(Number), here = path.join(__dirname, 'life-guard'); fs.mkdirSync(OUT, { recursive: true });
   process.once('SIGTERM', async () => { await b.close(); process.exit(143); });
@@ -41,6 +41,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], ten: [9, 40, 'clear'], after: [15, 30,
         s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.setWx({}); if (full) s.clock.ms = Date.UTC(2026, 11, 24) - tz + (h * 60 + mi) * 60000; s.U.uTime.value += 60;
         for (const id in T.held) delete T.held[id]; (0, eval)(`(s, res, T, by, q) => { ${q.do} }`)(s, c.residents, T, T.by, q);
         s.watch.r = null; let pose = null, note = '';
+        if (q.live && s.cam2Look && !today) { const r = T.by[q.live].pos; for (let k = 0; k < 60; k++) { T.keep(0.05); s.aim([r.x + 3, r.y + 2.5, r.z + 3], Math.PI / 4, -0.4, 60); s.advance(1, 0.05); } await __guard.settle(); }   // (in its stance first: the camera goes by the face as it is drawn)
         if (q.live || q.fixed) {
           const L = window.__look ??= s.cam2Look(), P = T.P, at = (p, fov) => { const x = p.lx - p.x, y = p.ly - p.y, z = p.lz - p.z; return { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), fov }; };
           if (q.live) { const w = T.by[q.live]; w.head = T.held[q.live].face ?? w.head; pose = today ? at(L.today(w), 70) : L.shot(w); s.watch.r = w; note = today ? 'off ' + L.today(w).off + ' ' + JSON.stringify(pose) : JSON.stringify(L.rig.now?.parts, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)) + ` score ${L.rig.now?.score.toFixed(2)} d ${L.rig.now?.d.toFixed(1)} up ${L.rig.now?.up.toFixed(1)}`; }

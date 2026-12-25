@@ -200,10 +200,10 @@ export interface Eye { t: number; at: THREE.Vector3; zoom: number; cut: boolean 
 const eyes = new WeakMap<THREE.Camera, Eye>();
 /** One state of a model, in one use, at all its levels. */
 class Draw {
-  lists: List[] = []; from: number[] = []; to: number[] = []; ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = []; live = false; shade: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }[]; r = 0; c = new THREE.Vector3();
+  lists: List[] = []; from: number[] = []; to: number[] = []; ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = []; live = false; shade: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }[]; r = 0; c = new THREE.Vector3(); box: THREE.Box3;
   constructor(public model: Model, state: string, use: Use, reach: Reach, label: string) {
     const s = model.states[state] ?? (() => { throw Error(`${model.id} has no state ${state}: ${Object.keys(model.states)}`); })();
-    const at = [0, reach.near ?? model.upto.near, reach.mid ?? model.upto.mid], box = new THREE.Box3();
+    const at = [0, reach.near ?? model.upto.near, reach.mid ?? model.upto.mid], box = this.box = new THREE.Box3();
     (['near', 'mid', 'far'] as Lod[]).forEach((l, i) => {
       if (!s[l].length) return; const q = new List(true); if (this.from.length) this.to[this.to.length - 1] = at[i];
       for (const p of s[l]) { const mat = stuffMat(p.stuff, use), geo = placed(p); q.add(geo, mat, root!, `${label} ${l}`).userData.decor = true; this.ps.push({ geo, mat }); box.union(geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!)); }
@@ -344,8 +344,21 @@ export function swap(old: THREE.Object3D, o: SwapOpts): Swap {
 }
 
 /* ---------- many at once ---------- */
+/** The house, for the plants drawn beside it: one whose crown would grow through wall and roof is drawn leaning away from it,
+ *  its near side drawn in. Where it stands, and everything anyone knows of it, is as it was. (ocean/yard2.ts says where the house is.) */
+const HOUSE = { x: 0, z: 0, r: 0, ver: 0 };
+export function leanFrom(x: number, z: number, r: number) { if (HOUSE.x !== x || HOUSE.z !== z || HOUSE.r !== r) { HOUSE.x = x; HOUSE.z = z; HOUSE.r = r; HOUSE.ver++; } }
+const _l = new THREE.Matrix4(), _l2 = new THREE.Matrix4();
+function leaning(m: THREE.Matrix4, wide: number, high: number) {
+  const e = m.elements, dx = e[12] - HOUSE.x, dz = e[14] - HOUSE.z, d = Math.hypot(dx, dz), s = Math.hypot(e[4], e[5], e[6]), w = wide * Math.hypot(e[0], e[1], e[2]), over = HOUSE.r + w - d; if (!HOUSE.r || over <= 0.1 || d < 0.3) return;
+  // (drawn in along the way to the house, and sheared from it: its foot stays)
+  const k = Math.max(0.62, 1 - over / w * 0.5), q = Math.min(0.75, Math.max(0, HOUSE.r + w * k - d) / (high * s * 0.6)), ux = dx / d, uz = dz / d, X = e[12], Y = e[13], Z = e[14];
+  _l.set(1 + (k - 1) * ux * ux, q * ux, (k - 1) * ux * uz, 0, 0, 1, 0, 0, (k - 1) * ux * uz, q * uz, 1 + (k - 1) * uz * uz, 0, 0, 0, 0, 1);
+  m.premultiply(_l2.makeTranslation(-X, -Y, -Z)).premultiply(_l).premultiply(_l2.makeTranslation(X, Y, Z));
+}
 export interface ManyOpts extends Use, Reach {
   id: string;
+  /** It makes room for the house (leanFrom), if it stands so near that its boughs would go through the roof. */ lean?: boolean;
   /** Which state each is: one for all, or from where it stands (never from the world's dice). */
   state?: string | ((i: number, x: number, z: number) => string);
   /** How it stands on the old one's place: each old matrix times this. */ fit?: THREE.Matrix4;
@@ -359,7 +372,7 @@ const crowdDraws = new Map<string, { draw: Draw; users: number }>(), stale = new
 const drawFor = (m: Model, state: string, o: ManyOpts) => { const key = keyOf(m, state, o); let d = crowdDraws.get(key); if (!d) crowdDraws.set(key, d = { draw: new Draw(m, state, o, o, `${m.id} ${state}`), users: 0 }); d.users++; return d.draw; };
 const drawLeft = (d: Draw) => { for (const [k, q] of crowdDraws) if (q.draw === d) { if (--q.users > 0) stale.add(d); else { crowdDraws.delete(k); stale.delete(d); d.free(); } } };
 export class Many {
-  /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private lods = new Map<THREE.Camera, Levels>(); private lod: Levels | null = null; private keys: number[] = []; private painted = -1; private E = new Float32Array(16);
+  /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private hv = 0; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private lods = new Map<THREE.Camera, Levels>(); private lod: Levels | null = null; private keys: number[] = []; private painted = -1; private E = new Float32Array(16);
   shown = false; private building = false; private model: Model | null = null; private dead = false;
   constructor(public old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) { if (MODELS2) { crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); }); } }
   private part(name: string) {
@@ -376,13 +389,13 @@ export class Many {
   /** @internal The places taken from today's mesh again, if they are others. */
   sync() {
     if (!this.model || !root || this.dead) return; const old = this.old, stand = standFor(old), src = stand ? stand.mat : old.instanceMatrix.array as Float32Array, n = stand ? stand.n : old.count, ver = stand ? stand.ver : old.instanceMatrix.version, W = old.matrixWorld.elements;
-    let same = n === this.n && ver === this.ver; if (same) for (let k = 0; k < 16; k++) if (this.E[k] !== Math.fround(W[k])) { same = false; break; } if (same) return;
-    this.n = n; this.ver = ver; this.E.set(W); this.painted = -1;
+    let same = n === this.n && ver === this.ver && (!this.o.lean || this.hv === HOUSE.ver); if (same) for (let k = 0; k < 16; k++) if (this.E[k] !== Math.fround(W[k])) { same = false; break; } if (same) return;
+    this.n = n; this.ver = ver; this.hv = HOUSE.ver; this.E.set(W); this.painted = -1;
     if (this.of.length < n) { const c = Math.ceil(n * 1.3) + 8; this.of = new Uint8Array(c); this.idx = new Int32Array(c); this.size = new Float32Array(c); this.mid = new Float32Array(c * 3); this.code = new Uint8Array(c); this.want = new Uint8Array(c); }
     const st = this.o.state, by = new Map<string, number>(), fit = this.o.fit; for (const p of this.parts) p.n = 0;
-    const w = new Float32Array(n * 16);
+    const w = new Float32Array(n * 16), tree = this.o.lean ? this.parts[this.part(Object.keys(this.model.states)[0])].draw.box : null;
     for (let i = 0; i < n; i++) {
-      _m.fromArray(src, i * 16).premultiply(old.matrixWorld); if (fit) _m.multiply(fit); _m.toArray(w, i * 16);
+      _m.fromArray(src, i * 16).premultiply(old.matrixWorld); if (fit) _m.multiply(fit); if (this.o.lean) leaning(_m, tree!.max.x, tree!.max.y); _m.toArray(w, i * 16);
       const x = w[i * 16 + 12], z = w[i * 16 + 14], k = this.part(typeof st === 'function' ? st(i, x, z) : st ?? Object.keys(this.model.states)[0]); this.of[i] = k; this.idx[i] = this.parts[k].n++;
     }
     for (const p of this.parts) { if (p.at.length < p.n) { p.at = new Int32Array(Math.ceil(p.n * 1.3)); p.col = new Float32Array(p.at.length); } p.mat = new Float32Array(p.n * 16); p.ver++; }

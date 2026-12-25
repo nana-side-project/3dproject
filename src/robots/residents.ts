@@ -62,7 +62,7 @@ import { createLanternStudy } from './lantern-study';
 import { requestLanternDecision } from './lantern-brain';
 import type { StudyWorld, StudyPlace, StudyIntent } from './lantern-study-types';
 import { makeItems, type Item, type ItemKind, coconutGeo, driftwoodGeo } from './items';
-import { swap } from '../render/models2';
+import { leanFrom, swap } from '../render/models2';
 import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA, houseLevel, houseCover, insideHouse, underHouseRoof, stepsBefore, HW, HD, EAVE as EAVE_H, type HouseStep } from './house';
 import { MODELS2 } from '../render/models2';
 import { makeBuilt2OnIsland } from './built2-island';
@@ -1361,6 +1361,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // (worked out again only when something has been built or taken down)
     let key = ''; for (const m of HUT) key += m.visible ? 1 : 0; for (const p of houseLook.parts) key += p.visible ? 1 : 0; for (let i = 0; i < posts.length; i++) key += (posts[i].visible ? 2 : 0) + (bases[i].visible ? 1 : 0); key += ':' + Math.min(8, village.wall.n);
     if (key === builtKey) return built;
+    if (LOOK2) leanFrom(houseG.position.x, houseG.position.z, village.house.n >= ROOF_N ? 2.1 : 0);
     builtKey = key; hut.updateMatrixWorld(true); shelf.updateMatrixWorld(true);
     const out: Solid[] = built = [], y = hut.position.y;
     HUT.forEach((m, k) => { if (!m.visible || (k >= 4 && k < 18)) return; const w = m.getWorldPosition(new THREE.Vector3()); out.push({ kind: 'post', x: w.x, z: w.z, r: k < 4 ? 0.07 : 0.05, y0: y - 0.2, y1: y + (k < 4 ? 1.7 : 0.65) }); });
@@ -4969,7 +4970,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (village.pier !== 'none' && village.deck) strip(pitAt, along(-0.8), 0.45);
     return out;
   };
-  Object.assign(res, { keptOff, built2, builtOld: { stack: () => stackG, hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
+  Object.assign(res, { keptOff, built2, builtOld: { stack: () => stackG, wall: () => wallG, hut: HUT, house: houseLook.parts, bases, posts, planks, raft: raftLogs, flyer, bench: benchPiece, held: list.map((r) => r.held) } });   // (look 2: the drawn model of a piece and its grips, for whoever holds one; and today's shapes, for the lab's pictures)
   (res as any).huskDev = huskDev;
   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
   (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)

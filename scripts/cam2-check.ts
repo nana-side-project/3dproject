@@ -8,8 +8,9 @@
 //   G shut in all round: nowhere (today's camera is used)
 //   H the search draws no chance, and gives the same answer again
 //   I the residents are only read
+//   J a low roof before the lens, a stone wall by the feet: the picture from another side, nothing of either across the resident
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/cam2-check.ts
-import { Camera2, HOLD, turn, type World2 } from '../src/live/cam2';
+import { Camera2, hearthSolids, HOLD, turn, wallSolids, type World2 } from '../src/live/cam2';
 import type { Solid, Who } from '../src/live/fleet';
 
 let bad = 0; const want = (what: string, ok: boolean, got: unknown = '') => { if (!ok) bad++; console.log(`${what}: ${got} ${ok ? 'ok' : 'FAIL'}`); };
@@ -36,4 +37,7 @@ const best = (r: Who, w: World2) => new Camera2(() => w).best(r) as any;
 { const ring: Solid[] = []; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; ring.push(trunk(Math.cos(a) * 2, Math.sin(a) * 2, 0.45)); } const c = new Camera2(() => world({ solids: solids(ring) })); want('G shut in all round: nowhere', c.best(who()) === null && c.step(who(), 0.05) === null); }
 { const w = world({ plants: () => [[{ x: 2, z: 2, y0: 1, y1: 3, r: 0.8 }]] }), a = JSON.stringify(best(who(0.3), w)), b = JSON.stringify(best(who(0.3), w)); want('H no chance drawn, the same answer again', drawn === 0 && a === b, `${drawn} draws`); }
 { const r = who(0.3), before = JSON.stringify(r), c = new Camera2(() => world()); Object.freeze(r); Object.freeze(r.pos); for (let k = 0; k < 100; k++) c.step(r, 0.05, [r]); want('I the resident is only read', JSON.stringify(r) === before); }
+{ const r = who(), free = best(r, world()), u = Math.sin(free.a), v = Math.cos(free.a), roof = hearthSolids({ x: u * 2.4, y: 1, z: v * 2.4 }, 0, Array(18).fill(true)), stones = [0, 1, 2, 3, 4, 5].flatMap((k) => [0.2, 0.6].map((y) => ({ x: u * 1.3 + v * (k - 2.5) * 0.5, y: 1 + y, z: v * 1.3 - u * (k - 2.5) * 0.5 })));
+  const a = best(r, world({ solids: solids(roof) })), b = best(r, world({ solids: solids(wallSolids(stones)) })), off = (f: any) => Math.abs(turn(f.a, free.a)) * deg;
+  want('J a low roof before the lens, or a stone wall: from another side, the face still showing', roof.length === 10 && (off(a) > 10 || a.up !== free.up) && off(b) > 10 && a.parts.face > 0.4 && b.parts.face > 0.4, `roof ${off(a).toFixed(0)}° round, wall ${off(b).toFixed(0)}° round`); }
 console.log(bad ? `FAIL (${bad})` : 'all ok'); process.exit(bad ? 1 : 0);

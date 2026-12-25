@@ -29,6 +29,7 @@ export const L2U = {
   // x, y: a texel's width in each cascade (m); z: how strongly they are used (0: not drawn); w: a texel of the atlas
   uL2M: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uL2Dir: { value: new THREE.Vector4(0, 1, 0, 0) }, uL2T: { value: new THREE.Vector4(0.02, 0.1, 0, 1 / 2048) },
   uL2Far: { value: 1 },   // (which part of the map, in thirds, holds the far square: 1 or 2)
+  uL2Deep: { value: new THREE.Vector2(0.5, 13) },   // (the near square is read about this depth, over so much of it: DEPTH2 below)
   uL2Map: { value: null as THREE.Texture | null },
 };
 
@@ -79,15 +80,15 @@ export function land2Sky() {
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
   // (on the island none comes through full cloud, and less while one of its clouds stands before it: no sharp shadows in a storm)
   const mk = moonI * (own ? (1 - 0.97 * veil) * (1 - 0.45 * (U.uMoonVeil.value as number)) : 1 - 0.6 * cloud) * sm(-0.05, -0.14, sy);
-  L2U.uL2Moon.value.set(...(own ? [0.046, 0.096, 0.180] : [0.205, 0.25, 0.325]) as V3).multiplyScalar(mk);
+  L2U.uL2Moon.value.set(...(own ? [0.056, 0.118, 0.232] : [0.205, 0.25, 0.325]) as V3).multiplyScalar(mk);
   // the sky, a little less blue than it is drawn (a clear, soft shade, not a blue one); under cloud grey, and brighter
   // than its drawn colour alone would make it: the whole sky is then the lamp
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
   const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(1.55, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? -0.42 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
-  // (and with the sun low the shade is warmed by the light all about, not a flat grey; the island's own overcast keeps its cool grey)
-  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + (own ? 0.02 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 + (own ? 0.10 : -0.2) * gold);
+  // (and with the sun low the shade is warmed by the light all about; on the island it stays cool beside the gold, and its overcast a cool grey)
+  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + (own ? -0.16 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 + (own ? 0.34 : -0.2) * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
@@ -112,8 +113,8 @@ export function skyE(x: number, y: number, z: number) {
 // L2_SH (a define, by tier: quality.ts `shade`): 0 no shadow maps, 1 one cascade, 2 two. The maps are read at an explicit
 // level or with no slope, and no sampler is handed to a function (ANGLE/D3D11).
 /** How deep the light's cameras look (m), and how far along the light, to and fro from its middle, the near square is read
- *  at all: past that the far one says (render/land-shadow.ts). */
-export const DEPTH2 = 420, NEAR2 = 32;
+ *  at all: past that the far one says (render/land-shadow.ts); LOW2: the same with a low sun, which looks down the whole island. */
+export const DEPTH2 = 420, NEAR2 = 32, LOW2 = 15;
 export const AIRLIT2 = /* glsl */ `
 #ifndef AIRLIT2_DEF
 #define AIRLIT2_DEF
@@ -121,7 +122,7 @@ export const AIRLIT2 = /* glsl */ `
 // a warmer brown)
 const vec3 L2_LEAF = vec3(0.93, 1.0, 0.8), L2_BARK = vec3(1.18, 1.08, 1.0);
 uniform vec3 uL2Sun; uniform vec3 uL2Moon; uniform vec3 uL2Gnd; uniform vec3 uL2Fill; uniform vec3 uL2SH[9];
-uniform mat4 uL2M[2]; uniform vec4 uL2Dir; uniform vec4 uL2T; uniform float uL2Far;
+uniform mat4 uL2M[2]; uniform vec4 uL2Dir; uniform vec4 uL2T; uniform float uL2Far; uniform vec2 uL2Deep;
 #if L2_SH > 0
 uniform highp sampler2DShadow uL2Map;
 #endif
@@ -149,7 +150,7 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   vec3 p1 = wp + n * uL2T.y * (0.4 + 1.2 * side) + uL2Dir.xyz * (uL2T.y * 1.2 + soft);
   vec3 b = (uL2M[1] * vec4(p1, 1.0)).xyz;
   vec2 eb = abs(b.xy * 2.0 - 1.0); float wb = 1.0 - smoothstep(0.86, 0.97, max(eb.x, eb.y));
-  wa *= 1.0 - smoothstep(0.8, 1.0, abs(a.z - 0.5) * ${(DEPTH2 / NEAR2).toFixed(3)});   // (nor far along the light: with a low sun the near square would look all the way down the island, and all that stands there be drawn into it — land-shadow.ts NEAR)
+  wa *= 1.0 - smoothstep(0.8, 1.0, abs(a.z - uL2Deep.x) * uL2Deep.y);   // (nor far along the light: with a low sun the near square would look all the way down the island, and all that stands there be drawn into it — land-shadow.ts NEAR)
   a.x = clamp(a.x, 0.0, 1.0) / 3.0; b.x = l2FarX(b.x);   // (side by side in one map: near, far, and the next far one being drawn)
   vec2 ta = l2FarT();
   #else
@@ -166,7 +167,10 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   #if L2_SH > 1
   b.z = min(b.z, 1.0);
   float vb = 1.0;
-  if (wa < 1.0 && wb > 0.0) vb = (L2TAP(b, 0.6, 0.6) + L2TAP(b, -0.6, 0.6) + L2TAP(b, 0.6, -0.6) + L2TAP(b, -0.6, -0.6)) * 0.25;
+  // (a sun on the horizon looks in under the crowns, where in truth scrub and heaps of leaves stand: what lies low takes the shade a little higher up too, or shavings and shells burn orange on dark sand)
+  float lw = 1.0 - smoothstep(0.10, 0.17, uL2Dir.y);
+  if (lw > 0.0 && wb > 0.0) { vec3 c = (uL2M[1] * vec4(p1 + vec3(0.0, 0.9, 0.0), 1.0)).xyz; c.x = l2FarX(c.x); c.z = min(c.z, 1.0); vb = mix(1.0, (L2TAP(c, 0.8, 0.8) + L2TAP(c, -0.8, 0.8) + L2TAP(c, 0.8, -0.8) + L2TAP(c, -0.8, -0.8)) * 0.25, lw); va *= vb; }
+  if (wa < 1.0 && wb > 0.0) vb *=  (L2TAP(b, 0.6, 0.6) + L2TAP(b, -0.6, 0.6) + L2TAP(b, 0.6, -0.6) + L2TAP(b, -0.6, -0.6)) * 0.25;
   return vec2(mix(vb, va, wa), max(wa, wb) * uL2T.z);
   #else
   return vec2(va, wa * uL2T.z);
@@ -177,6 +181,8 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
 }
 // the same, and where the maps do not reach, the shade painted as before (fake)
 float l2Vis(vec3 wp, vec3 n, float soft, float fake){ vec2 s = l2Shadow(wp, n, soft); return mix(fake, s.x, s.y); }
+// by night a cold edge on what stands before the moon, where its light only grazes
+vec3 l2Edge(vec3 A, vec3 n, vec3 V){ float e = 1.0 - max(dot(n, V), 0.0), b = 0.5 - 0.5 * dot(V, uAirMoon); return uL2Moon * (0.10 + 0.5 * A) * (e * e * e * b * b * 1.6 * (1.0 - smoothstep(0.55, 0.9, n.y))); }
 float l2Amb;   // (the share of the last light worked out that was ambient)
 // alb: display space, as every colour here; vis: how much of the sun (or the moon) reaches it; occ: how much of the sky
 vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
@@ -187,14 +193,13 @@ vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
   vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.035) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.6, 1.0, occ);
   vec3 lm = l2Lamps(A, wp, n);   // (the lamps, the fires: render/fire2-light.ts)
   vec3 c = key + amb + lm, V = normalize(uCamPos - wp); float nv = max(dot(n, V), 0.0), wt = s2Wet();
-  // by night a cold edge on what stands before the moon, where its light only grazes
-  if (uL2Moon.z > 0.001) { float e = 1.0 - nv, b = 0.5 - 0.5 * dot(V, uAirMoon); c += uL2Moon * (0.10 + 0.5 * A) * (e * e * e * b * b * 1.6 * (1.0 - smoothstep(0.55, 0.9, n.y))) * vm * occ; }
+  c += l2Edge(A, n, V) * vm * occ;
   // in the rain everything out under the sky has a skin of water: the sky lies in it, most at a slant, and in the low
   // places of level ground it stands
   if (wt > 0.0) {
-    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.7, 0.33 + 1.3 * smoothstep(0.40, 0.66, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35), lie);
+    vec3 r = reflect(-V, n); float lie = smoothstep(0.75, 0.97, n.y), pud = mix(0.7, 0.35 + 0.35 * smoothstep(0.40, 0.66, vn2(wp.xz * 0.55) * 0.65 + vn2(wp.xz * 2.3) * 0.35), lie);
     float e = 1.0 - nv; vec3 up = s2Air(normalize(vec3(r.x, abs(r.y) + 0.05, r.z)));
-    c += up * (0.05 + 0.62 * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
+    c += up * (0.03 + 0.42 * e * e * e * e) * pud * smoothstep(-0.15, 0.35, r.y) * smoothstep(0.35, 0.9, occ) * wt;
   }
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5);
   return l2Enc(c);

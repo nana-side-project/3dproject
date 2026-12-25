@@ -114,7 +114,7 @@ vec3 actorLight(vec3 A, vec3 n, vec3 wp, float vis, float occ){
   float nl = dot(n, uAirSun), nm = dot(n, uAirMoon), vs = mix(vis, 1.0, uL2Dir.w), vm = mix(1.0, vis, uL2Dir.w);
   vec3 key = uL2Sun * A * (max(nl, 0.0) + TRANS * 0.55 * max(-nl, 0.0) * vec3(1.15, 1.2, 0.7)) * vs + uL2Moon * A * (max(nm, 0.0) + TRANS * 0.4 * max(-nm, 0.0)) * vm;
   vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
-  vec3 lm = l2Lamps(A, wp, n);
+  vec3 lm = l2Lamps(A, wp, n) + l2Edge(A, n, normalize(uCamPos - wp)) * vm * occ;
   vec3 c = key + amb; c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4 * uNight) + lm;
   l2Amb = dot(amb, vec3(0.3, 0.55, 0.15)) / max(dot(c, vec3(0.3, 0.55, 0.15)), 1e-5); return l2Enc(c);
 }
@@ -160,7 +160,14 @@ void main(){
   gl_FragColor = vec4(fogIt(l2Enc(A * uHue * (0.03 + 1.7 * lit)), vWp), 1.0);
   #else
   vec3 V = normalize(uCamPos - vWp); float nv = clamp(dot(n, V), 0.0, 1.0);
-  float wet = max(uSkinWet, 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y)); A *= mix(1.0, 0.72, wet * smoothstep(0.1, 0.6, rough)); rough = mix(rough, min(rough, 0.4), wet); coat = max(coat, 0.14 * wet);   // (a wet coat is darker, not black: more would only mirror the sky, blue on brown)
+  vec4 opn = open2At(vWp + n0 * 0.25); float all = open2Face(opn, n0), rn = s2Wet() * smoothstep(0.25, 0.7, all) * smoothstep(-0.55, 0.3, n0.y);   // (rn: in the rain, what of it lies open to the sky)
+  float wet = max(max(uSkinWet, 0.85 * rn), 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y));
+  #if defined(A_UV) && !defined(FUR)
+  // (and drops standing on it, a few running)
+  { vec2 q = vUv * 95.0, id = floor(q); float h = hash2(id), r = 0.16 + 0.26 * hash2(id + 31.0), l = length(q - id - 0.5 - 0.12 * (vec2(hash2(id + 7.0), hash2(id + 13.0)) - 0.5)), b = step(h, 0.55) * smoothstep(r, r * 0.2, l) * rn * (1.0 - smoothstep(4.0, 9.0, distance(uCamPos, vWp)));
+    vec3 e0 = dFdx(vWp), e1 = dFdy(vWp), g0 = cross(e1, n0), g1 = cross(n0, e0); float dt = dot(e0, g0); n = normalize(n - (g0 * dFdx(b) + g1 * dFdy(b)) * 0.0035 * sign(dt) / max(abs(dt), 1e-9)); }
+  #endif
+  A *= mix(1.0, 0.72, wet * smoothstep(0.1, 0.6, rough)); rough = mix(rough, min(rough, 0.4), wet); coat = max(coat, mix(0.14, 0.7, rn) * wet);   // (a wet coat is darker, not black: more would only mirror the sky, blue on brown)
  
   #ifdef FUR
   // (its dark coat is so dark that under the open sky only the blue it mirrors was left of it: a warm brown, as an otter's is in
@@ -184,7 +191,7 @@ void main(){
   { float y = dot(A, vec3(0.3, 0.55, 0.15)); A = mix(A, y * vec3(1.62, 0.90, 0.42), 0.7 * (1.0 - eye) * (1.0 - smoothstep(0.12, 0.3, y))); }
   #endif
   #endif
-  float vis = l2Vis(vWp, n0, 0.0, 1.0), am = 0.0, all = open2Face(open2At(vWp + n0 * 0.25), n0); l2Amb = 0.0; rough = clamp(rough, 0.08, 1.0); occ = min(occ, all);
+  float vis = l2Vis(vWp, n0, 0.0, 1.0), am = 0.0; l2Amb = 0.0; rough = clamp(rough, 0.08, 1.0); occ = min(occ, all);
   #ifdef WATER
   float top = uSeaH * tideReach(vWp.xz), dry = smoothstep(top - 0.02, top + 0.02, vWp.y);
   #else

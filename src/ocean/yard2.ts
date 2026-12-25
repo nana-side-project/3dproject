@@ -66,6 +66,8 @@ export class Yard2 {
       const q = r(); if (q < 0.16) put('shell', px, pz, 0.018 + r() * 0.028, tint(of(PALE, r), r, 0.12), 0.5, 0.12); else if (q < 0.27) put('coral', px, pz, 0.026 + r() * 0.044, tint(of(PALE, r), r, 0.14), 0.2, 0.3);
       else put('pebble', px, pz, 0.009 + 0.0135 * -Math.log(1 - r() * 0.965), tint(of(r() < 0.55 ? PALE : GREY, r), r), 0.25, 0.25, 0.6 + r() * 0.5); }, a, long);
     const thing = (kind: ModelKind, x: number, z: number, r: number, turn: number, lean: number, sink: number, sx: number, sy = sx, sz = sx) => {
+      // (not into what stands there: a post, the shelf, a wall)
+      if (kind === 'drift' ? [-0.52, -0.26, 0, 0.26, 0.52].some((k) => w.gap(x + Math.cos(turn) * k * sx, z - Math.sin(turn) * k * sx) < 0.09 * sx + 0.03) : kind !== 'low' && w.gap(x, z) < (kind === 'stone' ? 0.9 * sx : 0.13)) return;
       const e = 0.25, n = new THREE.Vector3(-(w.f(x + e, z) - w.f(x - e, z)) / (2 * e), 1, -(w.f(x, z + e) - w.f(x, z - e)) / (2 * e)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, turn, 0, 'YXZ')));
       this.things.push({ kind, x, z, r, off: false, m: new THREE.Matrix4().compose(new THREE.Vector3(x, w.f(x, z) - sink, z), q, new THREE.Vector3(sx, sy, sz)) });
     };

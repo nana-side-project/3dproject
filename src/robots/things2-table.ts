@@ -63,8 +63,8 @@ function dressLitter(T: Things2, bench: THREE.Group, ground: (x: number, z: numb
     });
   };
   crowd(curls, { id: 'ita', state: 'chip', shadow: false });
-  crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.5, 0.012, 0.36, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
-  crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(-0.36, 0.013, 0.42, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
+  crowd([...bits([board(0.4, TOP + 0.013, -0.075, 0.12, 0.23, 0.085), board(0.42, TOP + 0.038, -0.068, -0.3, 0.19, 0.08), board(0.21, TOP + 0.013, -0.09, 1.25, 0.09, 0.07)]), ...bits([board(0.56, 0.012, -0.22, 0.7, 0.24, 0.09), board(0.72, 0.012, 0.3, -0.5, 0.15, 0.08)], true)], { id: 'ita', state: 'board' });
+  crowd([...bits([peg(-0.42, TOP + 0.017, -0.09, 0.2), peg(-0.4, TOP + 0.017, -0.055, 0.05), peg(-0.41, TOP + 0.047, -0.073, 0.5), peg(0.05, TOP + 0.017, -0.1, 0.9)]), ...bits([peg(0.74, 0.013, 0.12, 1.1)], true)], { id: 'koya-kui', state: 'whole' });
   let t0 = performance.now(); T.ticks.push(() => { const t = performance.now(); litter.rest(Math.min(0.1, (t - t0) / 1000)); t0 = t; });
 }
 /** The bundle of thatch as it is carried. (A plank or a pole in the hand is a piece of the pier, the hut or the house on its way: drawn by whoever draws those.) */
@@ -91,8 +91,10 @@ export function dressYard(T: Things2, bamboo: THREE.Group, clay: THREE.Mesh) {
 }
 export function dressCatcher(T: Things2, g: THREE.Group) { T.wear(g, [fit('amauke', 'whole')], meshes(g)); }
 /** A dug plot, tilled or sown (s: residents.ts PLOTS), and its four plants, each turned its own way, with their fruit when that is ripe. */
+// (just sown: the seed is under the earth, which is heaped higher than the old slab was: nothing shows till it has grown a little)
+const NONE: Fits = [];
 export function dressPlot(T: Things2, pl: { g: THREE.Group; soil: THREE.Mesh; crops: THREE.Group[]; s: number }) {
-  pl.crops.forEach((c, k) => { const turn = M([0, 0, 0], [0, 6.28 * place(pl.g.position.x, pl.g.position.z, k), 0]), green = [fit('sakumotsu', 'green', turn)], ripe = [fit('sakumotsu', 'ripe', turn)], fruit = c.getObjectByName('fruit'); T.wear(c, () => (fruit?.visible ? ripe : green), meshes(c)); });
+  pl.crops.forEach((c, k) => { const turn = M([0, 0, 0], [0, 6.28 * place(pl.g.position.x, pl.g.position.z, k), 0]), green = [{ ...fit('sakumotsu', 'green', turn), up: 0.045 }], ripe = [{ ...fit('sakumotsu', 'ripe', turn), up: 0.045 }], fruit = c.getObjectByName('fruit'); T.wear(c, () => (fruit?.visible ? ripe : c.scale.x < 0.31 ? NONE : green), meshes(c)); });
 // (the dug earth itself: ocean/ground-bits.ts soilLook, which heaps it on the sand as that lies there)
 }
 /** One of the things in the store, once it is put in its place there. */

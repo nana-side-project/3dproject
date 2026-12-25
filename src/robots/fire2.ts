@@ -158,14 +158,14 @@ export function makeFire2(group: THREE.Group, pit: THREE.Vector3, solids: Solids
     /** What stands near and high enough to throw a shadow away from the fire: the four that take most of its light. */
     const about = () => {
       const all: (typeof near[number] & { q: number })[] = [];
-      solids.each(pit.x, pit.z, 8, (s) => { const d = Math.hypot(s.x - pit.x, s.z - pit.z); if (s.kind === 'fire' || d < 0.7 || d > 8 || s.y1 < pit.y + 0.25) return; const r = s.kind === 'trunk' ? Math.min(s.r, 0.22) : s.r, y1 = Math.min(s.y1, pit.y + 2.6), y0 = Math.max(s.y0, pit.y - 0.3); all.push({ x: s.x, z: s.z, r, y: (y0 + y1) / 2, hy: (y1 - y0) / 2 * 1.15, q: r / d }); });
+      solids.each(pit.x, pit.z, 8, (s) => { const d = Math.hypot(s.x - pit.x, s.z - pit.z); if (s.kind === 'fire' || d < 0.7 || d > 8 || s.y1 < pit.y + 0.25) return; const r = s.kind === 'trunk' ? Math.min(s.r, 0.22) : s.r, y1 = Math.min(s.y1, pit.y + 2.6), y0 = Math.max(s.y0, pit.y - 0.3); all.push({ x: s.x, z: s.z, r, y: (y0 + y1) / 2, hy: (y1 - y0) / 2 * 1.15, q: Math.sqrt(r * 0.2) / d }); });
       // (and the pots and heaps set down there, by what they measure; only looked at)
       const look = (o: THREE.Object3D, deep: number) => {
         if (!o.visible || o === root || o.userData.decor || look2Movers.has(o) || (o as THREE.InstancedMesh).isInstancedMesh) return; o.getWorldPosition(p); const here = Math.hypot(p.x - pit.x, p.z - pit.z) < 5, bag = o.children.length > 0 && !(o as THREE.Mesh).isMesh;
         if (!here && !(bag && deep)) return;
         if (here) {
           box.setFromObject(o); const r = (box.max.x - box.min.x + box.max.z - box.min.z) / 4, h = box.max.y - box.min.y, x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2, d = Math.hypot(x - pit.x, z - pit.z);
-          if (r < 0.7) { if (r > 0.05 && h > 0.1 && h < 2.6 && d > r + 0.55 && box.min.y < pit.y + 0.8) all.push({ x, z, r: r * 0.92, y: (box.min.y + box.max.y) / 2, hy: h * 0.55, q: r / d }); return; }
+          if (r < 0.7) { if (r > 0.05 && h > 0.1 && h < 2.6 && d > r + 0.55 && box.min.y < pit.y + 0.8) all.push({ x, z, r: r * 0.92, y: (box.min.y + box.max.y) / 2, hy: h * 0.55, q: Math.sqrt(r * 0.2) / d }); return; }
         }
         if (bag && deep) for (const c of o.children) look(c, deep - 1);
       };
