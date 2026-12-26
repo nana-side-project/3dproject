@@ -112,7 +112,8 @@ export class Search {
     const x = this.x + ox, z = this.z + oz, ups = [headOf(this.r), midOf(this.r), 0.15]; let leaves = 0; const hit: Bush[] = [];
     for (const u of ups) {
       const y = this.g + u;
-      for (const q of this.near) if (through(p.x, p.y, p.z, x, y, z, q, 0.45)) return null;
+      // (what it works at stands before its feet: no matter, from the front it is part of the picture)
+      for (const q of this.near) if (!(q.kind === 'bench' && u < 0.6 && this.busy()) && through(p.x, p.y, p.z, x, y, z, q, 0.45)) return null;
       let lv = 0; for (let t = 0.25; t < s.d - 0.4; t += 0.5) { const k = t / s.d, X = p.x + (x - p.x) * k, Y = p.y + (y - p.y) * k, Z = p.z + (z - p.z) * k; if (Y < this.land.h(X, Z) - 0.1 && Y < this.w.h(X, Z) - 0.05) return null; if (this.w.over && inLeaves(this.lit, X, Y, Z)) lv += 0.5; }
       leaves = Math.max(leaves, lv);
     }
@@ -128,7 +129,7 @@ export class Search {
     if (go > 0.15) for (const t of this.keep && c === this.list[0] ? [0.8] : [1.2, 2.6]) if (!this.sees(c, this.v.x * t, this.v.z * t)) return false;   // (one that walks: also where it will be)
     // (0: straight before its face. One bent over its work looks down: from low before it the face is seen, from the side or from above it is an edge)
     const side = turn(c.a, this.r.head ?? 0), tilt = tiltOf(this.r), el = Math.atan2(c.up - headOf(this.r), c.d), f = tilt > 0.12 ? Math.acos(clamp(Math.cos(tilt) * Math.cos(el) * Math.cos(side) - Math.sin(tilt) * Math.sin(el), -1, 1)) * 180 / Math.PI : Math.abs(side) * 180 / Math.PI;
-    const face = this.small ? (f < 30 ? 0.75 + f / 120 : 1 - smooth(75, 150, f)) : (f < 25 ? 0.8 + f / 125 : 1 - smooth(42, 104, f));
+    const face = this.small ? (f < 30 ? 0.75 + f / 120 : 1 - smooth(75, 150, f)) : (f < 25 ? 0.8 + f / 125 : this.busy() ? 1 - smooth(30, 86, f) : 1 - smooth(42, 104, f));   // (its hands at work the head sways by twenty degrees and more: a place with that much to spare)
     let light = 0.5; const sun = this.w.sun; if (sun && sun.y > 0.02) { const k = turn(c.a, Math.atan2(sun.x, sun.z)), b = Math.cos(k), low = 1 - smooth(0.2, 0.7, sun.y); light = 0.5 + (b > 0 ? 0.5 * Math.min(1, b * 1.6) * (1 - 0.35 * Math.max(0, b - 0.8) * 5) : 0.42 * b) * (0.45 + 0.55 * low); }   // (from beside or behind the lens; a little less straight along it, where nothing throws a shadow that shows)
     c.parts = { face, sea: 0, line: 0, sky: 0, near: 0, wall: 0, frame: 0, light, bushes: s.bushes.length, leaves: s.leaves, home: 0 };
     let with2 = 0; const p = this.place(c)!; for (const o of this.w.company ?? []) if (o.id !== this.r.id) {
@@ -279,7 +280,7 @@ export class Camera2 {
     const side = go < 0.25 && k.parts.face < 0.65 && b.parts.face > k.parts.face + 0.15;
     this.worse = more > (lost || side ? 0.5 : 1.1) ? this.worse + dt : Math.max(0, this.worse - dt);
     const off = lost && go > 0.25;   // (one that has turned about on its way: not followed by its back to the end)
-    if (!talking && this.worse > (off ? 2.5 : 4.5) && this.age > (off ? HOLD * 0.5 : lost ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
+    if (!talking && this.worse > (off ? 2.5 : 4.5) && this.age > (off ? HOLD * 0.5 : lost || side ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
   }
   private change(b: Found, why: string) { this.take(b, Math.abs(turn(b.a, this.now!.a)) > NARROW || !this.clear(b), why); }
   /** Whether nothing stands on the way of a glide to b. */
