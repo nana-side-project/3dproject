@@ -3,6 +3,9 @@
 作業者向けの手順書です。これと `art/OBJECTS.md` だけで、1つの物を1人で作れます。
 You need this file, your object's entry in `art/OBJECTS.md`, and nothing from any other machine.
 
+確認用の画と動画（`art/objects/*/stills`、`docs/proposals/look-*` の画）は main には置かず、見た目の枝 `look/release` に残しています。
+Review stills and films (`art/objects/*/stills`, pictures under `docs/proposals/look-*`) are not on main: they are kept on the branch `look/release`.
+
 ## The bar
 
 The owner approved one sample scene and wants every object of the island at that quality. This is it. Look at both pictures before you begin and again before you commit:
