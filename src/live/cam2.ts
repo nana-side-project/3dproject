@@ -265,7 +265,10 @@ export class Camera2 {
     if (!k) { this.hidden += dt; if (this.hidden > (go > 0.25 ? 1.8 : 2.8) && b && !talking) this.change(b, 'hidden'); return; }
     this.hidden = 0; this.now.score = k.score; this.now.parts = k.parts; if (!b) return;
     const more = b.score - k.score, lost = k.parts.face < 0.25;
-    this.worse = more > (lost ? 0.5 : 1.1) ? this.worse + dt : 0;
+    // (seen from the side at its work: a view with its face is worth moving for. The head sways as it works and the figures with
+    // it: a moment the other way takes a little off the wait, and does not begin it anew)
+    const side = go < 0.25 && k.parts.face < 0.65 && b.parts.face > k.parts.face + 0.15;
+    this.worse = more > (lost || side ? 0.5 : 1.1) ? this.worse + dt : Math.max(0, this.worse - dt);
     if (!talking && this.worse > 4.5 && this.age > (lost ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
   }
   private change(b: Found, why: string) { this.take(b, Math.abs(turn(b.a, this.now!.a)) > NARROW || !this.clear(b), why); }
