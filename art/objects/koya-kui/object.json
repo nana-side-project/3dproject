@@ -1,0 +1,98 @@
+{
+ "id": "koya-kui",
+ "lane": "G",
+ "name": "小屋の垣の杭（the hut's fence stake）",
+ "note": "Parts 18-23, the three states in turn. Along y, centred, the point down and wholly in the sand (ground at y -.30 of the piece).",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ],
+    "tol": 0.008
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ],
+    "tol": 0.008
+   }
+  },
+  "c": {
+   "frozen": {
+    "min": [
+     -0.04,
+     -0.35,
+     -0.04
+    ],
+    "max": [
+     0.04,
+     0.35,
+     0.04
+    ],
+    "tol": 0.008
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[18].geometry"
+  },
+  "b": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[18].geometry"
+  },
+  "c": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[18].geometry"
+  }
+ },
+ "materials": 3,
+ "stage": {
+  "sample": "Bench",
+  "scale": 1
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "builder": "src/robots/residents.ts:327-343",
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "bytes": 400000,
+ "shade": "part"
+}

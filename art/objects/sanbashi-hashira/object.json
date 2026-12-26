@@ -1,0 +1,51 @@
+{
+ "id": "sanbashi-hashira",
+ "lane": "G",
+ "name": "桟橋の柱 (pier post)",
+ "builder": "src/robots/residents.ts:718 (posts)",
+ "note": "Unit length along y about its middle; the island stretches y by max(.4, .95 - y0), up to about 1.6 to 2.5 where the sea is deepest, so nothing round sits on it (no rope, no round knots). Dark and green where the sea stands: that line lies in shares of its length, so it does not follow the true tide line at each depth.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.08,
+     -0.5,
+     -0.08
+    ],
+    "max": [
+     0.08,
+     0.5,
+     0.08
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "art/objects/sanbashi-hashira/old.js",
+   "get": "post()",
+   "tint": "6f5a48"
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "materials": 2,
+ "bytes": 300000,
+ "anchors": {},
+ "stage": {
+  "sample": "Coconut"
+ },
+ "sources": [
+  "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

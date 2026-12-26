@@ -1,0 +1,124 @@
+{
+ "bank": false,
+ "id": "lantern-slate",
+ "lane": "D",
+ "name": "ランタンの石板 (the slate for Lantern's star chart)",
+ "builder": "src/robots/models.ts:423-441 (the drawing of the star study)",
+ "note": "Origin in its middle. Stars s0..s5 and lines l0..l4 are nodes of their own in the slate's frame, shown as the drawing goes (chart in src/robots/acting/lantern-jobs.ts).",
+ "states": {
+  "slate": {
+   "frozen": {
+    "min": [
+     -0.135,
+     null,
+     -0.1175
+    ],
+    "max": [
+     0.135,
+     null,
+     0.1175
+    ],
+    "tol": 0.002
+   }
+  },
+  "s0": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "s1": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "s2": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "s3": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "s4": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "s5": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "l0": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "l1": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "l2": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "l3": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  },
+  "l4": {
+   "without": [
+    "mid",
+    "far",
+    "shadow"
+   ]
+  }
+ },
+ "triangles": {
+  "near": 1500,
+  "mid": 400,
+  "far": 60,
+  "shadow": 60
+ },
+ "upto": {
+  "near": 5,
+  "mid": 18
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "anchors": {},
+ "needs": [],
+ "shade": "part",
+ "stage": {
+  "rest": "lie"
+ },
+ "sources": [
+  "shape: own",
+  "paint picture: own (art/kit/tex.py)"
+ ]
+}

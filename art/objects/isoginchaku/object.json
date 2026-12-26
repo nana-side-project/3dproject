@@ -1,0 +1,103 @@
+{
+ "id": "isoginchaku",
+ "lane": "J",
+ "name": "イソギンチャク (magnificent sea anemone)",
+ "builder": "src/ocean/models.ts:332 anemoneGeo",
+ "note": "The three colour pairs of today (PALETTE.anemone: magenta, grey-violet and red column) stand ready as three states; one shape, only the vertex colour differs. _ATIP as today: 0 on the column, .05 on the disc, .15 at the root of a tentacle to 1 at its end: today's shader bends and curls each tentacle by it. The clownfish anchor stays .28 of its size above the ground: it lies inside the crown.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.45451,
+     0,
+     -0.41617
+    ],
+    "max": [
+     0.46136,
+     0.39808,
+     0.43638
+    ],
+    "tol": 0.005
+   }
+  },
+  "whole-green": {
+   "frozen": {
+    "min": [
+     -0.45451,
+     0,
+     -0.41617
+    ],
+    "max": [
+     0.46136,
+     0.39808,
+     0.43638
+    ],
+    "tol": 0.005
+   }
+  },
+  "whole-red": {
+   "frozen": {
+    "min": [
+     -0.45451,
+     0,
+     -0.41617
+    ],
+    "max": [
+     0.46136,
+     0.39808,
+     0.43638
+    ],
+    "tol": 0.005
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.anemone[0]",
+   "tint": "c2ad75"
+  },
+  "whole-green": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.anemone[0]",
+   "tint": "a3b875"
+  },
+  "whole-red": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.anemone[0]",
+   "tint": "ccb885"
+  }
+ },
+ "triangles": {
+  "near": 7000,
+  "mid": 980,
+  "far": 60,
+  "shadow": 200
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 2,
+ "bytes": 800000,
+ "stage": {
+  "scale": 1,
+  "sample": "Rock"
+ },
+ "sources": [
+  "shape, colours and pictures: own (sango-eda/pictures.py), after Heteractis magnifica"
+ ],
+ "anchors": {
+  "home": {
+   "at": [
+    0,
+    0.28,
+    0
+   ]
+  }
+ },
+ "needs": [
+  "home"
+ ],
+ "match": false
+}

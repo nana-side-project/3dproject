@@ -1,0 +1,87 @@
+{
+ "id": "yashigani",
+ "name": "ヤシガニ (coconut crab, Birgus latro)",
+ "lane": "I",
+ "file": "models/yashigani.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 87832,
+ "pictureBytes": 295146,
+ "pictures": {
+  "yashigani_d.png": {
+   "px": 1024,
+   "bytes": 107918
+  },
+  "yashigani_n.png": {
+   "px": 1024,
+   "bytes": 187228
+  }
+ },
+ "materials": [
+  "yashigani"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 2786,
+    "draws": 1,
+    "min": [
+     -0.2506,
+     0.0006,
+     -0.0773
+    ],
+    "max": [
+     0.2506,
+     0.0986,
+     0.26
+    ]
+   },
+   "mid": {
+    "triangles": 631,
+    "draws": 1,
+    "min": [
+     -0.2506,
+     0.0006,
+     -0.0727
+    ],
+    "max": [
+     0.2506,
+     0.0976,
+     0.26
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.2506,
+     0.0006,
+     -0.077
+    ],
+    "max": [
+     0.2506,
+     0.095,
+     0.26
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 24
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "shape and pictures: own (build.py, art/objects/_animals/skin.py)",
+  "anatomy checked against: en.wikipedia.org/wiki/Coconut_crab and research-grade photographs on inaturalist.org (looked at only, nothing taken)"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.02,
+   1.02,
+   1.02
+  ]
+ }
+}

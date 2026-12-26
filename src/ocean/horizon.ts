@@ -12,6 +12,8 @@
 import * as THREE from 'three';
 import { mat } from '../render/common';
 import { AIRLIT } from '../render/airlit';
+import { AIRLIT2, look2Mat } from '../render/light2';
+import { FAR2 } from './horizon2';
 import { mulberry32 } from '../core/math';
 
 interface Grid { west: number; north: number; cell: number; nx: number; nz: number }
@@ -53,7 +55,7 @@ function gridGeometry(G: Grid, H: Uint8ClampedArray, C: Uint8ClampedArray, step:
   return g;
 }
 
-const horizonMat = () => mat(
+const horizonMat = (l2: boolean) => (l2 ? look2Mat : (m: THREE.ShaderMaterial) => m)(mat(
   `attribute vec3 aCol; varying vec3 vCol; varying vec3 vN; varying vec3 vWp; varying float vD;
    void main(){
      vec3 v = position - uCamPos; float d = length(v.xz);
@@ -66,9 +68,9 @@ const horizonMat = () => mat(
      if (uCamPos.y < uSeaH) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // (from under the water: not seen)
      vCol = aCol; vN = normal; vWp = uCamPos + v; vD = length(v);
    }`,
-  `${AIRLIT}
+  `${AIRLIT}${l2 ? AIRLIT2 : ''}
    varying vec3 vCol; varying vec3 vN; varying vec3 vWp; varying float vD;
-   void main(){
+   ${l2 ? FAR2 : `void main(){
      vec3 n = normalize(vN), dir = normalize(vWp - uCamPos);
      // the photograph's colour, a little deeper (from overhead, the light it was taken in is in it already), lit as now
      vec3 alb = pow(vCol, vec3(1.15)) * 0.9;
@@ -78,11 +80,11 @@ const horizonMat = () => mat(
      float k = 1.0 - exp(-vD / vis);
      col = mix(col, skyAir(normalize(vec3(dir.x, max(dir.y, 0.0) * 0.3, dir.z)), -1.0), k);
      gl_FragColor = vec4(col, 1.0);
-   }`,
-  { opts: { depthWrite: true } });
+   }`}`,
+  { opts: { depthWrite: true } }));
 
 /** Builds the islands round about once their data has come (an island's sea only: those with real land), into group. */
-export function buildHorizon(group: THREE.Group) {
+export function buildHorizon(group: THREE.Group, l2 = false) {   // (l2: look 2, render/look.ts)
   const env = (import.meta as any).env;
   if (!env || typeof document === 'undefined') return;   // (headless, outside the app's build: nothing to see)
   const base = `${env.BASE_URL}land/horizon`;
@@ -95,7 +97,7 @@ export function buildHorizon(group: THREE.Group) {
     // the world's Math.random draws, on which the island's days depend)
     const keepM = Math.random; Math.random = mulberry32(0x686f727a);
     try {
-      const m = horizonMat();
+      const m = horizonMat(l2);
       for (const { name, G, H, C } of grids) {
         const mesh = new THREE.Mesh(gridGeometry(G, H, C, meta.step), m);
         mesh.frustumCulled = false; mesh.renderOrder = -0.9; mesh.userData.horizon = name;

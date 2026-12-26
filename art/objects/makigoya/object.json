@@ -1,0 +1,12 @@
+{
+ "id": "makigoya", "lane": "G", "name": "薪小屋 (woodshed: four bamboo posts, a lean-to roof of leaves)",
+ "builder": "src/robots/residents.ts:842-848",
+ "note": "On the ground, without the logs (they are `maruta`, laid by the island: 15 along x, 1.0 long, z -.32 to .38, up to y about .62; nothing of the shed stands in that room). Posts and roof where today's are; today the two posts on the high side stop short of the roof and the two on the low side stick through it: here each ends under its rafter. The roof falls towards -x and is of leaves gone half dry (today: flat green).",
+ "states": { "whole": { "frozen": { "min": [-0.75, null, -0.55], "max": [0.75, 1.39, 0.55], "tol": 0.012 } } },
+ "old": { "whole": { "from": "art/objects/makigoya/old.js", "get": "shed()", "tint": "8a9650" } },
+ "triangles": { "near": 4000, "mid": 900, "far": 100, "shadow": 80 },
+ "upto": { "near": 8, "mid": 28 },
+ "materials": 3, "bytes": 400000, "anchors": {},
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

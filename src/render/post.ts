@@ -5,6 +5,8 @@
 //     distance and brightest looking toward the sun;
 //  3. bloom from a dual-Kawase mip chain;
 //  4. composite: exposure, ACES filmic tone mapping, slight chromatic fringing, vignette and grain.
+import { LOOK2 } from './look';
+import { S2U } from './sky2';
 import * as THREE from 'three';
 import { U, CAVE_GLSL } from './common';
 import type { TierSettings } from '../quality';
@@ -31,6 +33,7 @@ function rt(w: number, h: number, depth = false, samples = 0) {
   return t;
 }
 
+const AT = LOOK2 ? 'at' : 'vUv';
 export class Post {
   private scene = new THREE.Scene();
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -159,11 +162,12 @@ export class Post {
       varying vec2 vUv;
       ${NOISE}
       vec3 viewPos(vec2 uv){ float d = texture2D(tDepth, uv).r; vec4 p = uInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
-      void main(){
-        float d = texture2D(tDepth, vUv).r;
+      void main(){${LOOK2 ? `
+        vec2 at = vUv - 0.5 * uTexel;   // (this pass is half as fine: its own middle falls on the seam between four pixels, where rounding could take the same row twice — a line across the picture)` : ''}
+        float d = texture2D(tDepth, ${AT}).r;
         if (d >= 0.9999) { gl_FragColor = vec4(1.0); return; }
-        vec3 P = viewPos(vUv);
-        vec3 N = normalize(cross(viewPos(vUv + vec2(uTexel.x, 0.0)) - P, viewPos(vUv + vec2(0.0, uTexel.y)) - P));
+        vec3 P = viewPos(${AT});
+        vec3 N = normalize(cross(viewPos(${AT} + vec2(uTexel.x, 0.0)) - P, viewPos(${AT} + vec2(0.0, uTexel.y)) - P));
         if (dot(N, -P) < 0.0) N = -N;
         float rUv = uRadius * uF * 0.5 / max(-P.z, 0.1);
         vec2 cq = mod(floor(gl_FragCoord.xy), 4.0);
@@ -173,7 +177,7 @@ export class Post {
           float t = (float(i) + 0.5) / float(SAMPLES);
           float a = ang + float(i) * 2.39996;
           vec2 off = vec2(cos(a) / uAspect, sin(a)) * sqrt(t) * rUv;
-          vec3 v = viewPos(vUv + off) - P;
+          vec3 v = viewPos(${AT} + off) - P;
           float dist = length(v);
           occ += max(0.0, dot(N, v) / (dist + 1e-3) - 0.1) * (1.0 - smoothstep(uRadius * 0.7, uRadius * 1.8, dist));
         }
@@ -223,16 +227,28 @@ export class Post {
       tScene: { value: null }, tVol: { value: null }, tBloom: { value: null }, tAO: { value: null }, uUseAO: { value: 0 }, uAOTexel: { value: new THREE.Vector2() }, uVolTexel: { value: new THREE.Vector2() },
       tDepth: { value: null }, uNear: { value: 0.08 }, uFar: { value: 460 },
       uBloom: { value: 0.12 }, uUseVol: { value: 1 }, uUseBloom: { value: 1 }, uExposure: { value: 1.4 },
-      uTime: U.uTime, uAspect: { value: 1 }, uNight: U.uNight, uWB: { value: new THREE.Vector3(1, 1, 1) },
+      uTime: U.uTime, uAspect: { value: 1 }, uNight: U.uNight, uWB: { value: new THREE.Vector3(1, 1, 1) }, ...(LOOK2 ? { uS2On: S2U.uS2On, uS2Fin: S2U.uS2Fin } : {}),
     },
     fragmentShader: /* glsl */ `
       uniform sampler2D tScene; uniform sampler2D tVol; uniform sampler2D tBloom; uniform sampler2D tAO; uniform float uUseAO; uniform vec2 uAOTexel; uniform vec2 uVolTexel;
       uniform sampler2D tDepth; uniform float uNear; uniform float uFar;
-      uniform float uAirK; uniform float uBloom; uniform float uUseVol; uniform float uUseBloom; uniform float uExposure; uniform float uTime; uniform float uAspect; uniform float uNight; uniform vec3 uWB;
+      uniform float uAirK; uniform float uBloom; uniform float uUseVol; uniform float uUseBloom; uniform float uExposure; uniform float uTime; uniform float uAspect; uniform float uNight; uniform vec3 uWB;${LOOK2 ? ' uniform float uS2On; uniform vec4 uS2Fin;' : ''}
       varying vec2 vUv;
       ${NOISE}
       vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
-      vec3 lin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }
+      vec3 lin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }${LOOK2 ? `
+      // the island's own finish (render/sky2.ts uS2Fin): the approved picture's film, whose lights go pale and soft instead of
+      // hard and whose shade keeps its colour (AgX's base curve; the numbers as in three.js's own tone mapping, MIT), then a
+      // slight S, lights a little warmer and shade a little cooler. Handed back as light
+      vec3 film2(vec3 c){
+        c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * c;
+        vec3 x = clamp((log2(max(c, 1e-6)) + 12.47393) / 16.5, 0.0, 1.0), x2 = x * x, x4 = x2 * x2;
+        x = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+        x = clamp(mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * x, 0.0, 1.0);
+        x += uS2Fin.z * (x * x * (3.0 - 2.0 * x) - x);
+        float l = dot(x, vec3(0.2126, 0.7152, 0.0722)); x = l + (x - l) * uS2Fin.w; x *= 1.0 + (l - 0.35) * vec3(0.05, 0.012, -0.055);
+        return pow(max(x, 0.0), vec3(2.2));
+      }` : ''}
       void main(){
         vec2 c = vUv - 0.5;
         float r2 = dot(c * vec2(uAspect, 1.0), c * vec2(uAspect, 1.0));
@@ -242,7 +258,7 @@ export class Post {
         if (uUseAO > 0.5) {
           vec2 o = uAOTexel;
           float ao = (texture2D(tAO, vUv + vec2(-o.x, -o.y)).r + texture2D(tAO, vUv + vec2(o.x, -o.y)).r + texture2D(tAO, vUv + vec2(-o.x, o.y)).r + texture2D(tAO, vUv + vec2(o.x, o.y)).r) * 0.25;
-          col *= ao;
+          col *= ${LOOK2 ? 'mix(1.0, mix(ao, pow(ao, 2.4), uAirK), mix(1.0, min(1.0, 1.35 - 1.35 * clamp(texture2D(tScene, vUv).a, 0.0, 1.0)), uAirK))' : 'ao'};
         }
         // the light in the water, worked out at a fraction of the screen's resolution, enlarged with a small tent
         // (hiding the jitter of the low-res march) — and depth-aware: each low-res sample counts only as far as
@@ -262,10 +278,10 @@ export class Post {
         }
         if (uUseBloom > 0.5) col += texture2D(tBloom, vUv).rgb * uBloom;
         col *= uWB * uExposure;
-        col = aces(col);
+        col = ${LOOK2 ? 'mix(aces(col), film2(col * uS2Fin.x), uS2Fin.y * uS2On * uAirK)' : 'aces(col)'};
         col = pow(col, vec3(1.0 / 2.2));
-        col *= 1.0 - smoothstep(0.18, 0.75, r2) * 0.42;                 // vignette
-        col += (h12(gl_FragCoord.xy + fract(uTime * 7.13) * 517.0) - 0.5) * 0.012;  // fine grain, hides banding (a new pattern every frame)
+        col *= 1.0 - smoothstep(${LOOK2 ? 'mix(0.18, 0.10, uS2On), mix(0.75, 1.10, uS2On), r2) * mix(0.42, 0.16, uS2On)' : '0.18, 0.75, r2) * 0.42'};                 // vignette
+        col += (h12(gl_FragCoord.xy + fract(uTime * 7.13) * 517.0) - 0.5) * ${LOOK2 ? 'mix(0.012, 0.008, uS2On)' : '0.012'};  // fine grain, hides banding (a new pattern every frame)
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -320,6 +336,9 @@ export class Post {
 
   // above the water: no water column to correct for, and no shafts in the air
   private air = false; private volClear = false;
+  /** Look 2 (render/look.ts): over its land the occlusion is drawn from the air as well, on the ambient share of the light
+   *  alone — each pixel says in its alpha how much of it that is (render/light2.ts l2Alpha; 1, all else: none). */
+  landAO = false;
   setAir(on: boolean) { this.air = on; this.compMat.uniforms.uAirK.value = on ? 1 : 0; }
 
   whiteBalance(depth: number, abs: THREE.Vector3, night: number, air = false) {
@@ -330,6 +349,10 @@ export class Post {
     const k = 0.32 * (1 - night * 0.15);   // at night too: the moonlit reef keeps its colours
     wb.set(1 + (Math.min(3, g / Math.exp(-abs.x * path)) - 1) * k, 1, 1 + (Math.min(3, g / Math.exp(-abs.z * path)) - 1) * k);
   }
+
+  /** A view not drawn, as no pixel of it would show (the waterline's other side): what drawing it would have left for the
+   *  views after it, and no more — a frame counted, and in the air the light gathered in the water forgotten. */
+  pass0() { this.frame++; if (this.air) { this.volClear = false; this.hasPrev = false; } }
 
   // top: drawn over the scene after it, able to sample what lies beneath it through refrTex(); only in the air
   render(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, top: THREE.Scene | null = null, onRefr?: (t: THREE.Texture, w: number, h: number) => void, out: THREE.WebGLRenderTarget | null = null) {
@@ -377,7 +400,7 @@ export class Post {
       // white ball much bigger than the sun, laid over the trunks in front of it. Under the water, as before)
       // (at night, the lamps and the fire glow as they did: there is no bright sky then)
       const nt = this.compMat.uniforms.uNight.value as number;
-      d.uThr.value = this.air ? 2.2 - 1.1 * nt : 1.1; d.uCap.value = this.air ? 20 + (1e4 - 20) * nt * nt : 1e4;
+      d.uThr.value = this.air ? 2.2 - 1.1 * nt : 1.1; d.uCap.value = this.air ? 20 + (1e4 - 20) * nt * nt : 1e4; if (S2U.uS2On.value) d.uCap.value = Math.min(d.uCap.value, 30);   // (look 2's island: one stray pixel, thousands of times too bright, was a pale ball over a corner of the night)
       let src: THREE.Texture = this.main.texture;
       this.mips.forEach((m, i) => {
         d.tSrc.value = src; d.uFirst.value = i === 0 ? 1 : 0; d.tVol.value = this.volHist[this.histIdx].texture;
@@ -390,7 +413,7 @@ export class Post {
         this.pass(r, this.upMat, this.mips[i - 1], false);
       }
     }
-    const ao = t.ao && !this.air;   // with the far plane out at the horizon the depth buffer is too coarse for it
+    const ao = t.ao && (!this.air || this.landAO);   // with the far plane out at the horizon the depth buffer is too coarse for it
     if (ao) {
       const u = this.aoMat.uniforms;
       u.tDepth.value = this.main.depthTexture;

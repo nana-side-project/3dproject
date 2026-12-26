@@ -1,0 +1,10 @@
+# every delivered picture, in batches: renders.sh 1 | 2 | 3 | 4
+cd "$(dirname "$0")/.."; W="wet=1&x=.2&y=7.2&yaw=300&p=.25_5.9_.85&a=.13_7.12_-.1&mm=48"; H="hide=drift_Husk"; Z=1600x900
+case $1 in
+1) bash build/j.sh new $Z "" "out/front-three-quarter=act=sit&x=.1&yaw=25&p=.05_-3.0_.72&a=.12_-.75_.47&mm=42" "out/side=act=sit&x=.1&yaw=90&p=.05_-3.0_.72&a=.12_-.75_.47&mm=42" "out/back=act=sit&x=.1&yaw=200&p=.05_-3.0_.72&a=.12_-.75_.47&mm=42" "out/face=act=sit&x=.1&yaw=25&p=.45_-2.3_.95&a=.13_-.8_.75&mm=80";;
+2) bash build/j.sh new $Z "" "out/evening=act=sit&x=.1&yaw=112&time=17:20&p=2.1_-2.0_.75&a=.12_-.75_.47&mm=44" "out/eating-urchin=act=eat&food=urchin&t=3.4&$W" "out/working-clam-on-stone=act=work&el=1.6&food=clam&$W" "out/on-all-fours=act=idle&x=.1&yaw=50&p=.05_-3.0_.66&a=.1_-.75_.22&mm=46";;
+3) bash build/j.sh old,new $Z "" "out/old-and-new-sitting=act=sit&p=.1_-3.3_.75&a=.1_-.75_.47&x=.1&yaw=20&gap=.45&mm=44&$H" "out/old-and-new-side=act=sit&p=.1_-3.3_.75&a=.1_-.75_.47&x=.1&yaw=90&gap=.5&mm=44&$H" "out/old-and-new-on-all-fours=act=idle&p=.1_-3.9_.9&a=.1_-.95_.2&x=.1&y=-.95&yaw=30&gap=.66&mm=42&$H";;
+4) V="yaw=300&p=.25_5.9_.85&a=.13_7.12_-.1&mm=48"; L="x=.1&yaw=35&p=.05_-3.0_.72&a=.12_-.75_.3&mm=42"; U="wet=1&x=.2&y=7.2&$V"
+ GAP=1 bash build/j.sh new 640x360 "" "s1=act=walk&walk=1&$L" "s2=act=pick&task=pile&el=.8&held&$L" "s3=act=pick&task=collect&el=2&held&$L" "s4=act=look&task=show&el=2&held&$L" "s5=act=look&task=admire&el=2&held&$L" "s6=act=sleep&$U" "s7=act=groom&$U" "s8=act=dive&k=.5&el=2&$U" "s9=act=swim&walk=1&$U" "s10=act=float&$U" "s11=act=work&food=crab&$U" "s12=act=demo&t=5&$L" "e1=act=eat&food=crab&t=2.95&$U" "e2=act=eat&food=crab&t=3.05&$U" "e3=act=eat&food=crab&t=3.15&$U" "e4=act=eat&food=crab&t=3.4&$U";;
+5) V="p=0_-2.6_1.0&a=.12_-.8_.76&mm=80"; bash build/j.sh new 640x360 "" "h1=act=sit&x=.1&yaw=0&$V" "h2=act=sit&x=.1&yaw=30&$V" "h3=act=sit&x=.1&yaw=0&time=22:30&p=.05_-3.0_.72&a=.12_-.75_.47&mm=42" "h4=act=sit&x=.1&yaw=0&p=0_-2.6_.35&a=.12_-.8_.2&mm=60";;
+esac

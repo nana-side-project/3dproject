@@ -10,9 +10,10 @@
 // light, fading into the light under the sea by two metres down (no white glare in the shallows, no seam at the
 // waterline). The look only: nothing here moves a coral, a rock or the sea.
 import { AIRLIT } from './airlit';
+import { AIRLIT2 } from './light2';
 import { SEA_REACH } from './sea-reach';
 
-export const REEF_LIT = AIRLIT + SEA_REACH + /* glsl */ `
+const reefLit = (l2: boolean) => AIRLIT + (l2 ? AIRLIT2 : '') + SEA_REACH + /* glsl */ `
 #ifndef REEF_LIT_DEF
 #define REEF_LIT_DEF
 // how wet a surface out of the water is, 0 dry .. 1 wet through; h: how high above the still water it stands (m), fell:
@@ -37,21 +38,21 @@ vec3 reefLit(vec3 alb, vec3 wp, vec3 n, float causAmt){
   // as the view moves — taken outside the branch)
   float sharp = 1.0 - smoothstep(0.08, 0.35, length(fwidth(n)));
   if (up > 0.0 || thin > 0.01) {   // (no texture is read in here: ANGLE/D3D11)
-    float wet = mix(1.0, reefWet(wp.y - top, (uWetH - uSeaH) * k), up);
+    float wet = mix(1.0, reefWet(wp.y - top, (uWetH - uSeaH) * k), up);${l2 ? ' wet = max(wet, 0.9 * s2Wet() * up * smoothstep(-0.3, 0.5, n.y));   // (or the rain)' : ''}
     // (the reef's colours are made for the light under the water, which shade lifts by 1.6 and adds its caustics to; in
     // the open air a little more, so a reef flat out of the water is about as bright as it was under it, and as the beach)
     vec3 a = alb * 2.0 * mix(1.0, 0.7, wet);
     a = max(mix(vec3(dot(a, vec3(0.3, 0.5, 0.2))), a, 1.0 + 0.3 * wet), 0.0);   // (wet: darker, and deeper in colour)
-    vec3 air = airLit(a, n, wp, 0.0);
+    ${l2 ? 'float sh2 = l2Vis(wp, n, 0.0, 1.0); vec3 air = airLit2(a * L2_REEF, n, wp, 0.0, sh2, 1.0);' : 'vec3 air = airLit(a, n, wp, 0.0);'}
     vec3 v = normalize(uCamPos - wp), r = reflect(-v, n);
     float fr = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
-    vec3 glint = skyAir(r, -1.0) * fr * 0.3 + sunAirCol() * pow(max(dot(r, uAirSun), 0.0), 16.0) * (1.0 - 0.7 * uCloud) * 0.45;
+    vec3 glint = skyAir(r, -1.0) * fr * 0.3 + sunAirCol() * pow(max(dot(r, uAirSun), 0.0), 16.0) * (1.0 - 0.7 * ${l2 ? 's2Cloud()' : 'uCloud'}) * 0.45${l2 ? ' * sh2' : ''};
     // (and the moon in it at night: as bright as its phase and height let it be (uMoonI), dimmed behind cloud — on a
     // moonlit low water the wet reef and its pools catch it, toward the moon. Off the surface smoothed toward the level
     // and soft, so it lies on the reef as a broad path of light, not a scatter of flecks off every ripple
     // — and so not dropped with the fine detail as the sun's glint is: the smoothed surface has none to twinkle)
     vec3 rm = reflect(-v, normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.7)));
-    vec3 moonG = vec3(0.75, 0.8, 0.9) * uMoonI * pow(max(dot(rm, uAirMoon), 0.0), 10.0) * (1.0 - 0.7 * uCloud) * smoothstep(0.0, 0.05, uAirMoon.y) * 0.8;
+    vec3 moonG = vec3(0.75, 0.8, 0.9) * uMoonI * pow(max(dot(rm, uAirMoon), 0.0), 10.0) * (1.0 - 0.7 * ${l2 ? 's2Cloud()' : 'uCloud'}) * smoothstep(0.0, 0.05, uAirMoon.y) * 0.8;
     // under a few centimetres of water a reef is lit much as it is just out of it — the same sun, little water to take
     // it — not as the full light under the sea (lifted for the deep, and nothing above to dim it): a little of the red
     // taken on the way down and back, and the caustics' net, faint where the film is too thin to bend the light
@@ -63,3 +64,6 @@ vec3 reefLit(vec3 alb, vec3 wp, vec3 n, float causAmt){
 }
 #endif
 `;
+export const REEF_LIT = reefLit(false);
+/** The same in look 2 (render/look.ts): what is out of the water lit as the look-2 land is. */
+export const REEF_LIT2 = reefLit(true);

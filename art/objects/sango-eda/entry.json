@@ -1,0 +1,244 @@
+{
+ "id": "sango-eda",
+ "name": "枝サンゴ (branching corals: staghorn, corymbose, thicket)",
+ "lane": "J",
+ "file": "models/sango-eda.glb",
+ "stateNames": [
+  "staghorn",
+  "corymbose",
+  "thicket"
+ ],
+ "bytes": 827796,
+ "pictureBytes": 141604,
+ "pictures": {
+  "sango-eda/polyp_d.png": {
+   "px": 512,
+   "bytes": 42182
+  },
+  "sango-eda/polyp_n.png": {
+   "px": 512,
+   "bytes": 99422
+  }
+ },
+ "materials": [
+  "polyp"
+ ],
+ "states": {
+  "staghorn": {
+   "near": {
+    "triangles": 6981,
+    "draws": 1,
+    "min": [
+     -0.791,
+     -0.0231,
+     -0.7664
+    ],
+    "max": [
+     0.575,
+     0.9406,
+     0.6769
+    ]
+   },
+   "mid": {
+    "triangles": 618,
+    "draws": 1,
+    "min": [
+     -0.791,
+     -0.0231,
+     -0.7664
+    ],
+    "max": [
+     0.575,
+     0.9406,
+     0.6769
+    ]
+   },
+   "far": {
+    "triangles": 60,
+    "draws": 1,
+    "min": [
+     -0.791,
+     -0.0231,
+     -0.7664
+    ],
+    "max": [
+     0.575,
+     0.9406,
+     0.6769
+    ]
+   },
+   "shadow": {
+    "triangles": 248,
+    "draws": 1,
+    "min": [
+     -0.791,
+     -0.0231,
+     -0.7664
+    ],
+    "max": [
+     0.575,
+     0.9406,
+     0.6769
+    ]
+   }
+  },
+  "corymbose": {
+   "near": {
+    "triangles": 7000,
+    "draws": 1,
+    "min": [
+     -0.5,
+     0.0,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.3223,
+     0.5
+    ]
+   },
+   "mid": {
+    "triangles": 315,
+    "draws": 1,
+    "min": [
+     -0.5,
+     0.0,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.3223,
+     0.5
+    ]
+   },
+   "far": {
+    "triangles": 54,
+    "draws": 1,
+    "min": [
+     -0.5,
+     0.0,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.3223,
+     0.5
+    ]
+   },
+   "shadow": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -0.5,
+     0.0,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.3223,
+     0.5
+    ]
+   }
+  },
+  "thicket": {
+   "near": {
+    "triangles": 6995,
+    "draws": 1,
+    "min": [
+     -0.822,
+     -0.0246,
+     -0.7745
+    ],
+    "max": [
+     0.8945,
+     0.5145,
+     0.8671
+    ]
+   },
+   "mid": {
+    "triangles": 618,
+    "draws": 1,
+    "min": [
+     -0.822,
+     -0.0246,
+     -0.7745
+    ],
+    "max": [
+     0.8945,
+     0.5145,
+     0.8671
+    ]
+   },
+   "far": {
+    "triangles": 99,
+    "draws": 1,
+    "min": [
+     -0.822,
+     -0.0246,
+     -0.7745
+    ],
+    "max": [
+     0.8945,
+     0.5145,
+     0.8671
+    ]
+   },
+   "shadow": {
+    "triangles": 249,
+    "draws": 1,
+    "min": [
+     -0.822,
+     -0.0246,
+     -0.7745
+    ],
+    "max": [
+     0.8945,
+     0.5145,
+     0.8671
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "polyp picture: own (pictures.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "staghorn/mid": [
+   1.22,
+   1.27,
+   1.45
+  ],
+  "staghorn/far": [
+   1.32,
+   1.33,
+   1.44
+  ],
+  "corymbose/mid": [
+   0.89,
+   0.88,
+   0.85
+  ],
+  "corymbose/far": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "thicket/mid": [
+   1.15,
+   1.19,
+   1.32
+  ],
+  "thicket/far": [
+   1.21,
+   1.21,
+   1.23
+  ]
+ }
+}

@@ -1,0 +1,226 @@
+{
+ "id": "isoginchaku",
+ "name": "イソギンチャク (magnificent sea anemone)",
+ "lane": "J",
+ "file": "models/isoginchaku.glb",
+ "stateNames": [
+  "whole",
+  "whole-green",
+  "whole-red"
+ ],
+ "bytes": 619252,
+ "pictureBytes": 7670,
+ "pictures": {
+  "sango-eda/hide_d.png": {
+   "px": 128,
+   "bytes": 3944
+  },
+  "sango-eda/hide_n.png": {
+   "px": 128,
+   "bytes": 3726
+  }
+ },
+ "materials": [
+  "column",
+  "tentacle"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 6984,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "mid": {
+    "triangles": 972,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "shadow": {
+    "triangles": 86,
+    "draws": 1,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   }
+  },
+  "whole-green": {
+   "near": {
+    "triangles": 6984,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "mid": {
+    "triangles": 972,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "shadow": {
+    "triangles": 86,
+    "draws": 1,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   }
+  },
+  "whole-red": {
+   "near": {
+    "triangles": 6984,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "mid": {
+    "triangles": 972,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   },
+   "shadow": {
+    "triangles": 86,
+    "draws": 1,
+    "min": [
+     -0.4545,
+     0.0,
+     -0.4162
+    ],
+    "max": [
+     0.4614,
+     0.3981,
+     0.4364
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {
+  "home": {
+   "at": [
+    0.0,
+    0.28,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "shape, colours and pictures: own (sango-eda/pictures.py), after Heteractis magnifica"
+ ],
+ "matched": {}
+}

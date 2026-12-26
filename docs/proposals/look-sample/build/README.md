@@ -1,0 +1,1 @@
+見本を作ったときのスクリプトの控え。`WORK/` は作った環境の作業場所を置き換えた印、`node_modules/` などそれ以外の道はこのリポジトリの根から見たもので、このままでは動かない。（`WORK/` stands for the working place they were run in; other paths are relative to the repository's root.）

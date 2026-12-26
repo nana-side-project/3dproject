@@ -1,0 +1,206 @@
+{
+ "id": "koya-yane",
+ "name": "小屋の屋根板10枚（the ten roof boards of the hut）",
+ "lane": "G",
+ "file": "models/koya-yane.glb",
+ "stateNames": [
+  "a",
+  "b"
+ ],
+ "bytes": 87208,
+ "pictureBytes": 1877384,
+ "pictures": {
+  "drift_d.png": {
+   "px": 1024,
+   "bytes": 39328
+  },
+  "drift_n.png": {
+   "px": 1024,
+   "bytes": 226576
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "drift",
+  "end",
+  "rope"
+ ],
+ "states": {
+  "a": {
+   "near": {
+    "triangles": 728,
+    "draws": 3,
+    "min": [
+     -1.05,
+     -0.0647,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     0.0396,
+     0.085
+    ]
+   },
+   "mid": {
+    "triangles": 164,
+    "draws": 3,
+    "min": [
+     -1.05,
+     -0.0664,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     0.0359,
+     0.085
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.05,
+     -0.02,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     0.0195,
+     0.085
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.05,
+     -0.0186,
+     -0.0772
+    ],
+    "max": [
+     1.05,
+     0.0181,
+     0.0772
+    ]
+   }
+  },
+  "b": {
+   "near": {
+    "triangles": 728,
+    "draws": 3,
+    "min": [
+     -1.05,
+     -0.0647,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     0.0396,
+     0.085
+    ]
+   },
+   "mid": {
+    "triangles": 164,
+    "draws": 3,
+    "min": [
+     -1.05,
+     -0.0664,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     0.0359,
+     0.085
+    ]
+   },
+   "far": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.05,
+     -0.02,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     0.0195,
+     0.085
+    ]
+   },
+   "shadow": {
+    "triangles": 12,
+    "draws": 1,
+    "min": [
+     -1.05,
+     -0.0186,
+     -0.0772
+    ],
+    "max": [
+     1.05,
+     0.0181,
+     0.0772
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "driftwood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "a/mid": [
+   1.0,
+   0.99,
+   0.99
+  ],
+  "a/far": [
+   0.99,
+   0.98,
+   0.96
+  ],
+  "b/mid": [
+   0.99,
+   0.99,
+   0.98
+  ],
+  "b/far": [
+   1.0,
+   0.98,
+   0.96
+  ]
+ }
+}
