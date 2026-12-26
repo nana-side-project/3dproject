@@ -37,7 +37,8 @@ const only = asked && asked !== '0' && asked !== '1' ? new Set(asked.split(','))
 /* ---------- the files ---------- */
 /** own: read by code of its own (the residents' bodies, robots/acting/bodies.ts), never by the bank. */
 interface Entry { file: string; bytes: number; own?: true; upto: { near: number; mid: number }; anchors: Model['anchors']; sway: boolean }
-type Slot = { model: Model | null; failed: boolean; wait: ((m: Model) => void)[] };
+type Slot = { model: Model | null; failed: boolean; wait: ((m: Model) => void)[]; lost?: (() => void)[] };   // (lost: told once it is certain that it will not come)
+const lost = (s: Slot) => { s.failed = true; s.wait.length = 0; for (const f of s.lost?.splice(0) ?? []) f(); };
 const slots = new Map<string, Slot>(), pictures = new Map<string, THREE.Texture>(), queue: string[] = [];
 let list: Promise<Record<string, Entry>> | null = null, renderer: THREE.WebGLRenderer | null = null, camera: THREE.Camera | null = null, tiers: () => boolean = () => false, busy = 0;
 const base = () => import.meta.env?.BASE_URL ?? './';
@@ -58,7 +59,7 @@ export function bank(id: string, f: (m: Model) => void, soon = false) { const s 
  *  under a name of its own, once that other is in. make: inside quietly. */
 export function derive(id: string, from: string, make: (m: Model) => Model) {
   if (!MODELS2 || slots.has(id)) return; const s: Slot = { model: null, failed: false, wait: [] }; slots.set(id, s);
-  bank(from, (m) => { try { s.model = quietly(() => make(m)); } catch (x) { console.error('model', id, x); s.failed = true; s.wait.length = 0; return; } for (const f of s.wait.splice(0)) try { f(s.model); } catch (x) { console.error('model', id, x); } });
+  bank(from, (m) => { try { s.model = quietly(() => make(m)); } catch (x) { console.error('model', id, x); lost(s); return; } for (const f of s.wait.splice(0)) try { f(s.model); } catch (x) { console.error('model', id, x); } });
 }
 /** What the manifest says of a file, and its address: one for whoever asks, with its size in it, so that a file made anew is not taken from an old cache. */
 async function entryOf(id: string): Promise<Entry | undefined> {
@@ -84,20 +85,22 @@ async function fetchOne(id: string) {
   const s = slots.get(id)!;
   try {
     const m = await patiently(async () => { const e = await entryOf(id); if (!e || e.own) return null; const g = await loadModelFile(addressOf(id, e)); return quietly(() => read(id, e, g.scene)); });
-    if (!m) { console.warn('no model called', id); s.failed = true; s.wait.length = 0; return; } s.model = m;
+    if (!m) { console.warn('no model called', id); lost(s); return; } s.model = m;
     for (const f of s.wait.splice(0)) try { f(m); } catch (x) { console.error('model', id, x); }
-  } catch (x) { console.warn('model not loaded; as it was:', id, x); s.failed = true; s.wait.length = 0; }
+  } catch (x) { console.warn('model not loaded; as it was:', id, x); lost(s); }
 }
 const share = (t: THREE.Texture | null | undefined): THREE.Texture | null => {
   if (!t) return null; const had = pictures.get(t.name); if (had) { if (had !== t) t.dispose(); return had; }
   t.anisotropy = 4; pictures.set(t.name, t); return t;
 };
 const fill = (g: THREE.BufferGeometry, name: string, v: number[]) => { if (g.getAttribute(name)) return; const n = g.getAttribute('position').count, a = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = v[i % 4]; g.setAttribute(name, new THREE.BufferAttribute(a, 4, true)); };
+/** Whether the shapes hold leaves whose outline the shader cuts (leaf-edge.ts): their picture's coordinates run past 1. */
+const cutLeaves = (g: THREE.BufferGeometry) => { const u = g.getAttribute('uv'); if (!u || !g.getAttribute('_sway')) return false; for (let i = 0; i < u.count; i++) if (u.getY(i) < -0.005 && u.getY(i) > -10) return true; return false; };
 const stuffs = new WeakMap<THREE.Material, Map<string, Stuff>>();
 function stuffOf(m: THREE.MeshStandardMaterial, g: THREE.BufferGeometry): Stuff {
-  const has = (k: string) => !!g.getAttribute(k), key = [has('_nb'), has('_sway'), has('_pbr'), has('uv'), m.side].join(); let by = stuffs.get(m); if (!by) stuffs.set(m, by = new Map()); let s = by.get(key); if (s) return s;
+  const has = (k: string) => !!g.getAttribute(k), key = [has('_nb'), has('_sway'), has('_pbr'), has('uv'), cutLeaves(g), m.side].join(); let by = stuffs.get(m); if (!by) stuffs.set(m, by = new Map()); let s = by.get(key); if (s) return s;
   const x = m.userData as { spec?: number; trans?: number; tri?: number }, uv = has('uv') || !!x.tri;
-  s = { name: m.name, map: uv ? share(m.map) : null, nrm: uv ? share(m.normalMap) : null, rmap: uv ? share(m.roughnessMap) : null, emap: uv ? share(m.emissiveMap) : null, ns: m.normalScale?.x ?? 1, rough: m.roughness ?? 1, spec: x.spec ?? 1, trans: x.trans ?? 0, tri: x.tri ?? 0, both: m.side === THREE.DoubleSide, cut: m.alphaTest || 0, nb: has('_nb'), sway: has('_sway'), pbr: has('_pbr') };
+  s = { name: m.name, map: uv ? share(m.map) : null, nrm: uv ? share(m.normalMap) : null, rmap: uv ? share(m.roughnessMap) : null, emap: uv ? share(m.emissiveMap) : null, ns: m.normalScale?.x ?? 1, rough: m.roughness ?? 1, spec: x.spec ?? 1, trans: x.trans ?? 0, tri: x.tri ?? 0, both: m.side === THREE.DoubleSide, cut: m.alphaTest || 0, nb: has('_nb'), sway: has('_sway'), pbr: has('_pbr'), edge: !!x.trans && cutLeaves(g) };
   by.set(key, s); return s;
 }
 function read(id: string, e: Entry, scene: THREE.Object3D): Model {
@@ -374,7 +377,16 @@ const drawLeft = (d: Draw) => { for (const [k, q] of crowdDraws) if (q.draw === 
 export class Many {
   /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private hv = 0; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private lods = new Map<THREE.Camera, Levels>(); private lod: Levels | null = null; private keys: number[] = []; private painted = -1; private E = new Float32Array(16);
   shown = false; private building = false; private model: Model | null = null; private dead = false;
-  constructor(public old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) { if (MODELS2) { crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); }); } }
+  constructor(public old: THREE.InstancedMesh, private o: ManyOpts, private then?: () => void) {
+    if (!MODELS2) return; crowds.add(this); bank(o.id, (m) => { if (this.dead) return; this.model = m; this.sync(); });
+    // (a plant whose model is on its way is not there yet, rather than there as a dark lump that turns into a tree: its leaves come out one by one
+    // when it is ready. If it will not come, today's shape after all)
+    if (o.plant && !this.shown && (!only || only.has(o.id))) { const s = slot(o.id); if (!s.failed) { this.awaited = true; this.quiet(); (s.lost ??= []).push(() => { if (this.shown || this.dead) return; this.awaited = false; this.today(); }); } }
+  }
+  private awaited = false; private born = -1e9; private others: THREE.Object3D[] = [];
+  private today() { const s = standFor(this.old); if (s) s.idle = false; back(this.was); }
+  /** Another mesh of today's with more of the same plants in it (those far off): not drawn as long as these are not. */
+  beside(m: THREE.Object3D) { if (!MODELS2) return; this.others.push(m); if (this.awaited || this.shown) hush(m, this.was); }
   private part(name: string) {
     let k = this.parts.findIndex((p) => p.name === name); if (k >= 0) return k;
     const draw = drawFor(this.model!, name, this.o), p: Part = { draw, name, at: new Int32Array(0), n: 0, mat: new Float32Array(0), ver: 0, shade: null, holder: null, col: new Float32Array(0), painted: 0 };
@@ -414,11 +426,11 @@ export class Many {
     this.code.fill(255);
     for (const p of this.parts) if (p.shade) { p.shade.begin(); for (let k = 0; k < p.n; k++) p.shade.put(p.mat, k * 16); p.shade.end(); }
     if (!this.shown && !this.building) { this.building = true; const all = typeof st === 'function' ? Object.keys(this.model.states) : [st ?? Object.keys(this.model.states)[0]]; for (const s of all) this.part(s);   // (every state there may be, though none stands here yet)
-      whenReady(this.parts.flatMap((p) => p.draw.ps), () => { this.building = false; if (this.dead) return; this.shown = true; this.quiet(); this.then?.(); }); }
+      whenReady(this.parts.flatMap((p) => p.draw.ps), () => { this.building = false; if (this.dead) return; this.shown = true; if (this.awaited) this.born = performance.now(); this.awaited = false; this.quiet(); this.then?.(); }); }
   }
   /** The same things are in another mesh of today's from now on (made anew, with room for more). */
-  onto(old: THREE.InstancedMesh) { back(this.was); this.old = old; this.n = -1; if (this.shown) this.quiet(); }
-  private quiet() { const s = standFor(this.old); if (s) { s.whole(); s.idle = true; } hush(this.old, this.was); }
+  onto(old: THREE.InstancedMesh) { back(this.was); this.old = old; this.n = -1; if (this.shown || this.awaited) this.quiet(); }
+  private quiet() { const s = standFor(this.old); if (s) { s.whole(); s.idle = true; } hush(this.old, this.was); for (const m of this.others) hush(m, this.was); }
   /** @internal What this camera sees of them; true: not what is laid out. */
   view(cam: THREE.Camera, v: Eye, f: THREE.Frustum, zoom: number, hides?: (b: THREE.Box3) => boolean): boolean {
     this.sync(); if (!this.shown) return false;
@@ -430,6 +442,7 @@ export class Many {
       for (const i of c.is) {
         _s.center.set(M[i * 3], M[i * 3 + 1], M[i * 3 + 2]); _s.radius = this.size[i]; if (!f.intersectsSphere(_s)) continue;
         const p = this.parts[this.of[i]], o = this.idx[i] * 16, x = p.mat[o + 12] - e.x, y = p.mat[o + 13] - e.y, z = p.mat[o + 14] - e.z; want[i] = lod.step(i, p.draw, Math.sqrt(x * x + y * y + z * z) * zoom, v) + 2;
+        if (v.t - this.born < FADE_MS && lod.t0[i] < this.born) { lod.was[i] = -1; lod.t0[i] = this.born; lod.busy = true; }
       }
     }
     for (let i = 0; i < this.n; i++) if (want[i] !== this.code[i]) { same = false; break; }
@@ -445,7 +458,7 @@ export class Many {
   }
   /** What instance i casts its shadow with far off, for whoever keeps the far shadows' list (light2.ts look2Far); null: today's. */
   caster(name: string) { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p?.draw.shade[0] ?? null; }
-  drop() { this.dead = true; crowds.delete(this); for (const p of this.parts) { drawLeft(p.draw); p.shade?.free(); p.holder?.removeFromParent(); p.holder?.dispose(); } this.parts = []; const s = standFor(this.old); if (s) s.idle = false; back(this.was); this.shown = false; }
+  drop() { this.dead = true; crowds.delete(this); for (const p of this.parts) { drawLeft(p.draw); p.shade?.free(); p.holder?.removeFromParent(); p.holder?.dispose(); } this.parts = []; this.today(); this.shown = false; }
 }
 /** Draw each instance of an InstancedMesh of today's as a model; it goes on being filled and read as before. then: once shown. */
 export const many = (old: THREE.InstancedMesh, o: ManyOpts, then?: () => void) => new Many(old, o, then);

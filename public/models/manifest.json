@@ -7337,7 +7337,7 @@
  },
  "ki-gajumaru": {
   "file": "models/ki-gajumaru.glb",
-  "bytes": 2090428,
+  "bytes": 2131800,
   "materials": [
    "bark",
    "calo",
@@ -7346,7 +7346,7 @@
   "states": {
    "a": {
     "near": {
-     "triangles": 15986,
+     "triangles": 15992,
      "draws": 3,
      "min": [
       -0.7495,
@@ -7360,7 +7360,7 @@
      ]
     },
     "mid": {
-     "triangles": 3993,
+     "triangles": 3995,
      "draws": 2,
      "min": [
       -0.7495,
@@ -7404,7 +7404,7 @@
    },
    "b": {
     "near": {
-     "triangles": 15988,
+     "triangles": 15990,
      "draws": 3,
      "min": [
       -0.8672,
@@ -7418,7 +7418,7 @@
      ]
     },
     "mid": {
-     "triangles": 3992,
+     "triangles": 3995,
      "draws": 2,
      "min": [
       -0.8672,
@@ -7475,7 +7475,7 @@
  },
  "ki-hasunoha": {
   "file": "models/ki-hasunoha.glb",
-  "bytes": 2009944,
+  "bytes": 2000624,
   "materials": [
    "bark",
    "hau",
@@ -7484,12 +7484,12 @@
   "states": {
    "a": {
     "near": {
-     "triangles": 15982,
+     "triangles": 15986,
      "draws": 3,
      "min": [
       -0.374,
       -0.0461,
-      -0.2515
+      -0.252
      ],
      "max": [
       0.3879,
@@ -7498,12 +7498,12 @@
      ]
     },
     "mid": {
-     "triangles": 3993,
+     "triangles": 3996,
      "draws": 3,
      "min": [
-      -0.374,
+      -0.3743,
       -0.0461,
-      -0.2517
+      -0.252
      ],
      "max": [
       0.3879,
@@ -7515,12 +7515,12 @@
      "triangles": 996,
      "draws": 2,
      "min": [
-      -0.3743,
+      -0.376,
       -0.0461,
-      -0.2546
+      -0.2776
      ],
      "max": [
-      0.3879,
+      0.3892,
       1,
       0.3799
      ]
@@ -7531,7 +7531,7 @@
      "min": [
       -0.3628,
       -0.0569,
-      -0.2439
+      -0.2444
      ],
      "max": [
       0.3765,
@@ -7542,7 +7542,7 @@
    },
    "b": {
     "near": {
-     "triangles": 15981,
+     "triangles": 15988,
      "draws": 3,
      "min": [
       -0.2749,
@@ -7556,7 +7556,7 @@
      ]
     },
     "mid": {
-     "triangles": 3992,
+     "triangles": 3996,
      "draws": 3,
      "min": [
       -0.2749,
@@ -7573,14 +7573,14 @@
      "triangles": 996,
      "draws": 2,
      "min": [
-      -0.2749,
+      -0.2822,
       -0.0449,
-      -0.321
+      -0.325
      ],
      "max": [
       0.291,
       1,
-      0.3135
+      0.3181
      ]
     },
     "shadow": {
@@ -7662,7 +7662,7 @@
  },
  "ki-hau": {
   "file": "models/ki-hau.glb",
-  "bytes": 3854828,
+  "bytes": 3251792,
   "materials": [
    "bark",
    "petal",
@@ -7671,7 +7671,7 @@
   "states": {
    "a": {
     "near": {
-     "triangles": 41959,
+     "triangles": 27986,
      "draws": 3,
      "min": [
       -0.7061,
@@ -7685,7 +7685,7 @@
      ]
     },
     "mid": {
-     "triangles": 5384,
+     "triangles": 5392,
      "draws": 3,
      "min": [
       -0.7061,
@@ -7729,7 +7729,7 @@
    },
    "b": {
     "near": {
-     "triangles": 41967,
+     "triangles": 27984,
      "draws": 3,
      "min": [
       -0.759,
@@ -7743,7 +7743,7 @@
      ]
     },
     "mid": {
-     "triangles": 5384,
+     "triangles": 5390,
      "draws": 3,
      "min": [
       -0.759,
@@ -7849,7 +7849,7 @@
  },
  "ki-teriha": {
   "file": "models/ki-teriha.glb",
-  "bytes": 2600816,
+  "bytes": 2705456,
   "materials": [
    "bark",
    "calo",
@@ -7859,7 +7859,7 @@
   "states": {
    "a": {
     "near": {
-     "triangles": 23975,
+     "triangles": 23985,
      "draws": 4,
      "min": [
       -0.5061,
@@ -7873,7 +7873,7 @@
      ]
     },
     "mid": {
-     "triangles": 3992,
+     "triangles": 3996,
      "draws": 3,
      "min": [
       -0.5061,
@@ -7917,7 +7917,7 @@
    },
    "b": {
     "near": {
-     "triangles": 23976,
+     "triangles": 23988,
      "draws": 4,
      "min": [
       -0.417,
@@ -7931,7 +7931,7 @@
      ]
     },
     "mid": {
-     "triangles": 3992,
+     "triangles": 3996,
      "draws": 3,
      "min": [
       -0.417,
@@ -9006,7 +9006,7 @@
  },
  "kusatobera": {
   "file": "models/kusatobera.glb",
-  "bytes": 1258440,
+  "bytes": 1546560,
   "materials": [
    "petal",
    "scae",
@@ -9015,11 +9015,11 @@
   "states": {
    "whole": {
     "near": {
-     "triangles": 27410,
+     "triangles": 25060,
      "draws": 3,
      "min": [
       -0.747,
-      -0.0877,
+      -0.0937,
       -0.684
      ],
      "max": [
@@ -9029,11 +9029,11 @@
      ]
     },
     "mid": {
-     "triangles": 2630,
+     "triangles": 2982,
      "draws": 2,
      "min": [
       -0.747,
-      -0.1432,
+      -0.1221,
       -0.684
      ],
      "max": [
@@ -9043,11 +9043,11 @@
      ]
     },
     "far": {
-     "triangles": 180,
+     "triangles": 212,
      "draws": 1,
      "min": [
       -0.747,
-      -0.1969,
+      -0.1514,
       -0.684
      ],
      "max": [
@@ -9061,7 +9061,7 @@
      "draws": 1,
      "min": [
       -0.747,
-      -0.1529,
+      -0.1507,
       -0.684
      ],
      "max": [
@@ -9389,7 +9389,7 @@
  },
  "monpanoki": {
   "file": "models/monpanoki.glb",
-  "bytes": 850640,
+  "bytes": 854156,
   "materials": [
    "bark",
    "helio"
@@ -9397,7 +9397,7 @@
   "states": {
    "whole": {
     "near": {
-     "triangles": 17454,
+     "triangles": 15122,
      "draws": 2,
      "min": [
       -0.665,
@@ -9411,7 +9411,7 @@
      ]
     },
     "mid": {
-     "triangles": 2454,
+     "triangles": 1999,
      "draws": 2,
      "min": [
       -0.665,
@@ -12912,7 +12912,7 @@
  },
  "shitakusa": {
   "file": "models/shitakusa.glb",
-  "bytes": 96916,
+  "bytes": 146388,
   "materials": [
    "calo",
    "hau"
@@ -12920,31 +12920,31 @@
   "states": {
    "a": {
     "near": {
-     "triangles": 287,
+     "triangles": 800,
      "draws": 1,
      "min": [
-      -0.6449,
+      -0.7214,
       0,
-      -0.5999
+      -0.6181
      ],
      "max": [
-      0.7376,
+      0.7157,
       0.616,
-      0.7229
+      0.6563
      ]
     },
     "mid": {
-     "triangles": 63,
+     "triangles": 96,
      "draws": 1,
      "min": [
-      -0.6465,
+      -0.7277,
       0,
-      -0.592
+      -0.6309
      ],
      "max": [
-      0.7404,
+      0.713,
       0.616,
-      0.7251
+      0.6702
      ]
     }
    },
@@ -12953,64 +12953,64 @@
      "triangles": 284,
      "draws": 1,
      "min": [
-      -0.6644,
+      -0.6139,
       0,
-      -0.4406
+      -0.4286
      ],
      "max": [
-      0.574,
+      0.5065,
       0.616,
-      0.5098
+      0.4453
      ]
     },
     "mid": {
      "triangles": 70,
      "draws": 1,
      "min": [
-      -0.5596,
+      -0.6267,
       0,
-      -0.4586
+      -0.4952
      ],
      "max": [
-      0.5187,
+      0.5583,
       0.616,
-      0.4731
+      0.469
      ]
     }
    },
    "c": {
     "near": {
-     "triangles": 276,
+     "triangles": 720,
      "draws": 1,
      "min": [
-      -0.4974,
+      -0.5562,
       0,
-      -0.5377
+      -0.4697
      ],
      "max": [
-      0.6478,
+      0.6568,
       0.616,
-      0.529
+      0.5269
      ]
     },
     "mid": {
-     "triangles": 65,
+     "triangles": 97,
      "draws": 1,
      "min": [
-      -0.5627,
+      -0.5147,
       0,
-      -0.5266
+      -0.5002
      ],
      "max": [
-      0.6241,
+      0.6132,
       0.616,
-      0.5949
+      0.6196
      ]
     }
    }
   },
   "upto": {
-   "near": 12,
+   "near": 6,
    "mid": 35
   },
   "anchors": {},
@@ -15669,7 +15669,7 @@
  },
  "wakagi": {
   "file": "models/wakagi.glb",
-  "bytes": 1078324,
+  "bytes": 965932,
   "materials": [
    "bark",
    "calo",
@@ -15680,7 +15680,7 @@
   "states": {
    "teriha": {
     "near": {
-     "triangles": 2990,
+     "triangles": 2988,
      "draws": 2,
      "min": [
       -0.5359,
@@ -15738,7 +15738,7 @@
    },
    "hau": {
     "near": {
-     "triangles": 6229,
+     "triangles": 3457,
      "draws": 3,
      "min": [
       -0.0247,
@@ -15752,7 +15752,7 @@
      ]
     },
     "mid": {
-     "triangles": 1794,
+     "triangles": 1024,
      "draws": 3,
      "min": [
       -0.0247,
@@ -15796,7 +15796,7 @@
    },
    "hasunoha": {
     "near": {
-     "triangles": 2892,
+     "triangles": 2500,
      "draws": 2,
      "min": [
       -0.3396,
@@ -15854,12 +15854,12 @@
    },
    "gajumaru": {
     "near": {
-     "triangles": 2992,
+     "triangles": 2991,
      "draws": 2,
      "min": [
       -0.5962,
       -0.0623,
-      -0.697
+      -0.6992
      ],
      "max": [
       0.7703,
@@ -15873,7 +15873,7 @@
      "min": [
       -0.5962,
       -0.0623,
-      -0.7021
+      -0.6975
      ],
      "max": [
       0.7703,
@@ -15887,7 +15887,7 @@
      "min": [
       -0.5962,
       -0.0623,
-      -0.7146
+      -0.7231
      ],
      "max": [
       0.7703,
@@ -15901,7 +15901,7 @@
      "min": [
       -0.5784,
       -0.0703,
-      -0.676
+      -0.6782
      ],
      "max": [
       0.7473,

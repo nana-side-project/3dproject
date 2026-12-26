@@ -431,6 +431,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     // (as made models, each with its own levels by distance: all of them in the near mesh from then on)
     const asMade = new Map<number, Many>();
     if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v) }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
+    for (const o of meshes) if (o.lo) asMade.get(o.kind * 2 + o.v)?.beside(o.mesh);
     const rays = new Map(meshes.filter((o) => l2 && !o.lo).map((o) => { const k = o.kind * 2 + o.v, sh = forest.shape(o.kind, o.v), R = new RayToday(sh.geo, sh.lo, sh.mat, () => !!asMade.get(k)?.shown); R.on(o.mesh); return [k, R] as const; }));
     { const plain = beachCast; beachCast = (kind, v) => asMade.get(kind * 2 + v)?.caster('ab'[v]) ?? plain(kind, v); }
     for (const R of rays.values()) { R.holds(0, () => [], true); R.holds(1, () => [], true); }

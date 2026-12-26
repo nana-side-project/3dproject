@@ -347,6 +347,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
         m.frustumCulled = false; if (l2) look2Plants.set(m, { mat: treeMat, lo: geosLo[g % G] }); group.add(m); meshes[g] = m; if (ghosts) ghostable(m);
         cull?.track(m);
         if (models && g < G) { if (bank[g]) bank[g]!.onto(m); else bank[g] = many(m, model(g), () => { key = ''; modelN++; }); }
+        if (models && g >= G) bank[g - G]?.beside(m);
         if (models && g < G) rays[g].on(m);
       }
       if (models && g < G) rays[g].split(nigh);

@@ -7,7 +7,7 @@
 # Every leaf has one place for all levels, ranked so that any first part of the list is spread evenly: a coarser level keeps a part of the same leaves, a little larger.
 import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','ki-teriha'))
 from grow import *
-from leaf import fine,petal
+from leaf import held,petal
 A_=np.array; UP=A_([0,0,1.])
 OUT['calo'].update({6:[(.12,.33),(.48,.51),(.88,.33)],4:[(.24,.45),(.80,.42)],3:[(.46,.53),(.95,.20)]})   # (three triangles: a narrow end instead of a broad one, or the leaf reads as a pentagon)
 OUT['fig'].update({6:[(.13,.32),(.46,.49),(.84,.32)],4:[(.24,.43),(.74,.43)],3:[(.44,.52),(.92,.14)]}); OUT['hau'][3]=[(.20,.56),(.88,.12)]; OUT['hern'][4]=[(.12,.42),(.52,.47)]
@@ -58,13 +58,13 @@ def teriha():
             for f in ((.22,.48,.74) if l>.30 else (.34,.66) if l>.2 else (.5,)):
                 for g in(1,-1): p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.55+y*.75+UP*s.rng.uniform(.0,.7),max(.09,l*(.46-.28*f))*s.rng.uniform(.85,1.2),.0028,.34,.036,'pair',.95,.30,end=2)
         z+=.098; k+=1
-    s.dress(X[-3:],.25,.036,'pair',.9,.2); s.ease(BOX['teriha'],0.17,0.062); return s.done(A_([-.02,.01,.52]),A_([.50,.42,.48])),dict(shape='calo',mat='calo',L=.076,wide=.52,z0=.17,dark=(.80,.44),tint=(1.12,1.04,.78),col=[1,1,1],bend=(.04,.20),stalk=.10,near=((6,.25),(4,.45),(3,.30)),big=(1.,1.26,1.68),sides=7)
+    s.dress(X[-3:],.25,.036,'pair',.9,.2); s.ease(BOX['teriha'],0.17,0.062); return s.done(A_([-.02,.01,.52]),A_([.50,.42,.48])),dict(shape='calo',mat='calo',L=.076,wide=.52,z0=.17,dark=(.80,.44),tint=(1.12,1.04,.78),col=[1,1,1],bend=(.04,.20),stalk=.10,near=((8,.12),(4,.55),(2,.33)),big=(1.,1.30,1.95),sides=7)
 def hau():
     s=Sap(23); X=s.stem([[0,0,-.075],[.045,.03,.09],[.12,.085,.24],[.225,.155,.37],[.35,.24,.47],[.48,.32,.54],[.60,.40,.575]],[.0270,.0215,.0182,.0152,.0122,.0092,.0058]); C=catmull(X,100)
     for i,(t,az,L,u) in enumerate([(.36,150,.47,66),(.45,-62,.38,48),(.50,88,.44,56),(.63,-32,.45,68),(.66,172,.38,60),(.77,34,.40,74),(.80,-78,.36,40),(.88,112,.35,44),(.95,10,.30,48),(.99,75,.26,34),(.99,-30,.24,24)]):
         a=C[int(t*99)]; u,w=math.radians(u),math.radians(az); L*=s.rng.uniform(.92,1.05); B_=s.shoot(a,[math.cos(w)*math.cos(u),math.sin(w)*math.cos(u),math.sin(u)],L,.0092-.0040*t,.10,.026,'turn',1.,.34,1,el=.35,flat=.6,crook=.20); D=catmull(B_,41)
         for f,g in ((.36,1),(.52,-1),(.68,1),(.82,-1)): p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=unit(np.cross([.1,.2,1],h))*g; s.shoot(p,h*.55+y*.85+UP*.1,L*(.46-.22*f)*s.rng.uniform(.85,1.2),.0034,.30,.026,'turn',.95,.25,el=.35,flat=.6,end=2)
-    s.ease(BOX['hau'],0.26,0.05); return s.done(A_([.38,.25,.68]),A_([.40,.40,.33])),dict(shape='hau',mat='yuuna',curved=(.35,1.0,.32,.05),foot=.13,L=.066,wide=1.,z0=.26,dark=(.72,.44),tint=(1,1,.95),col=[1.12,1.16,1.22],bend=(.10,.30),stalk=.55,droop=.45,near=((14,.42),(12,.33),(10,.25)),big=(1.,1.14,1.32),sides=7,flowers=4)
+    s.ease(BOX['hau'],0.26,0.05); return s.done(A_([.38,.25,.68]),A_([.40,.40,.33])),dict(shape='hau',mat='yuuna',cut=(.35,1.1,.35),foot=.13,L=.066,wide=1.,z0=.26,dark=(.72,.44),tint=(1,1,.95),col=[1.12,1.16,1.22],bend=(.10,.30),stalk=.55,droop=.45,near=((8,.45),(4,.45),(2,.10)),big=(1.,1.20,1.62),sides=7,flowers=4)
 def hasunoha():
     s=Sap(61); X=s.stem([[0,0,-.06],[.004,.002,.12],[0,-.004,.32],[.010,.002,.54],[.006,.006,.70],[.012,0,.84],[.010,.004,.93]],[.0180,.0155,.0135,.0115,.0088,.0062,.0044]); C=catmull(X,200); k=0
     for z,n,L,u in ((.36,3,.30,22),(.50,3,.29,26),(.63,3,.25,32),(.75,3,.19,40),(.85,3,.13,50)):
@@ -73,7 +73,7 @@ def hasunoha():
             if l>.2:
                 for f,g in ((.42,1),(.60,-1)): p=D[int(f*40)]; h=unit(D[int(f*40)+1]-p); y=np.cross(UP,h)*g; s.shoot(p,h*.6+y*.8+UP*.25,l*.36,.0040,.4,.0165,'turn',.92,.35,el=.30,flat=.7,end=2)
         k+=1
-    s.dress(X[-3:],.2,.022,'turn',.95,.3,.35,.7); s.ease(BOX['hasunoha'],0.27,0.085); return s.done(A_([.02,.02,.62]),A_([.36,.30,.36])),dict(shape='hern',mat='hau',L=.100,wide=.76,z0=.27,dark=(.78,.44),tint=(.97,1.06,.85),col=[1.20,1.55,2.04],bend=(.05,.22),stalk=.42,droop=.30,second=.15,near=((8,.55),(6,.35),(4,.10)),big=(1.,1.14,1.22),sides=7,into=.2)
+    s.dress(X[-3:],.2,.022,'turn',.95,.3,.35,.7); s.ease(BOX['hasunoha'],0.27,0.085); return s.done(A_([.02,.02,.62]),A_([.36,.30,.36])),dict(shape='hern',mat='hau',L=.100,wide=.76,z0=.27,dark=(.78,.44),tint=(.97,1.06,.85),col=[1.20,1.55,2.04],bend=(.05,.22),stalk=.42,droop=.30,second=.15,near=((8,.45),(4,.45),(2,.10)),big=(1.,1.16,1.46),sides=7,into=.2)
 def gajumaru():
     s=Sap(80); X=s.stem([[0,0,-.07],[.006,0,.06],[-.004,.004,.16],[.006,0,.27],[.03,.02,.42],[.02,0,.54],[.034,.02,.64]],[.0235,.0200,.0180,.0165,.0095,.0055,.0016]); C=catmull(X,200)
     for i,(z,az,L,u,r) in enumerate([(.23,6,.60,34,.0096),(.19,88,.58,38,.0092),(.30,146,.36,46,.0084),(.21,198,.52,40,.0088),(.27,262,.62,34,.0096),(.33,318,.36,46,.0084),(.30,44,.38,50,.0062),(.35,118,.36,60,.0062),(.36,180,.35,52,.0060),(.31,232,.38,50,.0062),(.40,300,.36,58,.0060),(.47,20,.30,58,.0050),(.50,200,.30,60,.0050)]):
@@ -83,7 +83,7 @@ def gajumaru():
     s.dress(X[-4:],.42,.018,'turn',.95,.05,.45,.6); s.ease(BOX['gajumaru'],0.3,0.055)
     T_=[x[0] for x in s.wood if x[2]==1]
     for i in range(2): D=catmull(T_[[0,4][i]],41)[[22,17][i]]; s.stem([D,[D[0]+.013,D[1]-.004,D[2]*.72],[D[0]-.004,D[1]+.009,D[2]*.42],[D[0]+.009,D[1]+.004,D[2]*.13],[D[0]+.004,D[1]+.008,-.08]],[.0040,.0052,.0038,.0056,.0125],3)
-    return s.done(A_([.06,-.02,.40]),A_([.72,.77,.58])),dict(shape='fig',mat='calo',L=.073,wide=.62,z0=.30,dark=(.74,.44),tint=(1.10,1.05,.80),col=[1.00,1.23,1.56],bend=(.03,.16),stalk=.05,near=((4,.52),(3,.48)),big=(1.,1.42,1.85),sides=8,strand=True)
+    return s.done(A_([.06,-.02,.40]),A_([.72,.77,.58])),dict(shape='fig',mat='calo',L=.073,wide=.62,z0=.30,dark=(.74,.44),tint=(1.10,1.05,.80),col=[1.00,1.23,1.56],bend=(.03,.16),stalk=.05,near=((4,.60),(2,.40)),big=(1.,1.42,2.15),sides=8,strand=True)
 def build(o):
     for g,(st,mk) in enumerate(dict(teriha=teriha,hau=hau,hasunoha=hasunoha,gajumaru=gajumaru).items()):
         s,S=mk(); b=BOX[st]; col=A_(S['col']); u=(.40/M5,)*2; bud={k:{**o.spec['triangles'],**o.spec['states'][st].get('triangles',{})}[k]-4 for k in LV}; ft=A_([0,0,b[5]]); r0=s.wood[0][1][0]
@@ -114,14 +114,14 @@ def build(o):
             # how many leaves the rest of the budget pays for, and how each is drawn: the outer ones with the rounder outline
             stk=.0020 if S['stalk']>.3 and q==0 else 0
             if q==0:
-                (d1,h1),(d2,h2),(d3,h3)=(*S['near'],(3,0.))[:3]; N=min(n,int(left/(d1*h1+d2*h2+d3*h3+(1 if stk else 0)))); r_=np.argsort(np.argsort(-(s.dep[:N]+.25*s.o[:N,2])))/N; det=np.where(r_<h1-1.5/N,d1,np.where(r_<h1+h2-1.5/N,d2,d3))
-            else: D_=(0,4 if S.get('curved') else 2,1,1)[q]; N=min(n,left//D_); det=np.full(N,D_)
+                (d1,h1),(d2,h2),(d3,h3)=(*S['near'],(2,0.))[:3]; N=min(n,int(left/(d1*h1+d2*h2+d3*h3+(1 if stk else 0)))); r_=np.argsort(np.argsort(-(s.dep[:N]+.25*s.o[:N,2])))/N; det=np.where(r_<h1-1.5/N,d1,np.where(r_<h1+h2-1.5/N,d2,d3))
+            else: D_=(0,2,1,1)[q]; N=min(n,left//D_); det=np.full(N,D_)
             big=S['big'][q]*S['L'] if q<3 else .175 if st=='gajumaru' else .150; K=np.arange(N); d=s.D[K]-UP*drp[K,None]; d=unit(d); sz=big*s.S[K]*np.where(s.Y[K]>0,1,1.); up=unit(UP*S.get('sky',.55)+s.o[K]*.80+s.U[K]*.2+tw[K]*1.5); up=up if q<3 else UP+up*.35; base=s.P[K]+d*S['stalk']*S['L']*s.S[K][:,None]*(1 if q<2 else .5)
             c=np.where(age[K]<S.get('second',.40),1,0); c=np.where((s.Y[K]>0)&(s.dep[K]>.5),2,c); c=np.where((age[K]>.992)&(s.Y[K]<1)&(q==0),3,c)
             v=(S['dark'][0]+S['dark'][1]*np.clip(s.o[K,2]*.5+.5,0,1))*(.50+.50*s.dep[K])*lum[K]; t=A_(S['tint']); tn=np.round(np.stack([v*t[0]*(1+tw[K,0]*.25),v*t[1],v*t[2]],1)*64)/64; so=s.o[K]*[1,1,1.1]+[0,0,.15]; rk=K/n
             for D_ in set(det):
                 m=det==D_
-                if S.get('curved') and q<2: B=S['curved']; fine(bg,base[m],d[m],up[m],sz[m],(sz*S['wide']*wi[K])[m],B[0]+(B[1]-B[0])*age[K][m],B[2]*(.5+fo[K][m]*7),c[m],tn[m],S['shape'],KR[int(D_)],so[m],.2,rk[m],wave=B[3] if q==0 else 0.,twist=tw[K,1][m]*.6); continue
+                if q<3: B=S.get('cut',(.22,.75,.30)); held(bg,base[m],d[m],up[m],sz[m],(sz*S['wide']*wi[K])[m],B[0]+(B[1]-B[0])*age[K][m],B[2]*(.4+fo[K][m]*8.5),c[m],tn[m],S['shape'],int(D_),so[m],.24,rk[m],twist=tw[K,1][m]*.6); continue
                 blades(bg,base[m],d[m],up[m],sz[m],(sz*(S['wide'] if q<3 else .95)*wi[K])[m],bd[K][m],fo[K][m],c[m],tn[m],S['shape'],so[m],int(D_),rk[m],.28,('fine' if S.get('fine') else False) if q<2 else True,S.get('foot',0.))
             if stk: x=unit(np.cross(d,[.2,.1,1.]))*stk; a0=s.P[K]; e=base+d*(S.get('into',.05)*sz)[:,None]-up*.0008; z=np.zeros(N); bg.add(np.stack([a0-x,a0+x,e],1).reshape(-1,3),np.arange(N*3).reshape(-1,3),np.tile([[2.5/4,.3],[2.5/4,.3],[2.5/4,.5]],(N,1)),np.repeat(tn*[1,.9,.8],3,0),np.repeat(unit(s.o[K]+[0,0,.3]),3,0),np.stack([np.tile([0,0,.02],N),np.repeat(K*.618%1,3),np.zeros(N*3),np.repeat(rk,3)],1))
             if l=='shadow': w.add(np.concatenate(bg.v),np.concatenate(bg.f),np.concatenate(bg.uv)); w.out('cast','bark')

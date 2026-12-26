@@ -7,7 +7,7 @@
   "a",
   "b"
  ],
- "bytes": 3854828,
+ "bytes": 3251792,
  "pictureBytes": 1574122,
  "pictures": {
   "yuuna_d.png": {
@@ -35,7 +35,7 @@
  "states": {
   "a": {
    "near": {
-    "triangles": 41959,
+    "triangles": 27986,
     "draws": 3,
     "min": [
      -0.7061,
@@ -49,7 +49,7 @@
     ]
    },
    "mid": {
-    "triangles": 5384,
+    "triangles": 5392,
     "draws": 3,
     "min": [
      -0.7061,
@@ -93,7 +93,7 @@
   },
   "b": {
    "near": {
-    "triangles": 41967,
+    "triangles": 27984,
     "draws": 3,
     "min": [
      -0.759,
@@ -107,7 +107,7 @@
     ]
    },
    "mid": {
-    "triangles": 5384,
+    "triangles": 5390,
     "draws": 3,
     "min": [
      -0.759,
