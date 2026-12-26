@@ -136,7 +136,6 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **Rain.** What lies open to the sky is darker and shines. A puddle shows the sky or the dark trees over it by how steeply it is seen, with the rings of the drops; it has no colour of its own.
 - **A low sun.** The fine shadow square is widened and moved ahead of the camera (`uL2Deep`), so that posts and people throw their long shadows; what lies in the shade gets no orange from its neighbours.
 - **The ground's map** (`ground2.ts`) is sent layer by layer only once the whole has been sent: before that a layer alone left the rest black.
-- **A bed just sown** shows nothing until the crop has grown a little: the heaped earth is higher than the old slab.
 
 ## 光・空・天気・顔 / Light, sky, weather and faces (look 2)
 
@@ -155,3 +154,17 @@ The build's minifier throws out a call whose value nobody uses, and `Math.random
 ```
 BUILT=1 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
 ```
+
+## 畑のハマササゲ / The field's crop (look 2)
+
+- `dressPlot` (src/robots/things2-table.ts) hangs a model of `hamasasage` (art/objects/hamasasage) on each of a plot's four places. The state comes from the plot's own growth (`CROP`), read only; the model is never scaled. A later state is the earlier one with more leaves, runners, flowers and pods. Its foot follows the earth as it is heaped (`earthAt`).
+- After a storm the withered plant stands on the tilled plot till it is sown again. That is kept in `withered` (residents.ts), for the look only, not in the save: after a reload the plot is bare.
+- LAB: `seaglass.cur.residents.fieldDev` sets the plots so far on for a picture: `for (const pl of F.PLOTS) { pl.s = 2; pl.at = seaglass.clock.ms - 0.6 * F.GROW; } F.draw()`.
+
+## 葉の縁 / The edge of a leaf (look 2)
+
+- Every leaf is a piece of its own, bent along and hollow across; its outline is not in its points but cut in the fragment shader (`src/render/leaf-edge.ts`, shared with the kit's stage). `held()` in `art/kit/leaf.py` makes such leaves of 12, 8, 4, 2 or 1 triangles; the numbers of the outlines stand in both files: change both.
+- The picture's coordinates carry it: `1 - v` = kind + how far along the leaf. Kinds 1 to 7 are the plants' own leaves, 8 one triangle far off with its corners taken off, 9 a fern's frond as one band whose leaflets the shader cuts. 0: not cut (stalks, flowers, all older files). Only stuffs that let light through (`trans`) are looked at: bark tiles its picture over many units.
+- What the round edge saves in triangles goes into more and smaller leaves. A plant's inside is filled with large dark leaves (`inside`, kusatobera), never with a closed lump: that shines like one.
+- No two plants of a kind are quite the same green: by where each stands (`M_PLANT` in models2-mat.ts, no dice).
+- While a plant's model is on its way nothing stands in its place, and then its leaves come out one by one. Today's shapes, dark lumps from afar, are drawn only if the model will not come (`Many`, models2.ts; `beside`: their far meshes).
