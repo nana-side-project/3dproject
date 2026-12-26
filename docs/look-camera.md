@@ -95,6 +95,8 @@ Four minutes each of the stream's own page, by its own choice, before this round
 | about the house, evening | 30 % to 76 % | 75 s to 15.5 s | |
 | one walking about | 67 % to 68 % | 12 s to 10 s | |
 
+At the bench under the full moon it is 83 %, 9 s at the longest (382 draws, 1.96 M; no film of before). The film's wall clock hardly moves, so a line once begun lasts there till the end; in such a one the picture stayed on Dot's back for three minutes, until a line could hold a change off for 8 s only.
+
 One walking about has gained nothing: it turns within seconds, and a cut each time would be worse. A quiet life: the tool sets who does what, not where the camera stands.
 
 | draws, triangles a frame | before | after | most after a cut, after |
