@@ -174,7 +174,13 @@ void main(){
   #endif
   bool gone = scr >= vLv.x || scr < vLv.y;
   #ifdef M_PLANT
-  gone = gone || (vGh > 0.0 && 1.0 - vGh <= scr);
+  // (one that steps out of the lens's way: its leaves first, one by one, and then in a moment its wood. Both at once left
+  // leaves hanging in the air about branches of dots)
+  #ifdef M_LEAF
+  gone = gone || (vGh > 0.0 && 1.0 - vGh * 1.5 <= scr);
+  #else
+  gone = gone || (vGh > 0.0 && 1.0 - (vGh - 0.68) * 5.5 <= scr);
+  #endif
   #endif
   vec3 ng = normalize(vN); float face = 1.0;
   #ifdef M_BOTH

@@ -404,7 +404,8 @@ export function makeLive(ctx: LiveCtx) {
       g.h = shown ? hazeFor(brightTenth(lum)) : 0;
       const st = hazeStyle(g.h), u = innerHeight / 1080;
       // (look 2: what lost the words was less how bright it is behind them than how much goes on there, leaf by leaf, light and dark: the more, the softer it is made)
-      if (LOOK2 && shown && lum.length) { const o = [...lum].sort((a, b) => a - b), busy = Math.min(1, Math.max(0, (brightTenth(lum) - o[Math.floor(o.length * 0.1)] - 0.02) / 0.10)); st.black = Math.min(0.42, st.black * 1.1 + 0.26 * busy); st.bright = Math.min(st.bright, 1 - 0.12 * busy); st.blurPx = Math.max(st.blurPx, 7 * busy); }
+      // (and none of its shade is the haze's: black laid in an oval showed as one, so it goes with the letters, live.css)
+      if (LOOK2) { const o = [...lum].sort((a, b) => a - b), busy = shown && lum.length ? Math.min(1, Math.max(0, (brightTenth(lum) - o[Math.floor(o.length * 0.1)] - 0.02) / 0.10)) : 0; g.el.style.setProperty('--sh', Math.min(1, 0.35 + 0.65 * g.h + 0.3 * busy).toFixed(2)); st.black = 0; st.bright = 1 - 0.05 * busy; st.blurPx = 7 * busy; }
       g.haze.style.setProperty('--black', st.black.toFixed(3));
       g.haze.style.setProperty('--bright', st.bright.toFixed(3));
       g.haze.style.setProperty('--blur', `${(st.blurPx * u).toFixed(2)}px`);

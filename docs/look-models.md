@@ -108,7 +108,7 @@ Tones that belong to the whole and not to one file (thatch, rock) are in TONE, s
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
-A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether: its leaves one by one, then in a moment its wood; it comes back only once it has been out of the way for four seconds. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 
@@ -140,14 +140,17 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 ## 光・空・天気・顔 / Light, sky, weather and faces (look 2)
 
 - **Noon.** The sun is pale gold and strong, the shade a light, cool grey: `land2Sky`: the share of the sky (`sk`, light2.ts). Under a crown landLit (shore.ts) lets round, soft flecks of sun by (`g2Crown`), which the shadow map is too coarse for. Past 15 to 34 m the shade of clouds goes slowly over the woods (`l2Vis`). A little haze lies between near and far on the island too (`s2Haze`).
-- **Low sun.** The table `KEYS` (sky2.ts) runs from gold at the sun to a peach away from it and a soft mauve overhead. After a change run `tools/lab/sky-steps.ts` (no step may be seen as the sun goes down) and `sky-light.ts` (an overcast is never brighter than a clear sky).
+- **Low sun.** The table `KEYS` (sky2.ts) runs from gold at the sun to a peach away from it, and only a breath of rose overhead. After a change run `tools/lab/sky-steps.ts` (no step may be seen as the sun goes down) and `sky-light.ts` (an overcast is never brighter than a clear sky).
 - **Rain.** `uS2Fin` opens the picture under a full overcast; wet sand is darker without turning brown. A puddle has a soaked margin and gives little of the sky back where it is looked at from above.
 - **Rain on made things** (models2-mat.ts). Thatch, boards, posts and walls darken to about a third of their light and lose some of their yellow; it runs down upright faces too.
 - **A lamp's haze** (`beamMat`, acting/soles.ts) takes the way its cone faces from the place on it, not from the cone's points: those gave it rays and a hard edge.
 - **The sea.** Beyond some 10 m single points of sun come and go in the water below the sun or moon (sea2.ts), by the picture's own grid and the island's clock.
 - **Dot at the bench** (`overBench`, acting/dot.ts): when his chin would come down to the work he lifts his head and looks with his eyes; hands and body stay as the job set them.
 - **Kamemaru's lids** are turned to hang to the outside while half shut (`lidTurn.kind`). Rakko's brown is lifted by night only. Rakko eats, grooms and shivers upright on dry ground; on its back only where there is water.
-- **Words on the live page** have a closer shadow and a wider, softer haze with look 2, the darker the more goes on behind them (`sample`, src/live/live.ts; `#live.look2`).
+- **Words on the live page** carry their own shade with look 2, round the letters and stronger the brighter or busier it is behind them (`--sh`: `sample`, src/live/live.ts; `#live.look2`, live.css). The haze behind them only softens and is never black: a black oval, however soft, shows on a plain sky and on sand.
+- **Drops on a wet body** (acting/material.ts) are some ten pixels wide or not there: they fade by their size in the picture. At one or two pixels they were static on Dot's face.
+- **No shadows under a full overcast**: `land-shadow.ts` leaves them out while the sun's light is under 0.008 in all. Whoever makes the sun (`sk`, light2.ts) stronger looks at that limit too: a little over it costs 60 to 90 draws in the rain, for nothing seen.
+- **Where a body stands at its work** (acting/stance.ts): a place it can walk to straight from where the island stopped it, found again if it stopped elsewhere than was foreseen or cannot get on; round a post by the side that gives. It is drawn only, the island's place stays.
 
 ## Chance in the published page
 

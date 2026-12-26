@@ -154,7 +154,7 @@ export class LandShadow {
     const n = look2Level(); if (!n || !this.rt) return;
     const sun = U.uAirSun.value as THREE.Vector3, moon = U.uAirMoon.value as THREE.Vector3, byMoon = sun.y < -0.05;
     const from = byMoon ? moon : sun, E = byMoon ? L2U.uL2Moon.value : L2U.uL2Sun.value;
-    if (E.x + E.y + E.z < 0.004 || (byMoon && moon.y < 0.03)) return;   // (nothing to cast by: a moonless night, full cloud)
+    if (E.x + E.y + E.z < (byMoon ? 0.004 : 0.008) || (byMoon && moon.y < 0.03)) return;   // (nothing to cast by: a moonless night, full cloud)
     this.frame++; const now = U.uTime.value as number, anew = root !== this.root, fresh = anew || (n > 1 && this.noted !== this.frame - 1);   // (fresh: nobody looked at what stands here the frame before — a tier without the far square — so all of it is taken to have stood)
     if (n > 1) this.noted = this.frame;
     if (anew) { this.root = root; this.front = this.job = this.ready2 = null; this.known = new WeakMap(); }

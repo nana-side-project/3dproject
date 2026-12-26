@@ -35,7 +35,7 @@ Which way the face is turned is read from the body as it is drawn (its way, and 
 
 The resident stands a sixth of the picture away from the middle, with the room on the side it faces.
 
-**At a bench** (`act: 'work'`): nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
+**At a bench** (`act: 'work'`): just across it (`OVER`: 2.05 m off, 1.2 m up, 50°), past the boards heaped before it, so that body and legs show beside the stump (what the bench hides, `hid`, and a heap across the foot of the picture, `heap`, count against a place). Else nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
 
 **Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Not while a line is being said, unless it has gone on for 8 s. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
 

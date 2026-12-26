@@ -19,13 +19,15 @@ export interface World2 extends Ground {
   plants?: () => readonly (readonly Bush[])[];
   /** The way to the sun (or the moon by night), and how high. */
   sun?: { x: number; y: number; z: number };
+  /** What lies low and wide where somebody works (the store of boards by the bench): no wall to the lens, but not to fill the foot of the picture. */
+  low?: readonly { x: number; z: number; r: number; y1: number }[];
   /** All the residents: the others are good company in the picture, but not right before the lens. */
   company?: readonly Who[];
 }
 /** A way to stand: a: the way from the resident to the camera (rad, world); up: the lens over the resident's ground (m). */
 export interface Stand { a: number; up: number; d: number; fov: number }
 /** What a view is made of, each 0..1 or in metres. */
-export interface Parts { face: number; sea: number; line: number; sky: number; near: number; wall: number; frame: number; light: number; bushes: number; leaves: number; home: number }
+export interface Parts { face: number; sea: number; line: number; sky: number; near: number; wall: number; frame: number; light: number; bushes: number; leaves: number; home: number; /** (at its work) how much of the body the bench hides; how much of the picture's foot a heap of boards takes */ hid?: number; heap?: number }
 export interface Found extends Stand { score: number; parts: Parts; /** The lens turned that much further, past a post at the edge (rad). */ slip?: number }
 
 const TAU = Math.PI * 2;
@@ -36,8 +38,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)); 
 const LENS: [number, number][] = [[3.5, 46], [4.6, 40], [5.4, 50]], SMALL = 0.8;
 /** Seconds between two looks for a better place for the one filmed; and for each of the others in turn, so that a cut finds its way ready. */
 const EACH = 1, ROUND = 2.5;
-/** And the one for a pair of hands at work: closer in the picture, what stands about left out. */
-const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44], TIGHT: [number, number] = [2.5, 50];
+/** And the ones for a pair of hands at work: closer in the picture, what stands about left out; OVER from just across the bench, past what is heaped before it. */
+const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44], OVER: [number, number] = [2.05, 50], TIGHT: [number, number] = [2.5, 50];
 const UPS = [0.95, 1.45, 2.1], LOW = 0.72, WAYS = 24;   // (LOW: for one bent over its work, whose face looks down)
 /** How far the face of the one filmed looks down as it is drawn (rad), if that is known. */
 const tiltOf = (r: Who) => (r as { tilt?: number }).tilt ?? 0;
@@ -99,7 +101,7 @@ export class Search {
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
     const tight = !this.small && this.near.filter((s) => s.kind !== 'trunk' && Math.hypot(s.x - this.x, s.z - this.z) < 3.4).length > 5;   // (between walls: no room for the usual distance)
     if (keep) this.list.push({ ...keep, score: 0, parts: null as unknown as Parts });
-    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, ...LENS] : tight ? [TIGHT, ...LENS] : LENS) for (const up of this.busy() ? [LOW, ...UPS] : UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
+    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, OVER, ...LENS] : tight ? [TIGHT, ...LENS] : LENS) for (const up of fov === OVER[1] && d === OVER[0] ? [1.2] : this.busy() ? [LOW, ...UPS] : UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
   }
   private busy() { return !this.small && (this.r as { act?: string }).act === 'work'; }
   /** The camera's place for a way to stand (null: it cannot be there). */
@@ -138,7 +140,7 @@ export class Search {
       const x = o.pos.x - p.x, z = o.pos.z - p.z, d = Math.hypot(x, z), h = headOf(o); if (d > 14 || Math.abs(o.pos.y - this.g) > 2) continue; const w = turn(Math.atan2(x, z), c.a + Math.PI), half = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9);
       if (d < 0.9 || (d < c.d - 0.2 && through(p.x, p.y, p.z, this.x, this.g + midOf(this.r), this.z, { x: o.pos.x, z: o.pos.z, r: 0.4, y0: this.g, y1: this.g + h }, 0.3))) with2 -= 1; else if (Math.abs(w) < half * 1.05) with2 += d < c.d * 0.7 ? -0.6 : d < 9 ? 0.12 : 0.05; }
     // (one that works with its hands at something before it: nearer, from a little higher, over the board's edge, and from its right, where the work lies open)
-    const job = this.busy() ? (c.up < 0.8 ? -0.3 : c.up < 1.2 ? (tiltOf(this.r) > 0.3 ? 0 : -0.45) : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : c.fov === NEARER[1] ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) - 1.4 * (1 - smooth(0.55, 0.92, face)) : 0;   // (bent over its work the face is soon lost: no side view, if there is a better)
+    const job = this.busy() ? (c.up < 0.8 ? -0.3 : c.up < 1.2 ? (tiltOf(this.r) > 0.3 ? 0 : -0.45) : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : c.fov === NEARER[1] || c.fov === OVER[1] ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) - 1.4 * (1 - smooth(0.55, 0.92, face)) : 0;   // (bent over its work the face is soon lost: no side view, if there is a better)
     // (and not over a roof: it fills the foot of the picture)
     const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 2.2) ? 2 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
@@ -148,7 +150,13 @@ export class Search {
     for (const q of into) if (q.l < 2) close += 1; else bar += q.l < 0.6 * c.d ? 0.5 : 0.35; c.slip = slip;
     // (nor over a wall: its top is a road across the foot of the picture)
     let wall = 0; for (const q of this.near) if (q.kind === 'post' && q.r >= 0.3 && q.r < 0.4 && q.y1 > this.g + 0.4 && q.y1 < q0.y + 0.4) { const x = q.x - q0.x, z = q.z - q0.z; if (Math.hypot(x, z) < 0.95 * c.d && Math.abs(turn(Math.atan2(x, z), mid)) < hw * 1.1) wall += 0.18; }
-    c.score = job - roof - Math.min(1.4, bar) - Math.min(2, close) - Math.min(1.5, wall) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.5 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
+    // (at its work: the body beside what it works at and not behind it, and no heap of boards across the foot of the picture)
+    let hid = 0, heap = 0; if (this.busy()) {
+      const sx = Math.cos(c.a) * 0.13, sz = -Math.sin(c.a) * 0.13; for (const u of [0.18, 0.4]) for (const k of [-1, 1]) if (this.near.some((q) => q.kind === 'bench' && through(q0.x, q0.y, q0.z, this.x + sx * k, this.g + u, this.z + sz * k, q, 0.1))) hid += 0.25;
+      const half = c.fov * Math.PI / 360, foot = Math.atan2(q0.y - this.g - midOf(this.r), c.d) - aim(c, this.r, 0).pitch + half;
+      for (const q of this.w.low ?? []) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.max(0.3, Math.hypot(x, z)); if (l < c.d * 1.05 && Math.abs(turn(Math.atan2(x, z), mid)) < hw + q.r / l * 0.6 && Math.atan2(q0.y - q.y1, l + q.r) < foot) heap = Math.max(heap, smooth(0.15, 0.6, q.r / l / Math.tan(half) / 1.6)); }
+    }
+    c.parts.hid = hid; c.parts.heap = heap; c.score = job - 0.75 * hid - 1.1 * heap - roof - Math.min(1.4, bar) - Math.min(2, close) - Math.min(1.5, wall) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.5 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {
