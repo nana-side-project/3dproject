@@ -75,13 +75,37 @@ A far cut through the sky took the whole far shadow square in one frame. Now it 
 
 With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
 
-**In to the one at work.** When someone works with its hands near the house, the whole is shown for 6 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. A rest of its hands of up to 12 s, or a step aside, is no end. The programme, the number and the length of the shot stay as they are.
+**In to the one at work.** When someone works with its hands near the house, the whole is shown for 6 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. A rest of its hands of up to 12 s, or a step aside, is no end. The programme, the number and the length of the shot stay as they are. The way in is to the best place for it as it works now. So it is whenever a resident's camera comes on the air: not where it stood while it only went by.
 
 The flat ring on the ground where the watched one is heading (residents.ts `marker`) is not drawn in look 2: no light falls on it, and at night it was a pale stain in the picture.
 
 ## Plants left out before the lens
 
 A bush close before the lens is not drawn (`src/ocean/ghost.ts`), but kept its full shadow: a black stain on the sand with nothing over it. With look 2 its shadow and its soft shade now thin with it, to broken flecks, as slowly as the plant itself goes. So nothing pops.
+
+## What the page itself shows (`tools/lab/cam2-film.cjs`)
+
+Four minutes each of the stream's own page, by its own choice, before this round (695b0c2a) and after. "Readable": a face in the picture within 70° of the lens and at least 7 % of its height large. The first twelve seconds are left out.
+
+| | readable, share of time | longest stretch without | faces at once |
+|---|---|---|---|
+| Dot at the bench, noon | 71 % to 83 % (Dot's own shots within 70°: 94 % to 96 %) | 21.5 s to 12.5 s (within 70° at any size: 5.5 s) | |
+| the gathering | 13 % to 100 % | 200 s to 0 s | 0.2 to 2.3 |
+| about the house, noon | 45 % to 83 % | 75 s to 6.5 s | |
+| about the house, evening | 30 % to 76 % | 75 s to 15.5 s | |
+| one walking about | 67 % to 68 % | 12 s to 10 s | |
+
+One walking about has gained nothing: it turns within seconds, and a cut each time would be worse. A quiet life: the tool sets who does what, not where the camera stands.
+
+| draws, triangles a frame | before | after | most after a cut, after |
+|---|---|---|---|
+| bench | 387, 1.85 M | 386, 1.88 M | 434, 2.07 M |
+| gathering | 401, 1.62 M | 319, 2.20 M | 468, 2.23 M |
+| house, noon | 372, 1.70 M | 336, 1.67 M | 418, 2.28 M |
+| house, evening | 391, 1.67 M | 352, 1.79 M | 385, 2.05 M |
+| walking | 337, 1.78 M | 337, 1.80 M | 436, 2.53 M |
+
+The gathering is heavier than before, by the plants near behind it. The tools used to draw twelve directions of the soft shade (`open2.ts`) in a frame, to be ready sooner; the page draws one. A frame after a cut counted so (980 draws, 3.6 M) was the tool's, not the page's. The film tool now counts as the page draws.
 
 ## Numbers
 
