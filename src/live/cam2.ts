@@ -209,7 +209,7 @@ export function aim(s: Stand, r: Who, side: number): { yaw: number; pitch: numbe
 
 // ---------- the camera on air ----------
 export interface Shot2 { x: number; y: number; z: number; yaw: number; pitch: number; fov: number }
-export const HOLD = 14, GLIDE_S = 3.4, NARROW = 0.6;   // (s a view is held before a better one is taken; s a glide takes; rad: wider, it cuts)
+export const HOLD = 14, GLIDE_S = 3.4, NARROW = 0.6, LINE_S = 8;   // (s a view is held before a better one is taken; s a glide takes; rad: wider, it cuts; s a line being said holds a change off, at most)
 /** Follows one resident at a time. */
 export class Camera2 {
   now: Found | null = null; who: Who | null = null; age = 0; side = 1; hidden = 0; worse = 0;
@@ -241,7 +241,7 @@ export class Camera2 {
   /** One frame on. others: the rest of the residents, looked round in turn so that a cut finds its way ready; talking: a
    *  line is being said. Null: nowhere to stand (today's camera is to be used). */
   step(r: Who, dt: number, others: readonly Who[] = [], talking = false, budget = 0.35): Shot2 | null {
-    const w = this.W(); if (!w) return null; const t0 = performance.now(); this.t += dt; this.age += dt;
+    const w = this.W(); if (!w) return null; const t0 = performance.now(); this.t += dt; this.age += dt; this.said = talking ? this.said + dt : 0; talking &&= this.said < LINE_S;
     if (this.who !== r || Math.hypot(r.pos.x - this.p.x, r.pos.z - this.p.z) > 6) this.cut(r);
     const land = this.on(w, r.pos.x, r.pos.z), e = 1 - Math.exp(-dt / 0.35), P = this.p;
     if (dt > 0) { const u = Math.min(1, dt / 0.8); this.v.x += ((r.pos.x - this.last.x) / dt - this.v.x) * u; this.v.z += ((r.pos.z - this.last.z) / dt - this.v.z) * u; } this.last.x = r.pos.x; this.last.z = r.pos.z;
@@ -268,7 +268,7 @@ export class Camera2 {
     this.stats.ms = performance.now() - t0; this.stats.most = Math.max(this.stats.most, this.stats.ms);
     return { x, y, z, yaw: Math.atan2(-dx, -dz) + A.yaw * this.sideK + this.slipK, pitch: Math.atan2(P.y + midOf(r) - y, L) + A.pitch, fov: s.fov };
   }
-  private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
+  private said = 0; private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
   /** (one that is far off: a map of its own round it, kept) */
   private far = new Map<string, Land>();
   private landFor(w: World2, o: Who, land: Land) { if (land.has(o.pos.x, o.pos.z)) return land; let l = this.far.get(o.id); if (!l || this.landOf !== w.h || !l.has(o.pos.x, o.pos.z)) this.far.set(o.id, l = new Land(w, o.pos.x, o.pos.z)); return l; }
