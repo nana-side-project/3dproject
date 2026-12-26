@@ -3382,11 +3382,20 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // (a swimmer from the land into the sea, or out of it: a way planned too, across the water as well — not straight
     // at the sea through a stand of trees, wedged among their trunks)
     const swimWay = r.sp.swims && wetTask && (G(r.pos.x, r.pos.z) - waterTop(r.pos.x, r.pos.z) > 0.2) !== (G(tx, tz) - waterTop(tx, tz) > 0.2);   // (the water's edge as it is now)
+    // (whether it goes by a planned way: a walker to somewhere on land, from ground clear of the water's edge; one that swims, from
+    // wherever the water is not over the ground now, and out into the sea or back from it. And one that swims keeps to the way it
+    // has where that leads through the water, or on into it — found by the same rule, swimCost below. Dropped at the edge, it set
+    // off straight again, was turned back to the land, took the same way up again, and so on: Kamemaru, by the water at (268, 42)
+    // with somewhere on land to go, and Rakko, at (53, -525) with somewhere in the sea, until the half hour was up; science on
+    // #221, 12/26)
+    const inWater = G(r.pos.x, r.pos.z) - waterTop(r.pos.x, r.pos.z) < 0.1;   // (in the water as it is now)
+    const holds = r.sp.swims && !!r.path, onFoot = G(r.pos.x, r.pos.z) > 0.2 || holds || (r.sp.swims && !inWater);
+    const planned = (onFoot && G(tx, tz) > 0.2) || swimWay || (holds && wetTask && Math.hypot(r.path!.tx - tx, r.path!.tz - tz) < 4);
     // (in the house, or at its door: straight — the room is clear, and a grid a metre to the cell finds no way through a door
     // under a metre wide; Lantern, living in the house, was shut in by its walls — life-run 2026-10-09)
     if (!fast && inHouseWay(r.pos.x, r.pos.z)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }
     else if (!fast && onPierWay(r.pos.x, r.pos.z) && onPierWay(tx, tz)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }   // (along the pier: straight)
-    else if (!fast && ((G(r.pos.x, r.pos.z) > 0.2 && G(tx, tz) > 0.2) || swimWay)) {
+    else if (!fast && planned) {
       const P = r.path;
       // (come to the last of a way to one who has walked on and stopped, less than the four metres off that would have it planned
       // again: planned again from here, not stood at its old end until it gave up after 300 s; science on #221, 12/25. A second
@@ -3451,7 +3460,6 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const g0 = G(r.pos.x, r.pos.z), upOut = (x: number, z: number) => !r.sp.swims && g0 <= 0.2 && G(x, z) > g0 + 0.005;
     const dx = ax - r.pos.x, dz = az - r.pos.z, d = Math.max(Math.hypot(dx, dz), Math.min(d0, 0.7));
     let want = Math.atan2(dx, dz);
-    const inWater = G(r.pos.x, r.pos.z) - waterTop(r.pos.x, r.pos.z) < 0.1;   // (in the water as it is now)
     const speed = (inWater ? r.sp.swimSpeed || 0.3 : r.sp.speed) * (r.battery < 0.1 ? 0.5 : 1) * (r.id === 'kame' && r.hunger > NEEDS.slowAt ? 0.6 : 1) * wearSlow(r);   // (a hungry turtle is a slow one; a worn robot too)
     // walkers keep to land: if the way ahead is water, turn uphill along the shore (not when following a
     // planned way, which already keeps to the land: the two would pull it to and fro)
