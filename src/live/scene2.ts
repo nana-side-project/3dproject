@@ -195,7 +195,7 @@ export class Stage2 {
     if (this.search?.work(ms)) {
       const s = this.search, k = s.kept, b = s.best[0]; this.search = null; this.stats.searches++; if (!k) return this.now;
       this.now = { ...k }; const lost = !k.faces; this.poor = lost || (b && b.score > k.score + (b.faces > k.faces ? 0.9 : 1.4)) ? this.poor + AGAIN : 0;
-      if (this.poor >= POOR && b?.faces && (this.age > REST2 || (lost && this.age > REST2 / 3)) && !(talking && !lost)) this.take(b, lost ? 'faces' : 'better');
+      if (this.poor >= POOR && b?.faces && (this.age > REST2 || (lost && this.age > REST2 / 2)) && !(talking && !lost)) this.take(b, lost ? 'faces' : 'better');
       else if (this.age > LONG && !talking && s.ask.kind === 'fire') { const way = (v: Shot2) => Math.atan2(v.x - a.at.x, v.z - a.at.z), o = s.best.find((v) => Math.abs(turn(way(v), way(k))) > 0.9 && v.faces > 1 && v.score > k.score - 1.3); if (o) this.take(o, 'long'); }
       else if (lost && !b?.faces && this.poor > POOR * 2) { this.now = null; return null; }
     }
