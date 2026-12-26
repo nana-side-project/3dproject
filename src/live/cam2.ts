@@ -225,7 +225,7 @@ export class Camera2 {
   found(r: Who): Found | null { const h = this.ready.get(r.id); return h && this.t - h.t < 4 && h.for === doing(r, 0) && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 0.5 && Math.abs(turn(h.h, r.head ?? 0)) < 0.4 ? h.f : null; }
   /** Cut to r: at once where it stands best, the way found meanwhile if there is one. */
   cut(r: Who) {
-    const h = this.ready.get(r.id), f = h && this.t - h.t < 12 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 1.2 && Math.abs(turn(h.h, r.head ?? 0)) < 0.7 ? h.f : this.best(r) as Found | null;
+    const h = this.ready.get(r.id), f = h && this.t - h.t < 12 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 1.2 && Math.abs(turn(h.h, r.head ?? 0)) < 0.7 && ((r as { act?: string }).act !== 'work' || h.for === doing(r, 0)) ? h.f : this.best(r) as Found | null;
     this.who = r; this.search = null; this.p = { ...r.pos }; this.v = { x: 0, z: 0 }; this.last = { x: r.pos.x, z: r.pos.z }; this.take(f, true, 'cut'); this.stats.cuts--;
   }
   private take(f: Found | null, cut: boolean, why: string) {

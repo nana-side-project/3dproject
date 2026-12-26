@@ -258,7 +258,7 @@ function fleetCam(r: any) { const T = cur!.T; return camFor(r, T, T.solids, watc
 // The fleet below, the drone and all that keeps about it go on exactly as with look off (`was`: today's camera, put back
 // before each frame's flying and read by whatever the sea's life hangs on); only what is drawn, heard and written over a
 // head is from here. ?cam2=0: today's picture.
-const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), fire: new Stage2(cam2World), home: new Stage2(cam2World), scene: null as null | { key: string; who: any[] }, cuts2: 0, was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, into: { t0: 0, t: 0, who: null as any, on: false, gap: 0, at: null as null | { x: number; z: number } }, air: false, crab: false, crabT: 0 })) : null;
+const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), fire: new Stage2(cam2World), home: new Stage2(cam2World), scene: null as null | { key: string; who: any[] }, cuts2: 0, onRig: null as any, was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, into: { t0: 0, t: 0, who: null as any, on: false, gap: 0, at: null as null | { x: number; z: number } }, air: false, crab: false, crabT: 0 })) : null;
 function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3; const house = cam2House(); return { h: T.h, over: T.over, solids: house.length ? { each: (x, z, rad, f) => { T.solids?.each(x, z, rad, f); for (const q of house) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } } : T.solids, plants: T.ghosts ? () => T.ghosts!.all() : undefined, sun: s.y > -0.02 ? s : m, company: cur!.residents?.list }; }
 /** A resident as the picture's camera sees it: turned the way its face is as it is drawn (robots/acting: at the bench it stands
  *  otherwise than the island's own number for it says), taken slowly, so that no glance moves the camera. Only read. */
@@ -321,7 +321,7 @@ function cam2Back() { if (!cam2?.on) return; const w = cam2.was; camera.position
 /** The picture's camera in its place, once today's is where it should be. */
 function cam2Take(dt: number, t: number) {
   if (!cam2) return; const w = cam2.was; w.position.copy(camera.position); w.rotation.copy(camera.rotation); w.fov = camera.fov; w.aspect = camera.aspect; w.near = camera.near; w.far = camera.far; w.updateProjectionMatrix(); w.updateMatrixWorld(); w.matrixWorldInverse.copy(w.matrixWorld).invert(); cam2.on = true;
-  if (cur?.T) cam2Put(); const r = watch.r, T = cur?.T, was2 = cam2.scene; cam2.scene = null; let key = ''; let q: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null;
+  if (cur?.T) cam2Put(); const r = watch.r, T = cur?.T, was2 = cam2.scene; cam2.scene = null; let key = ''; let q: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number } | null = null; const rigWas = cam2.onRig; cam2.onRig = null;
   const onAir = T && r && cur?.residents && !fleet.bridge && !watch.sky && !watch.pov && !opening, talk = liveUi?.talking?.() ?? false, ring = onAir ? cam2Fire() : null, turn2 = (k: number) => Math.sin(t / 60 * TAU2) * k;
   // (the gathering, whoever's camera it is: across the fire, near and low, two or three faces in it)
   if (ring && (!watch.place || watch.place === 'house' || watch.place === 'fire') && (watch.place || ring.who.some((q) => q.id === r.id))) { const s = cam2.fire.step(ring, dt, talk); if (s) { key = 'gather'; q = cam2Sway({ ...s, yaw: s.yaw + turn2(0.012) }, t); cam2.scene = { key, who: ring.who as any[] }; cam2.rig.who = null; } }
@@ -334,14 +334,15 @@ function cam2Take(dt: number, t: number) {
       // (the house with someone at work before it: a look at the whole, and then in to whoever it is, its face to us; the island's programme goes on as it did)
       if (at) { I.t += dt; const w = cam2Who(at); let s = cam2.rig.step(w, dt, [], talk);
         // (in to the best place for it as it works now — not to the view it was followed with, off the air, on its way here)
-        if (s && !I.on && I.t > CUT_IN && at.act === 'work' && (cam2.rig.found(w)?.parts.face ?? 0) > 0.45) { cam2.rig.cut(w); s = cam2.rig.step(w, 0, [], talk); I.on = !!s; }
-        if (s && I.on) { key = at.id; q = cam2Sway(s, t); } }
+        if (s && !I.on && I.t > CUT_IN && at.act === 'work' && (cam2.rig.found(w)?.parts.face ?? 0) > 0.45) { if (rigWas !== at) { cam2.rig.cut(w); s = cam2.rig.step(w, 0, [], talk); } I.on = !!s; }
+        if (s && I.on) { cam2.onRig = at; key = at.id; q = cam2Sway(s, t); } }
       if (!q && watch.place === 'house') { const a = cam2Home(p), s = a && cam2.home.step(a, dt, talk); if (s) { key = 'house'; q = cam2Sway({ ...s, yaw: s.yaw + turn2(0.012) }, t); cam2.scene = { key, who: a!.who as any[] }; } }
       if (p && !q) { key = watch.place; const lx = p.lx - p.x, ly = p.ly - p.y, lz = p.lz - p.z; q = { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-lx, -lz) + panAt((performance.now() - fixedCams.t0) / 1000), pitch: Math.atan2(ly, hyp(lx, lz)), fov: p.fov ?? 70 }; }
     } else {
       // (one afloat or under the water, and a crab being looked at close to: today's camera, which knows how)
       const g = T.h(r.pos.x, r.pos.z); cam2.air = cam2.air ? g > -0.45 : g > 0.05; cam2Crab(dt);
-      if (cam2.air && !cam2.crab) { const s = cam2.rig.step(cam2Who(r), dt, cur.residents.list.map((q: any) => cam2Who(q)), liveUi?.talking?.() ?? false); if (s) { key = r.id; q = cam2Sway(s, t); } }
+      // (coming on the air it stands where that is best now, not where it last was off it — with one going by, the house on the air)
+      if (cam2.air && !cam2.crab) { const w = cam2Who(r); cam2.onRig = r; if (rigWas !== r && cam2.rig.who === w) cam2.rig.cut(w); const s = cam2.rig.step(w, dt, cur.residents.list.map((q: any) => cam2Who(q)), liveUi?.talking?.() ?? false); if (s) { key = r.id; q = cam2Sway(s, t); } }
     }
   }
   cam2.shot = q; const fov = narrowK ? Math.min(75, (q?.fov ?? 70) + 14 * narrowK) : q?.fov ?? 70;
