@@ -88,7 +88,7 @@ export function land2Sky() {
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
   const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(1.55, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? 0.10 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   // (and with the sun low the shade is warmed by the light all about; on the island it stays cool beside the gold, and its overcast a cool grey)
-  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.93, veil) : 1.05) * (1 + (own ? -0.16 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.12, veil) : 0.94) * (1 + (own ? 0.34 : -0.2) * gold);
+  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.93, veil) : 1.05) * (1 + (own ? -0.16 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.12, veil) : 0.94) * (1 + (own ? 0.17 : -0.2) * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;

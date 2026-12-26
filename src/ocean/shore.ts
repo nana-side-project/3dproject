@@ -156,12 +156,12 @@ vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
     vec2 to = r.xz / max(length(r.xz), 1e-3); float up = r.y / max(length(r.xz), 1e-3), hid = 0.0;
     for (int i = 0; i < 3; i++) {
       float D = i == 0 ? 3.5 : i == 1 ? 8.0 : 17.0; vec2 q = wp.xz + to * D; float cr = textureLod(tCover, clamp(q / uLandHalf * 0.5 + 0.5, 0.0, 1.0), 1.0).r;
-      hid = max(hid, smoothstep(0.08, 0.4, cr) * smoothstep(1.15, 0.8, (wp.y + up * D) / (wp.y + 2.4 + 3.6 * vn2(q * 0.45) + 0.7 * vn2(q * 2.6))));
+      hid = max(hid, smoothstep(0.08, 0.4, cr) * smoothstep(1.35, 0.7, (wp.y + up * D) / (wp.y + 2.4 + 3.6 * vn2(q * 0.45) + 0.7 * vn2(q * 2.6))));
     }
     hid = max(hid, 1.0 - smoothstep(0.15, 0.75, op.w + dot(op.xyz, r) * 0.4));
     vec3 sky = mix(s2Air(r), l2Sky(vec3(0.0, 1.0, 0.0)) * vec3(0.075, 0.10, 0.06), hid * 0.93);
-    sky *= mix(1.0, 0.72 + 0.62 * vn2(to * up * 1.3 + r.xz * 2.1 + vec2(uTime * 0.01, 3.0)), (1.0 - hid) * uS2Dir.w);   // (the cloud's own swags and hollows)
-    float fr = 0.12 + 0.88 * pow(1.0 - max(dot(V, nw), 0.0), 2.1); c = l2Enc(mix(l2Lin(c) * (1.0 - 0.45 * pd), sky, fr * smoothstep(0.0, 0.6, pd)));   // (a little more of a mirror than water is: seen from a man's height the sky in it is what tells a puddle from a stain)
+    sky *= mix(1.0, 0.45 + 1.0 * vn2(to * up * 1.3 + r.xz * 2.1 + wp.xz * 0.16 + vec2(uTime * 0.01, 3.0)), (1.0 - hid) * uS2Dir.w);   // (the cloud's own swags and hollows)
+    float fr = 0.05 + 0.95 * pow(1.0 - max(dot(V, nw), 0.0), 2.5); c = l2Enc(mix(l2Lin(c) * (1.0 - 0.40 * pd), sky, fr * smoothstep(0.0, 0.8, pd)));   // (a little more of a mirror than water is: seen from a man's height the sky in it is what tells a puddle from a stain)
   }
   return c;
 }` : ''}

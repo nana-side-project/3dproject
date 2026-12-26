@@ -175,7 +175,7 @@ export const GROUND2_ALBEDO = /* glsl */ `
 float rainW = s2Wet() * (0.45 + 0.55 * sandW) * (1.0 - 0.6 * canW); a *= mix(vec3(1.0), vec3(0.61, 0.61, 0.615), rainW);
   // (and stands in the hollows: where the walked sand's shapes, large and small, lie lowest)
   float pud = 0.0; if (s2Wet() > 0.0) { float lowG = tB.r * 0.62 + tT.r * 0.26 + n2 * 0.12 - 0.03 * worn + (tS.r - 0.736) * 0.10, k = s2Wet() * sandW * dryH * (1.0 - earth);
-    pud = k * (1.0 - smoothstep(0.402, 0.428, lowG)); a *= 1.0 - 0.34 * k * (1.0 - smoothstep(0.41, 0.50, lowG)); }   // (round each a dark, soaked margin, wide where the ground falls gently)
+    pud = k * (1.0 - smoothstep(0.392, 0.436, lowG)); a *= 1.0 - 0.34 * k * (1.0 - smoothstep(0.41, 0.50, lowG)); }   // (round each a dark, soaked margin, wide where the ground falls gently)
   a = mix(a, a * vec3(0.62, 0.64, 0.66), pud); g2Rain = vec2(rainW * (sandW + 0.5 * litterW), pud);
   g2Crown = canW; landCan = canW * (1.0 - sandW * 0.8); landW = vec4(sandW, grassW, litterW, rockW); landFw = fw; landH = 0.0;
   vec2 sS = (tS.ba - 0.502) * 2.0, sT = (tT.ba - 0.502) * 2.0, sL = (tL.ba - 0.502) * 2.0, sG = (tG.ba - 0.502) * 2.0, sR = ((tR.ba - 0.502) * 2.0) * g2r, sB = ((tB.ba - 0.502) * 2.0) * g2r;
