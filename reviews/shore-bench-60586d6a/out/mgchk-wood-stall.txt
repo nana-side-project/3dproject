@@ -1,0 +1,10 @@
+run: 300 h from 2026-11-12T08:00:00+09:00, rand seed 2; errors 0; firewood wanted 23 h of it (21 h before the hut was up)
+driftwood set down by the bench 1 times, taken up again 1, lying there at the end 0; Dot at the end fire, holding grass
+firsts: sighting 0.3h, clay-pit 13.9h, raft 28.3h, mast 29.3h, south-load 33.4h, crossing:sopunu 33.4h, fibre 46.6h, hut 55.2h, pier 96.1h, rope 102.4h, dry-wood 113.3h, fired-pot 114.3h, cook-pot 114.3h, oil 114.4h, lash 117.8h, hang 118.7h, rakko-bed 167h, lamp-dish 177.9h, house-roof 195.8h, house-walls 201.4h, house 202.2h, light 207.8h, retort 225.9h, weather-pot 259.9h
+firewood lots at the end (kg; * reserved): green 91.0* 36.8; seasoned 309.1; trees felled 86
+ready in the lab at the end: —; Lantern fire
+at the end: pots green/dry/fired 0/0/1; firewood green 127.8 kg, seasoned 309.1 kg; runs m02x_air_barometer_test:running m03x_air_barometer_pot:running p15x_firewood_dry:running p40x_oil_lamp:running
+the pier's foundation stones laid: 1 at 70.7 h, 2 at 85.3 h, 3 at 85.5 h, 4 at 86.2 h (pier done, 4 stones, 4 posts, 8 planks)
+the pier called done: 96.1 h, 4 stones, 4 posts, 8 planks — PASS (only with its four posts under it: science on #221, 11/7)
+the hut up, the longest time firewood was wanted with no step to get wood ready for Dot: 0.0 h — PASS
+the longest anyone stood still on its way to a task (under half a metre on, half-hourly): 0.0 h — PASS

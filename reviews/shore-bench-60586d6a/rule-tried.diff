@@ -1,0 +1,15 @@
+diff --git a/src/robots/residents.ts b/src/robots/residents.ts
+index 1bbbc619..5d1807b3 100644
+--- a/src/robots/residents.ts
++++ b/src/robots/residents.ts
+@@ -2390,7 +2390,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames:
+         // one it knows of nearest the raft. None is felled for it: with no log lying about, the raft goes on as ever)
+         const near = () => { const far = (o: Option) => { const p = a.seen.get(o.targetId!); return p ? Math.hypot(p.x - village.raft.x, p.z - village.raft.z) : 1e9; }; return opts.filter((o) => o.action === 'gather').sort((x, y) => far(x) - far(y))[0]; };
+         if (has('shorebench:top')) return { text: '浜の作業台に天板を戻す', why: SHORE_WHY, plan: ['shorebench:top'] };
+-        if (opts.some((o) => o.id === 'shorebench:build')) {
++        // (science trial: begun only when the wood it knows of is enough for the bench and for what the raft still lacks)
++        const woodKnown = opts.filter((o) => o.action === 'gather').length + village.benchWood, woodWanted = (SHORE_N - (shoreV.beachBench?.n ?? 0)) + Math.max(0, RAFT_N - village.raft.parts - village.spare);
++        if (opts.some((o) => o.id === 'shorebench:build') && woodKnown >= woodWanted) {
+           const g = village.benchWood > 0 ? has('woodtake:') : near()?.id;
+           if (g && village.house.rope < SHORE_ROPE && has('twist:')) return { text: '作業台を縛る縄をなう', why: SHORE_WHY, plan: ['twist:bench'] };
+           if (g) return { text: '筏のそばに作業台を作る', why: SHORE_WHY, plan: [g, 'shorebench:build'] };

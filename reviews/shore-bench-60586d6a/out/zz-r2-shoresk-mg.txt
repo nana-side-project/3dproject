@@ -1,0 +1,26 @@
+1 pieces put by enough for the raft: wanted all the same, to fit them: true — PASS
+1 begun by two in the afternoon, until the first crossing is made: true,false,true — PASS
+1 before it is wanted: not offered, no draw, nothing drawn, no field in the save: seven states, from 2026-10-08T07:00 — PASS
+2 the place: science's cells, the same twice, no draw, dry, in reach: raft 59,-84 → 73,-88, ground 1.64 m, sea 12 m behind Dot; raft 75,-81 → 73,-88, ground 1.64 m, sea 12 m behind Dot; raft 71,-80 → 73,-88, ground 1.64 m, sea 12 m behind Dot; raft 22,-102 → 17,-110, ground 1.63 m, sea 12 m behind Dot; raft -35.3,-144 → -28,-154, ground 1.84 m, sea 16 m behind Dot; raft 59.2,-78.9 → 73,-88, ground 1.64 m, sea 12 m behind Dot; raft 123,-70 → 125,-74, ground 1.62 m, sea 12 m behind Dot; raft 91,-78 → 91,-84, ground 1.63 m, sea 12 m behind Dot; raft 49.28,-76.73 → none — PASS
+3 a log to each part, rope to the last; broken off, nothing lost or counted; without them, not ready and why: parts/solids/drawn/hand 1/2/4/- 2/3/6/-; rope 6; kept true; told true; no rope true — PASS
+3 the diary: 筏のそばの浜に、作業台の脚を立てた（1/2） / 浜の作業台の天板を、縄4mで縛った。作業台ができた（2/2） — PASS
+4 the first piece lashed as it is: lash, fitted 0 — PASS
+4 held to the raft, fitted at the bench, lashed; in rain or with its top at home, lashed as ever: dry offer>fit>lash; rain lash; top away lash; fitted 1 — PASS
+4 rain in the middle: it stops, the piece kept and not counted: in hand 'piece', fitted 1 — PASS
+4 which bench shapes a log: near the beach bench true; by the hut false, for the hut false, raft whole false, half made false, for the pier false, no way there false (lash) — PASS
+6 the save: as it was, through save → load → save; none in one from before; what is no place left out: whole {"n":2,"at":[73,-88],"face":2.949738217135711,"plank":"beach","made":4,"fitted":1,"doneAt":1791496937000}; one part drawn 4; its top at home, drawn 4; before false — PASS
+6 drawn without a draw of chance: 0 draws — PASS
+6 its top in hand: saved as the bench's own, the hands empty; taken up again; no bench, no top: benchtop/beach/false/true piece/house/false/false benchtop/beach/false/false -/-/false/false -/none/false/false — PASS
+7 the ways to the raft, to where it is hauled up, to the bench and to the pier are open: 73,-88: 4/4, 73,-88: 4/4, 73,-88: 4/4, 17,-110: 4/4, -28,-154: 4/4, 73,-88: 4/4, 125,-74: 4/4, 91,-84: 4/4 — PASS
+5 the raft's place: no draw of the island's chance beyond the one search of its first piece, and the same again: ten times, 240 draws at most, room for the bench yyyyyyyyyy, 133 ms at most — PASS
+5 the raft's place settled once it is wanted, not before: (91.0, -77.7) — PASS
+5 by habit: rope, the bench, then the raft, every piece after the first fitted: raft 6/6, bench 2/2 at 91,-84, fitted 5, shaped there 6, rope 6 m — PASS
+5 Dot on the sea's side, facing the bench: off by 0.000 rad — PASS
+5 what it is doing, in words: 浜に作業台を作る木を運んでいる = bringing wood for a workbench on the beach / 筏のそばに、作業台を作っている = building a workbench beside the raft / 木を浜の作業台へ運んでいる = carrying wood to the workbench on the beach / 浜の作業台で、筏の部材を削っている = shaping a raft log at the workbench on the beach / 部材を、筏に当てに運んでいる = taking a log to try against the raft / 部材を筏に当てて、削る所を見ている = holding a log to the raft, seeing where to trim / 部材を浜の作業台へ運んでいる = carrying a log to the workbench on the beach / 浜の作業台で、部材を筏に合わせている = trimming a log at the beach workbench to fit the raft — PASS
+5 its day, told in the island's words: [{"what":"piece","n":1},{"what":"bench","n":1}] — PASS
+9 no place for it: no bench, and the raft made as ever: raft 6/6, bench undefined — PASS
+8 a typhoon in the middle: nothing added, the log kept, on with it after: parts 1 → 1 in the storm, in hand 'wood', after it 2, in hand '' — PASS
+8 the raft whole before the bench: no longer offered, the hands freed all the same: offered false, in hand '' — PASS
+8 a typhoon looked for: the raft up, then the top taken home; back when the raft wants work: haul>topget>topput; drawn 4 → 6; back true — PASS
+8 rain on the way back with the top: no work there, home with it, not a word of a typhoon: true,true,true,house,true,true ; true,true,true,house,true,true: 天板を、家の作業台の脇に置いている ; 天板を家へ運んでいる、天板を、家の作業台の脇に置いている — PASS
+PASS

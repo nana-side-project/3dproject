@@ -1,0 +1,19 @@
+ok   Dot walks through Lantern at work @60: in each other 0.0 cm at most, 0.00 s; moved 0.76 m/s at most; 0.0 cm off at the end
+ok   Dot walks through Lantern at work @20: in each other 0.0 cm at most, 0.00 s; moved 0.76 m/s at most; 0.0 cm off at the end
+ok   Dot and Rakko meet head on @60: in each other 0.0 cm at most, 0.00 s; moved 0.59 m/s at most; 0.0 cm off at the end
+ok   Dot and Rakko meet head on @20: in each other 0.0 cm at most, 0.00 s; moved 0.59 m/s at most; 0.0 cm off at the end
+ok   Rakko crosses the way of Kamemaru @60: in each other 0.0 cm at most, 0.00 s; moved 0.60 m/s at most; 0.0 cm off at the end
+ok   Rakko crosses the way of Kamemaru @20: in each other 0.0 cm at most, 0.00 s; moved 0.62 m/s at most; 0.0 cm off at the end
+ok   Dot stops to work half a metre from Rakko at work @60: in each other 0.0 cm at most, 0.00 s; moved 0.82 m/s at most; 28.0 cm off at the end
+ok   Dot stops to work half a metre from Rakko at work @20: in each other 0.0 cm at most, 0.00 s; moved 0.82 m/s at most; 28.0 cm off at the end
+ok   all four on one spot, seen anew @60: in each other 0.0 cm at most, 0.00 s; moved 0.35 m/s at most; 77.8 cm off at the end
+ok   all four on one spot, seen anew @20: in each other 0.0 cm at most, 0.00 s; moved 0.09 m/s at most; 83.3 cm off at the end
+ok   past Lantern along a wall @60: in each other 17.5 cm at most, 0.97 s; moved 0.88 m/s at most; 0 times into the wall; 0.0 cm off at the end
+ok   past Lantern along a wall @20: in each other 16.1 cm at most, 0.95 s; moved 0.88 m/s at most; 0 times into the wall; 0.0 cm off at the end
+ok   Dot walks at the side of Rakko standing, 0.6 m/s @60: in each other 0.0 cm at most, 0.00 s; moved 0.90 m/s at most; 0.0 cm off at the end
+ok   Dot walks at the side of Rakko standing, 0.6 m/s @20: in each other 0.0 cm at most, 0.00 s; moved 0.90 m/s at most; 0.0 cm off at the end
+ok   Dot walks at the side of Rakko standing, 0.85 m/s @60: in each other 0.0 cm at most, 0.00 s; moved 0.90 m/s at most; 0.0 cm off at the end
+ok   Dot walks at the side of Rakko standing, 0.85 m/s @20: in each other 0.0 cm at most, 0.00 s; moved 0.90 m/s at most; 0.0 cm off at the end
+ok   Dot comes up on Rakko at work from behind @60: in each other 0.0 cm at most, 0.00 s; moved 0.86 m/s at most; 0.0 cm off at the end
+ok   Dot comes up on Rakko at work from behind @20: in each other 0.0 cm at most, 0.00 s; moved 0.86 m/s at most; 0.0 cm off at the end
+PASS

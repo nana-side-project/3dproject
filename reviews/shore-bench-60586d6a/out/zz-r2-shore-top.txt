@@ -1,0 +1,4 @@
+dry {"toBeach":1,"toHouse":0,"get":1,"minHeld":2.1,"firstBackMin":40,"raft6Min":64,"fitted":3,"at":"09:40b","says":["天板を浜の作業台へ運んでいる","浜の作業台に、天板を縛っている"],"diary":3}
+shower 10 min in 60 {"toBeach":1,"toHouse":0,"get":1,"minHeld":2.2,"firstBackMin":37,"raft6Min":59,"fitted":3,"at":"09:37b","says":["天板を浜の作業台へ運んでいる","浜の作業台に、天板を縛っている"],"diary":3}
+shower 5 min in 20 {"toBeach":1,"toHouse":1,"get":2,"minHeld":5.6,"firstBackMin":55,"raft6Min":67,"fitted":0,"at":"09:41h 09:54b","says":["天板を浜の作業台へ運んでいる","天板を家へ運んでいる","天板を、家の作業台の脇に置いている","浜の作業台に、天板を縛っている"],"diary":6}
+shower 3 min in 10 {"toBeach":1,"toHouse":1,"get":2,"minHeld":3.4,"firstBackMin":47,"raft6Min":70,"fitted":1,"at":"09:40h 09:46b","says":["天板を浜の作業台へ運んでいる","天板を家へ運んでいる","天板を、家の作業台の脇に置いている","浜の作業台に、天板を縛っている"],"diary":58}

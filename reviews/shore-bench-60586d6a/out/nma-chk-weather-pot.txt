@@ -1,0 +1,6 @@
+1 the weather pot set at dawn — not in the night before, though it stands ready: set at 4.81 h ok
+2 its reading stuck: opened at once — the run ended, its water back on the shelf, none lost; said in words: run:9 ended; water 400000 → 400000; "天気の壺：壺に空気が入った。栓を開けて、置き直す" ok
+3 set again at the next dawn: a new setup, its record naming the one before: set at 5.85 h, from run:9, why stopped ok
+5 not set while a typhoon is on, dawn or not; once it has passed, at dawn again: in the typhoon: set false, offered false; after: set at 4.59 h ok
+4 the words: cooled more than the air rose — a night that cooled; else only that air got in: 冷えた夜に、壺に空気が入った / 冷えて、壺に空気が入った / 壺に空気が入った / 冷えた夜に、壺に空気が入った / 壺に空気が入った / 管の上から水があふれた ok
+all ok

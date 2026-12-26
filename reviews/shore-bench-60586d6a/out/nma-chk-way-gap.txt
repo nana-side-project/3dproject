@@ -1,0 +1,24 @@
+1 a gap between two cells: none on the usual grid, found on the others, through the gap: usual none, others [[9.25,3.75],[11.75,3.75],[20,0]] ok
+1 the gap filled: none on any: null ok
+2 a little at a time, the same: 7 steps to the way, 164 to none ok
+3 evening, from (-58.8, -165.6): at the fire within ten minutes: 5.6 min ok
+3 evening, from (87.32, -117.61): at the fire within ten minutes: 0.9 min ok
+3 evening, from (2.62, -105.55): at the fire within ten minutes: 2.3 min ok
+3 morning, from (-58.8, -165.6): at the fire within ten minutes: 5.6 min ok
+4 a far place walled round: looked for over many frames, then no way, and not looked for again: 208 frames looking, no way after 10.4 s, begun 1 time(s) ok
+4 none of those frames long: the frame of the short searches 501 ms; of the 207 after it, the longest 46 ms ok
+5 shut in at the gathering, then the way opened: it sets off within ten minutes more: refused 900 times in a quarter of an hour; off 5.2 min after ok
+6 a step off the pier's landing: onto the deck: there after 7 s, landing and straight on by turns 2 times ok
+7 to one walking about, walled round: looked for once, then no way: no way after 1.8 s, begun 1 time(s), the other 1.0 m on ok
+8 to one who walks 3 m on and stops: there within two minutes: there after 63.9 s, 1.8 m from it ok
+9 a goal moving on just ahead for half a minute: planned at most once a second: 30 times, 23.9 m gone ok
+10 past the landing, put ashore 3 m to the side: onto the deck: there after 62 s, 8.9 m along the pier ok
+10 on the deck, the goal gone ashore: ashore: there after 73 s, -11.2 m along the pier ok
+12 something wide on the landing: off the deck and past it: there after 20 s, counted as gone by 2.7 m from it ok
+11 to one that walks out by a gap too narrow for it: there, looked for at length once, nothing marked that was not looked for: there after 285.7 s, begun 1 time(s), 0 such mark(s) ok
+11 the gap filled, it walks 3 m inside: no way, looked for at length once, nothing marked that was not looked for: not there (no way) after 10.0 s, begun 1 time(s), 0 such mark(s) ok
+13 a way dropped and used again, the goal 0.9 m on: there: there after 7.6 s ok
+13 a way found at length, the goal 2 m on meanwhile: there: 8 frames looking, there after 86.0 s, 0.6 m off ok
+13 another errand while looking: no longer looking: looking, then undefined ok
+
+all ok
