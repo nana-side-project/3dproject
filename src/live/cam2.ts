@@ -26,7 +26,7 @@ export interface World2 extends Ground {
 export interface Stand { a: number; up: number; d: number; fov: number }
 /** What a view is made of, each 0..1 or in metres. */
 export interface Parts { face: number; sea: number; line: number; sky: number; near: number; wall: number; frame: number; light: number; bushes: number; leaves: number; home: number }
-export interface Found extends Stand { score: number; parts: Parts }
+export interface Found extends Stand { score: number; parts: Parts; /** The lens turned that much further, past a post at the edge (rad). */ slip?: number }
 
 const TAU = Math.PI * 2;
 export const turn = (to: number, from: number) => { let d = (to - from) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -139,14 +139,17 @@ export class Search {
     // (and not over a roof: it fills the foot of the picture)
     const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 2.2) ? 2 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
-    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9), mid = c.a + Math.PI + aim(c, this.r, 0).yaw; let bar = 0, close = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y - 0.35 * Math.hypot(q.x - q0.x, q.z - q0.z) && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 1.3 * c.d && Math.abs(turn(Math.atan2(x, z), mid)) < hw * 1.06 + 0.1 / Math.max(0.3, l)) { if (l < 2) close += 1; else if (q.y1 > q0.y) bar += l < 0.6 * c.d ? 0.5 : 0.35; } }
+    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9), mid = c.a + Math.PI + aim(c, this.r, 0).yaw; let bar = 0, close = 0, slip = 0; const tall = this.near.flatMap((q) => { if (!(q.r < 0.3 && q.y1 > q0.y - 0.35 * Math.hypot(q.x - q0.x, q.z - q0.z) && q.y0 < q0.y)) return []; const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); return l < 1.3 * c.d && (l < 2 || q.y1 > q0.y) ? [{ l, off: turn(Math.atan2(x, z), mid), half: (q.r + 0.04) / Math.max(0.3, l) }] : []; });
+    // (one that stands only in the outer edge of it: the lens a little further round, and it is out; whoever is filmed then stands nearer the third)
+    const reach = (turned: number) => tall.filter((q) => Math.abs(q.off - turned) - q.half < hw * 1.02); let into = reach(0); if (go <= 0.15 && into.length) for (const k of [0.07, -0.07, 0.14, -0.14, 0.2, -0.2]) { const l = reach(k * hw); if (l.length < into.length) { into = l; slip = k * hw; } }
+    for (const q of into) if (q.l < 2) close += 1; else bar += q.l < 0.6 * c.d ? 0.5 : 0.35; c.slip = slip;
     // (nor over a wall: its top is a road across the foot of the picture)
     let wall = 0; for (const q of this.near) if (q.kind === 'post' && q.r >= 0.3 && q.r < 0.4 && q.y1 > this.g + 0.4 && q.y1 < q0.y + 0.4) { const x = q.x - q0.x, z = q.z - q0.z; if (Math.hypot(x, z) < 0.95 * c.d && Math.abs(turn(Math.atan2(x, z), mid)) < hw * 1.1) wall += 0.18; }
     c.score = job - roof - Math.min(1.4, bar) - Math.min(2, close) - Math.min(1.5, wall) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.5 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {
-    const p = this.place(c)!, out: Bush[] = (c as any).out, L = this.land, A = aim(c, this.r, 0), tx = this.x + 0, tz = this.z, dx = tx - p.x, dz = tz - p.z, yaw = Math.atan2(dx, dz) + A.yaw, pitch = Math.atan2(this.g + midOf(this.r) - p.y, Math.hypot(dx, dz)) + A.pitch;
+    const p = this.place(c)!, out: Bush[] = (c as any).out, L = this.land, A = aim(c, this.r, 0), tx = this.x + 0, tz = this.z, dx = tx - p.x, dz = tz - p.z, yaw = Math.atan2(dx, dz) + A.yaw + (c.slip ?? 0), pitch = Math.atan2(this.g + midOf(this.r) - p.y, Math.hypot(dx, dz)) + A.pitch;
     const th = Math.tan(c.fov * Math.PI / 360), tw = th * 16 / 9, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), own = -Math.tan(A.yaw) / -tw;
     let sea = 0, sky = 0, near = 0, wall = 0, all = 0, behind = 0, home = 0; const side = [0, 0];
     for (const u of COLS) for (const v of ROWS) {
@@ -210,7 +213,7 @@ export class Camera2 {
   /** For the checks: cuts within one resident's shot, glides, and why the last. */
   stats = { cuts: 0, glides: 0, why: '', ms: 0, most: 0, searches: 0 };
   private land: Land | null = null; private landOf: World2['h'] | null = null; private search: Search | null = null; private ready = new Map<string, { t: number; x: number; z: number; h: number; f: Found }>();
-  private p = { x: 0, y: 0, z: 0 }; private v = { x: 0, z: 0 }; private last = { x: 0, z: 0 }; private from: Stand | null = null; private k = 1; private sideK = 1; private yaw = 0; private push = { x: 0, z: 0 }; private look = -9; private round = 0; private t = 0; private others = 0;
+  private p = { x: 0, y: 0, z: 0 }; private v = { x: 0, z: 0 }; private last = { x: 0, z: 0 }; private from: Stand | null = null; private k = 1; private sideK = 1; private slipK = 0; private yaw = 0; private push = { x: 0, z: 0 }; private look = -9; private round = 0; private t = 0; private others = 0;
   constructor(private W: () => World2 | null) {}
   private on(w: World2, x: number, z: number) { if (!this.land || this.landOf !== w.h || !this.land.has(x, z)) { this.land = new Land(w, x, z); if (this.landOf !== w.h) this.far.clear(); this.landOf = w.h; } return this.land; }
   /** The best way to stand for r now, all of it worked out at once (a cut to one not looked for yet; the lab). */
@@ -223,7 +226,7 @@ export class Camera2 {
   private take(f: Found | null, cut: boolean, why: string) {
     this.stats.why = why; this.age = 0; this.hidden = this.worse = 0; if (!f) { this.now = null; return; }
     if (cut || !this.now) { this.stats.cuts++; this.from = null; this.k = 1; this.round1 = 0; this.push = { x: 0, z: 0 }; } else { this.stats.glides++; this.from = this.stand(); this.k = 0; }
-    this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) this.sideK = this.side;
+    this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) { this.sideK = this.side; this.slipK = f.slip ?? 0; }
   }
   /** Where it stands this moment, a glide under way included. */
   private stand(): Stand {
@@ -256,9 +259,9 @@ export class Camera2 {
     const pe = 1 - Math.exp(-dt / 0.3); this.push.x += (ox - this.push.x) * pe; this.push.z += (oz - this.push.z) * pe; x += this.push.x; z += this.push.z;
     w.solids?.each(x, z, 0.5, (q) => { if (y0 < q.y0 - 0.1 || y0 > q.y1 + 0.1) return; const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz) || 1e-3, o = q.r + 0.12 - d; if (o > 0) { x += dx / d * o; z += dz / d * o; } });
     const y = Math.max(P.y + s.up, w.h(x, z) + 0.4, 0.3), dx = P.x - x, dz = P.z - z, L = Math.hypot(dx, dz);
-    this.sideK += (this.side - this.sideK) * (1 - Math.exp(-dt / 1.2)); const A = aim(s, r, 1);
+    this.sideK += (this.side - this.sideK) * (1 - Math.exp(-dt / 1.2)); this.slipK += ((go > 0.25 ? 0 : this.now.slip ?? 0) - this.slipK) * (1 - Math.exp(-dt / 1.6)); const A = aim(s, r, 1);
     this.stats.ms = performance.now() - t0; this.stats.most = Math.max(this.stats.most, this.stats.ms);
-    return { x, y, z, yaw: Math.atan2(-dx, -dz) + A.yaw * this.sideK, pitch: Math.atan2(P.y + midOf(r) - y, L) + A.pitch, fov: s.fov };
+    return { x, y, z, yaw: Math.atan2(-dx, -dz) + A.yaw * this.sideK + this.slipK, pitch: Math.atan2(P.y + midOf(r) - y, L) + A.pitch, fov: s.fov };
   }
   private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
   /** (one that is far off: a map of its own round it, kept) */
