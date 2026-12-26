@@ -82,11 +82,21 @@ vec3 reefSurface(vec3 p, vec3 n, float reef, out vec3 nOut){
   float rubM = (1.0 - rockM) * smoothstep(0.06, 0.3, reef + (nz2 - 0.5) * 0.3);
   float sandM = max(0.0, 1.0 - rockM - rubM);
   vec3 col = vec3(0.0), dn = vec3(0.0);
+  #ifdef SAND2
+  vec2 sand2W = (vec2(vn2(p.xz * 0.043 + 9.0), vn2(p.xz * 0.037 + 31.0)) - 0.5) * 5.0, sand2X = dFdx(sand2W), sand2Y = dFdy(sand2W);
+  #endif
   if (sandM > 0.01) {
     // turn the ripple field to face the current, wavering a little from place to place
+    #ifdef SAND2
+    // (look 2: the same waver by pushing the picture to and fro by a few metres, not by turning it. A turn is about the world's origin:
+    // a small change of angle 200 m from there drags the picture out into long streaks)
+    float ra = uSandRot; mat2 rm = mat2(cos(ra), sin(ra), -sin(ra), cos(ra));
+    vec2 rq = rm * p.xz + sand2W, rx = rm * px.xz + sand2X, ry = rm * py.xz + sand2Y;
+    #else
     float ra = uSandRot + (vn2(p.xz * 0.04) - 0.5) * 0.5;
     mat2 rm = mat2(cos(ra), sin(ra), -sin(ra), cos(ra));
     vec2 rq = rm * p.xz, rx = rm * px.xz, ry = rm * py.xz;
+    #endif
     vec3 c = vec3(0.0), dn0 = vec3(0.0);
     triSample(tSandC, tSandN, vec3(rq.x, p.y, rq.y), vec3(rx.x, px.y, rx.y), vec3(ry.x, py.y, ry.y), w, 0.3, 0.8, c, dn0, sandM);
     dn += vec3(dot(dn0.xz, vec2(cos(ra), -sin(ra))), dn0.y, dot(dn0.xz, vec2(sin(ra), cos(ra))));
