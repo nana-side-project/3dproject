@@ -85,13 +85,15 @@ export function openView(w: World2, p: { x: number; y: number; z: number }, q: {
 const COLS = [-0.92, -0.72, -0.52, -0.32, -0.12, 0.12, 0.32, 0.52, 0.72, 0.92], ROWS = [0.8, 0.45, 0.15, -0.12, -0.5];
 const REACH: number[] = []; for (let t = 0.5; t < 150; t += t < 8 ? 0.5 : t < 24 ? 1.2 : t < 60 ? 3 : 8) REACH.push(t);
 
+/** What it is doing, and whether it is on its way: a place found for the one is none for the other. */
+const doing = (r: Who, go: number) => `${(r as { act?: string }).act ?? ''} ${go > 0.15}`;
 /** Looks for the best ways to film one resident where it is: a few ways each time `work` is called, best first in `best`. */
 export class Search {
-  best: Found[] = []; done = false; readonly h: number; x: number; z: number; begun: number;
+  best: Found[] = []; done = false; readonly h: number; x: number; z: number; begun: number; /** What it was doing when the search began, and whether it stood. */ readonly for: string;
   private list: Found[] = []; private i = 0; private stage = 0; private near: Solid[] = []; private bushes: Bush[] = [];
   readonly g: number; readonly small: boolean;
   constructor(readonly w: World2, readonly land: Land, readonly r: Who, now: number, readonly v = { x: 0, z: 0 }, readonly keep: Stand | null = null) {
-    this.x = r.pos.x; this.z = r.pos.z; this.h = r.head ?? 0; this.begun = now; this.g = r.pos.y; this.small = !!r.sp?.living; land.fresh(now);
+    this.x = r.pos.x; this.z = r.pos.z; this.h = r.head ?? 0; this.begun = now; this.for = doing(r, Math.hypot(v.x, v.z)); this.g = r.pos.y; this.small = !!r.sp?.living; land.fresh(now);
     w.solids?.each(this.x, this.z, 9, (s) => { this.near.push(s); }); this.bushes = land.about(this.x, this.z, 9);
     const k = this.small ? SMALL : 1;
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
@@ -213,14 +215,14 @@ export class Camera2 {
   now: Found | null = null; who: Who | null = null; age = 0; side = 1; hidden = 0; worse = 0;
   /** For the checks: cuts within one resident's shot, glides, and why the last. */
   stats = { cuts: 0, glides: 0, why: '', ms: 0, most: 0, searches: 0 };
-  private land: Land | null = null; private landOf: World2['h'] | null = null; private search: Search | null = null; private ready = new Map<string, { t: number; x: number; z: number; h: number; f: Found }>();
+  private land: Land | null = null; private landOf: World2['h'] | null = null; private search: Search | null = null; private ready = new Map<string, { t: number; x: number; z: number; h: number; f: Found; for: string }>();
   private p = { x: 0, y: 0, z: 0 }; private v = { x: 0, z: 0 }; private last = { x: 0, z: 0 }; private from: Stand | null = null; private k = 1; private sideK = 1; private slipK = 0; private yaw = 0; private push = { x: 0, z: 0 }; private look = -9; private round = 0; private t = 0; private others = 0;
   constructor(private W: () => World2 | null) {}
   private on(w: World2, x: number, z: number) { if (!this.land || this.landOf !== w.h || !this.land.has(x, z)) { this.land = new Land(w, x, z); if (this.landOf !== w.h) this.far.clear(); this.landOf = w.h; } return this.land; }
   /** The best way to stand for r now, all of it worked out at once (a cut to one not looked for yet; the lab). */
   best(r: Who, all = false): Found | null | Found[] { const w = this.W(); if (!w) return null; const s = new Search(w, this.on(w, r.pos.x, r.pos.z), r, this.t); s.work(1e9); return all ? s.best : s.best[0] ?? null; }
-  /** The best place found for r as it stands and faces now, of the last few seconds: what a cut to it would take. Null: none yet. */
-  found(r: Who): Found | null { const h = this.ready.get(r.id); return h && this.t - h.t < 4 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 0.5 && Math.abs(turn(h.h, r.head ?? 0)) < 0.4 ? h.f : null; }
+  /** The best place found for r as it stands, faces and works now, of the last few seconds: what a cut to it would take. Null: none yet. */
+  found(r: Who): Found | null { const h = this.ready.get(r.id); return h && this.t - h.t < 4 && h.for === doing(r, 0) && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 0.5 && Math.abs(turn(h.h, r.head ?? 0)) < 0.4 ? h.f : null; }
   /** Cut to r: at once where it stands best, the way found meanwhile if there is one. */
   cut(r: Who) {
     const h = this.ready.get(r.id), f = h && this.t - h.t < 12 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 1.2 && Math.abs(turn(h.h, r.head ?? 0)) < 0.7 ? h.f : this.best(r) as Found | null;
@@ -249,7 +251,7 @@ export class Camera2 {
     if (!this.search) { const mine = this.t - this.look > EACH, o = mine ? r : this.t - this.round > ROUND ? others.filter((q) => q.id !== r.id)[this.others++ % Math.max(1, others.length - 1)] : undefined; if (o) { if (mine) this.look = this.t; else this.round = this.t; this.search = new Search(w, o === r ? land : this.landFor(w, o, land), o, this.t, o === r && go > 0.15 ? { ...this.v } : undefined, o === r && this.now ? { a: this.now.a, up: this.now.up, d: this.now.d, fov: this.now.fov } : null); } }
     if (this.search?.work(budget)) {
       const s = this.search; this.search = null; this.stats.searches++; const b = s.best[0];
-      if (b) this.ready.set(s.r.id, { t: this.t, x: s.x, z: s.z, h: s.h, f: b }); else this.ready.delete(s.r.id);
+      if (b) this.ready.set(s.r.id, { t: this.t, x: s.x, z: s.z, h: s.h, f: b, for: s.for }); else this.ready.delete(s.r.id);
       if (s.r === r) this.judge(s, b ?? null, go, talking, this.t - s.begun);
     }
     if (!this.now) { this.stats.ms = performance.now() - t0; return null; }
