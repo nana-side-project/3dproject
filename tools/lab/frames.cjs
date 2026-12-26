@@ -36,13 +36,14 @@ const MOMENTS = { noon: [12, 0, 'clear'], dawn: [6, 50, 'clear'], half: [16, 30,
     said(`${sky}: the island`); if (E.DO) said(JSON.stringify(await p.evaluate(`(async (s, res, T) => { ${E.DO} })(window.seaglass, window.seaglass.cur.residents, window.__T)`)));
     for (const m of ats.filter((m) => MOMENTS[m][2] === sky)) for (const q of shots) {
       if (q.at && !q.at.includes(m)) continue;
-      const r = await p.evaluate(async ({ q, h, mi, full, top, today }) => {
+      const r = await p.evaluate(async ({ q, h, mi, full, top, today, list }) => {
         const s = window.seaglass, c = s.cur, T = window.__T, C = window.__c, tz = c.loc.tz * 3600000, day = window.__day0 ??= Math.floor((s.clock.ms + tz) / 864e5) * 864e5; let ms = day - tz + (h * 60 + mi) * 60000;
         s.clock.live = false; s.clock.speed = 0; s.clock.ms = ms; s.setWx({}); if (full) s.clock.ms = Date.UTC(2026, 11, 24) - tz + (h * 60 + mi) * 60000; s.U.uTime.value += 60;
         for (const id in T.held) delete T.held[id]; (0, eval)(`(s, res, T, by, q) => { ${q.do} }`)(s, c.residents, T, T.by, q);
         s.watch.r = null; let pose = null, note = '';
         if (q.live && s.cam2Look && !today) { const r = T.by[q.live].pos; for (let k = 0; k < 60; k++) { T.keep(0.05); s.aim([r.x + 3, r.y + 2.5, r.z + 3], Math.PI / 4, -0.4, 60); s.advance(1, 0.05); } await __guard.settle(); }   // (in its stance first: the camera goes by the face as it is drawn)
         if (q.scene) for (let k = 0; k < 60; k++) { T.keep(0.05); s.aim([T.P.hut.x + 8, T.h(T.P.hut.x, T.P.hut.z) + 3, T.P.hut.z + 8], Math.PI / 4, -0.2, 60); s.advance(1, 0.05); }
+        if (list) { const n = (v) => +v.toFixed(2), L = window.__look ??= s.cam2Look(); let l = []; if (q.scene) l = L.scene(q.scene, true) ?? []; else if (q.live) { const w = T.by[q.live]; w.head = T.held[q.live].face ?? w.head; l = L.best(w, true); } return { list: l.slice(0, 5).map((v) => [n(v.score), q.scene ? [n(v.d), v.fov, n(v.y), v.seen.map((o) => `${o.id} ${o.a} ${n(o.u)},${n(o.v)} ${n(o.ok)}`).join('; ')] : [n(v.a), v.d, v.up, v.fov], Object.entries(v.parts).map(([k, x]) => k + ' ' + n(x)).join(' ')].join(' | ')) }; }
         if (q.live || q.fixed || q.scene) {
           const L = window.__look ??= s.cam2Look(), P = T.P, at = (p, fov) => { const x = p.lx - p.x, y = p.ly - p.y, z = p.lz - p.z; return { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), fov }; };
           if (q.live) { const w = T.by[q.live]; w.head = T.held[q.live].face ?? w.head; pose = today ? at(L.today(w), 70) : L.shot(w); s.watch.r = w; note = today ? 'off ' + L.today(w).off + ' ' + JSON.stringify(pose) : JSON.stringify(L.rig.now?.parts, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)) + ` score ${L.rig.now?.score.toFixed(2)} d ${L.rig.now?.d.toFixed(1)} up ${L.rig.now?.up.toFixed(1)}`; }
@@ -60,7 +61,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], dawn: [6, 50, 'clear'], half: [16, 30,
         const cv = document.createElement('canvas'), src = s.renderer.domElement; cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); __guard.paint = false; const A = [...C.what], best = (j) => A.sort((a, b) => b[1][j] - a[1][j]).slice(0, top).map(([k, v]) => `${v[0]}/${Math.round(v[1] / 100) / 10}k ${k}`);
         if (s.cam2) note += ' ON AIR ' + JSON.stringify({ key: s.cam2.key, shot: s.cam2.shot, stats: s.cam2.rig.stats, house: s.cam2.house.now && s.cam2.house.key, today: s.camToday().position.toArray() }, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)); const e = s.camera.matrixWorld.elements, off = Math.hypot(e[12] - f[0], e[13] - f[1], e[14] - f[2]);
         return { first, note, url: cv.toDataURL('image/png').split(',')[1], n, by: Object.fromEntries(Object.entries(C.by).map(([k, v]) => [k, v[0] + '/' + Math.round(v[1] / 1000) + 'k'])), tris: best(1), draws: best(0), off: +off.toFixed(2), light: [s.U.uAirSun.value.y, s.U.uMoonI.value, s.U.uCloud.value, s.U.uRain.value].map((v) => +v.toFixed(2)) };
-      }, { q, h: MOMENTS[m][0], mi: MOMENTS[m][1], full: !!MOMENTS[m][3], top: +(E.TOP || 0), today: E.CAM === 'today' });
+      }, { q, h: MOMENTS[m][0], mi: MOMENTS[m][1], full: !!MOMENTS[m][3], top: +(E.TOP || 0), today: E.CAM === 'today', list: !!E.LIST }); if (r.list) { said(`${m} ${q.name}:\n   ` + r.list.join('\n   ')); continue; }
       if (r.none) { said(`${m} ${q.name}: no such picture`); continue; }
       fs.writeFileSync(`${OUT}/${TAG}-${m}-${q.name}.png`, Buffer.from(r.url, 'base64')); said(`${m} ${q.name}: ${r.n[0]} draws, ${(r.n[1] / 1e6).toFixed(2)} M ${JSON.stringify(r.by)} first after the cut: ${r.first[0]} draws, ${(r.first[1] / 1e6).toFixed(2)} M (${r.first[2]}) light ${r.light} ${r.note}${r.off > 1 ? ' THE CAMERA IS ELSEWHERE ' + r.off : ''}`);
       if (E.TOP) console.log('   ' + r.tris.join('\n   ') + '\n   -- draws\n   ' + r.draws.join('\n   '));

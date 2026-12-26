@@ -1,6 +1,6 @@
 # 見た目2のカメラ / The camera of look 2
 
-For the viewer team. Code: `src/live/cam2.ts` (pure), its use: `src/main.ts` (`cam2*`). Check: `scripts/cam2-check.ts`. Lab: `tools/lab/cam2-life.ts`.
+For the viewer team. Code: `src/live/cam2.ts` (one resident), `src/live/scene2.ts` (several at once), both pure; their use: `src/main.ts` (`cam2*`). Check: `scripts/cam2-check.ts`. Lab: `tools/lab/cam2-life.ts`, `tools/lab/cam2-film.cjs` (minutes of the page's own picture).
 
 **With look off nothing changed: the same camera, the same rules, the same picture.** All of this is on only with `?look=2` and `?live`. `?look=2&cam2=0` gives look 2 with today's camera.
 
@@ -52,6 +52,24 @@ The resident stands a sixth of the picture away from the middle, with the room o
 | beach | yes: a quarter of the picture | from the land, the sea and the sky behind |
 
 A real band of sea shows about the house only from some 6 m up, looking to +z. A resident is then small and seen from above. So it is not used for residents.
+
+**How it will stand there.** A resident at work looks down, and at another way than the island's number says. So the place is chosen before the cut for how its face stood the last time it was at that work (`cam2Stood`; the first time: down by half a radian at the bench). For one just setting out it is the way to its goal. The angle between face and lens is reckoned with the look down, so a worker is filmed from lower. One that has turned its back is left sooner than a view that is only less good.
+
+**Posts and walls.** A post counts against a place wherever it stands before the resident or a little behind (to 1.3 times its distance), a stone wall across the foot of the picture too, up to 1.5.
+
+## Several at once (`scene2.ts`)
+
+Two of today's pictures showed several and none well: the gathering, small, from the house's camera, with backs in it; and the house with nobody to be seen. Both are now looked for as pictures of all who are there. The programme still decides that it is the gathering, or the house, and for how long.
+
+**Round the fire.** 36 ways, 2.5 to 5.4 m off, 0.6 to 1.3 m up, lenses of 40 to 54°. Counted: how many faces show (within 45° in full, none past 85°), how large, whether the flames, a bush or another stands before them; the fire in the picture; sky. Against it: backs, the more the larger; one cut by the edge; posts; a dark wall of wood behind. Whoever is still on its way counts as sitting in its place, so that nobody sits down before the lens.
+
+**About the house.** Whoever is within ten metres or so of it stands at one third, the house at the other. A leaf or a branch at one side counts for it, one within an arm's length of the lens rules the place out. When nothing found is worth it (nobody there, or only backs, or posts before everyone), camera 06's own wide picture stands as before.
+
+**Held.** 24 s at least. It is left when the faces have gone for 6 s, or for one clearly better. By the fire another side is taken after 80 s, if it is nearly as good. Off the air the search goes on a little a frame (0.2 to 0.25 ms), so the cut finds its place. If they have moved since, all of it is done at the cut, once.
+
+## The first picture after a cut
+
+A far cut through the sky took the whole far shadow square in one frame. Now it is drawn for the place the way leads to while the lens is still on it, a part a frame, and taken up at the cut (`next`, `aheadOf` in `src/render/land-shadow.ts`). A cut nobody could foresee, straight across the island, still draws it at once.
 
 ## Camera 06 (the house)
 

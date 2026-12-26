@@ -37,7 +37,7 @@ const LENS: [number, number][] = [[3.5, 46], [4.6, 40], [5.4, 50]], SMALL = 0.8;
 /** Seconds between two looks for a better place for the one filmed; and for each of the others in turn, so that a cut finds its way ready. */
 const EACH = 1, ROUND = 2.5;
 /** And the one for a pair of hands at work: closer in the picture, what stands about left out. */
-const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44];
+const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44], TIGHT: [number, number] = [2.5, 50];
 const UPS = [0.95, 1.45, 2.1], LOW = 0.72, WAYS = 24;   // (LOW: for one bent over its work, whose face looks down)
 /** How far the face of the one filmed looks down as it is drawn (rad), if that is known. */
 const tiltOf = (r: Who) => (r as { tilt?: number }).tilt ?? 0;
@@ -95,8 +95,9 @@ export class Search {
     w.solids?.each(this.x, this.z, 9, (s) => { this.near.push(s); }); this.bushes = land.about(this.x, this.z, 9);
     const k = this.small ? SMALL : 1;
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
+    const tight = !this.small && this.near.filter((s) => s.kind !== 'trunk' && Math.hypot(s.x - this.x, s.z - this.z) < 3.4).length > 5;   // (between walls: no room for the usual distance)
     if (keep) this.list.push({ ...keep, score: 0, parts: null as unknown as Parts });
-    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, ...LENS] : LENS) for (const up of this.busy() ? [LOW, ...UPS] : UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
+    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, ...LENS] : tight ? [TIGHT, ...LENS] : LENS) for (const up of this.busy() ? [LOW, ...UPS] : UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
   }
   private busy() { return !this.small && (this.r as { act?: string }).act === 'work'; }
   /** The camera's place for a way to stand (null: it cannot be there). */
@@ -138,10 +139,10 @@ export class Search {
     // (and not over a roof: it fills the foot of the picture)
     const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 2.2) ? 2 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
-    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 1.3 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.12) bar += l < 2 ? 0.9 : l < 0.6 * c.d ? 0.5 : 0.35; }
+    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9), mid = c.a + Math.PI + aim(c, this.r, 0).yaw; let bar = 0, close = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y - 0.35 * Math.hypot(q.x - q0.x, q.z - q0.z) && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 1.3 * c.d && Math.abs(turn(Math.atan2(x, z), mid)) < hw * 1.06 + 0.1 / Math.max(0.3, l)) { if (l < 2) close += 1; else bar += l < 0.6 * c.d ? 0.5 : 0.35; } }
     // (nor over a wall: its top is a road across the foot of the picture)
-    let wall = 0; for (const q of this.near) if (q.kind === 'post' && q.r >= 0.3 && q.r < 0.4 && q.y1 > this.g + 0.4 && q.y1 < q0.y + 0.4) { const x = q.x - q0.x, z = q.z - q0.z; if (Math.hypot(x, z) < 0.95 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) wall += 0.18; }
-    c.score = job - roof - Math.min(1.4, bar) - Math.min(1.5, wall) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.1 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
+    let wall = 0; for (const q of this.near) if (q.kind === 'post' && q.r >= 0.3 && q.r < 0.4 && q.y1 > this.g + 0.4 && q.y1 < q0.y + 0.4) { const x = q.x - q0.x, z = q.z - q0.z; if (Math.hypot(x, z) < 0.95 * c.d && Math.abs(turn(Math.atan2(x, z), mid)) < hw * 1.1) wall += 0.18; }
+    c.score = job - roof - Math.min(1.4, bar) - Math.min(2, close) - Math.min(1.5, wall) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.5 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {
@@ -267,7 +268,7 @@ export class Camera2 {
     if (!this.now) { if (b) this.take(b, true, 'first'); return; }
     if (this.k < 1) return;
     const k = s.kept, dt = since + EACH;
-    if (!k) { this.hidden += dt; if (this.hidden > (go > 0.25 ? 1.8 : 2.8) && b && !talking) this.change(b, 'hidden'); return; }
+    if (!k) { this.hidden += dt; if (this.hidden > (this.age < 6 ? 4 : go > 0.25 ? 1.8 : 2.8) && b && !talking) this.change(b, 'hidden'); return; }
     this.hidden = 0; this.now.score = k.score; this.now.parts = k.parts; if (!b) return;
     const more = b.score - k.score, lost = k.parts.face < 0.25;
     // (seen from the side at its work: a view with its face is worth moving for. The head sways as it works and the figures with

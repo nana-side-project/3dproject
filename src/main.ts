@@ -258,15 +258,15 @@ function fleetCam(r: any) { const T = cur!.T; return camFor(r, T, T.solids, watc
 // The fleet below, the drone and all that keeps about it go on exactly as with look off (`was`: today's camera, put back
 // before each frame's flying and read by whatever the sea's life hangs on); only what is drawn, heard and written over a
 // head is from here. ?cam2=0: today's picture.
-const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), fire: new Stage2(cam2World), home: new Stage2(cam2World), scene: null as null | { key: string; who: any[] }, cuts2: 0, was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, into: { t0: 0, t: 0, who: null as any, on: false }, air: false, crab: false, crabT: 0 })) : null;
+const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), fire: new Stage2(cam2World), home: new Stage2(cam2World), scene: null as null | { key: string; who: any[] }, cuts2: 0, was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, into: { t0: 0, t: 0, who: null as any, on: false, gap: 0, at: null as null | { x: number; z: number } }, air: false, crab: false, crabT: 0 })) : null;
 function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3; const house = cam2House(); return { h: T.h, over: T.over, solids: house.length ? { each: (x, z, rad, f) => { T.solids?.each(x, z, rad, f); for (const q of house) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } } : T.solids, plants: T.ghosts ? () => T.ghosts!.all() : undefined, sun: s.y > -0.02 ? s : m, company: cur!.residents?.list }; }
 /** A resident as the picture's camera sees it: turned the way its face is as it is drawn (robots/acting: at the bench it stands
  *  otherwise than the island's own number for it says), taken slowly, so that no glance moves the camera. Only read. */
-const cam2Faces = new WeakMap<object, { who: any; a: number; tilt: number; t: number; work: number; walk: number; soon: null | { a: number; tilt: number } }>();
+const cam2Faces = new WeakMap<object, { who: any; a: number; tilt: number; t: number; work: number; walk: number; eye: THREE.Vector3; soon: null | { a: number; tilt: number } }>();
 function cam2Who(r: any, now = false) {
-  let f = cam2Faces.get(r); if (!f) { const g: any = { who: null as any, a: r.head ?? 0, tilt: 0, t: -1e9, work: 0, walk: 9, soon: null }; g.who = Object.create(r, { head: { get: () => g.soon?.a ?? g.a }, tilt: { get: () => g.soon?.tilt ?? g.tilt } }); cam2Faces.set(r, f = g as NonNullable<typeof f>); }
+  let f = cam2Faces.get(r); if (!f) { const g: any = { who: null as any, a: r.head ?? 0, tilt: 0, t: -1e9, work: 0, walk: 9, soon: null, eye: new THREE.Vector3(0, -1e9, 0) }; g.who = Object.create(r, { head: { get: () => g.soon?.a ?? g.a }, tilt: { get: () => g.soon?.tilt ?? g.tilt }, eye: { get: () => (g.eye.y > -1e8 ? g.eye : null) } }); cam2Faces.set(r, f = g as NonNullable<typeof f>); }
   const t = U.uTime.value as number, dt = t - f.t; if (dt === 0 && !now) return f.who;
-  const A = (cur?.residents as any)?.acting, a: number = A?.drawnFace?.(r.id) ?? r.head ?? 0, look: THREE.Object3D | undefined = A?.actors?.get(r.id)?.body?.marks?.at_look?.node, down = look ? -Math.asin(Math.max(-1, Math.min(1, look.getWorldDirection(_cf).y))) : 0; f.t = t;
+  const A = (cur?.residents as any)?.acting, a: number = A?.drawnFace?.(r.id) ?? r.head ?? 0, look: THREE.Object3D | undefined = A?.actors?.get(r.id)?.body?.marks?.at_look?.node, down = look ? -Math.asin(Math.max(-1, Math.min(1, look.getWorldDirection(_cf).y))) : 0; f.t = t; if (look && A.drawnFace?.(r.id) != null) look.getWorldPosition(f.eye); else f.eye.y = -1e9;
   const e = now || dt < 0 || dt > 2 ? 1 : 1 - Math.exp(-dt / 1.5); f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * e; f.tilt += (Math.max(0, down) - f.tilt) * (e === 1 ? 1 : e * 0.6);
   // (at its work its face is another way than on its way there: how it stood at the same work the last time — at the bench, as anyone stands at it —
   // is what the camera is to be ready for, from the last steps before it until it has settled there)
@@ -297,15 +297,17 @@ function cam2Put() {
   if (H.next !== undefined && (watch.place !== 'house' || (H.next && !H.now))) {   // (off the air, or the first one there is: a cut, from today's wide one)
     H.now = H.next; H.next = undefined; }
 }
-const CUT_IN = 8, cam2Sway = (s: Shot2, t: number): Shot2 => ({ ...s, yaw: s.yaw + Math.sin(t * 0.45) * 0.0025, pitch: s.pitch + Math.sin(t * 0.6) * 0.003 });   // (s a place is seen whole; a hand's unrest)
+const CUT_IN = 6, PAUSE = 12, cam2Sway = (s: Shot2, t: number): Shot2 => ({ ...s, yaw: s.yaw + Math.sin(t * 0.45) * 0.0025, pitch: s.pitch + Math.sin(t * 0.6) * 0.003 });   // (s a place is seen whole; a hand's unrest)
 /** Who works with its hands at the place that p shows (once arrived, and near it): the one the programme has in mind first. */
-function cam2AtWork(p: Pose | null) { const R = cur?.residents?.list; if (!p || !R) return null; const ok = (r: any) => r?.act === 'work' && r.task?.arrived && hyp(r.pos.x - p.lx, r.pos.z - p.lz) < HERE_M && cur!.T.h(r.pos.x, r.pos.z) > 0.05; return ok(cam2!.into.who) ? cam2!.into.who : ok(watch.r) ? watch.r : R.find(ok) ?? null; }
+function cam2AtWork(p: Pose | null) { const R = cur?.residents?.list; if (!p || !R) return null; const ok = (r: any) => r?.act === 'work' && r.task?.arrived && hyp(r.pos.x - p.lx, r.pos.z - p.lz) < HERE_M && cur!.T.h(r.pos.x, r.pos.z) > 0.05; const I = cam2!.into, w = I.who; if (w && ok(w)) { I.at = { x: w.pos.x, z: w.pos.z }; I.gap = 0; return w; }
+  // (its hands at rest for a moment, or a step aside for the next piece: still the one at work)
+  if (w && I.at && I.gap < PAUSE && hyp(w.pos.x - I.at.x, w.pos.z - I.at.z) < 2) return w; return ok(watch.r) ? watch.r : R.find(ok) ?? null; }
 /** Those who sit round the fire now, two at least; and those about the house: whom a picture of several can be of (scene2.ts). */
 function cam2Fire(): Ask2 | null { const pit = (cur?.residents as any)?.places?.().pit, L = cur?.residents?.list; if (!pit || !L) return null; const all = L.filter((r: any) => r.task?.kind === 'fire' && hyp(r.task.x - pit.x, r.task.z - pit.z) < 3.5), here = (r: any) => r.task.arrived && hyp(r.pos.x - pit.x, r.pos.z - pit.z) < 3.5;
   // (one still on its way: where it is going to sit, so that it does not sit down before the lens)
   return all.filter(here).length < 2 ? null : { kind: 'fire', who: all.map((r: any) => (here(r) ? cam2Who(r) : { id: r.id, sp: r.sp, pos: { x: r.task.x, y: cur!.T.h(r.task.x, r.task.z), z: r.task.z }, head: Math.atan2(pit.x - r.task.x, pit.z - r.task.z) })), at: pit, lead: watch.place ? undefined : watch.r?.id }; }
 function cam2Home(p: { lx: number; lz: number } | null | undefined): Ask2 | null {
-  const L = cur?.residents?.list; if (!p || !L || !cam2House().some((s) => s.kind === 'house')) return null; const m = cam2Aim({ x: p.lx, z: p.lz }), who = L.filter((r: any) => hyp(r.pos.x - m.t.x, r.pos.z - m.t.z) < HERE_M && hyp(r.pos.x - m.t.x, r.pos.z - m.t.z) > m.t.r && cur!.T.h(r.pos.x, r.pos.z) > 0.05);
+  const L = cur?.residents?.list; if (!p || !L || !cam2House().some((s) => s.kind === 'house')) return null; const m = cam2Aim({ x: p.lx, z: p.lz }), who = L.filter((r: any) => hyp(r.pos.x - m.t.x, r.pos.z - m.t.z) < HERE_M && r.act !== 'sleep' && hyp(r.pos.x - m.t.x, r.pos.z - m.t.z) > m.t.r && cur!.T.h(r.pos.x, r.pos.z) > 0.05);
   return who.length ? { kind: 'house', who: who.map((r: any) => cam2Who(r)), at: m.t, r: m.t.r, tall: m.tall, lead: watch.r?.id } : null;
 }
 /** Whether today's camera has a crab to show: a crab that is out now, the lens close to it, looking at it, in the open and nothing
@@ -325,12 +327,12 @@ function cam2Take(dt: number, t: number) {
   const onAir = T && r && cur?.residents && !fleet.bridge && !watch.sky && !watch.pov && !opening, talk = liveUi?.talking?.() ?? false, ring = onAir ? cam2Fire() : null, turn2 = (k: number) => Math.sin(t / 60 * TAU2) * k;
   // (the gathering, whoever's camera it is: across the fire, near and low, two or three faces in it)
   if (ring && (!watch.place || watch.place === 'house' || watch.place === 'fire') && (watch.place || ring.who.some((q) => q.id === r.id))) { const s = cam2.fire.step(ring, dt, talk); if (s) { key = 'gather'; q = cam2Sway({ ...s, yaw: s.yaw + turn2(0.012) }, t); cam2.scene = { key, who: ring.who as any[] }; cam2.rig.who = null; } }
-  else if (ring) cam2.fire.ahead(ring, dt); else cam2.fire.now = null;
+  else if (ring) cam2.fire.ahead(ring, dt); else cam2.fire.off();
   // (the house, off the air: the place for whoever is about it now, ready for the cut)
-  if (cur?.residents && T && (watch.place !== 'house' || fleet.bridge)) { cam2.home.now = null; const a = fleet.bridge || !ring ? cam2Home(fixedCams.at.house) : null; if (a) cam2.home.ahead(a, dt, 0.2); }
+  if (cur?.residents && T && (watch.place !== 'house' || fleet.bridge)) { cam2.home.off(); const a = fleet.bridge || !ring ? cam2Home(fixedCams.at.house) : null; if (a) cam2.home.ahead(a, dt, 0.2); }
   if (onAir && !q) {
     if (watch.place) {
-      const p = cam2Place(watch.place), at = watch.place === 'house' ? cam2AtWork(p) : null, I = cam2.into; if (I.t0 !== fixedCams.t0 || I.who !== at) { I.t0 = fixedCams.t0; I.who = at; I.t = 0; I.on = false; }
+      const p = cam2Place(watch.place), at = watch.place === 'house' ? cam2AtWork(p) : null, I = cam2.into; if (I.t0 !== fixedCams.t0 || I.who !== at) { I.t0 = fixedCams.t0; I.who = at; I.t = I.gap = 0; I.on = false; I.at = at ? { x: at.pos.x, z: at.pos.z } : null; } else I.gap += dt;
       // (the house with someone at work before it: a look at the whole, and then in to whoever it is, its face to us; the island's programme goes on as it did)
       if (at) { I.t += dt; const s = cam2.rig.step(cam2Who(at), dt, [], liveUi?.talking?.() ?? false); if (s && (I.on || I.t > CUT_IN && (cam2.rig.now?.parts?.face ?? 0) > 0.45)) { I.on = true; key = at.id; q = cam2Sway(s, t); } }
       if (!q && watch.place === 'house') { const a = cam2Home(p), s = a && cam2.home.step(a, dt, talk); if (s) { key = 'house'; q = cam2Sway({ ...s, yaw: s.yaw + turn2(0.012) }, t); cam2.scene = { key, who: a!.who as any[] }; } }
