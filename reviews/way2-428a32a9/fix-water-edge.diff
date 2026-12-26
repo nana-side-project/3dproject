@@ -1,0 +1,11 @@
+--- wf2/src/robots/residents.ts	2026-12-26 17:53:46.500980822 +0000
++++ r2waysk/src/robots/residents.ts	2026-12-26 18:17:28.058896501 +0000
+@@ -3267,7 +3267,7 @@
+     // under a metre wide; Lantern, living in the house, was shut in by its walls — life-run 2026-10-09)
+     if (!fast && inHouseWay(r.pos.x, r.pos.z)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }
+     else if (!fast && onPierWay(r.pos.x, r.pos.z) && onPierWay(tx, tz)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }   // (along the pier: straight)
+-    else if (!fast && ((G(r.pos.x, r.pos.z) > 0.2 && G(tx, tz) > 0.2) || swimWay)) {
++    else if (!fast && (((G(r.pos.x, r.pos.z) > 0.2 || (r.sp.swims && !!r.path)) && G(tx, tz) > 0.2) || swimWay)) {
+       const P = r.path;
+       // (come to the last of a way to one who has walked on and stopped, less than the four metres off that would have it planned
+       // again: planned again from here, not stood at its old end until it gave up after 300 s; science on #221, 12/25. A second

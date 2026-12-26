@@ -1,0 +1,6 @@
+import './node-land';
+import { R, step, S0 } from './zz-rv-way-setup';
+const G = R.pierHost.G, K = R.list.find((r: any) => r.id === 'kame'); S0.sim = Date.parse('2026-11-13T11:18:00+09:00'); step(1);
+for (const [x,z,tx,tz] of [[267.1,41.7,275.9,38.4],[267.9,41.7,301.5,22.4],[268,42,268.8,38.7],[268,42,230,10]]) for (const DT of [0.05, 1/30]) for (const hd of [0,3]) { const r = K; r.pos.set(x, G(x, z), z); r.talk = r.resume = r.path = r.goal = r.went = undefined; r.blocked = 0; r.wet = false; r.hunger = 0.1; r.sleepy=0.1; r.head=hd; r.mo.noWay = []; r.mo.lastPlan = r.mo.search = undefined; r.mo.forTask = undefined;
+ const t: any = K.task = { kind: 'wander', x: tx, z: tz, act: 'look', dur: 50, t: 0, arrived: false }; let s=0,last=0,px=x,pz=z,best=0,bx=0,bz=0; const q=performance.now(); for(;s<1900&&K.task===t&&!t.arrived&&performance.now()-q<20e3;s+=DT){K.hunger=0.1;step(DT);if(Math.hypot(K.pos.x-px,K.pos.z-pz)>1.5){px=K.pos.x;pz=K.pos.z;last=s;} if(s-last>best){best=s-last;bx=px;bz=pz;}} console.log(x,z,'->',tx,tz,'dt',DT.toFixed(3),'head',hd,t.arrived?'arrived':K.task===t?'on':'ended '+K.went,s.toFixed(0),'s; longest stand',best.toFixed(0),'near',bx.toFixed(1),bz.toFixed(1)); }
+process.exit(0);

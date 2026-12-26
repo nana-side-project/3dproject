@@ -1,0 +1,13 @@
+1 the pier's way, landing to the deck's end: ground one walks on all along: lowest 0.89 m, 8.0 m ok
+1 Dot, a plank in hand, from home to the deck's end: the seventh plank laid: deck 7, frames mean 1.0 ms ok
+2 a place walled round: no way to it: went no way, tried 113 times ok
+2 not looked for again for a while: one slow frame in two minutes of tries, not one every five seconds: 3 frames over 150 ms, worst 425 ms, mean 11.0 ms FAIL
+3 the pier walled off: the deck task set aside after three tries: no way to the deck's end 3 times in twenty minutes, set aside true ok
+3 other work chosen, the frames light: 7 other tasks (deck, look, wander), mean 2.4 ms, 4 slow ok
+4 off the deck by its landing, a trunk there: Lantern to the shore with its stone, and lays it, within a minute: laid in 9 s, at t 0.27 on the pier's line, holding nothing ok
+5 its legs held, half an hour not a step nearer: given up as held up, the place noted, then set aside: 「見る1：進めなかった」 true; noted 1 time(s) after half an hour, set aside true a moment later ok
+5 three times held up in one place: it works itself free of it: 3 of 3 given up as held up (見る1：進めなかった（進めなかった） / 見る2：進めなかった（進めなかった） / 見る3：進めなかった（進めなかった）); then 0.60 m from where it stood ok
+5 a slow walk that runs out of time: only that, nothing noted: 「遠くを見る：時間がかかりすぎた」 true; 17.5 m on in the half hour; noted 0 ok
+6 four planks and one post: no fifth plank laid over nothing; with the posts up, it is: with one post 4 planks; with four, 5 ok
+
+1 FAILED

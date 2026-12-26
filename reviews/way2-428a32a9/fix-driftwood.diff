@@ -1,0 +1,39 @@
+--- wf2/src/robots/solids.ts	2026-12-26 17:53:46.500980822 +0000
++++ r2way/src/robots/solids.ts	2026-12-26 18:11:35.637389672 +0000
+@@ -10,7 +10,7 @@
+ // to reach something (approach) — never its middle, which is inside it.
+ 
+ export type SolidKind = 'trunk' | 'rock' | 'driftwood' | 'post' | 'bench' | 'shelf' | 'pile' | 'fire';
+-export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number }
++export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number; g?: number }
+ /** A body: radius r (m, with what it carries), standing y0..y1, stepping over anything no higher than step above its feet. */
+ export interface Body { r: number; y0: number; y1: number; step: number }
+ /** Solids within rad of (x, z), handed to out (a source may be the forest's trees, worked out cell by cell as asked). */
+@@ -42,7 +42,7 @@
+   hit(x: number, z: number, b: Body, fy: number): Solid | null {
+     let got: Solid | null = null, worst = 0;
+     this.each(x, z, b.r + 1.5, (s) => {
+-      if (s.y1 <= fy + b.step || s.y0 >= fy + b.y1) return;   // (low enough to step over; or overhead)
++      if (s.y1 <= (s.g ?? fy) + b.step || s.y0 >= fy + b.y1) return;   // (low enough to step over; or overhead)
+       const d = Math.hypot(s.x - x, s.z - z), over = s.r + b.r - d;
+       if (over > worst) { worst = over; got = s; }
+     });
+--- wf2/src/robots/residents.ts	2026-12-26 17:53:46.500980822 +0000
++++ r2way/src/robots/residents.ts	2026-12-26 18:11:35.642084090 +0000
+@@ -1321,6 +1321,7 @@
+   const bodyOf = (r: Resident): Body => { const b = BODY[r.id]; return r.holding === 'wood' && r.model.carry ? { ...b, r: Math.max(b.r, 0.38) } : b; };
+   // what cannot be gone through: the island's (ocean/shore.ts: trunks, rocks, driftwood) and what has been built here
+   const solids: Solids = T.solids ?? new Solids();
++  for (const c of (solids as any).cells.values()) for (const o of c) if (o.kind === 'driftwood') o.g ??= L.h(o.x, o.z);
+   let builtKey = '', built: Solid[] = [], settled = false, lookT = 0, still = false;
+   solids.changing(() => {
+     // (worked out again only when something has been built or taken down)
+@@ -4886,7 +4887,7 @@
+ 
+   (res as any).huskDev = huskDev;
+   (res as any).walkCost = walkCost; (res as any).setSeaAt = (f: (ms: number) => number) => { seaAt = f; seaMs = NaN; };   // (for checks: the way on foot, and a sea to try it with)
+-  (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)
++  (res as any).BODYX = BODY; (res as any).pierHost = { at: pierAt, along, G, plankStand, landing: pierLanding, onDeck, drawPier }; (res as any).noWayHost = { at: noWayAt, setAside };   // (for checks: the pier's way, and the places no way was found to)
+   (res as any).huskSites = () => husk.sites(); (res as any).huskRepool = (was: { id: string; x: number; z: number }) => tidePool(was.x, was.z);   // (the pool's place, for checks)   // (the developer's record of the science side's refusals: read by checks, never by a resident)
+   (res as any).huskHost = husk;     // (for checks: what the husk work offers whom, now)
+   (res as any).sailHost = sail;     // (and the sail's)

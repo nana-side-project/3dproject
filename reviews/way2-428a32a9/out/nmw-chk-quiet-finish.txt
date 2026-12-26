@@ -1,0 +1,7 @@
+1 a change of size draws nothing: 0 draws ok
+1 a change of tier draws nothing: 0 draws ok
+2 the glow's chain kept through a change of size:  ok
+2 each tier's pictures as it asks:  ok
+3 quietly: drawn elsewhere, put back though it throws: 0 draws ok
+
+all ok
