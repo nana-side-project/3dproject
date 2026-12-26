@@ -1019,7 +1019,7 @@ function overBench(s: Snap, c: Chan) {
   const hip = c[CH.bodyPitch], back = hip + c[CH.chestPitch], nk = back + c[CH.neckPitch], face = nk + c[CH.headPitch], joint = REST.hip + c[CH.bodyY] + (REST.chest - REST.hip) * Math.cos(hip) + 0.264 * Math.cos(back) + 0.064 * Math.cos(nk);
   // (how far down the face may point for the chin to clear the work: soft, so that nothing stops short)
   const over = joint - (w.at.y - s.y + CLEAR), most = clamp(Math.asin(clamp((over + CHIN.y) / CHIN.z, -0.6, 0.9)), -0.12, 0.5), d = face - most, cut = d > 0.12 ? d : d < -0.12 ? 0 : (d + 0.12) ** 2 / 0.48, give = Math.min(cut, 0.6) * lifted;
-  c[CH.neckPitch] -= give * 0.35; c[CH.headPitch] -= give * 0.65; c[CH.eyeY] = clamp(c[CH.eyeY] + give * 0.9, -1, 1);
+  c[CH.neckPitch] -= give * 0.35; c[CH.headPitch] -= give * 0.65; c[CH.eyeY] = clamp(c[CH.eyeY] - give * 1.6, -1, 1);
 }
 function workOf(s: Snap, host: Host): Work | null {
   if (!ACTS[s.kind]) return null; const y = host.ground(s.tx, s.tz), R = (stand: number, cap: number, thing: string, at: V3, q: Work['q'] = IDQ, tool: string | null = null, appears: 'now' | 'fly' = 'now', side = 0): Work => ({ thing, at, q, grips: [{ p: side ? aside(s, at, side) : at, along: v3(1), out: v3(0, 1), r: 0.05, as: 'under' }], mark: null, count: 0, tool, stand, cap, appears });
