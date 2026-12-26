@@ -2766,13 +2766,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       knowledge: a.knowledge, results: a.results, options: opts, hits: a.values.hits(6), metrics: metricsOf(r),
     };
   }
-  // (something new it has just seen: told to the acting once, not at every look while it is on its mind)
-  const struckBy = new WeakMap<Agent, string>();
-  function struck(r: Resident, a: Agent) { if (!acting || struckBy.get(a) === a.why) return; struckBy.set(a, a.why); acting.saw(r); }
   // its own next step, as a task (undefined: it has nothing of its own in mind, the habits below decide)
   function agentTask(r: Resident): Task | null | undefined {
     const a = agentOf(r); if (!a) return undefined;
-    a.look(observe(r)); if (a.struck) struck(r, a);
+    if (a.look(observe(r))) acting?.saw(r);
     const opts = optionsFor(r, a), step = (acting?.cause(r, a.why), a).next(opts, () => brainInput(r, a, opts), clockMs, Date.now());
     flushMind(r, a);
     if (step === 'ponder') return task('ponder', [r.pos.x, r.pos.z], 'look', 0.5, { arrived: true });   // (asked again each half second: on as soon as the thought is in)
@@ -4383,11 +4380,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (tries >= 3) failRequest(q, '何度か届けに行ったが、渡せなかった');
         else if (clockMs - q.at > 60 * 60e3) failRequest(q, '時間がたっても、届けられなかった');
       }
-      if ((lookT -= dt) < 0) { lookT = 1; for (const r of list) { const a = agentOf(r); if (!a || r.act === 'sleep' || r.talk) continue; a.look(observe(r)); if (a.struck) struck(r, a);
+      if ((lookT -= dt) < 0) { lookT = 1; for (const r of list) { const a = agentOf(r); if (!a || r.act === 'sleep' || r.talk) continue; if (a.look(observe(r))) acting?.saw(r);
         // (at the tide pool, it sees how the husks lying there are: only when it is there; noted once, as it changes)
         { const p = husk.sites().pool, seen = husk.lookIntoPool(r.id, Math.hypot(r.pos.x - p.x, r.pos.z - p.z) <= POOL_REACH_M ? 'here' : 'away', clockMs); if (seen) act(r, 'got', `潮だまりの殻を見た：${seen}`); }
         { const seen = cord.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `縄の作業場を見た：${seen}`); }
-        if (village.raft.parts >= RAFT_N) { const seen = sail.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `帆の作業場を見た：${seen}`); } if (a.struck && r.task && !r.task.arrived && r.task.opt) { report(r, r.task, 'interrupted', '気になるものが見えた'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; } } }
+        if (village.raft.parts >= RAFT_N) { const seen = sail.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `帆の作業場を見た：${seen}`); } if (a.struck && r.task && !r.task.arrived && r.task.opt) { a.struck = false; report(r, r.task, 'interrupted', '気になるものが見えた'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; } } }
       for (const r of list) dayStart(r);
       if (!still) for (const r of list) step(r, dt, false);   // (still: posed for a photograph, nobody moves on)
       for (const r of list) if (r.sayUntil && clockMs >= r.sayUntil) { r.sayUntil = 0; if (!r.talk) r.saying = ''; }
