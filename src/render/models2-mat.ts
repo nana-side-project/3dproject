@@ -254,7 +254,10 @@ void main(){
   // under a roof, on a wall's lee or in the thick of the leaves. ground2.ts goes by the same rain)
   float wt = 0.0;
   #ifndef M_GLASS
-  { wt = s2Wet() * smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V); A *= mix(vec3(1.0), uM2.z > 0.001 ? vec3(0.60, 0.70, 0.56) : vec3(0.56, 0.57, 0.60), wt * (uM2.z > 0.001 ? 1.0 : smoothstep(0.25, 0.8, uM2.x))); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
+  { bool lf = uM2.z > 0.001; float bare = lf ? 1.0 : smoothstep(0.15, 0.55, uM2.x);
+    wt = s2Wet() * (lf ? smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V) : smoothstep(0.08, 0.42, all) * smoothstep(-0.8, 0.0, ng.y) * smoothstep(0.03, 0.26, V));   // (it runs down posts and walls too, and the eaves drip)
+    if (!lf) A = mix(A, vec3(dot(A, vec3(0.3, 0.55, 0.15))), 0.22 * wt * bare);
+    A *= mix(vec3(1.0), lf ? vec3(0.60, 0.70, 0.56) : vec3(0.36), wt * bare); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
   #endif
   float vis = l2Vis(vWp, ng, 0.05 * step(0.001, uM2.z), 1.0), tr = uM2.z;
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));

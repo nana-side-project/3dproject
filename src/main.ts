@@ -465,13 +465,18 @@ function fleetPlace(p: Pose) {
 }
 /** Where the plants seen through are worked out to (#155): the head, middle and feet of the one watched; none in its eyes
  *  (pov) or with none watched. */
+/** (look 2) Where a resident's face is drawn, and the middle under it: at the bench it walks to and fro while the island's own number stays, and a bush hid half of it. */
+function drawnAt(r: any): THREE.Vector3[] {
+  const A = (cur?.residents as any)?.acting, look: THREE.Object3D | undefined = cam2 && A?.drawnFace?.(r.id) != null ? A.actors?.get(r.id)?.body?.marks?.at_look?.node : undefined; if (!look) return [];
+  const e = look.getWorldPosition(new THREE.Vector3()); return [e, new THREE.Vector3(e.x, (e.y + r.pos.y) / 2, e.z)];
+}
 function ghostAsk(r: any): (() => THREE.Vector3[]) | null {
   if (watch.sky) return null;   // (from the sky, nothing is seen through)
-  if (cam2?.scene) { const l = cam2.scene.who; return () => l.flatMap((o) => { const e = o.pos; return [new THREE.Vector3(e.x, e.y + 0.3, e.z), new THREE.Vector3(e.x, e.y + (o.sp?.living ? 0.5 : 0.95), e.z)]; }); }   // (look 2, several at once: all of their faces)
+  if (cam2?.scene) { const l = cam2.scene.who; return () => l.flatMap((o) => { const e = o.pos; return [...drawnAt(o).slice(0, 1), new THREE.Vector3(e.x, e.y + 0.3, e.z), new THREE.Vector3(e.x, e.y + (o.sp?.living ? 0.5 : 0.95), e.z)]; }); }   // (look 2, several at once: all of their faces)
   if (watch.place && cam2?.into.on) r = cam2.into.who;   // (look 2, gone in from the whole to the one at work there)
   else if (watch.place) { const p = fixedCams.at[watch.place]; return p ? () => [new THREE.Vector3(p.lx, p.ly - 0.6, p.lz), new THREE.Vector3(p.lx, p.ly, p.lz), new THREE.Vector3(p.lx, p.ly + 1.2, p.lz)] : null; }   // (a place: the thing itself)
   if (!r || watch.pov || !cur?.residents) return null;
-  return () => { const f = r.pos, e = cur!.residents!.sense(r).eye; return [new THREE.Vector3(f.x, f.y + 0.15, f.z), new THREE.Vector3((f.x + e.x) / 2, (f.y + e.y) / 2, (f.z + e.z) / 2), e]; };
+  return () => { const f = r.pos, e = cur!.residents!.sense(r).eye; return [...drawnAt(r), new THREE.Vector3(f.x, f.y + 0.15, f.z), new THREE.Vector3((f.x + e.x) / 2, (f.y + e.y) / 2, (f.z + e.z) / 2), e]; };
 }
 function fleetCutNow(r: any, p: Pose) {
   fleet.bridge = null;

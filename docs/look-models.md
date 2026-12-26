@@ -140,11 +140,13 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 ## 光・空・天気・顔 / Light, sky, weather and faces (look 2)
 
 - **Noon.** The sun is pale gold and strong, the shade a light, cool grey: `land2Sky`: the share of the sky (`sk`, light2.ts). Under a crown landLit (shore.ts) lets round, soft flecks of sun by (`g2Crown`), which the shadow map is too coarse for. Past 15 to 34 m the shade of clouds goes slowly over the woods (`l2Vis`). A little haze lies between near and far on the island too (`s2Haze`).
-- **Low sun.** The table `KEYS` (sky2.ts) runs from gold at the sun to blue-mauve overhead and away from it. After a change run `tools/lab/sky-steps.ts` (no step may be seen as the sun goes down) and `sky-light.ts` (an overcast is never brighter than a clear sky).
+- **Low sun.** The table `KEYS` (sky2.ts) runs from gold at the sun to a peach away from it and a soft mauve overhead. After a change run `tools/lab/sky-steps.ts` (no step may be seen as the sun goes down) and `sky-light.ts` (an overcast is never brighter than a clear sky).
 - **Rain.** `uS2Fin` opens the picture under a full overcast; wet sand is darker without turning brown. A puddle has a soaked margin and gives little of the sky back where it is looked at from above.
+- **Rain on made things** (models2-mat.ts). Thatch, boards, posts and walls darken to about a third of their light and lose some of their yellow; it runs down upright faces too.
+- **A lamp's haze** (`beamMat`, acting/soles.ts) takes the way its cone faces from the place on it, not from the cone's points: those gave it rays and a hard edge.
 - **The sea.** Beyond some 10 m single points of sun come and go in the water below the sun or moon (sea2.ts), by the picture's own grid and the island's clock.
 - **Dot at the bench** (`overBench`, acting/dot.ts): when his chin would come down to the work he lifts his head and looks with his eyes; hands and body stay as the job set them.
-- **Kamemaru's lids** are turned to hang to the outside while half shut (`lidTurn.kind`). Rakko's brown is lifted by night only.
+- **Kamemaru's lids** are turned to hang to the outside while half shut (`lidTurn.kind`). Rakko's brown is lifted by night only. Rakko eats, grooms and shivers upright on dry ground; on its back only where there is water.
 - **Words on the live page** have a closer shadow and a wider, softer haze with look 2, the darker the more goes on behind them (`sample`, src/live/live.ts; `#live.look2`).
 
 ## Chance in the published page

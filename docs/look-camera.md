@@ -83,6 +83,8 @@ The flat ring on the ground where the watched one is heading (residents.ts `mark
 
 A bush close before the lens is not drawn (`src/ocean/ghost.ts`), but kept its full shadow: a black stain on the sand with nothing over it. With look 2 its shadow and its soft shade now thin with it, to broken flecks, as slowly as the plant itself goes. So nothing pops.
 
+A tree's boughs reach past the upright cylinder it is kept as, and the lens stood among them. With look 2 the models' own points are asked as well (`branchBefore`): a bough or leaf within 0.8 m before the lens (1.2 m while it is left out), or wood across the line to the face. And the line goes to the face as it is *drawn* (`drawnAt`, main.ts): at the bench Dot walks to and fro, off the island's own number for him.
+
 ## What the page itself shows (`tools/lab/cam2-film.cjs`)
 
 Four minutes each of the stream's own page, by its own choice, before this round (695b0c2a) and after. "Readable": a face in the picture within 70° of the lens and at least 7 % of its height large. The first twelve seconds are left out.

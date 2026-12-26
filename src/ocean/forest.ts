@@ -13,7 +13,7 @@ import { many, type Many, type ManyOpts } from '../render/models2';
 import { mat, COMMON } from '../render/common';
 import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
-import { GHOST_VS, GHOST_FS, ghostable, type Ghosts, type GhostPlant } from './ghost';
+import { GHOST_VS, GHOST_FS, ghostable, branchBefore, type Ghosts, type GhostPlant } from './ghost';
 import type { PlantCull } from './plant-cull';
 
 const CELL = 40;
@@ -356,7 +356,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       m.count = list.length; m.instanceMatrix.needsUpdate = true; n += list.length; cull?.refill(m);
       // (each drawn tree, for seeing it through: its trunk and crown as an upright cylinder, the crown about as wide as it
       // is drawn — its matrix's sideways scale)
-      if (ghosts) list.forEach((t, i) => ghostList.push({ mesh: m!, i, key: tkey(t) + '/' + t.g, x: t.x, z: t.z, y0: t.y, y1: t.y + t.h, r: Math.max(0.6, 0.5 * Math.hypot(t.m[0], t.m[1], t.m[2])), g: 0, t: 0 }));
+      if (ghosts) list.forEach((t, i) => ghostList.push({ mesh: m!, i, key: tkey(t) + '/' + t.g, x: t.x, z: t.z, y0: t.y, y1: t.y + t.h, r: Math.max(0.6, 0.5 * Math.hypot(t.m[0], t.m[1], t.m[2])), g: 0, t: 0, ...(models && t.g < SHRUB ? { reaches: (eye: THREE.Vector3, pts: THREE.Vector3[], held: boolean) => { const s = bank[t.g]?.points(model(t.g).state as string); return !!s && branchBefore(s, t.m, eye, pts, held ? 1.2 : 0.8); } } : {}) }));
     });
     count = n;
     if (ghosts) ghosts.setMoving(ghostList);

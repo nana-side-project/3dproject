@@ -377,6 +377,15 @@ const crowds = new Set<Many>();
 const crowdDraws = new Map<string, { draw: Draw; users: number }>(), stale = new Set<Draw>();
 const drawFor = (m: Model, state: string, o: ManyOpts) => { const key = keyOf(m, state, o); let d = crowdDraws.get(key); if (!d) crowdDraws.set(key, d = { draw: new Draw(m, state, o, o, `${m.id} ${state}`), users: 0 }); d.users++; return d.draw; };
 const drawLeft = (d: Draw) => { for (const [k, q] of crowdDraws) if (q.draw === d) { if (--q.users > 0) stale.add(d); else { crowdDraws.delete(k); stale.delete(d); d.free(); } } };
+const CELL_P = 0.02, sampled = new WeakMap<Draw, { wood: Float32Array; leaf: Float32Array }>();
+function pointsOf(d: Draw) {
+  let o = sampled.get(d); if (o) return o; const out = [[], []] as number[][], had = [new Set<number>(), new Set<number>()], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), near = new Set(d.lists[0]?.meshes.map((m) => m.geometry) ?? []);
+  for (const q of d.ps) { if (!near.has(q.geo)) continue; const P = q.geo.attributes.position, I = q.geo.index, leaf = (q.mat as THREE.ShaderMaterial).uniforms?.uM2?.value.z > 0 ? 1 : 0; if (!I) continue;
+    const put = (x: number, y: number, z: number) => { const k = (Math.round(x / CELL_P) + 512) * 1048576 + (Math.round(y / CELL_P) + 512) * 1024 + Math.round(z / CELL_P) + 512; if (had[leaf].has(k)) return; had[leaf].add(k); out[leaf].push(x, y, z); };
+    for (let i = 0; i < I.count; i += 3) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)); c.fromBufferAttribute(P, I.getX(i + 2)); const n = Math.min(24, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / CELL_P));
+      for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) { const s = u / n || 0, t = v / n || 0, r = 1 - s - t; put(a.x * r + b.x * s + c.x * t, a.y * r + b.y * s + c.y * t, a.z * r + b.z * s + c.z * t); } } }
+  sampled.set(d, o = { wood: new Float32Array(out[0]), leaf: new Float32Array(out[1]) }); return o;
+}
 export class Many {
   /** @internal */ parts: Part[] = []; private chunks: Chunk[] = []; private n = -1; private ver = -1; private hv = 0; private was = new Map<THREE.Object3D, number>(); private of = new Uint8Array(0); private idx = new Int32Array(0); private size = new Float32Array(0); private mid = new Float32Array(0); private code = new Uint8Array(0); private want = new Uint8Array(0); private lods = new Map<THREE.Camera, Levels>(); private lod: Levels | null = null; private keys: number[] = []; private painted = -1; private E = new Float32Array(16);
   shown = false; private building = false; private model: Model | null = null; private dead = false;
@@ -461,6 +470,8 @@ export class Many {
   }
   /** What instance i casts its shadow with far off, for whoever keeps the far shadows' list (light2.ts look2Far); null: today's. */
   caster(name: string) { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p?.draw.shade[0] ?? null; }
+  /** Points on the near shape of a state, in its own axes, one to a small cell: its wood and its leaves (ocean/ghost.ts: is a branch before the lens?). Null: not here yet. */
+  points(name: string): { wood: Float32Array; leaf: Float32Array } | null { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p ? pointsOf(p.draw) : null; }
   drop() { this.dead = true; crowds.delete(this); for (const p of this.parts) { drawLeft(p.draw); p.shade?.free(); p.holder?.removeFromParent(); p.holder?.dispose(); } this.parts = []; this.today(); this.shown = false; }
 }
 /** Draw each instance of an InstancedMesh of today's as a model; it goes on being filled and read as before. then: once shown. */

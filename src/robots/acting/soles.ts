@@ -44,8 +44,11 @@ export class Soles {
 /** The light a lamp throws through the air: a haze thickest down its middle, thinning out along its way and gone before it meets
  *  the ground (the sand is lit by the lamp itself), so that no edge of the cone is ever seen. */
 export function beamMat(color: number) {
-  const m = mat(/* glsl */ `varying vec3 vWp; varying vec3 vN; varying float vT; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = mat3(modelMatrix) * normal; vT = uv.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    /* glsl */ `varying vec3 vWp; varying vec3 vN; varying float vT; uniform vec3 uBeamC; uniform float uBeamK; uniform float uBeamY;
-void main(){ float e = abs(dot(normalize(vN), normalize(cameraPosition - vWp))); gl_FragColor = vec4(uBeamC * uBeamK * e * e * vT * vT * smoothstep(0.02, 0.3, vWp.y - uBeamY) * smoothstep(0.5, 2.2, distance(cameraPosition, vWp)), 0.0); }   // (none right before the lens: it lay as a pale stain over a corner of the picture)`, { uniforms: { uBeamC: { value: new THREE.Color(color) }, uBeamK: { value: 0 }, uBeamY: { value: 0 } } });
+  const m = mat(/* glsl */ `varying vec3 vWp; varying vec3 vL; varying float vT; varying mat3 vM; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vL = position; vM = mat3(modelMatrix); vT = uv.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    /* glsl */ `varying vec3 vWp; varying vec3 vL; varying float vT; varying mat3 vM; uniform vec3 uBeamC; uniform float uBeamK; uniform float uBeamY;
+void main(){
+  // (which way the cone faces, from the place on it and not from its points: at the tip those jumped from side to side, and the haze had rays and a hard edge. And none where it leaves the lamp: it lay over its own face)
+  float rho = max(length(vL.xz), 1e-4); vec3 n = normalize(vM * vec3(vL.x / rho, rho / max(-vL.y, 1e-3), vL.z / rho));
+  float e = max(0.0, abs(dot(n, normalize(cameraPosition - vWp))) - 0.16) / 0.84; gl_FragColor = vec4(uBeamC * uBeamK * 1.3 * e * e * vT * vT * (1.0 - smoothstep(0.72, 0.98, vT)) * smoothstep(0.02, 0.3, vWp.y - uBeamY) * smoothstep(0.5, 2.2, distance(cameraPosition, vWp)), 0.0); }   // (none right before the lens: it lay as a pale stain over a corner of the picture)`, { uniforms: { uBeamC: { value: new THREE.Color(color) }, uBeamK: { value: 0 }, uBeamY: { value: 0 } } });
   Object.assign(m, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.name = 'beam'; return m;
 }
