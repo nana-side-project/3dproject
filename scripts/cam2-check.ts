@@ -16,6 +16,8 @@ import { Camera2, hearthSolids, HOLD, turn, wallSolids, type World2 } from '../s
 import { REST2, Stage2, type Ask } from '../src/live/scene2';
 import type { Solid, Who } from '../src/live/fleet';
 
+// (the search stops by the clock, 0.35 ms a frame: here the clock goes on by a fixed step at every look, so that a busy machine does not change the answer)
+{ let ms = 0; performance.now = () => (ms += 0.02); }
 let bad = 0; const want = (what: string, ok: boolean, got: unknown = '') => { if (!ok) bad++; console.log(`${what}: ${got} ${ok ? 'ok' : 'FAIL'}`); };
 const solids = (list: Solid[]) => ({ each: (x: number, z: number, rad: number, f: (s: Solid) => void) => { for (const s of list) if (Math.abs(s.x - x) < rad + s.r && Math.abs(s.z - z) < rad + s.r) f(s); } });
 const trunk = (x: number, z: number, r = 0.3): Solid => ({ x, z, r, y0: 0, y1: 9, kind: 'trunk' });
