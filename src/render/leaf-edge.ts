@@ -7,7 +7,7 @@
 //  - 1 naupaka, 2 テリハボク, 3 tree heliotrope, 4 ハスノハギリ, 5 ガジュマル, 6 オオハマボウ (a heart, its foot in the notch),
 //    7 a fern's leaflet, 8 a leaf far off (one triangle, its corners taken off), 9 a frond far off, its leaflets in rows.
 export const LEAF_EDGE = /* glsl */ `
-const vec4 LE[7] = vec4[7](vec4(1.526, 1.55, 0.5, 0.030), vec4(1.232, 0.65, 0.65, 0.035), vec4(1.686, 1.45, 0.65, 0.030), vec4(1.03, 0.4, 0.7, 0.0), vec4(1.192, 0.6, 0.75, 0.035), vec4(0.93, 0.24, 0.74, 0.0), vec4(0.782, 0.25, 0.45, 0.0));
+const vec4 LE[7] = vec4[7](vec4(1.526, 1.55, 0.5, 0.030), vec4(1.232, 0.65, 0.65, 0.035), vec4(1.686, 1.45, 0.65, 0.030), vec4(1.03, 0.4, 0.7, 0.0), vec4(1.192, 0.6, 0.75, 0.035), vec4(0.97, 0.38, 0.60, 0.0), vec4(0.782, 0.25, 0.45, 0.0));
 // p.x along the leaf, p.y across (-1..1 at the widest), p.z above 0 inside its edge
 vec3 leafAt(vec2 uv){
   float y = 1.0 - uv.y, k = floor(y), t = clamp((y - k - 0.01) / 0.98, 0.0, 1.0), u = (fract(uv.x * 4.0) - 0.5) / 0.46, f;

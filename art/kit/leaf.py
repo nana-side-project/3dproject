@@ -44,7 +44,7 @@ def fine(bag,P,Dr,Up,L,W,bend,cup,colm,tint,shape,kr=(6,2),soft=None,lean=.2,ran
     t=np.repeat(tint[:,None],m,1)*(1-.10*np.exp(-(u/.10)**2)*(1-v))[...,None]; bag.add(a,f,uv.reshape(-1,2),t.reshape(-1,3),nr.reshape(-1,3),sw.reshape(-1,4))
 # ---- leaves whose outline is cut by the shader (src/render/leaf-edge.ts has the same numbers: change both). The points only carry the bend and the hollow of the
 # blade; they lie just outside the outline, so a leaf of two triangles is as round as one of twelve, and its shadow is still a leaf's.
-LE=dict(scae=(1,1.526,1.55,.5,.030),calo=(2,1.232,.65,.65,.035),helio=(3,1.686,1.45,.65,.030),hern=(4,1.03,.40,.70,.0),fig=(5,1.192,.6,.75,.035),hau=(6,.93,.24,.74,.0),pinna=(7,.782,.25,.45,.0))
+LE=dict(scae=(1,1.526,1.55,.5,.030),calo=(2,1.232,.65,.65,.035),helio=(3,1.686,1.45,.65,.030),hern=(4,1.03,.40,.70,.0),fig=(5,1.192,.6,.75,.035),hau=(6,.97,.38,.60,.0),pinna=(7,.782,.25,.45,.0))
 def half(shape,t): _,k,a,b,s=LE[shape]; t=np.asarray(t,float); return k*np.maximum(t,1e-4)**a*np.maximum(1-t,1e-4)**b+s*(1-t)**6
 _hull={}
 def hull(shape,rows):
