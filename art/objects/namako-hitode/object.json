@@ -1,0 +1,76 @@
+{
+ "id": "namako-hitode",
+ "lane": "J",
+ "name": "ナマコとアオヒトデ (black sea cucumber, blue starfish)",
+ "builder": "src/ocean/build.ts:1122 cucumberGeo, :1129 starfishGeo",
+ "note": "Both carry their own colour (the island tints them today: black and blue; leave the tint white). No far level: they are gone from sight before that.",
+ "states": {
+  "cucumber": {
+   "frozen": {
+    "min": [
+     -0.165,
+     0.005,
+     -0.05827
+    ],
+    "max": [
+     0.165,
+     0.071,
+     0.03542
+    ],
+    "tol": 0.002
+   },
+   "without": [
+    "far",
+    "shadow"
+   ]
+  },
+  "star": {
+   "frozen": {
+    "min": [
+     -0.10852,
+     0,
+     -0.12758
+    ],
+    "max": [
+     0.13414,
+     0.028,
+     0.12758
+    ],
+    "tol": 0.002
+   },
+   "without": [
+    "far",
+    "shadow"
+   ]
+  }
+ },
+ "old": {
+  "cucumber": {
+   "from": "src/ocean/build.ts",
+   "get": "cucumberGeo(3)",
+   "tint": "4a4642"
+  },
+  "star": {
+   "from": "src/ocean/build.ts",
+   "get": "starfishGeo()",
+   "tint": "2957db"
+  }
+ },
+ "triangles": {
+  "near": 600,
+  "mid": 120
+ },
+ "upto": {
+  "near": 5
+ },
+ "materials": 2,
+ "bytes": 400000,
+ "stage": {
+  "scale": 0.22,
+  "sample": "Rock"
+ },
+ "sources": [
+  "atra and linckia pictures: own (sango-eda/pictures.py)",
+  "shapes: own, after Holothuria atra and Linckia laevigata"
+ ]
+}

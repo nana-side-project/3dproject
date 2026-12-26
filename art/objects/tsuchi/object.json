@@ -1,0 +1,14 @@
+{
+ "id": "tsuchi", "lane": "G", "name": "粘土の山と塊 (dug clay: the heap by the house, the lump in the store)",
+ "builder": "src/robots/residents.ts:459-462 (yardClay), :783-795 (STORE_LOOK.raw_clay)",
+ "note": "heap: origin as today in the middle of today's ball, which the island puts .05 over the ground; do not flatten it again (today's scale .4 is in the shape). It has no floor under y -.12, where the ground hides it. lump: on the ground.",
+ "states": {
+  "heap": { "frozen": { "min": [-0.45, null, -0.45], "max": [0.45, 0.18, 0.45], "tol": 0.012 } },
+  "lump": { "frozen": { "min": [-0.22, null, -0.22], "max": [0.22, 0.221, 0.22], "tol": 0.012 } } },
+ "old": { "heap": { "from": "art/objects/tsuchi/old.js", "get": "heap()", "tint": "8a6a4c" }, "lump": { "from": "art/objects/tsuchi/old.js", "get": "lump()", "tint": "8a6a4c" } },
+ "triangles": { "near": 1500, "mid": 400, "far": 60, "shadow": 40 },
+ "upto": { "near": 6, "mid": 20 },
+ "materials": 1, "bytes": 450000, "anchors": {},
+ "stage": { "sample": "Coconut" },
+ "sources": [ "clay picture: own (paint.py in this folder)", "shape: own" ]
+}

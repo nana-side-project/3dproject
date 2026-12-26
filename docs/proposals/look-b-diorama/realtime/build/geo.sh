@@ -1,0 +1,1 @@
+cd WORK/sunB/build/scripts && ../../../bl/bin/python scene.py norender=1 save=1 >/dev/null 2>&1; cd .. && ../../bl/bin/python export2.py ${1:-192} > ../tmp/export.log 2>&1; tail -2 ../tmp/export.log | cut -c1-120; node pack.mjs raw.glb ../page/assets/scene.glb; du -sh ../page

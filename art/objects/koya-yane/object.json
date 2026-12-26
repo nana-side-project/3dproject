@@ -1,0 +1,78 @@
+{
+ "id": "koya-yane",
+ "lane": "G",
+ "name": "小屋の屋根板10枚（the ten roof boards of the hut）",
+ "note": "Parts 8-17: a, b in turn. Along x, centred. The rope round each end is its seat on the beam below: the island leaves up to 4 cm between them. The board itself has today's size, measured in build.py; the rope stands out above and below, so y is left free.",
+ "states": {
+  "a": {
+   "frozen": {
+    "min": [
+     -1.05,
+     null,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     null,
+     0.085
+    ],
+    "tol": 0.008
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -1.05,
+     null,
+     -0.085
+    ],
+    "max": [
+     1.05,
+     null,
+     0.085
+    ],
+    "tol": 0.008
+   }
+  }
+ },
+ "old": {
+  "a": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[8].geometry"
+  },
+  "b": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[9].geometry"
+  }
+ },
+ "materials": 3,
+ "stage": {
+  "sample": "Bench"
+ },
+ "sources": [
+  "driftwood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "builder": "src/robots/residents.ts:327-343",
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "bytes": 400000,
+ "shade": "part"
+}

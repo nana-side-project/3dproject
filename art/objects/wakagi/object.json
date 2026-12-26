@@ -1,0 +1,15 @@
+{
+ "id": "wakagi", "lane": "A", "name": "若木, young trees of the four kinds",
+ "builder": "src/ocean/forest.ts:228 (treeGeo young), src/robots/residents.ts:389-406",
+ "note": "Unit height, foot at the origin, as the grown ones; .9-3.2 m on the island, 2.7 m at the homestead (state hau is the one Dot clears). Grown by ../ki-teriha/grow.py.",
+ "states": {
+  "teriha": { "frozen": { "min": [-0.53578, -0.05732, -0.43241], "max": [0.46803, 1, 0.40574], "tol": 0.01 } },
+  "hau": { "triangles": { "near": 9000, "mid": 1800 }, "frozen": { "min": [-0.0242, -0.06989, -0.65334], "max": [0.78996, 1, 0.17113], "tol": 0.01 } },
+  "hasunoha": { "frozen": { "min": [-0.33968, -0.05173, -0.3108], "max": [0.40628, 1, 0.27129], "tol": 0.01 } },
+  "gajumaru": { "frozen": { "min": [-0.5962, -0.06214, -0.70569], "max": [0.77037, 1, 0.79384], "tol": 0.01 } } },
+ "old": { "teriha": { "from": "src/ocean/forest.ts", "get": "treeGeo(0,true,301)" }, "hau": { "from": "src/ocean/forest.ts", "get": "treeGeo(1,true,302)" }, "hasunoha": { "from": "src/ocean/forest.ts", "get": "treeGeo(2,true,303)" }, "gajumaru": { "from": "src/ocean/forest.ts", "get": "treeGeo(3,true,304)" } },
+ "triangles": { "near": 3000, "mid": 900, "far": 300, "shadow": 120 }, "upto": { "near": 12, "mid": 35 },
+ "materials": 5, "bytes": 2600000, "sway": "plant", "match": false,
+ "stage": { "scale": 2.7, "sample": "Bench" },
+ "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+}

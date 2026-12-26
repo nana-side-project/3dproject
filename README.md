@@ -116,6 +116,7 @@ npx tsx --import ./scripts/node-assets.mjs scripts/clip-check.ts   # ウミガ�
 ## クレジット
 
 - 海底テクスチャ：[Poly Haven](https://polyhaven.com)（CC0）の aerial_beach_01 / coral_fort_wall_03 / coral_mud_01
+- 樹皮（`?look=2` の木と柱）：Poly Haven の [japanese_camphor_bark](https://polyhaven.com/a/japanese_camphor_bark)（Charlotte Baglioni、CC0）。元の写真は `art/photos/`
 - 地図の空中写真：国土地理院 シームレス空中写真（宮古島）。`public/map/` に `scripts/fetch-map.py` で作成
 - 衛星写真（地図用）：[Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services GmbH（Contains modified Copernicus Sentinel data 2016, CC BY 4.0）。`public/sat/` に同梱（`scripts/fetch-sat.py` で作成）
 - 地球儀の地表と夜景：NASA Blue Marble（Shaded Relief + Bathymetry）と NASA Black Marble 2016（VIIRS）。NASA GIBS 経由、パブリックドメイン

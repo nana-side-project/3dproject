@@ -1,0 +1,107 @@
+{
+ "id": "ie-kabeshita",
+ "lane": "G",
+ "name": "家の壁の下地：竹小舞4面（split-bamboo lattice for the four walls）",
+ "builder": "src/robots/house.ts:104-119 (parts 32-35)",
+ "note": "One state a wall, in the order they are woven, each in the house's own space. Stays inside the clay that comes over it; the doorway (front) is left open.",
+ "states": {
+  "back": {
+   "frozen": {
+    "min": [
+     -1.35,
+     0,
+     -1.81189
+    ],
+    "max": [
+     1.35,
+     2.05,
+     -1.7868
+    ],
+    "tol": 0.012
+   }
+  },
+  "right": {
+   "frozen": {
+    "min": [
+     1.33713,
+     0,
+     -1.8
+    ],
+    "max": [
+     1.36287,
+     2.05,
+     1.8
+    ],
+    "tol": 0.012
+   }
+  },
+  "front": {
+   "frozen": {
+    "min": [
+     -1.35,
+     0,
+     1.78811
+    ],
+    "max": [
+     1.35,
+     2.05,
+     1.8132
+    ],
+    "tol": 0.012
+   }
+  },
+  "left": {
+   "frozen": {
+    "min": [
+     -1.36287,
+     0,
+     -1.8
+    ],
+    "max": [
+     -1.33713,
+     2.05,
+     1.8
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "back": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[32]"
+  },
+  "right": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[33]"
+  },
+  "front": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[34]"
+  },
+  "left": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[35]"
+  }
+ },
+ "triangles": {
+  "near": 4000,
+  "mid": 800,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 3,
+ "bytes": 1000000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench"
+ },
+ "sources": [
+  "bamboo, split-bamboo and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

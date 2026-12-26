@@ -71,7 +71,7 @@ export function makeRiders(oc: any) {
     g.setAttribute('aSwim', new THREE.InstancedBufferAttribute(sw, 3));
     const mesh = new THREE.InstancedMesh(g, fishMaterial(sp), list.length);
     mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh); meshes[kind] = mesh;
+    group.add(mesh); meshes[kind] = mesh; if (kind === 'remora') mesh.userData.life2 = 'kobanzame';
   }
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hs = new THREE.Vector3(), _m = new THREE.Matrix4(), _o = new THREE.Vector3();
   const idx: Record<Kind, number> = { remora: 0, pilot: 0, trevally: 0 };

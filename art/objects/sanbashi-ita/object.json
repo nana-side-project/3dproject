@@ -1,0 +1,83 @@
+{
+ "id": "sanbashi-ita",
+ "lane": "G",
+ "name": "桟橋の床 (one piece of the pier's deck)",
+ "builder": "src/robots/residents.ts:719 (planks)",
+ "note": "Seven split boards across two poles, .06 thick, about its middle; walked on at y .03, which the island puts at 1.01. The island lays a piece every 1.2 m and each is 1.3 long: the boards fill 1.2 only, and the poles, which reach 1.3, lie further in on b than on a, so neighbours pass each other: take a and b by turns. Its long side (z) runs along the pier.",
+ "states": {
+  "a": {
+   "frozen": {
+    "min": [
+     -0.575,
+     null,
+     -0.65
+    ],
+    "max": [
+     0.575,
+     0.03,
+     0.65
+    ],
+    "tol": 0.012
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.575,
+     null,
+     -0.65
+    ],
+    "max": [
+     0.575,
+     0.03,
+     0.65
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "shade": "part",
+ "old": {
+  "a": {
+   "from": "art/objects/sanbashi-ita/old.js",
+   "get": "plank()",
+   "tint": "8d7560"
+  },
+  "b": {
+   "from": "art/objects/sanbashi-ita/old.js",
+   "get": "plank()",
+   "tint": "8d7560"
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "materials": 4,
+ "bytes": 400000,
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "needs": [
+  "grip"
+ ],
+ "stage": {
+  "sample": "Coconut"
+ },
+ "sources": [
+  "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

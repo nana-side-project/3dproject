@@ -1,0 +1,1 @@
+declare module 'virtual:cast' { import type { Character, Id } from '../../../../src/robots/acting/types'; import type { Scene } from '../../../../scripts/fixtures/acting/shared'; export const CAST: Record<Id, Character>; export const OWN_SCENES: Partial<Record<Id, Scene[]>>; }

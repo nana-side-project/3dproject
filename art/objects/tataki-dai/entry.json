@@ -1,0 +1,227 @@
+{
+ "id": "tataki-dai",
+ "name": "The board husks are beaten on, and the rack the fibre dries over",
+ "lane": "H",
+ "file": "models/tataki-dai.glb",
+ "stateNames": [
+  "board",
+  "rack"
+ ],
+ "bytes": 120236,
+ "pictureBytes": 2073598,
+ "pictures": {
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "husk_d.png": {
+   "px": 512,
+   "bytes": 38310
+  },
+  "husk_n.png": {
+   "px": 512,
+   "bytes": 157904
+  },
+  "drift_d.png": {
+   "px": 1024,
+   "bytes": 39328
+  },
+  "drift_n.png": {
+   "px": 1024,
+   "bytes": 226576
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "drift",
+  "end",
+  "husk",
+  "rope"
+ ],
+ "states": {
+  "board": {
+   "near": {
+    "triangles": 1491,
+    "draws": 3,
+    "min": [
+     -0.3006,
+     -0.0075,
+     -0.1414
+    ],
+    "max": [
+     0.3006,
+     0.0693,
+     0.1414
+    ]
+   },
+   "mid": {
+    "triangles": 80,
+    "draws": 2,
+    "min": [
+     -0.3,
+     -0.0076,
+     -0.1412
+    ],
+    "max": [
+     0.3,
+     0.061,
+     0.1412
+    ]
+   },
+   "far": {
+    "triangles": 10,
+    "draws": 1,
+    "min": [
+     -0.2955,
+     -0.0075,
+     -0.1379
+    ],
+    "max": [
+     0.2955,
+     0.064,
+     0.1379
+    ]
+   },
+   "shadow": {
+    "triangles": 10,
+    "draws": 1,
+    "min": [
+     -0.2955,
+     -0.0075,
+     -0.1379
+    ],
+    "max": [
+     0.2955,
+     0.064,
+     0.1379
+    ]
+   }
+  },
+  "rack": {
+   "near": {
+    "triangles": 1436,
+    "draws": 3,
+    "min": [
+     -0.601,
+     -0.0818,
+     -0.0405
+    ],
+    "max": [
+     0.601,
+     0.906,
+     0.0424
+    ]
+   },
+   "mid": {
+    "triangles": 292,
+    "draws": 3,
+    "min": [
+     -0.601,
+     -0.0812,
+     -0.0397
+    ],
+    "max": [
+     0.601,
+     0.906,
+     0.0397
+    ]
+   },
+   "far": {
+    "triangles": 52,
+    "draws": 2,
+    "min": [
+     -0.601,
+     -0.0803,
+     -0.0395
+    ],
+    "max": [
+     0.601,
+     0.9064,
+     0.0395
+    ]
+   },
+   "shadow": {
+    "triangles": 22,
+    "draws": 1,
+    "min": [
+     -0.6,
+     -0.0803,
+     -0.03
+    ],
+    "max": [
+     0.6,
+     0.9,
+     0.03
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 15
+ },
+ "anchors": {
+  "on": {
+   "at": [
+    0.0,
+    0.067,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "pole": {
+   "at": [
+    0.0,
+    0.85,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "wood, end grain, rope and husk pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "board/mid": [
+   1.01,
+   0.98,
+   0.97
+  ],
+  "board/far": [
+   0.98,
+   0.95,
+   0.93
+  ],
+  "rack/mid": [
+   0.96,
+   0.96,
+   0.96
+  ],
+  "rack/far": [
+   1.08,
+   1.08,
+   1.07
+  ]
+ }
+}

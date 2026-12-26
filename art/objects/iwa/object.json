@@ -1,0 +1,16 @@
+{
+ "id": "iwa", "lane": "B", "name": "岩 (raised limestone rocks of the beach and the land)",
+ "builder": "src/ocean/shore.ts:655-672 (rockGeo), placed at :254, solid at :367",
+ "note": "Unit size: the island scales it by .4 to 1.4 and turns it about y; origin 5 cm above the ground, .2 below it in the sand. All four fill the box of today's one shape, so the solid circle (radius 1.05, top .7) fits each. Choose a to d from the place, never from the world's dice.",
+ "states": {
+  "a": { "frozen": { "min": [-1.0444, -0.2, -0.9321], "max": [1.0885, 0.6097, 0.8801], "tol": 0.01 } },
+  "b": { "frozen": { "min": [-1.0444, -0.2, -0.9321], "max": [1.0885, 0.6097, 0.8801], "tol": 0.01 } },
+  "c": { "frozen": { "min": [-1.0444, -0.2, -0.9321], "max": [1.0885, 0.6097, 0.8801], "tol": 0.01 } },
+  "d": { "frozen": { "min": [-1.0444, -0.2, -0.9321], "max": [1.0885, 0.6097, 0.8801], "tol": 0.01 } }
+ },
+ "old": { "a": { "from": "src/ocean/shore.ts", "get": "fineGeos().rock" } },
+ "triangles": { "near": 3000, "mid": 600, "far": 120, "shadow": 100 }, "upto": { "near": 10, "mid": 35 },
+ "materials": 1, "bytes": 400000,
+ "stage": { "scale": 0.7, "sample": "Rock" },
+ "sources": [ "stone pictures: own (art/kit/tex.py)", "shape: own" ]
+}

@@ -1,0 +1,59 @@
+{
+ "id": "ie-dai",
+ "lane": "G",
+ "name": "ランタンの研究台（Lantern's work table）",
+ "builder": "src/robots/house.ts:133-135 (part 41)",
+ "note": "In the house's own space. Bare: nothing lies on it.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -1.25,
+     -0.005,
+     1.05
+    ],
+    "max": [
+     -0.35,
+     0.775,
+     1.55
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "anchors": {
+  "top": {
+   "at": [
+    -0.8,
+    0.775,
+    1.3
+   ]
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[41]"
+  }
+ },
+ "triangles": {
+  "near": 1500,
+  "mid": 400,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 3,
+ "bytes": 500000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench"
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

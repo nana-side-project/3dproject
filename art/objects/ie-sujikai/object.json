@@ -1,0 +1,108 @@
+{
+ "id": "ie-sujikai",
+ "lane": "G",
+ "name": "家の筋交い4本（the four corner braces）",
+ "builder": "src/robots/house.ts:70-71 (parts 12-15)",
+ "note": "One state a piece, in the order of the parts, so that no two match and every rope meets the pole it goes round; if a single one is wanted, the first may stand for all. Parts 12, 13 lean one way, 14, 15 the other: their ropes differ. Along y, centred. Across the pole the ropes stand out; build.py measures the bare pole against today's.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     null,
+     -0.60104,
+     null
+    ],
+    "max": [
+     null,
+     0.60104,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "b1": {
+   "frozen": {
+    "min": [
+     null,
+     -0.60104,
+     null
+    ],
+    "max": [
+     null,
+     0.60104,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "b2": {
+   "frozen": {
+    "min": [
+     null,
+     -0.60104,
+     null
+    ],
+    "max": [
+     null,
+     0.60104,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "b3": {
+   "frozen": {
+    "min": [
+     null,
+     -0.60104,
+     null
+    ],
+    "max": [
+     null,
+     0.60104,
+     null
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[12].geometry"
+  },
+  "b1": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[13].geometry"
+  },
+  "b2": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[14].geometry"
+  },
+  "b3": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[15].geometry"
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 3,
+ "bytes": 400000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench",
+  "rest": "lie"
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

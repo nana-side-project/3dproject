@@ -1,0 +1,189 @@
+{
+ "id": "umi-kakera",
+ "name": "海底のかけら (broken coral, shells on the sea floor)",
+ "lane": "J",
+ "file": "models/umi-kakera.glb",
+ "stateNames": [
+  "stick",
+  "plate",
+  "bivalve",
+  "cone"
+ ],
+ "bytes": 42256,
+ "pictureBytes": 61682,
+ "pictures": {
+  "sango-eda/rubble_d.png": {
+   "px": 256,
+   "bytes": 12600
+  },
+  "sango-eda/rubble_n.png": {
+   "px": 256,
+   "bytes": 34898
+  },
+  "sango-eda/shell_d.png": {
+   "px": 128,
+   "bytes": 5644
+  },
+  "sango-eda/shell_n.png": {
+   "px": 128,
+   "bytes": 8540
+  }
+ },
+ "materials": [
+  "rubble",
+  "shell"
+ ],
+ "states": {
+  "stick": {
+   "near": {
+    "triangles": 140,
+    "draws": 1,
+    "min": [
+     -0.1004,
+     -0.0044,
+     -0.0525
+    ],
+    "max": [
+     0.1286,
+     0.0829,
+     0.0219
+    ]
+   },
+   "mid": {
+    "triangles": 51,
+    "draws": 1,
+    "min": [
+     -0.1004,
+     -0.0043,
+     -0.0525
+    ],
+    "max": [
+     0.1286,
+     0.0829,
+     0.0219
+    ]
+   }
+  },
+  "plate": {
+   "near": {
+    "triangles": 118,
+    "draws": 1,
+    "min": [
+     -0.1127,
+     0.0015,
+     -0.0596
+    ],
+    "max": [
+     0.1015,
+     0.0403,
+     0.0583
+    ]
+   },
+   "mid": {
+    "triangles": 46,
+    "draws": 1,
+    "min": [
+     -0.1127,
+     0.0028,
+     -0.0544
+    ],
+    "max": [
+     0.1015,
+     0.0305,
+     0.0636
+    ]
+   }
+  },
+  "bivalve": {
+   "near": {
+    "triangles": 112,
+    "draws": 1,
+    "min": [
+     -0.025,
+     -0.0,
+     -0.021
+    ],
+    "max": [
+     0.025,
+     0.0097,
+     0.021
+    ]
+   },
+   "mid": {
+    "triangles": 40,
+    "draws": 1,
+    "min": [
+     -0.025,
+     0.0,
+     -0.021
+    ],
+    "max": [
+     0.025,
+     0.0097,
+     0.021
+    ]
+   }
+  },
+  "cone": {
+   "near": {
+    "triangles": 110,
+    "draws": 1,
+    "min": [
+     -0.0275,
+     -0.0011,
+     -0.018
+    ],
+    "max": [
+     0.0275,
+     0.0331,
+     0.018
+    ]
+   },
+   "mid": {
+    "triangles": 42,
+    "draws": 1,
+    "min": [
+     -0.0275,
+     -0.0011,
+     -0.018
+    ],
+    "max": [
+     0.0275,
+     0.0331,
+     0.018
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 3
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "rubble and shell pictures: own (sango-eda/pictures.py)",
+  "shapes: own, after Acropora rubble, a cockle and a cone snail"
+ ],
+ "matched": {
+  "stick/mid": [
+   0.98,
+   0.98,
+   0.97
+  ],
+  "plate/mid": [
+   1.0,
+   0.99,
+   1.0
+  ],
+  "bivalve/mid": [
+   0.99,
+   1.02,
+   1.03
+  ],
+  "cone/mid": [
+   1.02,
+   1.03,
+   1.04
+  ]
+ }
+}

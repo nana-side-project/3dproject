@@ -1,0 +1,106 @@
+{
+ "id": "sango-taku",
+ "name": "卓サンゴ (table coral, Acropora hyacinthus)",
+ "lane": "J",
+ "file": "models/sango-taku.glb",
+ "stateNames": [
+  "table"
+ ],
+ "bytes": 76924,
+ "pictureBytes": 181516,
+ "pictures": {
+  "sango-eda/nubs_d.png": {
+   "px": 512,
+   "bytes": 66764
+  },
+  "sango-eda/nubs_n.png": {
+   "px": 512,
+   "bytes": 114752
+  }
+ },
+ "materials": [
+  "nubs"
+ ],
+ "states": {
+  "table": {
+   "near": {
+    "triangles": 1046,
+    "draws": 1,
+    "min": [
+     -1.0645,
+     0.0,
+     -0.9997
+    ],
+    "max": [
+     1.0568,
+     0.5441,
+     1.0787
+    ]
+   },
+   "mid": {
+    "triangles": 217,
+    "draws": 1,
+    "min": [
+     -1.0645,
+     0.0,
+     -0.9997
+    ],
+    "max": [
+     1.0568,
+     0.5441,
+     1.0787
+    ]
+   },
+   "far": {
+    "triangles": 54,
+    "draws": 1,
+    "min": [
+     -1.0645,
+     0.0,
+     -0.9997
+    ],
+    "max": [
+     1.0568,
+     0.5441,
+     1.0787
+    ]
+   },
+   "shadow": {
+    "triangles": 32,
+    "draws": 1,
+    "min": [
+     -1.0645,
+     0.0,
+     -0.9997
+    ],
+    "max": [
+     1.0568,
+     0.445,
+     1.0787
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "nubs picture: own (sango-eda/pictures.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "table/mid": [
+   0.85,
+   0.84,
+   0.77
+  ],
+  "table/far": [
+   0.85,
+   0.84,
+   0.75
+  ]
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "id": "umi-kakera",
+ "lane": "J",
+ "name": "海底のかけら (broken coral, shells on the sea floor)",
+ "builder": "src/ocean/build.ts:1102 fragmentGeo, :1114 bivalveGeo, :1119 coneShellGeo",
+ "note": "stick keeps the box of the table, which was measured from fragmentGeo(3); the island itself places fragmentGeo(1) and fragmentGeo(2), so stick is to take the place of the first and plate that of the second. The code has no plate today: here a broken piece of a table coral, as long as fragmentGeo(2). Colours are pale and neutral, so that the island's four litter tints still work.",
+ "states": {
+  "stick": {
+   "frozen": {
+    "min": [
+     -0.10038,
+     -0.00435,
+     -0.05248
+    ],
+    "max": [
+     0.12861,
+     0.08293,
+     0.02193
+    ],
+    "tol": 0.0015
+   },
+   "without": [
+    "far",
+    "shadow"
+   ]
+  },
+  "plate": {
+   "frozen": {
+    "min": [
+     -0.11266,
+     null,
+     null
+    ],
+    "max": [
+     0.10148,
+     null,
+     null
+    ],
+    "tol": 0.0015
+   },
+   "without": [
+    "far",
+    "shadow"
+   ]
+  },
+  "bivalve": {
+   "frozen": {
+    "min": [
+     -0.025,
+     0,
+     -0.021
+    ],
+    "max": [
+     0.025,
+     0.00974,
+     0.021
+    ],
+    "tol": 0.0008
+   },
+   "without": [
+    "far",
+    "shadow"
+   ]
+  },
+  "cone": {
+   "frozen": {
+    "min": [
+     -0.0275,
+     -0.00112,
+     -0.018
+    ],
+    "max": [
+     0.0275,
+     0.03312,
+     0.018
+    ],
+    "tol": 0.0008
+   },
+   "without": [
+    "far",
+    "shadow"
+   ]
+  }
+ },
+ "old": {
+  "stick": {
+   "from": "src/ocean/build.ts",
+   "get": "fragmentGeo(3)",
+   "tint": "ebe6d6"
+  },
+  "plate": {
+   "from": "src/ocean/build.ts",
+   "get": "fragmentGeo(2)",
+   "tint": "ebe6d6"
+  },
+  "bivalve": {
+   "from": "src/ocean/build.ts",
+   "get": "bivalveGeo()",
+   "tint": "ebe6d6"
+  },
+  "cone": {
+   "from": "src/ocean/build.ts",
+   "get": "coneShellGeo()",
+   "tint": "ebe6d6"
+  }
+ },
+ "triangles": {
+  "near": 150,
+  "mid": 60
+ },
+ "upto": {
+  "near": 3
+ },
+ "materials": 2,
+ "bytes": 300000,
+ "stage": {
+  "scale": 0.12,
+  "sample": "Rock"
+ },
+ "sources": [
+  "rubble and shell pictures: own (sango-eda/pictures.py)",
+  "shapes: own, after Acropora rubble, a cockle and a cone snail"
+ ]
+}

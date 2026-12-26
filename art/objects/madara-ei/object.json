@@ -1,0 +1,11 @@
+{
+ "id": "madara-ei", "lane": "J", "name": "マダラトビエイ (ocellated eagle ray, Aetobatus ocellatus)",
+ "builder": "src/ocean/eagleray.ts (EAGLERAY_GEO, eagleRayMaterial), src/eco/eaglerays.ts",
+ "note": "Forward is +z, wing tips at x -1 and 1. _apart as today's aPart: 0 disc, body and pelvic fins, 1 head, 2 tail with its dorsal fin and spines, 3 eye. _aup as today's aUp: 1 back, 0 belly. Head and disc are one skin here, so the beat (which moves part 0 only) opens no gap between them. aRay is given one an animal by the island. The spots are one animal's; today's seed varied them.",
+ "states": { "whole": { "frozen": { "min": [-1, -0.05794, -2.66], "max": [1, 0.11248, 0.55], "tol": 0.004 }, "without": ["shadow"] } },
+ "old": { "whole": { "from": "src/ocean/eagleray.ts", "get": "EAGLERAY_GEO", "tint": "3a4454" } },
+ "triangles": { "near": 9000, "mid": 2000, "far": 300 }, "upto": { "near": 8, "mid": 30 },
+ "materials": 1, "textures": { "madara": 2048 }, "bytes": 2000000, "shade": "part",
+ "stage": { "scale": 1.0, "rest": "lie", "cam": { "yaw": 28, "tilt": 26 } },
+ "sources": ["own: shape and pictures made by the code in this folder; markings after published descriptions of Aetobatus ocellatus (see the report)"]
+}

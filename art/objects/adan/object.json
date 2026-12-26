@@ -1,0 +1,16 @@
+{
+ "id": "adan", "lane": "A", "name": "アダン (screw pine) on the beach, and the two cut for the sail",
+ "builder": "src/ocean/shore.ts:514-549 (pandanusGeo), placed at :250; :677 pandanusCutGeo, drawn by src/robots/coir-look.ts:327",
+ "note": "Unit height: the island scales it by 2.6 to 4.2. The three states are one tree: leaves cut for the sail leave stubs. Trunk radius .035 at trunk_base, .028 at trunk_top (crabs climb this line, eco/crabs.ts). Today the beach tree and the cut tree are two different shapes with different boxes; here both are the beach tree's.",
+ "states": {
+  "full": { "frozen": { "min": [-0.638, -0.005, -0.683], "max": [0.797, 0.966, 0.701], "tol": 0.02 } },
+  "thinned": { "frozen": { "min": [null, -0.005, null], "max": [null, 0.966, null], "tol": 0.05 } },
+  "stripped": { "frozen": { "min": [null, -0.005, null], "max": [null, 0.93, null], "tol": 0.06 } }
+ },
+ "old": { "full": { "from": "src/ocean/shore.ts", "get": "fineGeos().pandanus" }, "thinned": { "from": "src/ocean/shore.ts", "get": "pandanusCutGeo('thinned',0x61646e)" }, "stripped": { "from": "src/ocean/shore.ts", "get": "pandanusCutGeo('stripped',0x61646e)" } },
+ "triangles": { "near": 5000, "mid": 1000, "far": 150, "shadow": 150 }, "upto": { "near": 12, "mid": 45 },
+ "materials": 2, "bytes": 1000000, "sway": "plant",
+ "anchors": { "trunk_base": { "at": [0, 0.12, 0] }, "trunk_top": { "at": [0.05, 0.42, 0] }, "den": { "at": [0, 0, 0] } }, "needs": ["trunk_base", "trunk_top", "den"],
+ "stage": { "scale": 3.2, "sample": "Scaevola", "cam": { "fill": 0.72 }, "close": { "fill": 1.7, "tilt": 8, "up": 0.12 } },
+ "sources": [ "pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

@@ -1,0 +1,11 @@
+{
+ "id": "ryuboku", "lane": "B", "name": "流木 (big driftwood on the high-tide line)",
+ "builder": "src/ocean/shore.ts:646-654 (driftGeo), placed at :253, stretched at :298, solid at :370-374",
+ "note": "Long along x, root plate at x = -.5. The island stretches it by s, .45 s, .45 s (s 1.6 to 4.5), so it is shaped here for that: seen unstretched it looks too fat. The solid is a row of discs on the straight line x -.5 to .5; the log keeps to that line, branches are low stubs.",
+ "states": { "whole": { "frozen": { "min": [-0.5566, -0.0488, -0.1146], "max": [0.5018, 0.1875, 0.1235], "tol": 0.004 } } },
+ "old": { "whole": { "from": "src/ocean/shore.ts", "get": "fineGeos().drift" } },
+ "triangles": { "near": 4000, "mid": 1000, "far": 100, "shadow": 100 }, "upto": { "near": 12, "mid": 40 },
+ "materials": 1, "bytes": 400000,
+ "stage": { "scale": 1.5, "sample": "Driftwood" },
+ "sources": [ "driftwood pictures: own (art/kit/tex.py)", "shape: own" ]
+}

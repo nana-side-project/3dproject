@@ -1,0 +1,12 @@
+# every delivered picture, one page after another (about eight minutes)
+cd "$(dirname "$0")/.."; P='"pose":{"act":"idle","walk":0,'; C='~52~.10_-2.6_.80~.10_-.1_'; L='~48~'; B="t=2&clear=1&dy=-.018"
+bash build/m.sh 1600 900 "$B&time=9:40&at=.10_-.20" "1-front-three-quarter~32~.10_-2.70_.72~.13_-.1_.235~62~{$P\"look\":[-0.35,0.3,1.6]}}" "2-side~90~.10_-2.75_.50~.14_-.1_.24~58~{$P\"look\":[0,0.2,2]}}"
+bash build/m.sh 1600 900 "$B&time=9:40&at=.10_-.20" "3-back~158~.10_-2.70_.95~.10_-.1_.20~60~{$P\"look\":[0.9,0.35,1]}}" "face~24~.10_-2.30_.50~.24_-.6_.29~95~{$P\"look\":[-0.4,0.3,1.6]}}" "9-asleep-face~24~.10_-2.30_.50~.24_-.6_.29~95~{\"pose\":{\"act\":\"sleep\",\"walk\":0}}"
+bash build/m.sh 1600 900 "$B&time=9:40&at=.10_-.20" "10-shoulder-swung-back~90~.35_-1.5_.40~.25_-.3_.04~75~{\"pose\":{\"act\":\"walk\",\"walk\":1,\"stride\":0.25}}"
+bash build/m.sh 1600 900 "$B&time=9:40&at=.25_-.55&track=.25_-.55_32_3.4" "4-working-crawl~32~-.55_-2.75_1.10~.10_-.12_.14~43~{\"pose\":{\"act\":\"walk\",\"walk\":1,\"stride\":0.67,\"look\":[-0.5,0.3,1.5]}}"
+bash build/m.sh 1600 900 "$B&time=17:20&at=.10_-.45" "5-evening~48~1.25_-2.75_.72~.14_-.3_.26~58~{$P\"look\":[0.2,0.35,1.5]}}"
+bash build/m.sh 1600 900 "$B&time=9:40&who=new,old&ox=-.66&oy=-.35&at=.62_-.35" "6-current-and-new~28~.0_-3.75_.62~.03_-.3_.27~46~{$P\"look\":[-0.3,0.25,1.6]},\"oyaw\":28}"; cp out/6-current-and-new.png tmp/h6.png
+bash build/m.sh 1600 900 "$B&time=9:40&who=new,dot&bench=1&at=-.80_-1.0" "7-with-dot~58~.0_-4.5_1.15~-.18_-.2_.50~46~{$P\"look\":[0.2,0.75,1.5]}}"
+bash build/m.sh 640 360 "$B&time=9:40&at=.10_-.20" "k0$C.22$L{\"pose\":{\"act\":\"sit\",\"walk\":0}}" "k1$C.22$L{\"pose\":{\"act\":\"sleep\",\"walk\":0}}" "k2$C.22$L{\"pose\":{\"act\":\"bask\",\"walk\":0}}" "k3$C.22$L{\"pose\":{\"act\":\"walk\",\"walk\":1,\"stride\":0.25}}" "k4$C.35$L{\"lift\":0.3,\"pose\":{\"act\":\"graze\",\"walk\":0,\"wet\":true,\"elapsed\":1.7,\"key\":1}}" "k5$C.35$L{\"lift\":0.3,\"t\":0.98,\"pose\":{\"act\":\"swim\",\"walk\":1,\"wet\":true}}"
+bash build/m.sh 640 360 "$B&time=9:40&at=.10_-.20" "k6$C.35$L{\"lift\":0.3,\"t\":2.95,\"pose\":{\"act\":\"swim\",\"walk\":1,\"wet\":true}}" "k7$C.35$L{\"lift\":0.3,\"pose\":{\"act\":\"breathe\",\"walk\":0,\"wet\":true,\"bottom\":0}}" "k8$C.35$L{\"lift\":0.12,\"pose\":{\"act\":\"sleep\",\"walk\":0,\"wet\":true,\"bottom\":1}}"
+../../bl/bin/python build/sheet.py; mv out/k*.png out/face.png tmp/; echo all done

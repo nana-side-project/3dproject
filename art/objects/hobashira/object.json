@@ -1,0 +1,14 @@
+{
+ "id": "hobashira", "lane": "H", "name": "The raft's bamboo mast: cut, and broken in two",
+ "builder": "src/robots/sail-look.ts:163, laid out in src/robots/coir-look.ts (aboard)",
+ "note": "2.5 m along x, centred, the thick end at -x, lying on y 0; the island turns it about its middle to stand it up.",
+ "states": {
+  "cut": { "frozen": { "min": [-1.25, 0, -0.031], "max": [1.25, 0.0625, 0.033], "tol": 0.012 } },
+  "broken": { "frozen": { "min": [-1.25, 0, -0.031], "max": [1.240, 0.0625, 0.577], "tol": 0.02 } }
+ },
+ "old": { "cut": { "from": "src/robots/sail-look.ts", "get": "mastGeo('cut')", "tint": "a3904f" }, "broken": { "from": "src/robots/sail-look.ts", "get": "mastGeo('broken')", "tint": "a3904f" } },
+ "triangles": { "near": 2000, "mid": 400, "far": 40, "shadow": 30 }, "upto": { "near": 5, "mid": 15 },
+ "materials": 1, "bytes": 400000,
+ "stage": { "scale": 1.0, "cam": { "fill": 0.9, "tilt": 26 }, "close": { "fill": 4.5, "tilt": 26 } },
+ "sources": [ "bamboo picture: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

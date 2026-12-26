@@ -1,0 +1,63 @@
+{
+ "id": "kani-esa",
+ "lane": "E",
+ "name": "カニ (red rock crab, food)",
+ "builder": "src/robots/creatures.ts:51-70",
+ "note": "Centred on the shell, face to the front (+z). Four pairs of legs (today three), folded inside today's outline.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.0718,
+     -0.016,
+     -0.032
+    ],
+    "max": [
+     0.0718,
+     0.016,
+     0.052
+    ],
+    "tol": 0.002
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "art/objects/kani-esa/old.js",
+   "get": "make()",
+   "tint": "b04a2a"
+  }
+ },
+ "triangles": {
+  "near": 2000,
+  "mid": 400,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "needs": [
+  "grip"
+ ],
+ "stage": {
+  "sample": "Coconut",
+  "rest": "lie"
+ },
+ "sources": [
+  "shell pictures: own (pictures.py here)",
+  "shape: own"
+ ]
+}

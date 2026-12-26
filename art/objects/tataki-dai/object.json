@@ -1,0 +1,15 @@
+{
+ "id": "tataki-dai", "lane": "H", "name": "The board husks are beaten on, and the rack the fibre dries over",
+ "builder": "src/robots/coir-look.ts:212 (boardGeo), :218 (rackGeo)",
+ "note": "Board: what lies on it lies at y .067 (its worn middle a millimetre or two lower). Rack: the pole's middle line is at y .85, radius .016 to .018, free from x -.4 to .4 (hung hanks fold over it: yashi-seni). anchor on: the board's top; anchor pole: the pole's middle.",
+ "states": {
+  "board": { "frozen": { "min": [-0.3, -0.0075, -0.14], "max": [0.3, 0.067, 0.14], "tol": 0.008 } },
+  "rack": { "frozen": { "min": [-0.6, -0.080, -0.042], "max": [0.6, 0.905, 0.042], "tol": 0.01 } }
+ },
+ "old": { "board": { "from": "src/robots/coir-look.ts", "get": "boardGeo()", "tint": "8a7457" }, "rack": { "from": "src/robots/coir-look.ts", "get": "rackGeo()", "tint": "9a8660" } },
+ "triangles": { "near": 1500, "mid": 400, "far": 60, "shadow": 40 }, "upto": { "near": 5, "mid": 15 },
+ "materials": 4, "bytes": 800000,
+ "anchors": { "on": { "at": [0, 0.067, 0] }, "pole": { "at": [0, 0.85, 0] } }, "needs": ["on"],
+ "stage": { "scale": 1.0, "cam": { "fill": 0.7, "tilt": 26 }, "close": { "fill": 1.7, "tilt": 30 } },
+ "sources": [ "wood, end grain, rope and husk pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

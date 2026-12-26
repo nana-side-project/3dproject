@@ -124,13 +124,13 @@ export function robotKit(M: Mats, shadows = false) {
     const legs = [-1, 1].map((sx) => { const up = limb(0.16, 0.045, M.joint); up.pivot.position.set(sx * 0.1, 0.36, 0); body.add(up.pivot); const lo = limb(0.14, 0.04, M.shell); up.end.add(lo.pivot);
       const foot = box(0.1, 0.05, 0.16, 0.02, M.accent); foot.position.set(0, -0.02, 0.03); lo.end.add(foot); return { up, lo }; });
     // what it carries: a length of driftwood held across both hands
-    const carry = new THREE.Group(); const log = cyl(0.035, 0.03, 0.7, M.stone, 8); log.rotation.z = Math.PI / 2; carry.add(log); carry.position.set(0, 0.5, 0.26); carry.visible = false; body.add(carry);
+    const carry = new THREE.Group(); carry.name = 'thing:carry'; const log = cyl(0.035, 0.03, 0.7, M.stone, 8); log.rotation.z = Math.PI / 2; carry.add(log); carry.position.set(0, 0.5, 0.26); carry.visible = false; body.add(carry);
     // tools, held in the right hand: a hammer, an axe, a hoe
     const hand = arms.find((a) => a.sx > 0)!.lo.end;
     const tool = (len: number, head: THREE.Mesh, hy: number) => { const g = new THREE.Group(); const h = cyl(0.012, 0.012, len, M.stone, 6); h.rotation.x = Math.PI / 2; h.position.z = len * 0.35; g.add(h); head.position.z = len * 0.35 + hy; g.add(head); g.visible = false; hand.add(g); return g; };
-    const hammer = tool(0.2, box(0.05, 0.05, 0.1, 0.01, M.joint), 0.1);
-    const axeHead = box(0.02, 0.1, 0.08, 0.01, M.joint); axeHead.position.y = 0.04; const axe = tool(0.34, axeHead, 0.15);
-    const hoeHead = box(0.12, 0.012, 0.07, 0.004, M.joint); hoeHead.position.y = -0.03; const hoe = tool(0.5, hoeHead, 0.24);
+    const hammer = tool(0.2, box(0.05, 0.05, 0.1, 0.01, M.joint), 0.1); hammer.name = 'thing:hammer';   // (names: for look 2, robots/things2-table.ts)
+    const axeHead = box(0.02, 0.1, 0.08, 0.01, M.joint); axeHead.position.y = 0.04; const axe = tool(0.34, axeHead, 0.15); axe.name = 'thing:axe';
+    const hoeHead = box(0.12, 0.012, 0.07, 0.004, M.joint); hoeHead.position.y = -0.03; const hoe = tool(0.5, hoeHead, 0.24); hoe.name = 'thing:hoe';
     let blink = 2, look = 0, lookT = 1, sleepK = 0, crouchK = 0, sitK = 0;
     const gaze = makeGaze(1.1, 0.5, 0.7);
     return { root, carry, eye, update(t, dt, p = DEMO) {

@@ -1,0 +1,184 @@
+{
+ "id": "ie-taruki",
+ "lane": "G",
+ "name": "家の垂木8本（the eight rafters: four hips, two sides, two ends）",
+ "builder": "src/robots/house.ts:72-76 (parts 16-23)",
+ "note": "One state a piece, in the order of the parts, so that no two match and every rope meets the pole it goes round; if a single one is wanted, the first may stand for all. Along y, centred, the foot (thicker) at the eaves. Across the pole the ropes stand out, and at the top they reach over the ridge; build.py measures the bare pole against today's.",
+ "states": {
+  "hip": {
+   "frozen": {
+    "min": [
+     null,
+     -1.60215,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "hip_1": {
+   "frozen": {
+    "min": [
+     null,
+     -1.60215,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "hip_2": {
+   "frozen": {
+    "min": [
+     null,
+     -1.60215,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "hip_3": {
+   "frozen": {
+    "min": [
+     null,
+     -1.60215,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "side": {
+   "frozen": {
+    "min": [
+     null,
+     -1.30815,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "side_r": {
+   "frozen": {
+    "min": [
+     null,
+     -1.30815,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "end": {
+   "frozen": {
+    "min": [
+     null,
+     -1.30815,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "end_f": {
+   "frozen": {
+    "min": [
+     null,
+     -1.30815,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "hip": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[16].geometry"
+  },
+  "hip_1": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[17].geometry"
+  },
+  "hip_2": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[18].geometry"
+  },
+  "hip_3": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[19].geometry"
+  },
+  "side": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[20].geometry"
+  },
+  "side_r": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[21].geometry"
+  },
+  "end": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[22].geometry"
+  },
+  "end_f": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[23].geometry"
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 3,
+ "bytes": 600000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench",
+  "rest": "lie"
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

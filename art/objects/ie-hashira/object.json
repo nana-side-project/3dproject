@@ -1,0 +1,152 @@
+{
+ "id": "ie-hashira",
+ "lane": "G",
+ "name": "家の柱6本：根元を焦がした丸太の掘立柱（the six posts of the house, feet charred, set in the ground）",
+ "builder": "src/robots/house.ts:62-64 (parts 0-5)",
+ "note": "One state a piece, in the order of the parts, so that no two match and every rope meets the pole it goes round; if a single one is wanted, the first may stand for all. Along y, centred; ground level is at y -.90 of the piece.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.0751,
+     -1.25,
+     -0.077
+    ],
+    "max": [
+     0.0751,
+     1.25,
+     0.077
+    ],
+    "tol": 0.008
+   }
+  },
+  "p1": {
+   "frozen": {
+    "min": [
+     -0.0751,
+     -1.25,
+     -0.077
+    ],
+    "max": [
+     0.0751,
+     1.25,
+     0.077
+    ],
+    "tol": 0.008
+   }
+  },
+  "p2": {
+   "frozen": {
+    "min": [
+     -0.0751,
+     -1.25,
+     -0.077
+    ],
+    "max": [
+     0.0751,
+     1.25,
+     0.077
+    ],
+    "tol": 0.008
+   }
+  },
+  "p3": {
+   "frozen": {
+    "min": [
+     -0.0751,
+     -1.25,
+     -0.077
+    ],
+    "max": [
+     0.0751,
+     1.25,
+     0.077
+    ],
+    "tol": 0.008
+   }
+  },
+  "p4": {
+   "frozen": {
+    "min": [
+     -0.0751,
+     -1.25,
+     -0.077
+    ],
+    "max": [
+     0.0751,
+     1.25,
+     0.077
+    ],
+    "tol": 0.008
+   }
+  },
+  "p5": {
+   "frozen": {
+    "min": [
+     -0.0751,
+     -1.25,
+     -0.077
+    ],
+    "max": [
+     0.0751,
+     1.25,
+     0.077
+    ],
+    "tol": 0.008
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[0].geometry"
+  },
+  "p1": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[1].geometry"
+  },
+  "p2": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[2].geometry"
+  },
+  "p3": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[3].geometry"
+  },
+  "p4": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[4].geometry"
+  },
+  "p5": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[5].geometry"
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 2,
+ "bytes": 400000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench",
+  "scale": 1,
+  "close": {
+   "yaw": 20,
+   "tilt": 10,
+   "fill": 5,
+   "up": 0.3
+  }
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

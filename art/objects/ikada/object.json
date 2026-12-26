@@ -1,0 +1,152 @@
+{
+ "id": "ikada",
+ "lane": "G",
+ "name": "筏の丸太 (raft log with its rope)",
+ "builder": "src/robots/residents.ts:800-802 (raftLogs)",
+ "note": "States log0 to log5 stand where they lie on the raft (along x, y .08, z -.35 + .14 k); show as many as there are. Each brings the rope that ties it to the one before (log0 none), so a raft of n logs is tied as far as it goes. Deck height .16. That rope reaches over the log before, so the side towards it is not frozen.",
+ "states": {
+  "log0": {
+   "frozen": {
+    "min": [
+     -0.7,
+     0,
+     -0.43
+    ],
+    "max": [
+     0.7,
+     0.16,
+     -0.27
+    ],
+    "tol": 0.014
+   }
+  },
+  "log1": {
+   "frozen": {
+    "min": [
+     -0.7,
+     0,
+     null
+    ],
+    "max": [
+     0.7,
+     0.16,
+     -0.13
+    ],
+    "tol": 0.014
+   }
+  },
+  "log2": {
+   "frozen": {
+    "min": [
+     -0.7,
+     0,
+     null
+    ],
+    "max": [
+     0.7,
+     0.16,
+     0.01
+    ],
+    "tol": 0.014
+   }
+  },
+  "log3": {
+   "frozen": {
+    "min": [
+     -0.7,
+     0,
+     null
+    ],
+    "max": [
+     0.7,
+     0.16,
+     0.15
+    ],
+    "tol": 0.014
+   }
+  },
+  "log4": {
+   "frozen": {
+    "min": [
+     -0.7,
+     0,
+     null
+    ],
+    "max": [
+     0.7,
+     0.16,
+     0.29
+    ],
+    "tol": 0.014
+   }
+  },
+  "log5": {
+   "frozen": {
+    "min": [
+     -0.7,
+     0,
+     null
+    ],
+    "max": [
+     0.7,
+     0.16,
+     0.43
+    ],
+    "tol": 0.014
+   }
+  }
+ },
+ "shade": "part",
+ "old": {
+  "log0": {
+   "from": "art/objects/ikada/old.js",
+   "get": "log(0)",
+   "tint": "8d7560"
+  },
+  "log1": {
+   "from": "art/objects/ikada/old.js",
+   "get": "log(1)",
+   "tint": "8d7560"
+  },
+  "log2": {
+   "from": "art/objects/ikada/old.js",
+   "get": "log(2)",
+   "tint": "8d7560"
+  },
+  "log3": {
+   "from": "art/objects/ikada/old.js",
+   "get": "log(3)",
+   "tint": "8d7560"
+  },
+  "log4": {
+   "from": "art/objects/ikada/old.js",
+   "get": "log(4)",
+   "tint": "8d7560"
+  },
+  "log5": {
+   "from": "art/objects/ikada/old.js",
+   "get": "log(5)",
+   "tint": "8d7560"
+  }
+ },
+ "triangles": {
+  "near": 1500,
+  "mid": 300,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 6,
+  "mid": 24
+ },
+ "materials": 4,
+ "bytes": 500000,
+ "anchors": {},
+ "stage": {
+  "sample": "Coconut"
+ },
+ "sources": [
+  "bark photograph: CC0, as listed by the kit; other pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

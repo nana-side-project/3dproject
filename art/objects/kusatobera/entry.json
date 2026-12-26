@@ -1,0 +1,108 @@
+{
+ "id": "kusatobera",
+ "name": "クサトベラ (beach naupaka), the shrub along the beach",
+ "lane": "A",
+ "file": "models/kusatobera.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 1258440,
+ "pictureBytes": 271134,
+ "pictures": {
+  "scae_d.png": {
+   "px": 768,
+   "bytes": 84174
+  },
+  "scae_n.png": {
+   "px": 768,
+   "bytes": 186960
+  }
+ },
+ "materials": [
+  "petal",
+  "scae",
+  "stem"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 27410,
+    "draws": 3,
+    "min": [
+     -0.747,
+     -0.0877,
+     -0.684
+    ],
+    "max": [
+     0.771,
+     0.669,
+     0.755
+    ]
+   },
+   "mid": {
+    "triangles": 2630,
+    "draws": 2,
+    "min": [
+     -0.747,
+     -0.1432,
+     -0.684
+    ],
+    "max": [
+     0.771,
+     0.669,
+     0.755
+    ]
+   },
+   "far": {
+    "triangles": 180,
+    "draws": 1,
+    "min": [
+     -0.747,
+     -0.1969,
+     -0.684
+    ],
+    "max": [
+     0.771,
+     0.669,
+     0.755
+    ]
+   },
+   "shadow": {
+    "triangles": 116,
+    "draws": 1,
+    "min": [
+     -0.747,
+     -0.1529,
+     -0.684
+    ],
+    "max": [
+     0.771,
+     0.669,
+     0.755
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6.5,
+  "mid": 32
+ },
+ "anchors": {},
+ "sway": true,
+ "sources": [
+  "leaf pictures: own (art/kit/tex.py)",
+  "shape: own, from the owner-approved sample's shrub"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.91,
+   0.89,
+   1.02
+  ],
+  "whole/far": [
+   0.96,
+   0.93,
+   1.22
+  ]
+ }
+}

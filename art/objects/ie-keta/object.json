@@ -1,0 +1,151 @@
+{
+ "id": "ie-keta",
+ "lane": "G",
+ "name": "家の桁・梁・棟木（wall plates, ties and the ridge on its king posts）",
+ "builder": "src/robots/house.ts:65-69 (parts 6-11)",
+ "note": "One state a piece, in the order of the parts, so that no two match and every rope meets the pole it goes round; if a single one is wanted, the first may stand for all. plate, plate_r (parts 6, 7) and tie, tie_m, tie_f (8, 9, 10: back, middle, front): along y, centred. ridge (11): in the house's own space. The box is held along each pole; across it the ropes stand out, and build.py measures the bare pole against today's. The king posts stand on a short beam across the middle tie: today they hang in the air.",
+ "states": {
+  "plate": {
+   "frozen": {
+    "min": [
+     null,
+     -1.85,
+     null
+    ],
+    "max": [
+     null,
+     1.85,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "plate_r": {
+   "frozen": {
+    "min": [
+     null,
+     -1.85,
+     null
+    ],
+    "max": [
+     null,
+     1.85,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "tie": {
+   "frozen": {
+    "min": [
+     null,
+     -1.4,
+     null
+    ],
+    "max": [
+     null,
+     1.4,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "tie_m": {
+   "frozen": {
+    "min": [
+     null,
+     -1.4,
+     null
+    ],
+    "max": [
+     null,
+     1.4,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "tie_f": {
+   "frozen": {
+    "min": [
+     null,
+     -1.4,
+     null
+    ],
+    "max": [
+     null,
+     1.4,
+     null
+    ],
+    "tol": 0.012
+   }
+  },
+  "ridge": {
+   "frozen": {
+    "min": [
+     null,
+     2.14,
+     -0.4896
+    ],
+    "max": [
+     null,
+     3.4996,
+     0.494
+    ],
+    "tol": 0.035
+   }
+  }
+ },
+ "old": {
+  "plate": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[6].geometry"
+  },
+  "plate_r": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[7].geometry"
+  },
+  "tie": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[8].geometry"
+  },
+  "tie_m": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[9].geometry"
+  },
+  "tie_f": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[10].geometry"
+  },
+  "ridge": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[11]"
+  }
+ },
+ "triangles": {
+  "near": 1500,
+  "mid": 400,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "materials": 3,
+ "bytes": 600000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench",
+  "rest": "lie",
+  "close": {
+   "yaw": 20,
+   "tilt": 20,
+   "fill": 5
+  }
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

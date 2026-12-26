@@ -1,0 +1,14 @@
+{
+ "id": "ki-hasunoha", "lane": "A", "name": "ハスノハギリ (Hernandia nymphaeifolia), grown",
+ "builder": "src/ocean/forest.ts:101-105 (treeGeo kind 2), beach edge src/ocean/shore.ts:318-352",
+ "note": "Unit height, foot at the origin; the island scales it by the tree's height, and across by .85 of it. Trunk line (userData.trunk), island axes: a base [0,-0.0461,0] top [0.0077,0.521,0.0257] r0 .0213 r1 .0142; b base [0,-0.0448,0] top [-0.0204,0.5273,0.0387] r0 .0207 r1 .0138. Grown by ../ki-teriha/grow.py.",
+ "states": {
+  "a": { "frozen": { "min": [-0.374, -0.0461, -0.252], "max": [0.388, 1, 0.380], "tol": 0.01 } },
+  "b": { "frozen": { "min": [-0.275, -0.0448, -0.321], "max": [0.291, 1, 0.3135], "tol": 0.01 } } },
+ "old": { "a": { "from": "src/ocean/forest.ts", "get": "treeGeo(2,false,25)" }, "b": { "from": "src/ocean/forest.ts", "get": "treeGeo(2,false,127)" } },
+ "triangles": { "near": 16000, "mid": 4000, "far": 1000, "shadow": 400 }, "upto": { "near": 12, "mid": 35 },
+ "materials": 3, "bytes": 2300000, "sway": "plant", "match": false, "needs": [ "a_trunk_base", "a_trunk_top", "b_trunk_base", "b_trunk_top" ],
+ "anchors": { "a_trunk_base": { "at": [0, -0.0461, 0] }, "a_trunk_top": { "at": [0.0077, 0.521, 0.0257] }, "b_trunk_base": { "at": [0, -0.0448, 0] }, "b_trunk_top": { "at": [-0.0204, 0.5273, 0.0387] } },
+ "stage": { "scale": 4.5, "sample": "Bench" },
+ "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "leaf pictures: own (art/kit/tex.py)", "shape: own" ]
+}

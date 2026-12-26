@@ -1,0 +1,79 @@
+{
+ "id": "koya-keta",
+ "lane": "G",
+ "name": "小屋の桁4本（the four beams of the hut）",
+ "note": "Parts 4-7: long, short, long, short. Along y, centred: the island turns it. Its ropes go round the posts' heads, so the sideways box is left free; build.py measures the bare pole.",
+ "states": {
+  "long": {
+   "frozen": {
+    "min": [
+     null,
+     -0.95,
+     null
+    ],
+    "max": [
+     null,
+     0.95,
+     null
+    ],
+    "tol": 0.008
+   }
+  },
+  "short": {
+   "frozen": {
+    "min": [
+     null,
+     -0.75,
+     null
+    ],
+    "max": [
+     null,
+     0.75,
+     null
+    ],
+    "tol": 0.008
+   }
+  }
+ },
+ "old": {
+  "long": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[4].geometry"
+  },
+  "short": {
+   "from": "art/objects/_house/hut.js",
+   "get": "makeHut()[5].geometry"
+  }
+ },
+ "materials": 3,
+ "stage": {
+  "sample": "Bench",
+  "rest": "lie"
+ },
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "builder": "src/robots/residents.ts:327-343",
+ "anchors": {
+  "grip": {
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "bytes": 400000,
+ "shade": "part"
+}

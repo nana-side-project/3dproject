@@ -1,0 +1,20 @@
+{
+ "id": "hyochaku", "lane": "B", "name": "漂着物 (what the sea brings: pumice, a piece of bone, a sea bean)",
+ "builder": "src/robots/residents.ts:763-768 (shapes and colours), :775 (on the shelf), :4278-4287",
+ "note": "Centred. bone: along y, thick end down, as today's cylinder; the shelf turns it a quarter round z. Bigger than life as today (a real sea bean is 5 cm, this one 16).",
+ "states": {
+  "pumice": { "frozen": { "min": [-0.0934, -0.0934, -0.0934], "max": [0.0934, 0.0934, 0.0934], "tol": 0.002 } },
+  "bone": { "frozen": { "min": [-0.05, -0.15, -0.05], "max": [0.05, 0.15, 0.05], "tol": 0.002 } },
+  "seabean": { "frozen": { "min": [-0.08, -0.036, -0.06467], "max": [0.08, 0.036, 0.06467], "tol": 0.002 } }
+ },
+ "old": {
+  "pumice": { "from": "src/robots/items.ts", "get": "new THREE.DodecahedronGeometry(0.1, 0)", "tint": "d9d4c7" },
+  "bone": { "from": "src/robots/items.ts", "get": "new THREE.CylinderGeometry(0.035, 0.05, 0.3, 8)", "tint": "eee6d4" },
+  "seabean": { "from": "src/robots/items.ts", "get": "new THREE.SphereGeometry(0.08, 10, 6).scale(1, 0.45, 0.85)", "tint": "4a2c1c" }
+ },
+ "triangles": { "near": 1500, "mid": 400, "far": 80, "shadow": 60 }, "upto": { "near": 5, "mid": 16 },
+ "materials": 3, "bytes": 300000,
+ "anchors": { "grip": { "at": [0, 0, 0] } }, "needs": ["grip"],
+ "stage": { "sample": "Coconut", "rest": "lie" },
+ "sources": [ "pumice pictures: own (pictures.py here)", "shell and polish pictures: own (art/kit/tex.py)", "shapes: own" ]
+}

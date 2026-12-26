@@ -1,0 +1,180 @@
+{
+ "id": "utsubo",
+ "name": "ウツボとウミヘビ (whitemouth moray, two sea kraits, the moray's hole)",
+ "lane": "J",
+ "file": "models/utsubo.glb",
+ "stateNames": [
+  "moray",
+  "krait",
+  "krait2",
+  "hole"
+ ],
+ "bytes": 173792,
+ "pictureBytes": 1284232,
+ "pictures": {
+  "utsubo/utsubo_d.png": {
+   "px": 2048,
+   "bytes": 384740
+  },
+  "utsubo/utsubo_n.png": {
+   "px": 2048,
+   "bytes": 899492
+  }
+ },
+ "materials": [
+  "utsubo"
+ ],
+ "states": {
+  "moray": {
+   "near": {
+    "triangles": 2248,
+    "draws": 1,
+    "min": [
+     -0.033,
+     -0.0546,
+     -1.0
+    ],
+    "max": [
+     0.033,
+     0.0594,
+     0.0022
+    ]
+   },
+   "mid": {
+    "triangles": 402,
+    "draws": 1,
+    "min": [
+     -0.0331,
+     -0.0538,
+     -1.0
+    ],
+    "max": [
+     0.0331,
+     0.0598,
+     0.0022
+    ]
+   }
+  },
+  "krait": {
+   "near": {
+    "triangles": 1990,
+    "draws": 1,
+    "min": [
+     -0.0166,
+     -0.0232,
+     -1.0
+    ],
+    "max": [
+     0.0166,
+     0.0238,
+     0.002
+    ]
+   },
+   "mid": {
+    "triangles": 422,
+    "draws": 1,
+    "min": [
+     -0.0166,
+     -0.0232,
+     -1.0
+    ],
+    "max": [
+     0.0166,
+     0.0238,
+     0.002
+    ]
+   }
+  },
+  "krait2": {
+   "near": {
+    "triangles": 1990,
+    "draws": 1,
+    "min": [
+     -0.0176,
+     -0.0232,
+     -1.0
+    ],
+    "max": [
+     0.0176,
+     0.0238,
+     0.002
+    ]
+   },
+   "mid": {
+    "triangles": 422,
+    "draws": 1,
+    "min": [
+     -0.0176,
+     -0.0232,
+     -1.0
+    ],
+    "max": [
+     0.0176,
+     0.0238,
+     0.002
+    ]
+   }
+  },
+  "hole": {
+   "near": {
+    "triangles": 624,
+    "draws": 1,
+    "min": [
+     -1.6414,
+     -1.5046,
+     -0.014
+    ],
+    "max": [
+     1.89,
+     1.5013,
+     0.035
+    ]
+   },
+   "mid": {
+    "triangles": 112,
+    "draws": 1,
+    "min": [
+     -1.581,
+     -1.4806,
+     -0.014
+    ],
+    "max": [
+     1.87,
+     1.4795,
+     0.0343
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 40
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "own: shape and pictures made by the code in this folder; markings after published descriptions of each kind (see the report)"
+ ],
+ "matched": {
+  "moray/mid": [
+   1.09,
+   1.09,
+   1.09
+  ],
+  "krait/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "krait2/mid": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "hole/mid": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "id": "tsumi-ishi",
+ "lane": "B",
+ "name": "積み石 (flat stone of a cairn)",
+ "builder": "src/robots/residents.ts:1278-1280 (a ball of twelve sides), stacked at :3168-3176",
+ "note": "All three are exactly 2 x .115 thick with level faces, centred. Today the island puts stone k at .1 + .22 k, scales it (s, .75 s, s) with s = 1 - .2 k, and TIPS it k radians about x: flat stones would hang in the air askew. To stand, turn them about y only and set y(0) = .075, y(k) = y(k-1) + .75 * .110 * (s(k-1) + s(k)): .075, .2235, .339, .4215 (pressed 1 cm into one another). Choose a, b, c from the place, never from the world's dice.",
+ "states": {
+  "a": {
+   "frozen": {
+    "min": [
+     -0.16,
+     -0.115,
+     -0.155
+    ],
+    "max": [
+     0.16,
+     0.115,
+     0.155
+    ],
+    "tol": 0.002
+   }
+  },
+  "b": {
+   "frozen": {
+    "min": [
+     -0.16,
+     -0.115,
+     -0.155
+    ],
+    "max": [
+     0.16,
+     0.115,
+     0.155
+    ],
+    "tol": 0.002
+   }
+  },
+  "c": {
+   "frozen": {
+    "min": [
+     -0.16,
+     -0.115,
+     -0.155
+    ],
+    "max": [
+     0.16,
+     0.115,
+     0.155
+    ],
+    "tol": 0.002
+   }
+  }
+ },
+ "old": {
+  "a": {
+   "from": "src/robots/items.ts",
+   "get": "new THREE.DodecahedronGeometry(0.16, 0)",
+   "tint": "8a8072"
+  }
+ },
+ "triangles": {
+  "near": 800,
+  "mid": 250,
+  "far": 40,
+  "shadow": 30
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "materials": 1,
+ "bytes": 300000,
+ "stage": {
+  "sample": "Rock",
+  "rest": "lie"
+ },
+ "sources": [
+  "stone pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}

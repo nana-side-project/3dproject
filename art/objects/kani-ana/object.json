@@ -1,0 +1,11 @@
+{
+ "id": "kani-ana", "lane": "I", "name": "カニの穴 (burrow mouth of the ghost crab; den of the coconut crab)",
+ "builder": "src/ocean/crab.ts:264-311 (makeBurrowLook), positions src/eco/crabs.ts",
+ "note": "Lies on the sand in the shared sand material, so it takes the colour and light of the beach; replaces a flat picture that darkened the sand. Origin in the middle of the mouth, thrown sand towards +z, edges under the sand (to y -.012) so that no border shows; nothing is cut out of the ground, all depth is above y 0. The island scales the den by 3: scale y by the same number too (today it leaves y at 1, right for a flat picture only). The darkening of the throat is in the vertex colour because the sand material carries no _AO: it is lack of open sky, not sun. Turn about y only. Fading at 9 to 14 m stays the island's.",
+ "states": { "ghost": { "frozen": { "min": [-0.0555, -0.012, -0.042], "max": [0.0555, 0.0155, 0.111], "tol": 0.004 }, "without": ["far", "shadow"] },
+             "coconut": { "frozen": { "min": [-0.044, -0.012, -0.042], "max": [0.0435, 0.009, 0.044], "tol": 0.005 }, "without": ["far", "shadow"] } },
+ "triangles": { "near": 200, "mid": 60, "far": 60, "shadow": 60 }, "upto": { "near": 5, "mid": 14 },
+ "materials": 1, "bytes": 100000,
+ "stage": { "scale": 2, "cam": { "yaw": 24, "tilt": 32, "fill": 0.45 }, "close": { "yaw": 20, "tilt": 38, "fill": 0.9 } },
+ "sources": [ "shape: own (build.py); sand picture: own (art/kit/tex.py)", "looks checked against the island's description and general photographs of Ocypode burrows (looked at only)" ]
+}

@@ -2,3 +2,4 @@ node_modules
 dist
 .island
 /check-results/
+tools/lab/acting/out/

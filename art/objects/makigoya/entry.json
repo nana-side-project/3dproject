@@ -1,0 +1,124 @@
+{
+ "id": "makigoya",
+ "name": "薪小屋 (woodshed: four bamboo posts, a lean-to roof of leaves)",
+ "lane": "G",
+ "file": "models/makigoya.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 187344,
+ "pictureBytes": 2312260,
+ "pictures": {
+  "bamboo_d.png": {
+   "px": 1024,
+   "bytes": 153436
+  },
+  "bamboo_n.png": {
+   "px": 1024,
+   "bytes": 609460
+  },
+  "thatch_d.png": {
+   "px": 1024,
+   "bytes": 213976
+  },
+  "thatch_n.png": {
+   "px": 1024,
+   "bytes": 391384
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "bamboo",
+  "rope",
+  "thatch"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 3988,
+    "draws": 3,
+    "min": [
+     -0.752,
+     -0.0911,
+     -0.552
+    ],
+    "max": [
+     0.748,
+     1.392,
+     0.552
+    ]
+   },
+   "mid": {
+    "triangles": 734,
+    "draws": 2,
+    "min": [
+     -0.752,
+     -0.0912,
+     -0.552
+    ],
+    "max": [
+     0.748,
+     1.392,
+     0.552
+    ]
+   },
+   "far": {
+    "triangles": 60,
+    "draws": 2,
+    "min": [
+     -0.75,
+     -0.05,
+     -0.55
+    ],
+    "max": [
+     0.75,
+     1.3894,
+     0.55
+    ]
+   },
+   "shadow": {
+    "triangles": 60,
+    "draws": 1,
+    "min": [
+     -0.7275,
+     -0.0501,
+     -0.5309
+    ],
+    "max": [
+     0.7273,
+     1.3721,
+     0.5311
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 28
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.12,
+   1.13,
+   1.12
+  ],
+  "whole/far": [
+   0.69,
+   0.73,
+   0.79
+  ]
+ }
+}

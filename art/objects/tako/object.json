@@ -1,0 +1,11 @@
+{
+ "id": "tako", "lane": "J", "name": "ワモンダコ (day octopus, Octopus cyanea)",
+ "builder": "src/eco/octopus.ts:23-134 (octopusGeometry), arms and movement :136-245, 262-",
+ "note": "Unit body, face towards +z; the island scales by .55 to .8. Moves by today's shader: _APART _AARM _AT _ACS carry aPart aArm aT aCs with the same meaning and range at every level, the shadow too. Today the file's arms and web have no place of their own (a stick 1 high); here they stand where today's shader lays them at spread 1, walk 0, time 0, seed 0, so the file looks like an octopus unmoved; the shader does not read that place. The web is two sheets on one place, upper and under: draw front faces only. The table's box (y 0 to 1) is that stick; the one frozen here is today's shape as its shader lays it.",
+ "states": { "whole": { "frozen": { "min": [-1.0276, -0.0699, -0.9856], "max": [1.0333, 0.56, 1.0863], "tol": 0.012 } } },
+ "old": { "whole": { "from": "art/objects/tako/old.js", "get": "make()", "tint": "7a5a48" } },
+ "triangles": { "near": 12000, "mid": 3000, "far": 400, "shadow": 300 }, "upto": { "near": 6, "mid": 20 },
+ "materials": 1, "bytes": 1000000, "shade": "part",
+ "stage": { "scale": 0.7, "rest": "lie", "sample": "Rock", "cam": { "yaw": 30, "tilt": 30, "fill": 0.8 }, "close": { "yaw": 34, "tilt": 18, "fill": 2.4 } },
+ "sources": [ "shape and pictures: own (build.py, art/objects/_animals/skin.py); body line, arm curves and web: src/eco/octopus.ts", "markings checked against: en.wikipedia.org/wiki/Octopus_cyanea and research-grade photographs on inaturalist.org (looked at only, nothing taken)" ]
+}

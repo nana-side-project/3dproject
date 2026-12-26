@@ -1,0 +1,91 @@
+{
+ "id": "madara-ei",
+ "name": "マダラトビエイ (ocellated eagle ray, Aetobatus ocellatus)",
+ "lane": "J",
+ "file": "models/madara-ei.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 175252,
+ "pictureBytes": 651764,
+ "pictures": {
+  "madara-ei/madara_d.png": {
+   "px": 2048,
+   "bytes": 96580
+  },
+  "madara-ei/madara_n.png": {
+   "px": 2048,
+   "bytes": 555184
+  }
+ },
+ "materials": [
+  "madara"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 8398,
+    "draws": 1,
+    "min": [
+     -1.0,
+     -0.057,
+     -2.66
+    ],
+    "max": [
+     1.0,
+     0.113,
+     0.55
+    ]
+   },
+   "mid": {
+    "triangles": 1626,
+    "draws": 1,
+    "min": [
+     -1.0,
+     -0.057,
+     -2.66
+    ],
+    "max": [
+     1.0,
+     0.1126,
+     0.55
+    ]
+   },
+   "far": {
+    "triangles": 260,
+    "draws": 1,
+    "min": [
+     -1.0,
+     -0.0552,
+     -2.66
+    ],
+    "max": [
+     1.0,
+     0.1104,
+     0.55
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "own: shape and pictures made by the code in this folder; markings after published descriptions of Aetobatus ocellatus (see the report)"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "whole/far": [
+   1.02,
+   1.02,
+   1.02
+  ]
+ }
+}

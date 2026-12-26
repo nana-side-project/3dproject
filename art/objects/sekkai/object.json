@@ -1,0 +1,15 @@
+{
+ "id": "sekkai", "lane": "H", "name": "石灰岩・灰・ココナッツミルク (a lump of limestone, a heap of wood ash, half a shell of coconut milk)",
+ "builder": "src/robots/residents.ts:786, :788, :792 (STORE_LOOK)",
+ "note": "Three things of the store, each on the ground. ash: white and grey powder with bits of charcoal, going .02 into the sand. milk: half a hard shell, its white flesh inside, milk to y .095.",
+ "states": {
+  "stone": { "frozen": { "min": [-0.168, null, -0.168], "max": [0.168, 0.288, 0.168], "tol": 0.012 }, "without": ["far"] },
+  "ash": { "frozen": { "min": [-0.12, null, -0.12], "max": [0.12, 0.056, 0.12], "tol": 0.012 }, "without": ["far"] },
+  "milk": { "frozen": { "min": [-0.1, 0, -0.1], "max": [0.1, 0.1, 0.1], "tol": 0.006 }, "without": ["far"] } },
+ "old": { "stone": { "from": "art/objects/sekkai/old.js", "get": "stone()", "tint": "e8e4d8" }, "ash": { "from": "art/objects/sekkai/old.js", "get": "ash()", "tint": "8c8a86" }, "milk": { "from": "art/objects/sekkai/old.js", "get": "milk()", "tint": "a08a70" } },
+ "triangles": { "near": 1500, "mid": 400, "shadow": 40 },
+ "upto": { "near": 3, "mid": 14 },
+ "materials": 4, "bytes": 450000, "anchors": {},
+ "stage": { "sample": "Coconut" },
+ "sources": [ "pictures: the kit's own; the ash is the own picture of kamado (paint.py there)", "shape: own" ]
+}

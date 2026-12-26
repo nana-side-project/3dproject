@@ -1,0 +1,17 @@
+{
+ "id": "adan-ha", "lane": "A", "name": "Cut アダン leaves for the sail: a bundle fresh, drying and dry; the split strips; the spiny scrap",
+ "builder": "src/robots/sail-look.ts:32,54,70, laid out in src/robots/coir-look.ts",
+ "note": "All lie flat on y 0, long along x, cut ends even at x -.55. The boxes are today's (lengths and spreads), so WIDE and DEEP in coir-look.ts stay as they are. The strips are held in the middle by one more strip.",
+ "states": {
+  "fresh": { "frozen": { "min": [-0.55, 0, -0.165], "max": [0.738, 0.029, 0.168], "tol": 0.012 } },
+  "drying": { "frozen": { "min": [-0.55, 0, -0.174], "max": [0.848, 0.026, 0.182], "tol": 0.014 } },
+  "dry": { "frozen": { "min": [-0.55, 0, -0.160], "max": [0.831, 0.024, 0.161], "tol": 0.016 } },
+  "strips": { "frozen": { "min": [-0.508, 0.002, -0.219], "max": [0.508, 0.0095, 0.217], "tol": 0.02 } },
+  "scrap": { "frozen": { "min": [-0.219, 0.002, -0.285], "max": [0.249, 0.013, 0.266], "tol": 0.02 } }
+ },
+ "old": { "fresh": { "from": "src/robots/sail-look.ts", "get": "leavesGeo('fresh')", "tint": "4d6a2c" }, "drying": { "from": "src/robots/sail-look.ts", "get": "leavesGeo('drying')", "tint": "6f7d36" }, "dry": { "from": "src/robots/sail-look.ts", "get": "leavesGeo('dry')", "tint": "b39a63" }, "strips": { "from": "src/robots/sail-look.ts", "get": "stripsGeo()", "tint": "bfa46c" }, "scrap": { "from": "src/robots/sail-look.ts", "get": "scrapGeo()", "tint": "a48d58" } },
+ "triangles": { "near": 1000, "mid": 300, "far": 60, "shadow": 60 }, "upto": { "near": 5, "mid": 14 },
+ "materials": 1, "bytes": 500000,
+ "stage": { "scale": 1.0, "cam": { "fill": 0.8, "tilt": 30 }, "close": { "fill": 2.2, "tilt": 28 } },
+ "sources": [ "leaf picture: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

@@ -1,0 +1,12 @@
+{
+ "id": "sagyodai", "lane": "C", "name": "作業台 (workbench: a plank on a stump)",
+ "builder": "src/robots/residents.ts:350-353",
+ "note": "Origin on the ground under the middle. The top is level at .495 and bare: the piece being shaped lies there at .53. The stump's foot goes .5 cm into the ground, as today.",
+ "states": { "whole": { "frozen": { "min": [-0.55, -0.005, -0.26], "max": [0.55, 0.495, 0.26], "tol": 0.003 } } },
+ "old": { "whole": { "from": "art/objects/sagyodai/old.js", "get": "make()", "tint": "a08a68" } },
+ "triangles": { "near": 5000, "mid": 1000, "far": 100, "shadow": 100 }, "upto": { "near": 8, "mid": 30 },
+ "materials": 3, "bytes": 300000,
+ "anchors": { "top": { "at": [0, 0.53, 0] } }, "needs": ["top"],
+ "stage": { "sample": "Bench", "rest": "stand" },
+ "sources": [ "bark: japanese_camphor_bark, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "wood and end pictures: own (art/kit/tex.py)", "shape: own, after the sample's bench" ]
+}

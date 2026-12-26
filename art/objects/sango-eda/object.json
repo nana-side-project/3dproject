@@ -1,0 +1,98 @@
+{
+ "id": "sango-eda",
+ "lane": "J",
+ "name": "枝サンゴ (branching corals: staghorn, corymbose, thicket)",
+ "builder": "src/ocean/models.ts:171 acroporaStag, :199 acroporaCorymbose, :224 acroporaThicket (light: :34 branchCoralGeo)",
+ "note": "Unit colonies: the island scales them by .35 to 1.7 and tints each. _ATIP is today's aTip (0 at the foot, 1 at the growing ends), the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file. COLOR_0 is painted in this file's own two colours, foot to end, linear: staghorn (.70,.44,.15) to (.98,.84,.86), corymbose (.53,.44,.17) to (.42,.52,1.0), thicket (.86,.60,.17) to (1.0,.93,.70); the very ends are up to 1.38 times brighter. To tint a colony as today, multiply by mix(aCol/foot, aCol2/end, smoothstep(.55,1.,aTip)). Dividing by the first round's numbers (.60,.40,.19; .96,.86,.76 and so on) also works and leaves the corals a little warmer and brighter, which suits the island's water. far: a low dark heart with spikes to the outermost ends (thicket 99 triangles, at 60 it is an empty ring or a solid hill). The old geometry stays the hidden numbers for placing. The thicket's far level has 88, not 60: at 60 it is either an empty ring of blades or a solid hill.",
+ "states": {
+  "staghorn": {
+   "frozen": {
+    "min": [
+     -0.791,
+     -0.02314,
+     -0.76637
+    ],
+    "max": [
+     0.57502,
+     0.94065,
+     0.67693
+    ],
+    "tol": 0.01
+   },
+   "triangles": {}
+  },
+  "corymbose": {
+   "frozen": {
+    "min": [
+     -0.5,
+     0,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.3223,
+     0.5
+    ],
+    "tol": 0.01
+   },
+   "triangles": {
+    "mid": 320
+   }
+  },
+  "thicket": {
+   "frozen": {
+    "min": [
+     -0.82201,
+     -0.02457,
+     -0.77445
+    ],
+    "max": [
+     0.89452,
+     0.51451,
+     0.86706
+    ],
+    "tol": 0.01
+   },
+   "triangles": {
+    "far": 100
+   }
+  }
+ },
+ "old": {
+  "staghorn": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO_HI.branch[0]",
+   "tint": "cdb89c"
+  },
+  "corymbose": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO_HI.branch[1]",
+   "tint": "8a9a96"
+  },
+  "thicket": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO_HI.branch[2]",
+   "tint": "e0a85a"
+  }
+ },
+ "triangles": {
+  "near": 7000,
+  "mid": 620,
+  "far": 60,
+  "shadow": 250
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 1,
+ "bytes": 1000000,
+ "stage": {
+  "scale": 1,
+  "sample": "Rock"
+ },
+ "sources": [
+  "polyp picture: own (pictures.py)",
+  "shape: own"
+ ]
+}

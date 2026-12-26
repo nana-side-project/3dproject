@@ -1,0 +1,17 @@
+{
+ "id": "nawa", "lane": "H", "name": "Coir yarn (fuzzy, smooth) and rope (sound, frayed, broken in two), each a loose coil",
+ "builder": "src/robots/coir-look.ts:127 (strandGeo)",
+ "note": "One size whatever the true length: the length is a number the world keeps, never to be read from the coil. The line of the coil is today's, turn for turn (coilAt), so the boxes are the same.",
+ "states": {
+  "fuzzy": { "frozen": { "min": [-0.116, 0, -0.085], "max": [0.125, 0.009, 0.086], "tol": 0.012 } },
+  "smooth": { "frozen": { "min": [-0.116, 0, -0.085], "max": [0.125, 0.009, 0.086], "tol": 0.012 } },
+  "rope": { "frozen": { "min": [-0.175, 0, -0.129], "max": [0.134, 0.018, 0.131], "tol": 0.016 } },
+  "frayed": { "frozen": { "min": [-0.175, 0, -0.129], "max": [0.134, 0.018, 0.131], "tol": 0.016 } },
+  "broken": { "frozen": { "min": [-0.175, 0, -0.129], "max": [0.134, 0.018, 0.131], "tol": 0.016 } }
+ },
+ "old": { "fuzzy": { "from": "src/robots/coir-look.ts", "get": "strandGeo(false,'body',false,false)", "tint": "a47c4b" }, "smooth": { "from": "src/robots/coir-look.ts", "get": "strandGeo(false,'body',false,false)", "tint": "a47c4b" }, "rope": { "from": "src/robots/coir-look.ts", "get": "strandGeo(true,'body',false,false)", "tint": "87603a" }, "frayed": { "from": "src/robots/coir-look.ts", "get": "strandGeo(true,'body',false,false)", "tint": "87603a" }, "broken": { "from": "src/robots/coir-look.ts", "get": "strandGeo(true,'body',false,true)", "tint": "87603a" } },
+ "triangles": { "near": 2500, "mid": 500, "far": 60, "shadow": 40 }, "upto": { "near": 3, "mid": 10 },
+ "materials": 2, "bytes": 500000,
+ "stage": { "scale": 1.0, "cam": { "fill": 0.7, "tilt": 34 }, "close": { "fill": 1.8, "tilt": 34 } },
+ "sources": [ "rope and husk pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

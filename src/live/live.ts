@@ -47,6 +47,8 @@ export interface LiveCtx {
   /** Where r's head is on the screen (px; the point over it the bubble's tail points at), and — sight asked — whether
    *  the camera on air sees it (BUBBLE.md §3). */
   headAt?(r: any, sight?: boolean): { x: number; y: number; front: boolean; on: boolean; seen: boolean } | null;
+  /** Look 2: the head as today's camera would have it (main.ts cam2), when the picture is taken from elsewhere. */
+  headToday?(r: any): { front: boolean; on: boolean; seen: boolean } | null;
   /** The fixed cameras there now (stage 2, src/live/fixed.ts): each place's subject and where its camera looks. */
   places?(): { subj: { id: PlaceId; place: PlaceId; no: string }; at: Pose }[];
   /** A place's things as the world has them now, for its band (fixed.ts placeWords). */
@@ -217,6 +219,9 @@ export function makeLive(ctx: LiveCtx) {
   }
   let speakerNow: any = null, talking = false, capKey = '';
   const talk = makeTalk((line) => decide(speakerNow, line.key));
+  // (look 2: how long a line keeps the director waiting — longer as a bubble than as a subtitle — goes by whether today's
+  // camera would have had the head in its picture, so that whom the fleet follows, and when, is the same with either look)
+  const pace = ctx.headToday ? makeTalk(() => { const h = ctx.bridging?.() ? null : ctx.headToday!(speakerNow); return h?.front && h.on && h.seen && bubbleLines(en ? speakerNow.sayEn ?? '' : speakerNow.saying, en ? 'en' : 'ja') ? 'bubble' : 'sub'; }) : null;
   function talkTick(R: any, r: any, dt: number) {
     const sp = r ? speaker(R, r) : null, key = sp ? `${sp.id}|${sp.saying}` : '';
     if (sp && key !== capKey) {   // (YouTube's captions as before, a line each, bubble or subtitle: BUBBLE.md §7)
@@ -225,7 +230,7 @@ export function makeLive(ctx: LiveCtx) {
     }
     speakerNow = sp;
     const { cur, prev } = talk.tick(performance.now(), sp ? { key, who: sp.id, ja: [...sp.saying].length } : null);
-    talking = !!cur;
+    talking = pace ? !!pace.tick(performance.now(), sp ? { key, who: sp.id, ja: [...sp.saying].length } : null).cur : !!cur;
     subtitle(cur?.mode === 'sub' ? sp : null, cur?.mode === 'sub' ? cur.key : '', r);
     const cb = cur?.mode === 'bubble' ? bubOf(cur.key) : null, pb = prev ? bubOf(prev.key) : null;
     for (const b of bubs) if (b.key && b !== cb && b !== pb && !b.el.classList.contains('off')) letGo(b);

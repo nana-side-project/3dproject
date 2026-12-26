@@ -1,0 +1,8 @@
+// run.cjs WxH jobs.json   ([{name, ...job}])
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'); const R=path.join(__dirname,'../page'),T={'.html':'text/html','.js':'text/javascript','.webp':'image/webp'}
+const s=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html')); if(!f.startsWith(R)||!fs.existsSync(f)){r.writeHead(404);return r.end()} r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(r)})
+s.listen(0,'127.0.0.1',async()=>{ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}); const [,,wh,file,q='']=process.argv,[w,h]=wh.split('x').map(Number); const p=await b.newPage({viewport:{width:w,height:h}}); p.setDefaultTimeout(280000); p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,1200))}); p.on('pageerror',e=>console.log('ERR',e.message))
+ const t0=Date.now(); await p.goto(`http://127.0.0.1:${s.address().port}/?t=2&count=1&${q}`); await p.waitForFunction('window.__done&&window.__job',null,{timeout:250000}); console.log('ready',(Date.now()-t0)/1000|0)
+ if(file.endsWith('.js')) console.log(await p.evaluate(fs.readFileSync(file,'utf8')));
+ else for(const j of JSON.parse(fs.readFileSync(file,'utf8'))){ const t1=Date.now(); try{ const u=await p.evaluate(j=>__job(j),j); fs.writeFileSync(path.join(__dirname,'../out',j.name+'.png'),Buffer.from(u.split(',')[1],'base64')); console.log(j.name,(Date.now()-t1)/1000|0,'s',JSON.stringify(await p.evaluate('({all:__stats.scenePlusShadow,only:__stats.sceneOnly})'))) }catch(e){console.log('FAIL',j.name,e.message.slice(0,500))} }
+ await b.close(); s.close() })

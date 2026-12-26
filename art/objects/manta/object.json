@@ -1,0 +1,60 @@
+{
+ "id": "manta",
+ "lane": "J",
+ "name": "ナンヨウマンタ (reef manta, Mobula alfredi)",
+ "builder": "src/ocean/manta.ts (MANTA_GEO, mantaMaterial)",
+ "note": "Forward is +z, wing tips at x -1 and 1. All of today's numbers are here at every level with today's meaning: _ASIDE aSide, _AU aU, _AV aV, _APART aPart (0 disc, 1 tail and dorsal fin, 2 cephalic fin, 3 mouth lining, 4 lip, 5 eye, 6 mound of the eye, 7 pelvic fin, 8 rim of a cephalic fin, 9 back of the throat), _ACEPH aCeph. Today's shader works out the disc, mouth and cephalic fins from them and never looks at `position`: run word for word it gives today's plain surface. To keep the new relief and hooked tips add, for part 0, `p += position - disc(aU, aV, aSide)` (disc() of src/ocean/manta.ts, once at load): see test in art/objects/sakana/test/drivers.js. The spots and shoulder patches are one animal's; today's uSeed varied them per animal.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -1,
+     -0.059,
+     -1.15
+    ],
+    "max": [
+     1,
+     0.112,
+     0.467
+    ],
+    "tol": 0.002
+   },
+   "without": [
+    "shadow"
+   ]
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/ocean/manta.ts",
+   "get": "MANTA_GEO",
+   "tint": "4a545c"
+  }
+ },
+ "triangles": {
+  "near": 9000,
+  "mid": 2000,
+  "far": 300
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 1,
+ "textures": {
+  "manta": 2048
+ },
+ "bytes": 1600000,
+ "shade": "part",
+ "stage": {
+  "scale": 1.6,
+  "rest": "lie",
+  "cam": {
+   "yaw": 25,
+   "tilt": 24
+  }
+ },
+ "sources": [
+  "own: shape and pictures made by the code in this folder; markings after published descriptions of Mobula alfredi (see the report)"
+ ]
+}

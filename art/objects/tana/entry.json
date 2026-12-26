@@ -1,0 +1,173 @@
+{
+ "id": "tana",
+ "name": "小屋のそばの棚 (shelf by the hut, where finds are kept)",
+ "lane": "G",
+ "file": "models/tana.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 82988,
+ "pictureBytes": 1877384,
+ "pictures": {
+  "drift_d.png": {
+   "px": 1024,
+   "bytes": 39328
+  },
+  "drift_n.png": {
+   "px": 1024,
+   "bytes": 226576
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  },
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  }
+ },
+ "materials": [
+  "drift",
+  "end",
+  "rope"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1946,
+    "draws": 3,
+    "min": [
+     -0.45,
+     -0.1108,
+     -0.15
+    ],
+    "max": [
+     0.45,
+     0.575,
+     0.15
+    ]
+   },
+   "mid": {
+    "triangles": 480,
+    "draws": 2,
+    "min": [
+     -0.45,
+     -0.1107,
+     -0.15
+    ],
+    "max": [
+     0.45,
+     0.575,
+     0.15
+    ]
+   },
+   "far": {
+    "triangles": 56,
+    "draws": 2,
+    "min": [
+     -0.4555,
+     -0.0988,
+     -0.1543
+    ],
+    "max": [
+     0.4638,
+     0.5749,
+     0.151
+    ]
+   },
+   "shadow": {
+    "triangles": 40,
+    "draws": 1,
+    "min": [
+     -0.4503,
+     -0.0989,
+     -0.1541
+    ],
+    "max": [
+     0.4503,
+     0.5749,
+     0.1509
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "anchors": {
+  "find0": {
+   "at": [
+    -0.3,
+    0.66,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "find1": {
+   "at": [
+    -0.1,
+    0.66,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "find2": {
+   "at": [
+    0.1,
+    0.66,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "find3": {
+   "at": [
+    0.3,
+    0.66,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "pictures: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.01,
+   1.0,
+   1.0
+  ],
+  "whole/far": [
+   0.87,
+   0.86,
+   0.85
+  ]
+ }
+}

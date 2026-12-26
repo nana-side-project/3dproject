@@ -23,6 +23,8 @@
 import * as THREE from 'three';
 import { mat } from '../render/common';
 import { AIRLIT, type TrunkLine } from './shore';
+import { AIRLIT2, look2Mat } from '../render/light2';
+import { LOOK2 } from '../render/look';
 import { draw } from '../science/rng';
 
 const SEED = 0x63726162;   // 'crab'
@@ -156,7 +158,7 @@ const KIND = {
 
 function crabMat(kind: CrabKind): THREE.Material {
   const k = KIND[kind];
-  return mat(
+  const m = mat(
     `attribute float aPart; attribute float aLeg; attribute vec3 aRoot; attribute float aT; attribute vec4 aCr; attribute vec4 aCr2;
      uniform float uLod; uniform float uSink; uniform float uLift; uniform float uNose; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying float vPart; varying vec4 vCr2; varying float vT;
      vec3 rz(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
@@ -194,7 +196,7 @@ function crabMat(kind: CrabKind): THREE.Material {
        vWp = wp.xyz; vN = normalize(mat3(mm) * nl); vL = position; vPart = aPart; vCr2 = aCr2; vT = aT;
        gl_Position = projectionMatrix * viewMatrix * wp;
      }`,
-    AIRLIT + `uniform vec3 uBase; uniform vec3 uAlt; uniform float uEdge; uniform vec3 uTip; uniform float uLegTip; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying float vPart; varying vec4 vCr2; varying float vT;
+    AIRLIT + (LOOK2 ? AIRLIT2 : '') + `uniform vec3 uBase; uniform vec3 uAlt; uniform float uEdge; uniform vec3 uTip; uniform float uLegTip; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying float vPart; varying vec4 vCr2; varying float vT;
      void main(){
        vec3 n = normalize(vN), V = normalize(uCamPos - vWp); if (dot(n, V) < 0.0) n = -n;
        // the shell's colour (one to another), lighter to its edges and on the legs' joints; the claws' fingers their own
@@ -208,13 +210,17 @@ function crabMat(kind: CrabKind): THREE.Material {
        alb = mix(alb, mix(base, uTip, smoothstep(0.1, 0.8, vT)), finger);
        float eye = step(1.5, vPart) * step(vPart, 2.5);
        alb = mix(alb, vec3(0.03, 0.03, 0.035), eye);
-       vec3 col = airLit(alb, n, vWp, 0.4);
+       ${LOOK2 ? `float vis = l2Vis(vWp, n, 0.0, 1.0);
+       vec3 col = airLit2(alb, n, vWp, 0.12, vis, 1.0); float am = l2Amb;
+       col = fogIt(l2Sheen(col, n, vWp, mix(0.5, 0.2, eye), 1.0, vis, 1.0), vWp); l2Amb = am;
+       gl_FragColor = vec4(col, l2Alpha());` : `vec3 col = airLit(alb, n, vWp, 0.4);
        vec3 H = normalize(uAirSun + V);
        col += sunAirCol() * pow(max(dot(n, H), 0.0), mix(18.0, 90.0, eye)) * mix(0.06, 0.6, eye) * (1.0 - 0.7 * uCloud);
        col = fogIt(col, vWp);
-       gl_FragColor = vec4(col, 1.0);
+       gl_FragColor = vec4(col, 1.0);`}
      }`,
     { uniforms: { uLod: { value: CRAB_LOD_M }, uSink: { value: k.sink }, uNose: { value: k.nose }, uLift: { value: k.lift }, uBase: { value: new THREE.Vector3(...k.base) }, uAlt: { value: new THREE.Vector3(...k.alt) }, uEdge: { value: k.edge }, uLegTip: { value: k.legTip }, uTip: { value: new THREE.Vector3(...k.tip) } }, opts: { side: THREE.DoubleSide } });
+  return LOOK2 ? look2Mat(m, {}) : m;
 }
 
 export interface CrabPose {
@@ -292,7 +298,7 @@ export function makeBurrowLook(parent: THREE.Group, cap = 24) {
       const n = Math.min(cap, burrows.length);
       for (let i = 0; i < n; i++) {
         const b = burrows[i], den = b.kind === 'coconut', sc = (0.85 + 0.3 * u(b.id, 'burrow')) * (den ? DEN_SCALE : 1);
-        _e.set(0, b.dir, 0); _q.setFromEuler(_e); _m.compose(_p.set(b.x, b.y + 0.003, b.z), _q, _s.set(sc, 1, sc)); mesh.setMatrixAt(i, _m); aDen.setX(i, den ? 1 : 0);
+        _e.set(0, b.dir, 0); _q.setFromEuler(_e); _m.compose(_p.set(b.x, b.y + 0.003, b.z), _q, _s.set(sc, LOOK2 ? sc : 1, sc)); mesh.setMatrixAt(i, _m); aDen.setX(i, den ? 1 : 0);
       }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = true; aDen.needsUpdate = true;
     }

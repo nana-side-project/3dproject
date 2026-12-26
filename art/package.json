@@ -1,0 +1,5 @@
+{
+ "name": "island-art-kit", "private": true, "type": "module",
+ "description": "What art/make needs besides Python: packing, bundling the stage page, and a browser to draw it in. Kept apart from the island's own packages.",
+ "dependencies": { "esbuild": "0.28.2", "meshoptimizer": "1.1.1", "playwright-core": "1.63.0", "three": "0.186.1" }
+}

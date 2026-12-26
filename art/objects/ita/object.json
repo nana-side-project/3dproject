@@ -1,0 +1,15 @@
+{
+ "id": "ita", "lane": "C", "name": "板と削りくず (shaped board, curl of a shaving)",
+ "builder": "src/robots/residents.ts:1107-1115 (boards put by), :364 (chips)",
+ "note": "board: long along x, flat, centred. chip: a curl on its side, axis along z, thin and seen from both sides.",
+ "states": {
+  "board": { "frozen": { "min": [-0.45, -0.03, -0.07], "max": [0.45, 0.03, 0.07], "tol": 0.002 } },
+  "chip": { "frozen": { "min": [-0.0125, -0.006, -0.009], "max": [0.0125, 0.006, 0.009], "tol": 0.001 }, "triangles": { "near": 100, "mid": 50, "far": 20, "shadow": 20 } }
+ },
+ "old": { "board": { "from": "src/robots/items.ts", "get": "new THREE.BoxGeometry(.9,.06,.14)", "tint": "a08a68" }, "chip": { "from": "src/robots/items.ts", "get": "new THREE.BoxGeometry(.025,.012,.018)", "tint": "cfc3ad" } },
+ "triangles": { "near": 1200, "mid": 300, "far": 30, "shadow": 20 }, "upto": { "near": 6, "mid": 20 },
+ "materials": 3, "bytes": 300000,
+ "anchors": { "grip": { "at": [0, 0, 0] } }, "needs": ["grip"],
+ "stage": { "sample": "Bench", "rest": "lie" },
+ "sources": [ "wood and end pictures: own (art/kit/tex.py)", "shapes: own" ]
+}

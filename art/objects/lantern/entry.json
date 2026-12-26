@@ -1,0 +1,139 @@
+{
+ "id": "lantern",
+ "name": "ランタン (Lantern): box with a ring of light for a face, four long legs whose front feet open",
+ "lane": "D",
+ "file": "models/lantern.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 1222608,
+ "pictureBytes": 301330,
+ "pictures": {
+  "dot_d.png": {
+   "px": 1024,
+   "bytes": 22686
+  },
+  "dot_r.png": {
+   "px": 1024,
+   "bytes": 220318
+  },
+  "solar_d.png": {
+   "px": 512,
+   "bytes": 58326
+  }
+ },
+ "materials": [
+  "dot",
+  "glass",
+  "glow",
+  "solar",
+  "warm"
+ ],
+ "joints": [
+  "JBody",
+  "JTop",
+  "JDot",
+  "JHandleBack",
+  "JTray",
+  "JLeafA",
+  "JLeafB",
+  "JLeafC",
+  "JHipFL",
+  "JThighFL",
+  "JTurnFL",
+  "JShinFL",
+  "JFootFL",
+  "JToeAFL",
+  "JToeBFL",
+  "JToeCFL",
+  "JHipFR",
+  "JThighFR",
+  "JTurnFR",
+  "JShinFR",
+  "JFootFR",
+  "JToeAFR",
+  "JToeBFR",
+  "JToeCFR",
+  "JHipHL",
+  "JThighHL",
+  "JTurnHL",
+  "JShinHL",
+  "JFootHL",
+  "JHipHR",
+  "JThighHR",
+  "JTurnHR",
+  "JShinHR",
+  "JFootHR"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 24945,
+    "draws": 5,
+    "min": [
+     -0.4587,
+     0,
+     -0.4587
+    ],
+    "max": [
+     0.4587,
+     0.7893,
+     0.4587
+    ]
+   },
+   "mid": {
+    "triangles": 7815,
+    "draws": 5,
+    "min": [
+     -0.4587,
+     0,
+     -0.4587
+    ],
+    "max": [
+     0.4587,
+     0.7893,
+     0.4587
+    ]
+   },
+   "far": {
+    "triangles": 1980,
+    "draws": 5,
+    "min": [
+     -0.4587,
+     0,
+     -0.4587
+    ],
+    "max": [
+     0.4587,
+     0.7893,
+     0.4587
+    ]
+   },
+   "shadow": {
+    "triangles": 591,
+    "draws": 1,
+    "min": [
+     -0.4313,
+     0.012,
+     -0.4313
+    ],
+    "max": [
+     0.4313,
+     0.7835,
+     0.4313
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 35
+ },
+ "over": [
+  "near: 25332 triangles, budget 25000"
+ ],
+ "sources": [
+  "shape: own",
+  "paint and solar pictures: own (art/kit/tex.py)"
+ ]
+}

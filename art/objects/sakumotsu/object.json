@@ -1,0 +1,14 @@
+{
+ "id": "sakumotsu", "lane": "H", "name": "作物 (one plant of the field, with its 畑の実)",
+ "builder": "src/robots/residents.ts (PLOTS: crops)",
+ "note": "One of the four plants of a plot: foot in the soil at the origin, sized by the island from .25 to 1 as it grows. ripe: with the orange fruit. Today a flattened ball of .32 with a ball of .18 beside it; the leaves reach a little past that, as leaves do.",
+ "states": {
+  "green": { "frozen": { "min": [-0.21, 0, -0.21], "max": [0.21, 0.27, 0.21], "tol": 0.03 } },
+  "ripe": { "frozen": { "min": [-0.21, 0, -0.21], "max": [0.21, 0.27, 0.21], "tol": 0.03 } } },
+ "old": { "green": { "from": "art/objects/sakumotsu/old.js", "get": "crop(false)", "tint": "6a9a40" }, "ripe": { "from": "art/objects/sakumotsu/old.js", "get": "crop(true)", "tint": "6a9a40" } },
+ "triangles": { "near": 1700, "mid": 400, "far": 90, "shadow": 120 },
+ "upto": { "near": 6, "mid": 20 },
+ "materials": 2, "bytes": 300000, "anchors": {}, "sway": "plant",
+ "stage": { "sample": "Scaevola" },
+ "sources": [ "leaf pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

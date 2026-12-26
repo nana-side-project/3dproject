@@ -1,0 +1,12 @@
+{
+ "id": "umigame", "lane": "J", "name": "アオウミガメ (green turtle, Chelonia mydas)",
+ "builder": "src/ocean/models.ts:1595-1876 (makeTurtle('green')), movement src/eco/animals.ts:165-182",
+ "note": "Shell length 1, head at +z; the island scales by its size. Parts turned by the island: fr fl br bl (fore and hind flippers, right = +x), each with its joint where today's stands; the left ones are already mirrored, so today's rotations are used and scale.x stays 1. The body's middle stands .065 of its size over the ground at rest. A remora holds on under the plastron within x +-.15, z +-.25, y -.06 (anchor `seat` is the middle). The few barnacles today's builder scatters per turtle are not in the file.",
+ "states": { "whole": { "frozen": { "min": [-0.8, -0.073, -0.62], "max": [0.8, 0.2567, 0.75], "tol": 0.008 } } },
+ "anchors": { "fr": { "at": [0.24, -0.01, 0.27] }, "fl": { "at": [-0.24, -0.01, 0.27] }, "br": { "at": [0.2, -0.01, -0.36] }, "bl": { "at": [-0.2, -0.01, -0.36] }, "seat": { "at": [0, -0.06, 0] } },
+ "old": { "whole": { "from": "src/ocean/models.ts", "get": "makeTurtle('green').group", "tint": "6a5a3c" } },
+ "triangles": { "near": 12000, "mid": 3000, "far": 500, "shadow": 400 }, "upto": { "near": 8, "mid": 25 },
+ "materials": 1, "bytes": 1000000, "shade": "part",
+ "stage": { "scale": 1.0, "rest": "lie", "sample": "Rock", "cam": { "yaw": 38, "tilt": 26, "fill": 0.8 }, "close": { "yaw": 40, "tilt": 16, "fill": 2.4 } },
+ "sources": [ "shape and pictures: own (build.py, art/objects/_animals/skin.py); shell outline, dome and joints: src/ocean/models.ts", "scutes, scales and colours checked against: en.wikipedia.org/wiki/Green_sea_turtle and research-grade photographs on inaturalist.org (looked at only, nothing taken)" ]
+}

@@ -1,0 +1,10 @@
+{
+ "bank": false,
+ "id": "dot", "lane": "C", "name": "ドット (Dot)",
+ "builder": "src/robots/models.ts:108-210",
+ "note": "One skinned body, one bone a point except at the waist, neck, antenna collar and ball of the foot. Joints, limits, poles and markers are nodes of the file (docs/proposals/look-acting/DESIGN.md 5.1). +x is his left. build.py writes the file by itself (rig.py), because the kit knows no joints.",
+ "states": { "whole": { "frozen": { "min": [null, 0, null], "max": [null, 1.177, null], "tol": 0.003 } } },
+ "triangles": { "near": 25000, "mid": 8000, "far": 2000, "shadow": 800 }, "upto": { "near": 5, "mid": 35 },
+ "materials": 6, "bytes": 1200000, "shade": "part",
+ "sources": [ "paint, scratches, cells and display pictures: own (art/kit/tex.py)", "shapes: own, the approved sample's (docs/proposals/look-b-diorama/blender/dot.py)" ]
+}

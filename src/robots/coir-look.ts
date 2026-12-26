@@ -9,9 +9,12 @@
 //    ids it draws — so adding this look leaves the world's random draws, and the count of them, as they were.
 // Test knob: ?coirlook=wet|dry|both lays a test worksite by Dot's home (LAB; the host's WorksiteLook replaces it).
 import * as THREE from 'three';
+import { many } from '../render/models2';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
+import { AIRLIT2, look2Mat } from '../render/light2';
+import { LOOK2 } from '../render/look';
 import { draw } from '../science/rng';
 
 import { WORKSITE_LOOK_FIXTURES, type WorksiteLook } from '../world/worksite-look';
@@ -239,7 +242,7 @@ function rackGeo(): THREE.BufferGeometry {
 // uWeave: a sail mat's woven face (aIn 1), two families of soft bands crossing on the diagonal, from aWv.
 type Tone = { out: number; inn: number; spec: number; streak?: number; twist?: number; weave?: number };
 function thingMat(t: Tone, far: number): THREE.Material {
-  return mat(
+  const m = mat(
     `uniform float uFar; uniform float uLod; attribute vec3 color; attribute float aIn; attribute float aTw; attribute vec2 aWv; varying vec3 vWp; varying vec3 vN; varying vec3 vC; varying float vIn; varying vec3 vLp; varying float vTw; varying vec2 vWv;
      void main(){ mat4 mm = modelMatrix;
        #ifdef USE_INSTANCING
@@ -248,7 +251,7 @@ function thingMat(t: Tone, far: number): THREE.Material {
        vec4 w = mm * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(mm) * normal); vC = color; vIn = aIn; vLp = position; vTw = aTw; vWv = aWv; gl_Position = projectionMatrix * viewMatrix * w;
        float isFar = step(uLod, distance(uCamPos, (mm * vec4(0.0, 0.0, 0.0, 1.0)).xyz));
        if (uFar > -0.5 && abs(isFar - uFar) > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
-    AIRLIT + `uniform vec3 uOut; uniform vec3 uIn; uniform float uSpec; uniform float uStreak; uniform float uTwist; uniform float uWeave; varying vec3 vWp; varying vec3 vN; varying vec3 vC; varying float vIn; varying vec3 vLp; varying float vTw; varying vec2 vWv;
+    AIRLIT + (LOOK2 ? AIRLIT2 : '') + `uniform vec3 uOut; uniform vec3 uIn; uniform float uSpec; uniform float uStreak; uniform float uTwist; uniform float uWeave; varying vec3 vWp; varying vec3 vN; varying vec3 vC; varying float vIn; varying vec3 vLp; varying float vTw; varying vec2 vWv;
      void main(){
        vec3 n = normalize(vN), V = normalize(uCamPos - vWp); if (!gl_FrontFacing) n = -n;
        if (n.y < 0.0) n = normalize(n + vec3(0.0, 0.8, 0.0));   // (a fibre's underside still faces the thing's own light)
@@ -261,14 +264,18 @@ function thingMat(t: Tone, far: number): THREE.Material {
        float ws = (vWv.x + vWv.y) * 35.7, wt = (vWv.x - vWv.y) * 35.7, wa = clamp(1.0 - length(fwidth(vWv)) * 35.7 * 0.8, 0.0, 1.0);
        float weave = 1.0 - uWeave * vIn * wa * (0.55 * (0.5 + 0.5 * cos(6.2832 * ws)) + 0.45 * (0.5 + 0.5 * cos(6.2832 * wt)));
        vec3 alb = mix(uOut, uIn, vIn) * vC * streak * twist * weave;
-       vec3 col = airLit(alb, n, vWp, 0.45);
+       ${LOOK2 ? `float vis = l2Vis(vWp, n, 0.0, 1.0);
+       vec3 col = airLit2(alb, n, vWp, 0.15, vis, 1.0); float am = l2Amb;
+       col = fogIt(l2Sheen(col, n, vWp, 0.45, min(1.0, uSpec * 2.0), vis, 1.0), vWp); l2Amb = am;
+       gl_FragColor = vec4(col, l2Alpha());` : `vec3 col = airLit(alb, n, vWp, 0.45);
        col += alb * sunAirCol() * max(uAirSun.y, 0.0) * 0.12;   // light thrown back up by the sand
        vec3 H = normalize(uAirSun + V);
        col += sunAirCol() * pow(max(dot(n, H), 0.0), 24.0) * uSpec * (1.0 - 0.7 * uCloud);   // wet: a soft sheen
        col = fogIt(col, vWp);
-       gl_FragColor = vec4(col, 1.0);
+       gl_FragColor = vec4(col, 1.0);`}
      }`,
     { uniforms: { uOut: { value: new THREE.Color(t.out) }, uIn: { value: new THREE.Color(t.inn) }, uSpec: { value: t.spec }, uStreak: { value: t.streak ?? 0 }, uTwist: { value: t.twist ?? 0 }, uWeave: { value: t.weave ?? 0 }, uFar: { value: far }, uLod: { value: LOD_M } }, opts: { side: THREE.DoubleSide } });
+  return LOOK2 ? look2Mat(m, {}) : m;
 }
 
 // what each kind looks like in each of its states, and how wide it lies (for laying them side by side)
@@ -324,7 +331,7 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
     for (const look of ['cut', 'broken'] as const) sets[`bamboo-mast/${look}`] = [mk(mastGeo(look), TONES[`bamboo-mast/${look}`], -1)];
     // the sail's pandanus: the beach's own shape and light (ocean/shore.ts), one tree cut by stages (the same tree each
     // look: the cut leaves leave their stubs)
-    if (plantMat) for (const look of ['full', 'thinned', 'stripped'] as const) { const m = new THREE.InstancedMesh(pandanusCutGeo(look, 0x61646e), plantMat, 4); m.count = 0; m.frustumCulled = false; group.add(m); sets[`fixture/pandanus-tree/${look}`] = [m]; }
+    if (plantMat) for (const look of ['full', 'thinned', 'stripped'] as const) { const m = new THREE.InstancedMesh(pandanusCutGeo(look, 0x61646e), plantMat, 4); m.count = 0; m.frustumCulled = false; group.add(m); sets[`fixture/pandanus-tree/${look}`] = [m]; many(m, { id: 'adan', state: look }); }
     sets['fixture/raft'] = [];   // (main draws the raft itself: nothing of the fixture's own here)
     { const logs = mergeGeometries(Array.from({ length: 6 }, (_, k) => { const c = new THREE.CylinderGeometry(0.07, 0.08, 1.4, 7); c.deleteAttribute('uv'); c.rotateZ(Math.PI / 2); c.translate(0, 0.08, -0.35 + k * 0.14); return c; }))!;
       const n = logs.getAttribute('position').count; logs.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3)); logs.setAttribute('aIn', new THREE.Float32BufferAttribute(new Array(n).fill(1), 1));
@@ -419,15 +426,15 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
   const counts = () => Object.fromEntries(Object.entries(sets).filter(([, ms]) => ms.length).map(([k, ms]) => [k, ms[0].count]));
   /** Keep to what the world says: read `looks()` and `spots()` (the residents' worksiteLooks / worksiteSpots) about once
    *  a second while drawn — laid out again only when something there has changed. */
-  let readAt = -1e9, last = '';
+  let readAt = -1e9, last = ''; const tick = { now: () => {} };
   function follow(looks: () => WorksiteLook[], spots: () => Record<string, { x: number; z: number; face?: number }>, face = 0.4) {
-    sets['fiber-bundle/wet'][0].onBeforeRender = () => {   // (always drawn: frustumCulled off; a mesh's hook, so it costs nothing when the sea is not)
+    sets['fiber-bundle/wet'][0].onBeforeRender = tick.now = () => {   // (always drawn: frustumCulled off; a mesh's hook, so it costs nothing when the sea is not)
       const now = performance.now(); if (now - readAt < 1000) return; readAt = now;
       const L = looks(), key = JSON.stringify(L); if (key === last) return; last = key;
       const S = spots(); set(L, (id) => (S[id] ? { x: S[id].x, z: S[id].z, face: S[id].face ?? face, wall: S[id].face !== undefined } : null));   // (a site's own facing: at a wall)
     };
   }
-  return { group, set, follow, counts };
+  return { group, set, follow, counts, sets, tick: () => tick.now() };   // (sets, tick: for look 2, which draws other shapes in these places — robots/things2-table.ts)
 }
 
 /** LAB: the test knob's worksite by Dot's home: ?coirlook=wet|dry|bare — main's test data (WORKSITE_LOOK_FIXTURES 'fiber-wet':

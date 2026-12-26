@@ -1,0 +1,193 @@
+{
+ "id": "ie-kaya",
+ "lane": "G",
+ "name": "家の茅葺き屋根：軒から棟へ8段（thatched roof of the house, eaves to ridge）",
+ "builder": "src/robots/house.ts:82-102 (parts 24-31); hidden by src/robots/residents.ts:948-953",
+ "note": "One state a course, k0 at the eaves to k7 with the ridge cover, each in the house's own space (origin: middle of the floor, on the ground). Every course carries its own batten and the ties that hold it to the rafters, so any number of upper courses may be missing.",
+ "states": {
+  "k0": {
+   "frozen": {
+    "min": [
+     -1.87775,
+     1.51225,
+     -2.32775
+    ],
+    "max": [
+     1.87775,
+     2.05125,
+     2.32775
+    ],
+    "tol": 0.012
+   }
+  },
+  "k1": {
+   "frozen": {
+    "min": [
+     -1.702,
+     1.688,
+     -2.152
+    ],
+    "max": [
+     1.702,
+     2.2825,
+     2.152
+    ],
+    "tol": 0.012
+   }
+  },
+  "k2": {
+   "frozen": {
+    "min": [
+     -1.47075,
+     1.91925,
+     -1.92075
+    ],
+    "max": [
+     1.47075,
+     2.51375,
+     1.92075
+    ],
+    "tol": 0.012
+   }
+  },
+  "k3": {
+   "frozen": {
+    "min": [
+     -1.2395,
+     2.1505,
+     -1.6895
+    ],
+    "max": [
+     1.2395,
+     2.745,
+     1.6895
+    ],
+    "tol": 0.012
+   }
+  },
+  "k4": {
+   "frozen": {
+    "min": [
+     -1.00825,
+     2.38175,
+     -1.45825
+    ],
+    "max": [
+     1.00825,
+     2.97625,
+     1.45825
+    ],
+    "tol": 0.012
+   }
+  },
+  "k5": {
+   "frozen": {
+    "min": [
+     -0.777,
+     2.613,
+     -1.227
+    ],
+    "max": [
+     0.777,
+     3.2075,
+     1.227
+    ],
+    "tol": 0.012
+   }
+  },
+  "k6": {
+   "frozen": {
+    "min": [
+     -0.54575,
+     2.84425,
+     -0.99575
+    ],
+    "max": [
+     0.54575,
+     3.43875,
+     0.99575
+    ],
+    "tol": 0.012
+   }
+  },
+  "k7": {
+   "frozen": {
+    "min": [
+     -0.3145,
+     3.0755,
+     -0.7645
+    ],
+    "max": [
+     0.3145,
+     3.75,
+     0.7645
+    ],
+    "tol": 0.012
+   }
+  }
+ },
+ "old": {
+  "k0": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[24]"
+  },
+  "k1": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[25]"
+  },
+  "k2": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[26]"
+  },
+  "k3": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[27]"
+  },
+  "k4": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[28]"
+  },
+  "k5": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[29]"
+  },
+  "k6": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[30]"
+  },
+  "k7": {
+   "from": "src/robots/house.ts",
+   "get": "makeHouseLook({ wood: new THREE.MeshBasicMaterial({ color: 0x8d7560 }), wood2: new THREE.MeshBasicMaterial({ color: 0x6f5a48 }), mk: (c) => new THREE.MeshBasicMaterial({ color: c }) }).parts[31]"
+  }
+ },
+ "triangles": {
+  "near": 2500,
+  "mid": 600,
+  "far": 60,
+  "shadow": 40
+ },
+ "upto": {
+  "near": 14,
+  "mid": 45
+ },
+ "materials": 3,
+ "bytes": 1250000,
+ "shade": "part",
+ "stage": {
+  "sample": "Bench",
+  "cam": {
+   "yaw": 24,
+   "tilt": 20
+  },
+  "close": {
+   "yaw": 28,
+   "tilt": 16,
+   "fill": 3.2,
+   "up": -0.1
+  }
+ },
+ "sources": [
+  "thatch, rope and wood pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ]
+}
