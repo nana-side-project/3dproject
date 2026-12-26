@@ -53,17 +53,17 @@ The resident stands a sixth of the picture away from the middle, with the room o
 
 A real band of sea shows about the house only from some 6 m up, looking to +z. A resident is then small and seen from above. So it is not used for residents.
 
-**How it will stand there.** A resident at work looks down, and at another way than the island's number says. So the place is chosen before the cut for how its face stood the last time it was at that work (`cam2Stood`; the first time: down by half a radian at the bench). For one just setting out it is the way to its goal. The angle between face and lens is reckoned with the look down, so a worker is filmed from lower. One that has turned its back is left sooner than a view that is only less good.
+**How it will stand there.** A resident at work looks down, and at another way than the island's number says. So the place is chosen before the cut for how its face stood the last time it was at that work (`cam2Stood`; the first time: down by half a radian at the bench). For one just setting out it is the first two metres of the way it has planned. The angle between face and lens is reckoned with the look down, so a worker is filmed from lower, and well inside the good angles, as the head sways by twenty degrees at work. The bench before its feet hides nothing that matters. One that has turned its back is left sooner than a view that is only less good.
 
-**Posts and walls.** A post counts against a place wherever it stands before the resident or a little behind (to 1.3 times its distance), a stone wall across the foot of the picture too, up to 1.5.
+**Posts and walls.** A post taller than the lens counts against a place anywhere in the picture as it is held (to 1.3 times the resident's distance), one within 2 m of the lens the most. One that stands only at the very edge is turned out of it: the lens goes up to a fifth of half the picture further round (`slip`). A stone wall across the foot of the picture counts up to 1.5. Between walls (the door) a place 2.5 m off is tried too.
 
 ## Several at once (`scene2.ts`)
 
 Two of today's pictures showed several and none well: the gathering, small, from the house's camera, with backs in it; and the house with nobody to be seen. Both are now looked for as pictures of all who are there. The programme still decides that it is the gathering, or the house, and for how long.
 
-**Round the fire.** 36 ways, 2.5 to 5.4 m off, 0.6 to 1.3 m up, lenses of 40 to 54°. Counted: how many faces show (within 45° in full, none past 85°), how large, whether the flames, a bush or another stands before them; the fire in the picture; sky. Against it: backs, the more the larger; one cut by the edge; posts; a dark wall of wood behind. Whoever is still on its way counts as sitting in its place, so that nobody sits down before the lens.
+**Round the fire.** 36 ways, 2.5 to 5.4 m off, 0.6 to 1.3 m up, lenses of 40 to 54°. Counted: how many faces show (within 45° in full, none past 85°), how large, whether the flames or another stands before them; one from the side, turned in to the fire, as a frame; the fire in the picture; sky. Against it: whoever is not in it (Dot the most); backs, the larger the more, a turtle's nearly twice; a body cut by the edge; posts; bushes to be left out; wood behind. Whoever is still on its way counts as sitting in its place, so that nobody sits down before the lens.
 
-**About the house.** Whoever is within ten metres or so of it stands at one third, the house at the other. A leaf or a branch at one side counts for it, one within an arm's length of the lens rules the place out. When nothing found is worth it (nobody there, or only backs, or posts before everyone), camera 06's own wide picture stands as before.
+**About the house.** Whoever is within ten metres or so of it stands at one third, the house at the other. Its feet are in the picture, with some ground. A leaf or a branch at one side counts for it, one within an arm's length of the lens rules the place out. Whoever sleeps is no reason for a picture. When nothing found is worth it (nobody there, or only backs, or posts before everyone), camera 06's own wide picture stands as before.
 
 **Held.** 24 s at least. It is left when the faces have gone for 6 s, or for one clearly better. By the fire another side is taken after 80 s, if it is nearly as good. Off the air the search goes on a little a frame (0.2 to 0.25 ms), so the cut finds its place. If they have moved since, all of it is done at the cut, once.
 
@@ -75,7 +75,7 @@ A far cut through the sky took the whole far shadow square in one frame. Now it 
 
 With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
 
-**In to the one at work.** When someone works with its hands near the house, the whole is shown for 8 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. The programme, the number and the length of the shot stay as they are.
+**In to the one at work.** When someone works with its hands near the house, the whole is shown for 6 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. A rest of its hands of up to 12 s, or a step aside, is no end. The programme, the number and the length of the shot stay as they are.
 
 The flat ring on the ground where the watched one is heading (residents.ts `marker`) is not drawn in look 2: no light falls on it, and at night it was a pale stain in the picture.
 

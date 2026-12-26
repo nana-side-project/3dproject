@@ -271,8 +271,8 @@ function cam2Who(r: any, now = false) {   // (now: the lab's, of one that was pu
   // (at its work its face is another way than on its way there: how it stood at the same work the last time — at the bench, as anyone stands at it —
   // is what the camera is to be ready for, from the last steps before it until it has settled there)
   const k = r.task, busy = !!k && k.act === 'work', near = busy && hyp(k.x - r.pos.x, k.z - r.pos.z) < 3; f.work = busy && k.arrived && r.act === 'work' ? f.work + Math.max(0, Math.min(dt, 1)) : 0; f.soon = null;
-  // (one just setting out: the way it is to go)
-  const goes = !!k && !k.arrived && hyp(k.x - r.pos.x, k.z - r.pos.z) > 3; f.walk = goes ? f.walk + Math.max(0, Math.min(dt, 1)) : 0; if (goes && f.walk < 2.5) f.soon = { a: Math.atan2(k.x - r.pos.x, k.z - r.pos.z), tilt: 0 };
+  // (one just setting out: the first two metres of the way it means to go, round whatever stands there; no way planned yet: nothing foreseen)
+  const goes = !!k && !k.arrived && hyp(k.x - r.pos.x, k.z - r.pos.z) > 3; f.walk = goes ? f.walk + Math.max(0, Math.min(dt, 1)) : 0; if (goes && f.walk < 2.5) { const P = r.path?.pts as [number, number][] | undefined, q = P?.find((w) => hyp(w[0] - r.pos.x, w[1] - r.pos.z) > 1.5); if (q) f.soon = { a: Math.atan2(q[0] - r.pos.x, q[1] - r.pos.z), tilt: 0 }; }
   if (near && !(now && k.arrived)) { const key = `${r.id} ${k.kind} ${Math.round(k.x)} ${Math.round(k.z)}`; if (f.work > 8) cam2Stood.set(key, { a: f.a, tilt: f.tilt }); else { const b = cam2Work(); f.soon = cam2Stood.get(key) ?? (b && hyp(b.x - k.x, b.z - k.z) < 0.6 ? { a: b.head, tilt: 0.5 } : null); } if (cam2Stood.size > 60) cam2Stood.clear(); }
   return f.who;
 }
