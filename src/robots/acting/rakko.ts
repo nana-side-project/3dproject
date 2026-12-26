@@ -506,7 +506,7 @@ export const rakko: Character = {
     // (thinking, its face stays up whatever the look falls on: bent over that it looked downcast)
     if (!Number.isNaN(pondered)) { const over = c[B.neckPitch] + c[B.headPitch] - pondered - 0.06; if (over > 0) c[B.headPitch] -= over; pondered = NaN; }
     // a blink, every 3 to 6 s, sometimes twice
-    const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.16, 0.2, 0.42) + (hk(10, n) < 0.2 ? plateau(x, 0.5, 0.66, 0.7, 0.92) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
+    const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.17, 0.27, 0.5) + (hk(10, n) < 0.2 ? plateau(x, 0.55, 0.72, 0.8, 1.03) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
     if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 60) { gave.t += dt;
       // (its paws stay at the thing until the other has it for good, open, and come home)
       const L = leavingOf('rakko'); if (dry && hands && L && !s.holding && gave.t < BOTH + 0.45) for (const i of [0, 1] as const) if (hands.free(i)) letGo(hands, i, L.p, L.q, sm(BOTH, BOTH + 0.4, gave.t));
@@ -596,7 +596,7 @@ export const rakko: Character = {
     move('JSeat', 0, -0.035 * us * (1 - wk), 0.012 * us + 0.045 * us * wk); scale('JSeat', 1 + 0.24 * us * (1 - 0.55 * wk)); move('JBelly', 0, -0.018 * us, -0.010 * us); scale('JBelly', 1 + 0.09 * us + 0.03 * br, 1 + 0.09 * us + 0.045 * br, 1 + 0.09 * us);
     set('JTail', c[I.tailPitch] + 1.2 * u + 0.5 * us * wk + 0.9 * cu, c[I.tailYaw], 0); set('JTail2', c[I.tail2Pitch] + 0.3 * cu, c[I.tailYaw] * 0.7, 0);
     set('JJaw', c[I.jaw] * 0.42, 0, 0); for (const k of [0, 1] as const) {
-      const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids] * 1.08); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.555 * li - 0.34 * (1 - li), 0, 0); set(`JLow${S}`, -0.40 * sm(0.2, 1, c[I.lidLow] / 0.45), 0, 0);   // (the lower lid rises the last third, a little later: they meet, and neither goes over the other)
+      const S = k ? 'R' : 'L', sn = k ? -1 : 1, li = clamp(c[B.lids]); set(`JWhisk${S}`, 0.05 * c[I.whisk], -0.28 * sn * c[I.whisk], 0.10 * sn * c[I.whisk]); set(`JLid${S}`, 1.555 * li - 0.34 * (1 - li), 0, 0); set(`JLow${S}`, -0.40 * sm(0.2, 1, c[I.lidLow] / 0.45), 0, 0);   // (the lower lid rises the last third, a little later: they meet, and neither goes over the other)
       // (and the eye goes back into the fur as it shuts: at full size the lids stood out of the face as two more eyes, brown ones)
       { const j = J[`JSock${S}`]; if (j) { const q = j.rest.q, d = -0.0155 * sm(0.35, 1, li); nodeOf(j).position.set(j.rest.p.x + 2 * (q.x * q.z + q.w * q.y) * d, j.rest.p.y + 2 * (q.y * q.z - q.w * q.x) * d, j.rest.p.z + (1 - 2 * (q.x * q.x + q.y * q.y)) * d); } }
       move(`JArm${S}`, 0, 0, -0.045 * us); const legs = LEGS[k]; set(`JThigh${S}`, c[legs[0]] - 0.75 * cu, 0, sn * c[legs[1]]); set(`JKnee${S}`, c[legs[2]] + 0.9 * cu, 0, 0); set(`JFoot${S}`, c[legs[3]], 0, 0); set(`JToes${S}`, c[legs[4]], 0, 0);
