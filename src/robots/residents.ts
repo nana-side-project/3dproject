@@ -1184,6 +1184,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // its first piece would have made it (raftPlaced); no other draw of the island's chance is made for the bench.
   const shoreV = village as typeof village & { beachBench?: BeachBench };
   const SHORE_N = 2, SHORE_ROPE = 4, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
+  /** How high its top's flat side is over the ground at its middle (m). Its legs, 0.4 m of log, end 7 cm under that ground, so that
+   *  every one is in the sand on the steepest ground it may stand on too (shoreLevel; science on #221, 12/26). What lies on it goes by this. */
+  const SHORE_TOP = 0.375;
   /** Its solids as its parts stand (along its length, radius): the legs at one end, at the other, the top between. */
   const SHORE_SOLID: [number, number][] = [[-0.3, 0.14], [0.3, 0.14], [0, 0.17]];
   type ShoreAt = { x: number; z: number; face: number };
@@ -1336,8 +1339,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     shoreG ??= quiet('shore-bench', () => {
       // (two logs as they wash up, 0.8 m long and some 8 cm through: one sawn across, its halves split, for the four legs; one split for the top)
       const g = new THREE.Group(), half = shoreHalf();
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, wood2); m.scale.x = 0.5; m.position.set(sx * 0.29, 0.19, sz * 0.08); m.rotation.set(-sz * 0.17, 0, sx * (Math.PI / 2 + 0.1)); m.userData.part = 1; g.add(m); }
-      for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, itemMat.wood); m.position.set(0, 0.435, sz * 0.046); m.userData.part = 2; g.add(m); }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, wood2); m.scale.x = 0.5; m.position.set(sx * 0.29, SHORE_TOP - 0.245, sz * 0.08); m.rotation.set(-sz * 0.17, 0, sx * (Math.PI / 2 + 0.1)); m.userData.part = 1; g.add(m); }
+      for (const sz of [-1, 1]) { const m = new THREE.Mesh(half, itemMat.wood); m.position.set(0, SHORE_TOP, sz * 0.046); m.userData.part = 2; g.add(m); }
       g.name = 'shore-bench'; group.add(g); return g;
     });
     shoreG.visible = true; shoreG.position.set(at.x, L.h(at.x, at.z), at.z); shoreG.rotation.y = b.face + Math.PI;
@@ -1356,13 +1359,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (benchLog.parent !== to) { to.add(benchLog, benchPiece); benchLog.visible = benchPiece.visible = false; if (!on) benchLog.position.y = benchPiece.position.y = 0.53; }
     if (!on || !tk) return;
     const k = tk.kind === 'fit' ? 1 : Math.min(1, tk.t / tk.dur);   // (one being fitted is a piece already: trimmed where it did not lie true)
-    benchLog.visible = k < 1; benchPiece.visible = true; benchLog.position.y = 0.477; benchPiece.position.y = 0.47;
+    benchLog.visible = k < 1; benchPiece.visible = true; benchLog.position.y = SHORE_TOP + 0.042; benchPiece.position.y = SHORE_TOP + 0.035;
     benchLog.geometry = items.geo.wood; benchLog.scale.set(Math.max(0.05, 1 - k), 1 - k * 0.3, 1 - k * 0.3);
     lying(raftLogs[0], benchPiece); benchPiece.scale.setScalar(0.5); benchPiece.scale.y *= Math.max(0.02, k);
     // (the shavings at the end of each stroke: where they fly, by their number — not a draw of the island's)
     const strokes = dot.mo.act === 'work' ? craftBeat(dot.mo.t, dot.mo.key).strokes : 0;
     if (strokes > lastStrokes && dot.model.root.visible) for (let q = 0; q < 4; q++) {
-      const n = chipNext++, c = chips[n % CHIPS], u = (i: number) => hash(n * 5 + i) - 0.5; on.getWorldPosition(c.p); c.p.y += 0.54; c.p.x += u(0) * 0.3; c.p.z += u(1) * 0.15; c.v.set(u(2) * 1.2, 1.4 + u(3) * 0.8, u(4) * 1.2); c.t = 0;
+      const n = chipNext++, c = chips[n % CHIPS], u = (i: number) => hash(n * 5 + i) - 0.5; on.getWorldPosition(c.p); c.p.y += SHORE_TOP + 0.105; c.p.x += u(0) * 0.3; c.p.z += u(1) * 0.15; c.v.set(u(2) * 1.2, 1.4 + u(3) * 0.8, u(4) * 1.2); c.t = 0;
     }
     lastStrokes = strokes;
   }
@@ -3054,7 +3057,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         case 'base': return bases[n] ? of(bases[n], 'stone') : null;
         case 'post': return posts[n] ? of(posts[n], 'post') : null;
         case 'plank': return planks[n] ? of(planks[n], 'plank') : null;
-        case 'bench': { const b = of(bench, 'bench', true); b.at.y += 0.495; return b; }
+        case 'bench': { const tk = byId.dot.task, there = (tk?.kind === 'craft' || tk?.kind === 'fit') && !!tk.data?.shore && shoreG; const b = of(there || bench, 'bench', true); b.at.y += there ? SHORE_TOP : 0.495; return b; }   // (the one by the raft, while its log is for that one)
         case 'wall': { if (n >= WALL_N) return null; const w = wallStone(n); return { at: at(w.x, w.y, w.z), q: Q0, geo: 'stone', shown: n < village.wall.n }; }
         case 'pile': { const [x, z] = pileAt(n); return { at: at(x, L.h(x, z) + 0.01 + Math.floor(n / 12) * 0.02, z), q: turned(0, n * 1.7, 0), geo: 'shell', shown: n < byId.rakko.stats.shells }; }
         case 'cairn': { const c = cairnNow(); return c ? { at: at(c[0], L.h(c[0], c[1]) + 0.1 + n * 0.22, c[1]), q: turned(n, n * 2.1, 0), geo: 'stone', shown: n < c[2] } : null; }
@@ -4703,7 +4706,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         updateLook(r, dt);
         let look: [number, number, number] | undefined;
         if (mo.look) { r.model.root.updateMatrixWorld(); const v = r.model.root.worldToLocal(_lv.copy(mo.look)); look = [v.x, v.y, v.z]; }
-        r.model.update(performance.now() / 1000 + r.sp.home[0], dt, { act, walk: mo.gait, night: 1 - dayK(localHour(ms)), wet: r.wet, k, food, stride: mo.stride, look, key: mo.key, elapsed: mo.t, task: tk?.kind, bottom: r.wet && r.sp.living ? r.under : 0, probe: mo.probe >= 0 ? mo.probe : undefined, beat: beatOf(r) });
+        r.model.update(performance.now() / 1000 + r.sp.home[0], dt, { act, walk: mo.gait, night: 1 - dayK(localHour(ms)), wet: r.wet, k, food, stride: mo.stride, look, key: mo.key, elapsed: mo.t, task: tk?.kind, low: !!tk?.arrived && !!tk.data?.shore && tk.kind !== 'shorebench', bottom: r.wet && r.sp.living ? r.under : 0, probe: mo.probe >= 0 ? mo.probe : undefined, beat: beatOf(r) });
         // what it has in its hands (Dot's arms hold a log themselves)
         if (r.model.carry) r.model.carry.visible = r.holding === 'wood';
         const hk = r.holding === 'wood' && r.model.carry ? '' : r.holding;
@@ -5270,7 +5273,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return el;
   }
 
-  (res as any).shoreHost = { place: shorePlace, wanted: shoreWanted, fits: () => fitWanted(byId.dot), topWanted: () => topWanted(byId.dot), fine: shoreFine, good: shoreGood, raftAt, settle: () => { raftTried = -Infinity; raftPlaced(byId.dot); }, craftAt, stand: shoreStand, drawn: () => shoreG?.children.filter((m) => m !== benchLog && m !== benchPiece && m.visible).length ?? 0, group: () => shoreG, draw: drawShoreBench, onHouse: () => benchLog.parent === bench };   // (the bench by the raft, for checks)
+  (res as any).shoreHost = { place: shorePlace, wanted: shoreWanted, fits: () => fitWanted(byId.dot), topWanted: () => topWanted(byId.dot), fine: shoreFine, good: shoreGood, raftAt, settle: () => { raftTried = -Infinity; raftPlaced(byId.dot); }, craftAt, stand: shoreStand, drawn: () => shoreG?.children.filter((m) => m !== benchLog && m !== benchPiece && m.visible).length ?? 0, group: () => shoreG, draw: drawShoreBench, onHouse: () => benchLog.parent === bench, work: () => [benchLog, benchPiece], top: () => landOf().slot('bench' as never, 0)!.at };   // (the bench by the raft, for checks)
   // (look 2: where they live, work and walk, for the small things on the ground to keep off — strips [from, to, how far to
   // either side]: the house's floor, the hut's, the dug plots, the fire, and the ways between. The look only: read by
   // ocean/ground-bits.ts, by no resident)

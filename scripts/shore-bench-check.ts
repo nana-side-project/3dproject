@@ -1,5 +1,8 @@
 // Headless check (docs/proposals/shore-workplace.md; science on #221, 2026-12-25; the owner's word of the same day that it is
 // used from the first raft on): Dot's bench by its raft. On the real island of Dot's world:
+//  0 its feet: every leg's lower end wholly in the ground at science's cells (the smooth ground and the one drawn), and on the
+//    steepest it may stand on, whichever way it faces (the smooth one: some 140 m off it is drawn in 3 m triangles); the top level on the legs, the log and the piece lying on the top, the hands of the usual look on them as at the hut's bench, and what
+//    the acting of look 2 is told of its height the same
 //  1 before it is wanted: no step offered (nor one shown not ready), no draw of chance, nothing drawn, no field in the save —
 //    the hut not up, no island seen, the raft whole, pieces enough at hand, typhoon, rain, dark
 //  2 the place: science's own cells for rafts at six places, none at a seventh; the same twice, no draw; dry, in reach
@@ -7,6 +10,8 @@
 //    broken off, nothing lost or counted; the diary, the solid, the drawing
 //  4 the first piece is lashed as it is (nothing to be held to); each after it is held to the raft, fitted at the bench, lashed; in rain, or its top at home, lashed as ever; a
 //    log nearer the beach bench shaped there, one nearer the hut's at the hut's, and what is for the hut or the pier always so
+//    (and two in the afternoon, before the first crossing: past it none is begun — by habit neither, the raft goes on — and the
+//    next morning one is; one whose legs stand by then is finished; after a crossing the hour does not matter)
 //  5 by habit alone, the raft with no place yet: its place settled, rope twisted, the bench made, the raft whole; at work
 //    Dot on the sea's side and turned to it; what it is doing, in both languages
 //  6 the save: none / one part / whole / its top at home / spoilt values; save → load → save the same
@@ -117,6 +122,41 @@ await A.run(2); Object.assign(A.V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][
   want('4 which bench shapes a log', beach && !byHut && !hut && !whole && !part && !plank && !aside && t?.kind === 'lash', `near the beach bench ${beach}; by the hut ${byHut}, for the hut ${hut}, raft whole ${whole}, half made ${part}, for the pier ${plank}, no way there ${aside} (${t?.kind})`);
   dot.holding = ''; dot.task = null;
 }
+{ // 0 (its feet, and what lies on it)
+  const { V, H, T, dot, R } = A, keep = V.beachBench, raft = { ...V.raft }, v = new THREE.Vector3();
+  const slope = (x: number, z: number) => Math.hypot(T.h(x + 1, z) - T.h(x - 1, z), T.h(x, z + 1) - T.h(x, z - 1)) / 2;
+  // (a leg's lower end, all round: how far its highest point is under the ground; drawn: under the drawn ground too)
+  const look = (x: number, z: number, face: number, drawn = false) => {
+    V.beachBench = { n: 2, at: [x, z], face, plank: 'beach', made: 0, fitted: 0 }; H.draw(); const g = H.group(); g.updateMatrixWorld(true); const deep: number[] = [], leg: number[] = [], top: number[] = [];
+    for (const m of g.children) { if (!m.userData.part) continue; const p = m.geometry.attributes.position, q: THREE.Vector3[] = []; for (let i = 0; i < p.count; i++) q.push(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).clone());
+      if (m.userData.part === 2) { top.push(...q.map((a) => a.y)); continue; } const lo = Math.min(...q.map((a) => a.y)); leg.push(Math.max(...q.map((a) => a.y))); deep.push(Math.min(...q.filter((a) => a.y < lo + 0.04).map((a) => Math.min(T.h(a.x, a.z), drawn ? T.drawn(a.x, a.z) : 9) - a.y))); }
+    return { deep: Math.min(...deep), legs: deep.length, top: Math.max(...top), under: Math.min(...top), leg };
+  };
+  const said: string[] = []; let least = 9;
+  for (const [r0, cell] of CELLS) if (cell !== 'none') { delete V.beachBench; Object.assign(V.raft, { x: r0[0], z: r0[1] }); const p = H.place(), q = look(p.x, p.z, p.face, true); if (q.legs !== 4) least = -9; least = Math.min(least, q.deep); }
+  said.push(`at science's cells the shallowest foot ${(least * 100).toFixed(1)} cm down`);
+  const steep: [number, number, number][] = []; for (let x = -170; x <= 190; x++) for (let z = -230; z <= -40; z++) { const s = slope(x, z); if (s > 0.09 && s <= 0.12 && H.good(x, z)) steep.push([x, z, s]); }
+  let worst = 9, where = ''; for (const [x, z, s] of steep) for (let k = 0; k < 16; k++) { const q = look(x, z, k * Math.PI / 8); if (q.deep < worst) { worst = q.deep; where = `(${x}, ${z}), slope ${s.toFixed(3)}`; } }
+  want('0 every foot in the sand, on the steepest ground it may stand on too', least > 0.03 && steep.length > 0 && worst > 0, `${said[0]}; on ${steep.length} steep squares, sixteen ways each, ${(worst * 100).toFixed(1)} cm at ${where}`);
+  // (at work there: the log and the piece on its top, neither in it nor over it; back at the hut's bench, that one's height)
+  const q = look(73, -88, 1), st = H.stand({ x: 73, z: -88, face: 1 }) as [number, number], g0 = T.h(73, -88), low = (m: THREE.Mesh) => { m.updateWorldMatrix(true, false); const b = new THREE.Box3().setFromObject(m, true); return b.min.y - q.top; };
+  put(A, ...st); dot.holding = 'piece'; dot.task = { kind: 'fit', x: st[0], z: st[1], act: 'work', dur: 60, t: 20, arrived: true, data: { shore: 1, face: 1 } }; R.update(0.02, sim, new THREE.Vector3(...[st[0], 5, st[1]] as [number, number, number])); const [log, piece] = H.work() as THREE.Mesh[], fitOn = low(piece), told = H.top().y - q.top;
+  dot.holding = 'wood'; dot.task = { kind: 'craft', x: st[0], z: st[1], act: 'work', dur: 60, t: 3, arrived: true, data: { shore: 1, face: 1 } }; R.update(0.02, sim, new THREE.Vector3(st[0], 5, st[1])); const logOn = low(log); dot.task = null; dot.holding = ''; R.update(0.02, sim, new THREE.Vector3(st[0], 5, st[1])); const home = H.top();
+  want('0 the top on the legs, the log and the piece on the top', q.leg.every((y) => y >= q.under - 0.01 && y < q.top) && Math.abs(fitOn) < 0.03 && Math.abs(logOn) < 0.03, `top ${(q.top - g0).toFixed(3)} m up, legs to ${q.leg.map((y) => (y - g0).toFixed(3))}; the piece ${(fitOn * 100).toFixed(1)} cm, the log ${(logOn * 100).toFixed(1)} cm from it`);
+  want('0 the height look 2\'s hands work at: the beach bench\'s top there, the hut\'s bench else', Math.abs(told) < 0.005 && Math.hypot(home.x - 73, home.z + 88) > 30, `${(told * 1000).toFixed(1)} mm from the top as drawn; else at (${home.x.toFixed(0)}, ${home.z.toFixed(0)})`);
+  // (the hands of the usual look: how the tips of both lie to the log's upper side over a whole spell of work, at the hut's bench and here)
+  let feet = 0;   // (how far any corner of either foot is from level ground, the most over the spell)
+  const reach = (low: boolean, top: number, far: number) => {
+    const M = dot.model, root = M.root as THREE.Object3D, was = [root.position.clone(), root.rotation.clone(), root.scale.clone()] as const, out: { y: number[]; z: number[] }[] = []; feet = 0; let hands: THREE.Object3D[] = [];
+    root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.traverse((o) => { if (o.name === 'thing:hammer') hands = [o.parent!]; });   // (the right hand; the left is the same limb across)
+    const left = hands[0]; const all: THREE.Object3D[] = []; root.traverse((o) => { if (o !== left && o.children.length === 3 && o.children.every((c) => (c as THREE.Mesh).isMesh && Math.abs(c.position.y + 0.03) < 1e-6)) all.push(o); }); hands.push(...all); const soles: THREE.Object3D[] = []; root.traverse((o) => { if ((o as THREE.Mesh).isMesh && Math.abs(o.position.y + 0.02) < 1e-6 && Math.abs(o.position.z - 0.03) < 1e-6) soles.push(o); }); if (soles.length !== 2) feet = 9;
+    for (const h of hands) { const q = { y: [] as number[], z: [] as number[] }; for (let t = 0; t < 24; t += 0.1) { M.update(t, 0.1, { act: 'work', walk: 0, night: 0, wet: false, k: 0, key: 3, elapsed: t, task: 'craft', low }); root.updateMatrixWorld(true); if (t < 2) continue; v.set(0, -0.045, 0).applyMatrix4(h.matrixWorld); q.y.push(v.y - top); q.z.push(v.z - far); for (const f of soles) { const b = new THREE.Box3().setFromObject(f, true); feet = Math.max(feet, Math.abs(b.min.y), b.max.y - 0.05); } } out.push(q); }
+    root.position.copy(was[0]); root.rotation.copy(was[1]); root.scale.copy(was[2]); return out;
+  };
+  const span = (a: number[]) => [Math.min(...a), Math.max(...a)], hut = reach(false, 0.575, 0.45), beach = reach(true, 0.449 + g0 - T.h(...st), 0.6), cm = (a: number[]) => a.map((q) => (q * 100).toFixed(0)).join('..');
+  want('0 the usual look: both hands on the log here, the feet flat on the ground', beach.length === 2 && feet < 0.03 && beach.every((q) => { const [y0, y1] = span(q.y), [z0, z1] = span(q.z); return y0 > -0.08 && y1 < 0.04 && z0 > -0.1 && z1 < 0.1; }), `finger tips over the log's upper side, and from its middle (cm), right / left: ${beach.map((q) => `${cm(span(q.y))}, ${cm(span(q.z))}`).join(' / ')} (at the hut's bench ${hut.map((q) => `${cm(span(q.y))}, ${cm(span(q.z))}`).join(' / ')}); soles within ${(feet * 100).toFixed(1)} cm of the ground`);
+  V.beachBench = keep; Object.assign(V.raft, raft); H.place(); H.draw();
+}
 { // 6 (the save, while one stands)
   const { R, V } = A; V.beachBench.made = 4; const s1 = saved(R).village.beachBench;
   const back = (v: any) => { const s = JSON.parse(store.get(KEY)!); if (v === undefined) delete s.village.beachBench; else s.village.beachBench = v; store.set(KEY, JSON.stringify(s)); const B = flat(); const got = saved(B).village; return { got: got.beachBench, has: 'beachBench' in got, drawn: B.shoreHost.drawn(), twice: JSON.stringify(got.beachBench) === JSON.stringify(v) }; };
@@ -163,6 +203,21 @@ for (const [name, raft] of [['5', null], ['9', [49.28, -76.73]]] as [string, [nu
     want('5 what it is doing, in words', ['筏のそばに、作業台を作っている', '部材を筏に当てて、削る所を見ている', '浜の作業台で、部材を筏に合わせている'].every((l) => seen.has(l)) && en.every(Boolean), lines.map((l, k) => `${l} = ${en[k]}`).join(' / '));
     const say = I.R.talkDev.dayCounts(I.dot); want('5 its day, told in the island\'s words', say.some((d: any) => d.what === 'bench'), JSON.stringify(say));
   } else want('9 no place for it: no bench, and the raft made as ever', done && !V.beachBench && !I.step() && I.H.place() === null, `raft ${V.raft.parts}/6, bench ${JSON.stringify(V.beachBench)}`);
+}
+{ // 1 (two in the afternoon, before the first crossing: lived through, by habit)
+  const day = async (from: string, legs: number, reached: any, hours: number, until: (I: any) => boolean) => {
+    store.clear(); sim = Date.parse(`2026-10-08T${from}+09:00`); const I = island(RAFTS[0]), { V, dot } = I; await I.run(2); Object.assign(V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][1] }); V.map.reached = reached; V.spare = 2;
+    if (legs) { const p = I.H.place(); V.beachBench = { n: legs, at: [p.x, p.z], face: p.face, plank: 'none', made: 0, fitted: 0 }; I.H.draw(); } dot.holding = 'wood'; dot.task = null; dot.battery = 1; put(I, RAFTS[0][0] + 4, RAFTS[0][1] - 4);
+    const offered = !!I.step(), given = !!I.R.talkDev.taskFor(dot, 'shorebench:build'); dot.task = null; dot.path = undefined; I.R.setWeather(WX); let begun = '';
+    const got = await I.run(hours * 3600, () => { dot.battery = 1; if (!begun && (V.beachBench?.n ?? 0) > legs) begun = new Date(sim + 9 * 3.6e6).toISOString().slice(8, 16); return until(I); }); return { offered, given, got, n: V.beachBench?.n ?? 0, begun, parts: V.raft.parts, I };
+  };
+  const late = await day('14:00:30', 0, {}, 2.5, (I) => I.V.raft.parts >= 2 || !!I.V.beachBench);
+  want('1 past two, no crossing made: none offered nor begun, and the raft goes on without it', !late.offered && !late.given && late.n === 0 && late.got && late.parts >= 2, `offered ${late.offered}, bench ${late.n}/2, raft ${late.parts}/6`);
+  { const { I } = late; I.dot.holding = ''; I.dot.task = null; sim = Date.parse('2026-10-09T09:30:00+09:00'); I.R.setWeather(WX); I.R.update(0.001, sim, new THREE.Vector3()); const again = I.H.wanted(); want('1 the raft still short the next morning: offered then', again && !!I.step(), `${again}`); }
+  const half = await day('14:30:00', 1, {}, 2.5, (I) => I.V.beachBench.n >= 2);
+  want('1 its legs standing by two: finished after it', half.offered && half.given && half.got && half.n === 2, `offered ${half.offered}, bench ${half.n}/2 at ${half.begun}`);
+  const over = await day('14:30:00', 0, { sopunu: 1 }, 2.5, (I) => !!I.V.beachBench);
+  want('1 a crossing made: begun after two all the same', over.offered && over.got && over.n >= 1, `offered ${over.offered}, begun ${over.begun}`);
 }
 { // 8
   store.clear(); sim = Date.parse('2026-10-08T09:40:00+09:00'); const I = island(RAFTS[0]), { V, dot, R } = I; await I.run(2); Object.assign(V.raft, { parts: 0, x: RAFTS[0][0], z: RAFTS[0][1] }); await build(I);
