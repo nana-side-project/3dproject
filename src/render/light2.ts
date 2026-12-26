@@ -73,8 +73,8 @@ export function land2Sky() {
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
   // the sun: its colour through the air (white high up, orange low down), stronger low down, where it only grazes the
   // ground (the camera opens up for it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
-  const st = sm(-0.02, 0.3, sy), sk = 1.08 * mx(own ? 2.3 : 2.1, 1, sm(0.08, 0.55, sy)) * sm(-0.06, 0.01, sy) * (1 - (own ? 0.985 : 0.94) * veil) * (1 - 0.92 * sm(0, 0.35, rain));   // (and no shadows in the rain)
-  const S0 = [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];
+  const st = sm(-0.02, 0.3, sy), sk = (own ? 1.28 : 1.08) * mx(own ? 1.98 : 2.1, 1, sm(0.08, 0.55, sy)) * sm(-0.06, 0.01, sy) * (1 - (own ? 0.985 : 0.94) * veil) * (1 - 0.92 * sm(0, 0.35, rain));   // (and no shadows in the rain)
+  const S0 = own ? [1, 0.47, 0.11] : [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];   // (on the island a low sun is gold before it is red)
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);
   // the moon (uMoonI has its phase and height in it already); nothing while the shadows are still the sun's
@@ -86,13 +86,13 @@ export function land2Sky() {
   // (the island's own sky, render/sky2.ts, is drawn nearer to how bright it is: under cloud, at dusk and without a moon it
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
-  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(1.55, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? -0.42 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(1.55, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? 0.10 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
   // (and with the sun low the shade is warmed by the light all about; on the island it stays cool beside the gold, and its overcast a cool grey)
-  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.98, veil) : 1.05) * (1 + (own ? -0.16 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.02, veil) : 0.94) * (1 + (own ? 0.34 : -0.2) * gold);
+  const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.93, veil) : 1.05) * (1 + (own ? -0.16 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.12, veil) : 0.94) * (1 + (own ? 0.34 : -0.2) * gold);
   for (let i = 0; i < N_DIR; i++) {
     skyAirCpu(DIRS[i], _c);
     const r = lin(_c[0]), g = lin(_c[1]), b = lin(_c[2]), l = r * 0.3 + g * 0.55 + b * 0.15, w = gain * 2 * Math.PI / N_DIR;
-    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q * (own ? 1 - 0.07 * gold - 0.06 * twi : 1); SH[k].z += mx(l, b, sat) * q * cool; }
+    for (let k = 0; k < 9; k++) { const q = Y9[i][k] * COS_L[k] * w; SH[k].x += mx(l, r, sat) * q * warm; SH[k].y += mx(l, g, sat) * q * (own ? 1 - 0.015 * gold - 0.05 * twi : 1); SH[k].z += mx(l, b, sat) * q * cool; }
   }
   // (folded so the shader needs only the polynomials of n)
   const K = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274]; for (let k = 0; k < 9; k++) SH[k].multiplyScalar(K[k]);
@@ -180,7 +180,11 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   #endif
 }
 // the same, and where the maps do not reach, the shade painted as before (fake)
-float l2Vis(vec3 wp, vec3 n, float soft, float fake){ vec2 s = l2Shadow(wp, n, soft); return mix(fake, s.x, s.y); }
+float l2Vis(vec3 wp, vec3 n, float soft, float fake){ vec2 s = l2Shadow(wp, n, soft);
+  // (and further off the shade of the clouds, wide, soft and slowly going over the woods: what lies near the camera keeps its sun)
+  vec2 q = wp.xz - uL2Dir.xz / max(uL2Dir.y, 0.25) * wp.y; q = q * 0.021 - uS2W * uTime * 0.012;
+  float veil = smoothstep(0.50, 0.72, vn2(q) * 0.7 + vn2(q * 2.3 + 9.0) * 0.3) * smoothstep(15.0, 34.0, distance(uCamPos.xz, wp.xz)) * smoothstep(0.12, 0.4, uL2Dir.y) * (1.0 - uL2Dir.w) * uS2On;
+  return mix(fake, s.x, s.y) * (1.0 - 0.62 * veil); }
 // by night a cold edge on what stands before the moon, where its light only grazes
 vec3 l2Edge(vec3 A, vec3 n, vec3 V){ float e = 1.0 - max(dot(n, V), 0.0), b = 0.5 - 0.5 * dot(V, uAirMoon); return uL2Moon * (0.10 + 0.5 * A) * (e * e * e * b * b * 1.6 * (1.0 - smoothstep(0.55, 0.9, n.y))); }
 float l2Amb;   // (the share of the last light worked out that was ambient)

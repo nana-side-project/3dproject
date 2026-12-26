@@ -995,7 +995,7 @@ export const dot: Character = {
     // (out of another's hands: his own stay on it all the way from there to where he carries it)
     if (T && k < 1 && T.f.on === 'root') { P4.p.copy(T.f.p); P4.q.copy(T.f.q); clasp(c, h, R, P4, 1, false); } else clasp(c, h, R, at); arrive(h);
   },
-  face(s, c, tint: Tint) { state(s, c); faceOf(s, c); void tint; },
+  face(s, c, tint: Tint) { state(s, c); overBench(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,
   apply(c, rig) { applyDot(c, rig); },
 };
@@ -1010,6 +1010,16 @@ function coming(s: Snap, c: Chan, h: Hands, w: Work) {
   if (s.speed < 0.02) return; { const e = span(s.now % 4.2, 0, 0.3, 1.5, 2), q = toRoot(_z, w.at); if (q.z > 0.5) lookAt(c, q.x, Math.max(0.72, q.y), q.z, e * 0.8); }   // (he has it in his eye all the way)
   const u = 1 - clamp(s.togo / (s.speed * 1.5)); if (u <= 0) return; const p = toRoot(_z, w.mark ?? w.at); lookAt(c, p.x, p.y, p.z, sm(0, 0.5, u)); if (s.holding) return;
   for (const q of BOTH) { free(c, q, 24, 0, 8, 40, sm(0.35, 1, u) * 0.8); fingers(c, q, 'open', u); } void h;
+}
+/** At the bench his chin stays over what lies on it, and his face can be seen: the further he leans to his work, the more he
+ *  lifts his head against it, and looks down with his eyes. (CHIN: from the head joint, up and ahead) */
+const CHIN = { y: -0.03, z: 0.15 }, CLEAR = 0.095; let lifted = 0;
+function overBench(s: Snap, c: Chan) {
+  const w = mem.work, on = s.arrived && busyHands && !!w && (s.kind === 'craft' || s.kind === 'twist'); lifted = s.jump ? (on ? 1 : 0) : lifted + ((on ? 1 : 0) - lifted) * (1 - Math.exp(-s.dt / 0.25)); if (lifted < 0.002 || !w) return;
+  const hip = c[CH.bodyPitch], back = hip + c[CH.chestPitch], nk = back + c[CH.neckPitch], face = nk + c[CH.headPitch], joint = REST.hip + c[CH.bodyY] + (REST.chest - REST.hip) * Math.cos(hip) + 0.264 * Math.cos(back) + 0.064 * Math.cos(nk);
+  // (how far down the face may point for the chin to clear the work: soft, so that nothing stops short)
+  const over = joint - (w.at.y - s.y + CLEAR), most = clamp(Math.asin(clamp((over + CHIN.y) / CHIN.z, -0.6, 0.9)), -0.12, 0.5), d = face - most, cut = d > 0.12 ? d : d < -0.12 ? 0 : (d + 0.12) ** 2 / 0.48, give = Math.min(cut, 0.6) * lifted;
+  c[CH.neckPitch] -= give * 0.35; c[CH.headPitch] -= give * 0.65; c[CH.eyeY] = clamp(c[CH.eyeY] + give * 0.9, -1, 1);
 }
 function workOf(s: Snap, host: Host): Work | null {
   if (!ACTS[s.kind]) return null; const y = host.ground(s.tx, s.tz), R = (stand: number, cap: number, thing: string, at: V3, q: Work['q'] = IDQ, tool: string | null = null, appears: 'now' | 'fly' = 'now', side = 0): Work => ({ thing, at, q, grips: [{ p: side ? aside(s, at, side) : at, along: v3(1), out: v3(0, 1), r: 0.05, as: 'under' }], mark: null, count: 0, tool, stand, cap, appears });

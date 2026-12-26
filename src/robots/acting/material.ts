@@ -192,6 +192,7 @@ void main(){
   // (and its hue: the hairs' grey tips under a blue sky made the whole back mauve. What is not the cream of face and breast is
   // brown through and through, a little deeper in blue than it should be, for the sky gives that back)
   float furY = dot(A, vec3(0.3, 0.55, 0.15)), furDark = 1.0 - smoothstep(0.25, 0.46, furY); A = mix(A, furY * vec3(1.90, 1.02, 0.40), 0.85 * furDark);
+  A *= 1.0 + 1.5 * uNight * furDark * (1.0 - lid);   // (by night the same brown was a hole in the picture: the eye, used to the dark, still finds it)
   #else
   A += uFuzz * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);
   #endif
@@ -200,7 +201,7 @@ void main(){
   float eye = (1.0 - smoothstep(0.19, 0.24, rough)) * (1.0 - smoothstep(0.02, 0.06, dot(A, vec3(0.333))));
   #ifdef PAWS
   // (its feet are of the same dark coat: brown, not the sky's blue)
-  A *= 1.0 + vec3(1.5, 1.3, 1.1) * (1.0 - eye) * (1.0 - smoothstep(0.03, 0.15, dot(A, vec3(0.3, 0.55, 0.15))));
+  A *= 1.0 + vec3(1.5, 1.3, 1.1) * (1.0 + 0.9 * uNight) * (1.0 - eye) * (1.0 - smoothstep(0.03, 0.15, dot(A, vec3(0.3, 0.55, 0.15))));
   { float y = dot(A, vec3(0.3, 0.55, 0.15)); A = mix(A, y * vec3(1.62, 0.90, 0.42), 0.7 * (1.0 - eye) * (1.0 - smoothstep(0.12, 0.3, y))); }
   #endif
   #endif
@@ -214,6 +215,7 @@ void main(){
   #ifdef FUR
   col = l2Sheen(col, n, vWp, rough, (0.07 + 0.69 * wet) * (1.0 - 0.9 * lid), vis, occ);
   col = l2Enc(l2Lin(col) * mix(vec3(1.0), vec3(1.14, 0.96, 0.74), furDark * (1.0 - 0.6 * wet)));   // (the sky's light comes back out of a brown coat brown)
+  { float rim = pow(1.0 - nv, 2.2) * uNight * all * (1.0 - lid) * smoothstep(-0.5, 0.6, n.y); col = l2Enc(l2Lin(col) + rim * (0.10 * uL2Moon * vis + 0.55 * uL2Fill) * vec3(0.95, 0.98, 1.0)); }   // (and the moon in the ends of the hairs draws his outline)
   #elif defined(PAWS)
   col = l2Sheen(col, n, vWp, rough, mix(0.35, 1.0, eye), vis, occ);
   #else

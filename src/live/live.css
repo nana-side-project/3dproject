@@ -68,6 +68,9 @@ body.live #diaryBook, body.live #newMark, body.live #hoverTag, body.live #tapRin
   -webkit-backdrop-filter: blur(var(--blur)) brightness(var(--bright));
   -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%); mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
   transition: background 1s linear, backdrop-filter 1s linear, -webkit-backdrop-filter 1s linear; }
+/* (look 2: the haze holds out to where the first letter stands, and only then fades; and the letters' own shadow is closer and darker) */
+#live.look2 { text-shadow: 0 0 calc(var(--u) * 14) rgba(0, 0, 0, 0.45), 0 0 calc(var(--u) * 5) rgba(0, 0, 0, 0.42), 0 calc(var(--u) * 1) calc(var(--u) * 2) rgba(0, 0, 0, 0.5); }
+#live.look2 .haze { -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 80%, transparent), linear-gradient(transparent, #000 26%, #000 74%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 80%, transparent), linear-gradient(transparent, #000 26%, #000 74%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 /* the resident's name in the island's letters, before its name (26 px high in the band) */
 #live .isl { height: calc(var(--u) * 26); width: auto; vertical-align: middle; color: var(--ink2); }
 #live .band .who .isl-name { display: inline-flex; align-items: center; }

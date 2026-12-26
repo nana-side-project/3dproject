@@ -33,11 +33,11 @@ const KEYS: [number, V3, V3, V3, V3, V3][] = [
   [-18, [.0014, .0032, .0094], [.0022, .0047, .0126], [.0022, .0047, .0126], [.0052, .0090, .0185], [.0050, .0088, .0182]],
   [-12, [.0021, .0050, .0168], [.0080, .0098, .0255], [.0034, .0070, .0205], [.0310, .0260, .0320], [.0070, .0118, .0270]],
   [-7, [.0060, .0190, .0480], [.0640, .0440, .0560], [.0150, .0260, .0530], [.2700, .1000, .0520], [.0270, .0350, .0600]],
-  [-3, [.0260, .0530, .0880], [.3000, .1400, .0950], [.1000, .0820, .0920], [.8000, .2600, .0880], [.1700, .1150, .1100]],
-  [0, [.1750, .1600, .1950], [.6600, .3300, .2100], [.3700, .2400, .2150], [1.200, .5000, .1900], [.6200, .3500, .2550]],
-  [4, [.3400, .2850, .3150], [1.020, .5500, .3250], [.7100, .4400, .3300], [1.500, .7400, .3000], [1.120, .6200, .3500]],
-  [8, [.2200, .2400, .3400], [.9000, .5750, .3900], [.5600, .4200, .3850], [1.320, .8000, .4300], [1.000, .6350, .4150]],
-  [12.5, [.1080, .1870, .3650], [.5900, .4900, .4400], [.3200, .3350, .4550], [1.200, .8300, .5200], [.9300, .6750, .4850]],
+  [-3, [.0220, .0480, .0980], [.2900, .1350, .1000], [.0780, .0680, .0980], [.8600, .2700, .0850], [.1600, .1080, .1200]],
+  [0, [.0720, .0980, .2000], [.5600, .2700, .1800], [.2100, .1500, .1900], [1.300, .5200, .1700], [.4600, .2700, .2500]],
+  [4, [.0860, .1280, .2600], [.7000, .4000, .2500], [.2700, .2150, .2700], [1.550, .8000, .3000], [.7600, .4700, .3700]],
+  [8, [.0820, .1440, .3050], [.6000, .4350, .3300], [.2400, .2550, .3400], [1.400, .8900, .4700], [.7600, .5500, .4400]],
+  [12.5, [.0660, .1440, .3400], [.4200, .4150, .4200], [.1900, .2750, .4300], [1.120, .8400, .5500], [.6600, .5900, .5400]],
   [21, [.0480, .1350, .3650], [.2300, .3300, .5000], [.1300, .2550, .5200], [.7000, .6500, .5900], [.4200, .5300, .6900]],
   [35, [.0600, .1620, .4300], [.1800, .3500, .6500], [.1450, .3250, .6400], [.5200, .6900, .8500], [.4400, .6500, .8600]],
   [60, [.0600, .1600, .4350], [.1650, .3450, .6700], [.1550, .3400, .6650], [.4700, .6800, .8900], [.4500, .6700, .8900]],
@@ -103,7 +103,7 @@ export function sky2Colours(q: Sky2State) {
   U.uS2Cb.value.set(mix(mix(al, a[0], blue) * 0.62, g[0] * 0.46, oc), mix(mix(al, a[1], blue) * 0.62, g[1] * 0.46, oc), mix(mix(al, a[2], blue) * 0.64, g[2] * 0.47, oc));
   const gold = ss(-8, 1, el) * (1 - ss(10, 24, el)) * clear;
   // the finish: the camera a little less open by day, so that sunlit sand keeps its colour; more under cloud
-  U.uS2Fin.value.set(mix(mix(1, mix(1.32, 0.97, ss(8, 26, el)), ss(-9, 0, el)) * (1 + 0.28 * ss(-10, -4, el) * (1 - ss(-2.5, 2, el))), 1.12, oc * day), 1, mix(0.28, 0.36, gold) + 0.24 * ss(18, 40, el) * clear + 0.10 * oc * day, mix(1.14, 1.06, oc) + 0.02 * gold + 0.22 * night * q.moonI * clear);
+  U.uS2Fin.value.set(mix(mix(1, mix(1.32, 1.06, ss(8, 26, el)), ss(-9, 0, el)) * (1 + 0.28 * ss(-10, -4, el) * (1 - ss(-2.5, 2, el))), 1.42, oc * day), 1, mix(0.28, 0.36, gold) + 0.24 * ss(18, 40, el) * clear + 0.10 * oc * day, mix(1.14, 1.06, oc) + 0.02 * gold + 0.22 * night * q.moonI * clear);
   // (and the shaded side of a low sun's clouds takes the rose of the sky all about, not a grey)
   U.uS2Ca.value.x *= 1 + 0.32 * gold; U.uS2Ca.value.y *= 1 + 0.08 * gold; U.uS2Cb.value.x *= 1 + 0.45 * gold; U.uS2Cb.value.y *= 1 + 0.16 * gold; U.uS2Cb.value.z *= 1 + 0.10 * gold;
   // how far one sees: clear air to the islands and beyond; a downpour hides the next shore
@@ -237,6 +237,8 @@ vec3 skyFull(vec3 d, float disks){ return uS2On > 0.5 ? skyFull2(d, disks) : sky
   swap('vec3 fogAir(vec3 col, vec3 wp){', `// the air between the eye and what stands in it: clear, nothing to speak of on the island; in rain the far trees go grey
 vec3 s2Haze(vec3 col, vec3 wp, float d, vec3 dir){
   float k = (1.0 - exp(-d / uS2Air.x)) * uS2On * step(uSeaH, wp.y);
+  // (and on the island itself a little of it already: what stands further off lies paler and cooler behind what is near; under a low sun more, and gold toward it)
+  float low = smoothstep(-0.12, 0.05, uAirSun.y) * (1.0 - smoothstep(0.10, 0.40, uAirSun.y)); k = max(k, uS2On * smoothstep(uSeaH + 0.2, uSeaH + 0.7, wp.y) * (0.15 + 0.15 * low) * (1.0 - 0.45 * uS2Air.w) * (1.0 - exp(-max(d - 14.0, 0.0) / 75.0)));
   return mix(col, skyAir(normalize(vec3(dir.x, max(dir.y, 0.0) * 0.5 + 0.03, dir.z)), -1.0), k);
 }
 vec3 fogAir(vec3 col, vec3 wp){`);
