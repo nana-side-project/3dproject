@@ -35,7 +35,7 @@ def flowers(b,pos,ax,rng,n,near):
             for j in range(1,6):
                 for sg in(-1,1):
                     c=C[j]+w*sg*.0055+a*.005; r=.0062*(1.15-.08*j); r*=1.25; b.add([c+u*r,c+w*r+a*r*.4,c-u*r,c-w*r+a*r*.4],[[0,1,2],[0,2,3]],np.tile([[.60,.5]],(4,1)),np.array([[2.6,2.5,2.7],[2.3,2.2,2.2]]*2),np.tile(unit(a+u*.2),(4,1)))
-def tufts(b,rng,n,L,W,sh):
+def tufts(b,rng,n,L,W,sh,cutto=True):
     """far away: single triangles laid like shingles over the pads, each a handful of leaves, tips outward, shaded as the mass they belong to"""
     w=np.array([p[2]*(1.35 if k else 1) for k,p in enumerate(PADS)],float); w=np.round(w/w.sum()*n).astype(int)
     for (c,r,_),m in zip(PADS,w):
@@ -43,20 +43,20 @@ def tufts(b,rng,n,L,W,sh):
         for k in range(m):
             t=unit(np.cross(out[k],rng.normal(0,1,3))); d=unit(t+out[k]*rng.uniform(.25,.8)+[0,0,-.10]); s=unit(np.cross(d,out[k])); l=L*rng.uniform(.8,1.2); x=W*rng.uniform(.8,1.2); a=[P[k]-s*x/2-d*l*.35,P[k]+s*x/2-d*l*.35,P[k]+d*l*.65]
             if np.dot(np.cross(a[1]-a[0],a[2]-a[0]),out[k])<0: a[0],a[1]=a[1],a[0]
-            c_=rng.choice([0,1,2],p=[.5,.25,.25]); up=np.clip((P[k][2]-.40)/.45,0,1); g=(.62+.48*up)*rng.uniform(.6,1.2); u=(c_+.5)/4; b.add(a,[[0,1,2]],[[u-.09,.25],[u+.09,.25],[u,.95]],np.outer([.72,.72,1.1],np.array([1.,1.04,1.16])*g),unit(out[k]+rng.normal(0,.22,(3,3))),np.array([[.1,rng.random(),0,k/m]]*3))
+            c_=rng.choice([0,1,2],p=[.5,.25,.25]); up=np.clip((P[k][2]-.40)/.45,0,1); g=(.62+.48*up)*rng.uniform(.6,1.2); u=(c_+.5)/4; b.add(a,[[0,1,2]],[[u-.115,8.01],[u+.115,8.01],[u,8.99]] if cutto else [[u-.09,.25],[u+.09,.25],[u,.95]],np.outer([.72,.72,1.1],np.array([1.,1.04,1.16])*g),unit(out[k]+rng.normal(0,.22,(3,3))),np.array([[.1,rng.random(),0,k/m]]*3))
 def build(o):
     # near
-    o.shape('whole','near'); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); pos,ax,out,lum,pad=shoots(rng,.80); ends=limbs(w,'near')
+    o.shape('whole','near'); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); pos,ax,out,lum,pad=shoots(rng,1.9,-.32); ends=limbs(w,'near')
     for q in range(len(pos)):
-        m,e=ends[pad[q]]; s=m+(e-m)*rng.uniform(.55,1.0); mid=s+(pos[q]-s)*.5+[0,0,-.018]; v,f,uv,c=tube([s,mid,pos[q]],[.0095,.0085,.0075],3,3,uvs=(.05,.16)); w.add(v,f,uv,c*[1.55,1.80,2.0])
-    spirals(lb,(rng,out,lum,pos,ax,np.ones(len(pos))),.138,14,((6,2),(5,1),(4,1)),width=.39,el=(-.40,1.25),size=(1.05,.42),dark=(.90,.24),young=.70,old=.03,shape='helio',bend=(.45,1.0),cup=(.18,.38),tint=(1.0,1.04,1.16))
+        m,e=ends[pad[q]]; s=m+(e-m)*rng.uniform(.55,1.0); mid=s+(pos[q]-s)*.5+[0,0,-.018]; v,f,uv,c=tube([s,mid,pos[q]],[.0080,.0070,.0058],2,3,uvs=(.05,.16)); w.add(v,f,uv,c*[1.55,1.80,2.0])
+    spirals(lb,(rng,out,lum,pos,ax,np.ones(len(pos))),.090,12,(8,4,2),width=.40,el=(-.40,1.25),size=(1.05,.42),dark=(.90,.24),young=.70,old=.03,shape='helio',bend=(.45,1.1),cup=(.25,.55),tint=(1.0,1.04,1.16))
     flowers(lb,pos,ax,rng,8,True); w.out('wood','bark',smooth=180); lb.out('leaves','helio',smooth=180)
     # mid: fewer, larger leaves
-    o.shape('whole','mid'); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); pos,ax,out,lum,pad=shoots(rng,.54,-.42); ends=limbs(w,'mid')
+    o.shape('whole','mid'); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); pos,ax,out,lum,pad=shoots(rng,1.15,-.42); ends=limbs(w,'mid')
     for q in range(len(pos)): # one long triangle for each twig, so that no whorl hangs in the air
         m,e=ends[pad[q]]; a=m+(e-m)*.8; d=unit(pos[q]-a); s_=unit(np.cross(d,[.2,.3,1.])); g=unit(np.cross(s_,d)); g=g if g[2]>0 else -g; T=[a-s_*.013,a+s_*.013,pos[q]+ax[q]*.01]; T=T if np.dot(np.cross(T[1]-T[0],T[2]-T[0]),unit(V(*pos[q])*[1,1,0]+[0,0,-.4]))>0 else [T[1],T[0],T[2]]; w.add(T,[[0,1,2]],[[.05,.1],[.1,.1],[.07,.6]],np.tile([.95,1.08,1.2],(3,1)))
-    spirals(lb,(rng,out,lum,pos,ax,np.ones(len(pos))),.170,9,((3,0),(2,0),(2,0)),width=.44,el=(-.30,1.2),size=(1.05,.50),dark=(.80,.28),young=.66,old=.02,shape='helio',tint=(1.0,1.04,1.16)); flowers(lb,pos,ax,rng,8,False); w.out('wood_m','bark',smooth=180); lb.out('leaves_m','helio',smooth=180)
+    spirals(lb,(rng,out,lum,pos,ax,np.ones(len(pos))),.122,8,(2,2,2),width=.46,el=(-.30,1.2),size=(1.05,.50),dark=(.80,.28),young=.66,old=.02,shape='helio',tint=(1.0,1.04,1.16)); flowers(lb,pos,ax,rng,8,False); w.out('wood_m','bark',smooth=180); lb.out('leaves_m','helio',smooth=180)
     for lod,sh in(('far',1),('shadow',.92)):
-        o.shape('whole',lod); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); limbs(w,lod); tufts(lb,rng,190,.165*sh,.13*sh,sh); w.out('wood_'+lod,'bark',smooth=180); lb.out('leaves_'+lod,'helio',smooth=180)
+        o.shape('whole',lod); rng=np.random.default_rng(11); lb,w=Bag(),Bag(); limbs(w,lod); tufts(lb,rng,190,(.200 if lod=='far' else .165)*sh,(.165 if lod=='far' else .13)*sh,sh,lod=='far'); w.out('wood_'+lod,'bark',smooth=180); lb.out('leaves_'+lod,'helio',smooth=180)
     for l in('near','mid','far','shadow'): print(l,*[x.round(3) for x in o.bounds('whole',l)])
     o.fit('whole')

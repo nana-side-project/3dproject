@@ -46,7 +46,7 @@ export class Gaze {
       const chest = over * W.chest, hy = clamp(y - chest - c[CH.bodyYaw] - c[CH.chestYaw], -W.yaw, W.yaw), hp = clamp(this.hp - body, -W.up, W.down);
       c[CH.chestYaw] += chest * k; c[CH.neckYaw] += hy * W.neck * k; c[CH.headYaw] += hy * W.head * k; c[CH.neckPitch] += hp * W.neck * k; c[CH.headPitch] += hp * W.head * k;
     } else { c[CH.chestYaw] += clamp(y, -W.yaw, W.yaw) * k; c[CH.chestPitch] += clamp(this.hp - body, -W.up, W.down) * k * 0.8; }
-    c[CH.eyeX] += clamp((this.yaw - (W.head > 0 ? this.hy : clamp(this.hy, -W.yaw, W.yaw))) * 1.4 + this.yaw * 0.25, -1, 1) * this.k; c[CH.eyeY] += clamp((this.pitch - this.hp) * 1.4 + (this.hp - body) * 0.35, -1, 1) * this.k;
+    c[CH.eyeX] += clamp((this.yaw - (W.head > 0 ? this.hy : clamp(this.hy, -W.yaw, W.yaw))) * 1.4 + this.yaw * 0.25, -1, 1) * this.k; c[CH.eyeY] -= clamp((this.pitch - this.hp) * 1.4 + (this.hp - body) * 0.35, -1, 1) * this.k;   // (eyeY: + is up; a look down has a pitch above nought)
     // (nothing held: the look rests ahead and wanders a little)
     if (!to) { c[CH.headYaw] += 0.12 * noise(s.now * 0.16, 11 + s.id.length) * (1 - this.k); c[CH.eyeX] += 0.4 * noise(s.now * 0.4, 21 + s.id.length) * (1 - this.k); }
     c[CH.neckYaw] = clamp(c[CH.neckYaw], -1.2, 1.2); c[CH.headYaw] = clamp(c[CH.headYaw], -1.4, 1.4); q.w = 0;   // (said after this layer, by talk and reactions: it holds for the next update)

@@ -49,9 +49,9 @@ vec3 ghostCol(vec3 col){
 float ghostA(float a){ return a * mix(1.0, ghostAlpha(), uA2C); }`;
 
 /** One plant that may be seen through: its mesh and instance, and the upright cylinder it fills. */
-export interface GhostPlant { mesh: THREE.InstancedMesh; i: number; key: string; x: number; z: number; y0: number; y1: number; r: number; g: number; t: number }
+export interface GhostPlant { mesh: THREE.InstancedMesh; i: number; key: string; x: number; z: number; y0: number; y1: number; r: number; g: number; t: number; /** (look 2) how long it has been out of the way (s) */ off?: number; /** (look 2) Whether the plant as it is really drawn, whose branches reach past that cylinder, has one before the eye. held: it is left out now. */ reaches?: (eye: THREE.Vector3, pts: THREE.Vector3[], held: boolean) => boolean }
 
-const IN_S = 0.4, OUT_S = 0.8, EVERY = 0.3, NEAR_CAM = 1.2;
+const IN_S = 0.4, OUT_S = 0.8, EVERY = 0.3, NEAR_CAM = 1.2, BACK_S = 4;
 
 /** Gives the mesh an instance colour (red: the amount seen through), all 0, if it has none. */
 export function ghostable(mesh: THREE.InstancedMesh) {
@@ -76,6 +76,20 @@ export function inTheWay(p: GhostPlant, eye: THREE.Vector3, pts: THREE.Vector3[]
   return false;
 }
 
+const _a = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
+/** Whether a plant drawn as `shape` (points in its own axes) by the matrix M has a branch or a leaf within `arm` metres before the eye, or a
+ *  branch across the line to the first two of the points (head and middle). */
+export function branchBefore(shape: { wood: Float32Array; leaf: Float32Array }, M: ArrayLike<number>, eye: THREE.Vector3, pts: THREE.Vector3[], arm: number) {
+  const w = Math.hypot(M[0], M[1], M[2]), h = Math.hypot(M[4], M[5], M[6]), into = (p: THREE.Vector3, o: THREE.Vector3) => { const x = p.x - M[12], y = p.y - M[13], z = p.z - M[14]; return o.set((x * M[0] + y * M[1] + z * M[2]) / w, (x * M[4] + y * M[5] + z * M[6]) / h, (x * M[8] + y * M[9] + z * M[10]) / w); };   // (its axes, in metres)
+  into(eye, _e); if (Math.hypot(_e.x, _e.z) > w + 6 || _e.y > h * 1.1 + 1) return false; const q = pts.length ? into(pts[0], _a).sub(_e).normalize() : null;
+  for (const L of [shape.wood, shape.leaf]) for (let i = 0; i < L.length; i += 3) { const x = L[i] * w - _e.x, y = L[i + 1] * h - _e.y, z = L[i + 2] * w - _e.z; if (x * x + y * y + z * z < arm * arm && (!q || x * q.x + y * q.y + z * q.z > 0)) return true; }
+  for (const p of pts.slice(0, 2)) {
+    into(p, _d).sub(_e); const l = _d.length(); if (l < 0.6) continue; _d.divideScalar(l);
+    for (let L = shape.wood, i = 0; i < L.length; i += 3) { const x = L[i] * w - _e.x, y = L[i + 1] * h - _e.y, z = L[i + 2] * w - _e.z, t = x * _d.x + y * _d.y + z * _d.z; if (t > 0 && t < l - 0.4 && x * x + y * y + z * z - t * t < 0.02) return true; }
+  }
+  return false;
+}
+
 /** The plants of a sea that may be seen through, and how much each is now. */
 export function makeGhosts() {
   let fixed: GhostPlant[] = [];   // (the beach's, placed once)
@@ -96,7 +110,7 @@ export function makeGhosts() {
     },
     /** Each frame: which plants are in the way of the eye to the points (head, middle, feet of the one watched — asked
      *  for only when it is worked out again; none: all come back), and each eased toward it. */
-    update(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null, dt: number) {
+    update(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null, dt: number, now = false) {
       if (held !== undefined) ask = held;
       since += dt;
       if (since >= EVERY || (!ask && live.size && since > 0)) {
@@ -105,7 +119,9 @@ export function makeGhosts() {
         const reach = pts ? Math.max(...pts.map((q) => Math.hypot(q.x - eye.x, q.z - eye.z))) + 6 : 0;
         for (const list of [fixed, ...moving.values()]) for (const p of list) {
           const near = pts && Math.abs(p.x - eye.x) < reach && Math.abs(p.z - eye.z) < reach;
-          const t = near && inTheWay(p, eye, pts!) ? 1 : 0;
+          const t = near && (inTheWay(p, eye, pts!) || p.reaches?.(eye, pts!, p.t === 1)) ? 1 : 0;
+          // (look 2: one that has stepped aside comes back only once it has been out of the way for a while. Somebody swaying at its work had a bush by it come and go)
+          if (LOOK2 && ask && !now && p.t === 1 && !t && near) { p.off = (p.off ?? 0) + EVERY; if (p.off < BACK_S) continue; } else p.off = 0;
           if (t !== p.t) { p.t = t; live.add(p); }
         }
       }
@@ -118,7 +134,7 @@ export function makeGhosts() {
     /** A cut (the drone fleet, ADR 0010): a new shot is not faded into — which plants are in the way is worked out again
      *  at once from where the camera now is, and each is at once as it should be (those in the old shot's way solid again). */
     cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null) {
-      since = EVERY; this.update(eye, ask, 0);
+      since = EVERY; this.update(eye, ask, 0, true);
       for (const p of live) { p.g = p.t; write(p); if (p.t === 0) live.delete(p); }
     },
     /** Those seen through now, or on their way, the most first. */

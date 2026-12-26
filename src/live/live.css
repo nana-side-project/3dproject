@@ -68,6 +68,16 @@ body.live #diaryBook, body.live #newMark, body.live #hoverTag, body.live #tapRin
   -webkit-backdrop-filter: blur(var(--blur)) brightness(var(--bright));
   -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%); mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
   transition: background 1s linear, backdrop-filter 1s linear, -webkit-backdrop-filter 1s linear; }
+/* (look 2: the shade goes with the letters and not in an oval behind them, which lay as a dark cloud on a plain sky and on the sand:
+   a close dark edge, and two soft ones round it, stronger the brighter it is behind (--sh, live.ts). The haze itself only softens what goes on there) */
+#live.look2 { --sh: 0.5; }
+#live.look2 .brand, #live.look2 .when, #live.look2 .next, #live.look2 .chap, #live.look2 .band, #live.look2 .sub, #live.look2 .card { transition: --sh 1s linear;
+  text-shadow: 0 0 calc(var(--u) * 26) rgba(0, 0, 0, calc(0.55 * var(--sh))), 0 0 calc(var(--u) * 11) rgba(0, 0, 0, calc(0.72 * var(--sh))), 0 0 calc(var(--u) * 5) rgba(0, 0, 0, calc(0.36 + 0.40 * var(--sh))), 0 calc(var(--u) * 1) calc(var(--u) * 2) rgba(0, 0, 0, 0.5); }
+#live.look2 .haze { -webkit-mask-image: radial-gradient(farthest-side, #000 30%, rgba(0, 0, 0, 0.88) 50%, rgba(0, 0, 0, 0.55) 70%, rgba(0, 0, 0, 0.18) 88%, transparent); mask-image: radial-gradient(farthest-side, #000 30%, rgba(0, 0, 0, 0.88) 50%, rgba(0, 0, 0, 0.55) 70%, rgba(0, 0, 0, 0.18) 88%, transparent); }
+#live.look2 .brand .ser { color: var(--ink2); }
+/* (the lines at the top right as high as their letters: at the page's own 16 px they ran into 「このあと」 in a small window) */
+#live.look2 .when { font-size: var(--s1); }
+#live.look2 .when .date { color: var(--ink); } #live.look2 .when .ai { color: var(--ink2); }
 /* the resident's name in the island's letters, before its name (26 px high in the band) */
 #live .isl { height: calc(var(--u) * 26); width: auto; vertical-align: middle; color: var(--ink2); }
 #live .band .who .isl-name { display: inline-flex; align-items: center; }

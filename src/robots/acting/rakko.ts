@@ -180,6 +180,8 @@ function onBack(c: Chan, s: Snap, h = 0.7) {
   for (const [th, sp, kn, ft, to, q] of LEGS) { c[th] = 0.98 + 0.07 * noise(t * 0.6, q); c[sp] = 0.18; c[kn] = 0.18; c[ft] = 0.05 + 0.10 * noise(t * 0.7, q + 4); c[to] = 0.1; }
   rest2(c);
 }
+/** On its back where there is water to carry it; on the sand (fed or chilled there, it cleans its fur all the same) up on its haunches: laid back there it lay half in the ground. */
+function settle(c: Chan, s: Snap, h: number) { if (wet(s)) onBack(c, s, h); else rise(c, 1); }
 const LEGS = [[I.thighL, I.spreadL, I.kneeL, I.footL, I.toesL, 11], [I.thighR, I.spreadR, I.kneeR, I.footR, I.toesR, 17]] as const;
 const rest2 = (c: Chan) => { c[I.pawL] = c[I.pawR] = 0.2; c[I.elbowL] = c[I.elbowR] = -0.7; };
 /** Paws at rest on the fur of its chest. */
@@ -317,7 +319,7 @@ function crumbs(food: string, r: number, x: number) {
 const SPINE = { x: 0.003, y: 0.024, z: 0.003 }, SHELL = { x: 0.012, y: 0.004, z: 0.009 };
 
 function eat(s: Snap, c: Chan, h: Hands) {
-  const food = s.food || 'urchin', p = s.p, t = s.t; onBack(c, s, 0.85); c[B.neckPitch] += 0.21; c[B.headPitch] += 0.38;   // (its head up along its chest, over what it eats: laid back, no one sees its face)
+  const food = s.food || 'urchin', p = s.p, t = s.t; settle(c, s, 0.85); if (wet(s)) { c[B.neckPitch] += 0.21; c[B.headPitch] += 0.38; }   // (its head up along its chest, over what it eats: laid back, no one sees its face)
   const done = sm(0.955, 0.965, p); let nose = 0, yaw = 0, open = 0, size = 1, y = 0.012, z = -0.006, tip = 0, bite = 0;
   if (food === 'clam') {
     stone.out = plateau(p, 0.0, 0.03, 0.94, 0.985); const work = 1 - sm(0.58, 0.60, p); open = sm(0.60, 0.63, p);
@@ -337,7 +339,7 @@ function eat(s: Snap, c: Chan, h: Hands) {
   if (done < 1) { setHeld(food, 'at_hug', 0, y + 0.105 * nose, z + 0.07 * nose, -Math.PI / 2 + tip - 0.5 * nose, 0, 0); if (yaw) { _q.set(held.q.x, held.q.y, held.q.z, held.q.w).multiply(_r.setFromEuler(_e.set(0, yaw, 0))); held.q.x = _q.x; held.q.y = _q.y; held.q.z = _q.z; held.q.w = _q.w; } clasp(h);
     // one paw scoops, every third bite (the other keeps the thing)
     if (food !== 'crab' && Math.floor(t / 2.6) % 3 === 2 && nose > 0.2 && p > 0.1 && !(food === 'clam' && p < 0.63)) { /* both stay: the bite itself reads */ } }
-  else { held.kind = ''; const x = clamp((p - 0.965) / 0.035); rollTo = Math.PI + TAU * sm5(0, 1, x); restPaws(h); }   // (a full roll: the crumbs are off its chest)
+  else { held.kind = ''; const x = clamp((p - 0.965) / 0.035); if (wet(s)) rollTo = Math.PI + TAU * sm5(0, 1, x); restPaws(h); }   // (a full roll: the crumbs are off its chest)
   c[B.neckPitch] += 0.02 * nose; c[B.headPitch] += 0.10 * nose; c[I.jaw] = bite * 0.8;   // (the food comes to it, not the chin down over the food: that hid both)
   c[I.breath] += 0;
 }
@@ -350,12 +352,12 @@ const RUBS: readonly { on: string; p: readonly [number, number, number]; d: read
   { on: 'at_belly', p: [0.05, 0.085, 0.0], d: [0.015, 0.03, 0], dir: [0, -0.6, 0.6, 0, 0.2, -0.97], bend: (c, w) => { c[I.waistPitch] += 0.36 * w; c[B.chestPitch] += 0.28 * w; c[B.neckPitch] += 0.42 * w; c[B.headPitch] += 0.95 * w; } },
 ];
 function groom(s: Snap, c: Chan, h: Hands, hard = false) {
-  onBack(c, s, 0.75); let x = s.t, n = 0, len = 0; for (; n < 60; n++) { len = 6 + 6 * hk(s.spell, 20 + n); if (x < len) break; x -= len; } const R = RUBS[n % RUBS.length], w = plateau(x, 0, 0.35, len - 0.35, len);
-  R.bend(c, w); const f1 = hard ? 13 : 7.1, f2 = hard ? 11 : 5.3; for (const i of [0, 1] as const) { const a = Math.sin(s.t * (i ? f2 : f1) + i), sn = i ? -1 : 1; paw(h, i, R.on, sn * (R.p[0] + R.d[0] * a), R.p[1] + R.d[1] * a, R.p[2] + R.d[2] * a, 1, w > 0.99, 1, R.dir); }
-  if (n % 3 === 2 && !hard) rollTo = Math.PI + TAU * sm5(len - 2.2, len - 0.5, x) * (hk(n, 3) < 0.5 ? 1 : -1);
+  const dry = !wet(s); settle(c, s, 0.75); let x = s.t, n = 0, len = 0; for (; n < 60; n++) { len = 6 + 6 * hk(s.spell, 20 + n); if (x < len) break; x -= len; } const R = RUBS[n % RUBS.length], w = plateau(x, 0, 0.35, len - 0.35, len);
+  R.bend(c, dry ? w * 0.6 : w); const f1 = hard ? 13 : 7.1, f2 = hard ? 11 : 5.3; for (const i of [0, 1] as const) { const a = Math.sin(s.t * (i ? f2 : f1) + i), sn = i ? -1 : 1; paw(h, i, R.on, sn * (R.p[0] + R.d[0] * a), R.p[1] + R.d[1] * a, R.p[2] + R.d[2] * a, 1, w > 0.99, 1, R.dir); }
+  if (n % 3 === 2 && !hard && !dry) rollTo = Math.PI + TAU * sm5(len - 2.2, len - 0.5, x) * (hk(n, 3) < 0.5 ? 1 : -1);
 }
 function shiver(s: Snap, c: Chan, h: Hands) {   // a turning ball
-  groom(s, c, h, true); c[I.curl] += 1; const R = 7, r = Math.floor(s.t / R), x = s.t - r * R; rollTo = Math.PI + TAU * sm(0, 1, x / R); rollHalf = 0.3; for (const L of LEGS) c[L[3]] += 0.1; c[B.bodyRoll] += 0.03 * Math.sin(s.now * 47) * plateau(x, 3, 3.3, 5, 5.5); c[B.lids] = Math.max(c[B.lids], 0.4);
+  groom(s, c, h, true); if (!wet(s)) { c[I.curl] = Math.max(c[I.curl], 0.35); c[B.bodyRoll] += 0.03 * Math.sin(s.now * 47) * plateau(s.t % 7, 3, 3.3, 5, 5.5); c[B.lids] = Math.max(c[B.lids], 0.4); return; } c[I.curl] += 1; const R = 7, r = Math.floor(s.t / R), x = s.t - r * R; rollTo = Math.PI + TAU * sm(0, 1, x / R); rollHalf = 0.3; for (const L of LEGS) c[L[3]] += 0.1; c[B.bodyRoll] += 0.03 * Math.sin(s.now * 47) * plateau(x, 3, 3.3, 5, 5.5); c[B.lids] = Math.max(c[B.lids], 0.4);
 }
 function asleep(s: Snap, c: Chan, h: Hands) {
   const doze = s.kind === 'doze', t = s.t, k = doze ? sm(3.4, 5, t) : sm(0.3, 2.6, t), nod = doze ? plateau(t, 0.4, 1.0, 1.1, 1.25) + plateau(t, 1.7, 2.5, 2.7, 2.85) : 0;
@@ -504,7 +506,7 @@ export const rakko: Character = {
     // (thinking, its face stays up whatever the look falls on: bent over that it looked downcast)
     if (!Number.isNaN(pondered)) { const over = c[B.neckPitch] + c[B.headPitch] - pondered - 0.06; if (over > 0) c[B.headPitch] -= over; pondered = NaN; }
     // a blink, every 3 to 6 s, sometimes twice
-    const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.16, 0.2, 0.42) + (hk(10, n) < 0.2 ? plateau(x, 0.5, 0.66, 0.7, 0.92) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
+    const T = 4.3, n = Math.floor(s.now / T), x = s.now - n * T - 2.5 * hk(9, n), b = plateau(x, 0, 0.17, 0.27, 0.5) + (hk(10, n) < 0.2 ? plateau(x, 0.55, 0.72, 0.8, 1.03) : 0); if (s.act !== 'sleep') c[B.lids] = Math.max(c[B.lids], b); c[I.lidLow] = Math.max(c[I.lidLow], c[B.lids] * 0.45);
     if (s.kind === 'give' && s.arrived) { gave.t = 0; gave.x = s.x; gave.z = s.z; gave.head = head; } else if (gave.t < 60) { gave.t += dt;
       // (its paws stay at the thing until the other has it for good, open, and come home)
       const L = leavingOf('rakko'); if (dry && hands && L && !s.holding && gave.t < BOTH + 0.45) for (const i of [0, 1] as const) if (hands.free(i)) letGo(hands, i, L.p, L.q, sm(BOTH, BOTH + 0.4, gave.t));

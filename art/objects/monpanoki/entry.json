@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 850640,
+ "bytes": 854156,
  "pictureBytes": 1443498,
  "pictures": {
   "helio_d.png": {
@@ -33,7 +33,7 @@
  "states": {
   "whole": {
    "near": {
-    "triangles": 17454,
+    "triangles": 15122,
     "draws": 2,
     "min": [
      -0.665,
@@ -47,7 +47,7 @@
     ]
    },
    "mid": {
-    "triangles": 2454,
+    "triangles": 1999,
     "draws": 2,
     "min": [
      -0.665,
@@ -103,14 +103,14 @@
  ],
  "matched": {
   "whole/mid": [
-   1.04,
-   1.0,
-   1.02
+   1.24,
+   1.12,
+   1.25
   ],
   "whole/far": [
-   1.23,
-   1.19,
-   1.18
+   1.38,
+   1.21,
+   1.35
   ]
  }
 }

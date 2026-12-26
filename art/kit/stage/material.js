@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { U, FRAG_HEAD, AMBIENT } from './light.js'
 import { GRID } from './open.js'
+import { LEAF_EDGE } from '../../../src/render/leaf-edge.ts'
 export const SWAY = /* glsl */`{ float w=_sway.x, p=_sway.y*6.283; vec3 q=position; float g=sin(uTime*.9+q.x*1.1+q.z*.8)*.6+sin(uTime*.37+q.x*.5)*.4; float f=sin(uTime*(1.7+_sway.y*1.6)+p);
   transformed+=vec3(.55,.10,-.25)*(.010*g*(.35+w)+.007*f*w)+vec3(-.2,.75,.3)*.0075*w*sin(uTime*(2.1+_sway.y)+p*3.)+vec3(.55,-.05,-.25)*.045*g*_sway.z; }`
 const iorOf = s => { const r = Math.sqrt(.04 * s); return (1 + r) / (1 - r) }
@@ -21,7 +22,7 @@ export function build(m0, mesh) {
   if (nm === 'solar') { m.clearcoat = 1; m.clearcoatRoughness = .06 }
   if (nm === 'dot') { m.roughnessMap = m0.roughnessMap; m.clearcoat = 1; m.clearcoatRoughness = .12 }
   if (nm === 'glass') { Object.assign(m, { transparent: true, opacity: .06, roughness: .05, ior: 1.3, specularIntensity: .45, depthWrite: false, vertexColors: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); m.color.set(0) }
-  const lit = !!a._ao, nb = !!a._nb, sw = !!a._sway, dot = !!a._pbr, leaf = !!ex.trans, mode = nm === 'sand' ? 3 : !lit ? -1 : !nb ? 2 : leaf ? 1 : 0
+  const lit = !!a._ao, nb = !!a._nb, sw = !!a._sway, dot = !!a._pbr, leaf = !!ex.trans, edge = leaf && sw && !!a.uv && a.uv.array.some((v, i) => i % 2 && v < -.005 && v > -10), mode = nm === 'sand' ? 3 : !lit ? -1 : !nb ? 2 : leaf ? 1 : 0
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { uTime: U.time, uCS: { value: cs }, uTr: { value: ex.trans || 0 }, uSelf: { value: -1 } })
     s.vertexShader = s.vertexShader.replace('void main() {', `uniform float uTime; varying vec3 vWP; ${tri ? 'varying vec3 vLP,vLN;' : ''} ${sw ? 'attribute vec4 _sway;' : ''} ${lit ? 'attribute vec4 _ao; varying vec4 vAO;' : ''} ${nb ? 'attribute vec4 _nb; varying vec4 vNB;' : ''} ${dot ? 'attribute vec4 _pbr; varying vec4 vPbr;' : ''} ${mode >= 0 && mode < 3 ? 'uniform highp sampler3D uProbe; uniform vec3 uPlo,uPsz; varying vec4 vProbe;' : ''} uniform vec3 uLitDir;
@@ -34,7 +35,7 @@ export function build(m0, mesh) {
         vec3 pq=(vWP${mode === 0 ? '+normalize(tm*objectNormal)*.30' : mode === 1 ? '+vec3(0.,.15,0.)' : ''}-uPlo)/uPsz, pe=smoothstep(vec3(.5),vec3(.47),abs(pq-.5)); vProbe=texture(uProbe,clamp(pq,0.,1.)*vec3(${GRID.map(d => ((d - 1) / d).toFixed(5))})+vec3(${GRID.map(d => (.5 / d).toFixed(5))})); vProbe.xyz-=.5; vProbe=mix(vec4(0.,.5,0.,.5),vProbe,pe.x*pe.z*smoothstep(1.,.95,pq.y));` : ''} }`)
     if (m.side === THREE.DoubleSide) s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'uLitDir*.012'))
     if (sw) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY)
-    let f = s.fragmentShader.replace('void main() {', `${tri ? 'varying vec3 vLP,vLN; uniform mat3 normalMatrix;' : ''} uniform float uTime,uCS,uTr; uniform int uSelf; ${lit ? 'varying vec4 vAO;' : ''} ${nb ? 'varying vec4 vNB;' : ''} ${mode >= 0 && mode < 3 ? 'varying vec4 vProbe;' : ''} ${dot ? 'varying vec4 vPbr;' : ''}\n${HEADT}\nvoid main() {`)
+    let f = s.fragmentShader.replace('void main() {', `${tri ? 'varying vec3 vLP,vLN; uniform mat3 normalMatrix;' : ''} uniform float uTime,uCS,uTr; uniform int uSelf; ${lit ? 'varying vec4 vAO;' : ''} ${nb ? 'varying vec4 vNB;' : ''} ${mode >= 0 && mode < 3 ? 'varying vec4 vProbe;' : ''} ${dot ? 'varying vec4 vPbr;' : ''}\n${HEADT}\n${edge ? LEAF_EDGE : ''}\nvoid main() {${edge ? '{ vec3 lf=leafAt(vMapUv); if(leafCover(lf.z,fwidth(lf.z))<.5) discard; }' : ''}`)
     f = f.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=uCS;' + (nm === 'bark' ? `
       { float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(1.24,1.0,.74),.42)*vec3(.97,.92,.84)*(.42+.95*smoothstep(.02,.42,l)); }` : nm === 'calo' ? 'diffuseColor.rgb*=vec3(1.18,1.22,1.05);' : nm === 'sand' ? `
       float wet=1.-smoothstep(-.29,-.20,vWP.y+.02*sin(vWP.x*2.1)); diffuseColor.rgb*=mix(1.,.80,wet);` : ''))
@@ -59,7 +60,7 @@ export function build(m0, mesh) {
     }
     s.fragmentShader = f
   }
-  m.customProgramCacheKey = () => [nm === 'sand' || nm === 'bark' || nm === 'calo' ? nm : '', tri || 0, mode, sw, dot, leaf].join()
+  m.customProgramCacheKey = () => [nm === 'sand' || nm === 'bark' || nm === 'calo' ? nm : '', tri || 0, mode, sw, dot, leaf, edge].join()
   return m
 }
 export function dress(o) {

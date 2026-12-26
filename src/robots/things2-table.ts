@@ -90,13 +90,28 @@ export function dressYard(T: Things2, bamboo: THREE.Group, clay: THREE.Mesh) {
   T.wear(bamboo, [fit('takezao', 'yard')], meshes(bamboo)); T.wear(clay, [fit('tsuchi', 'heap', M([0, 0, 0], [0, 0, 0], [1, 2.5, 1]))]);   // (already flat: not flattened again)
 }
 export function dressCatcher(T: Things2, g: THREE.Group) { T.wear(g, [fit('amauke', 'whole')], meshes(g)); }
-/** A dug plot, tilled or sown (s: residents.ts PLOTS), and its four plants, each turned its own way, with their fruit when that is ripe. */
-// (just sown: the seed is under the earth, which is heaped higher than the old slab was: nothing shows till it has grown a little)
-const NONE: Fits = [];
-export function dressPlot(T: Things2, pl: { g: THREE.Group; soil: THREE.Mesh; crops: THREE.Group[]; s: number }) {
-  pl.crops.forEach((c, k) => { const turn = M([0, 0, 0], [0, 6.28 * place(pl.g.position.x, pl.g.position.z, k), 0]), green = [{ ...fit('sakumotsu', 'green', turn), up: 0.045 }], ripe = [{ ...fit('sakumotsu', 'ripe', turn), up: 0.045 }], fruit = c.getObjectByName('fruit'); T.wear(c, () => (fruit?.visible ? ripe : c.scale.x < 0.31 ? NONE : green), meshes(c)); });
-// (the dug earth itself: ocean/ground-bits.ts soilLook, which heaps it on the sand as that lies there)
+/** The field's crop, ハマササゲ (art/objects/hamasasage): the state from each growth on. A later one is the earlier with more leaves, runners
+ *  and pods on it, all at their true size: today's sizing of the plants (residents.ts drawField) is not for it. The specification's own steps
+ *  (.25 .5 .6 .75 1) come to all four plants at once; between them each has its own moment, so a plot does not change as one. */
+const CROP: [number, string, number][] = [[0, 'sown', 0], [0.08, 'g12', 0.06], [0.25, 'g25', 0], [0.34, 'g37', 0.08], [0.5, 'g50', 0], [0.6, 'g60', 0], [0.75, 'g75', 0], [0.84, 'g88', 0.08], [1, 'g100', 0]];
+/** A plot's four plants. growth: 0 to 1 while sown; withered: how far on it was when a storm took it (0: none did); ground: the sand's height. */
+export function dressPlot(T: Things2, pl: { g: THREE.Group; soil: THREE.Mesh; crops: THREE.Group[]; s: number }, growth: () => number, withered: () => number, ground: (x: number, z: number) => number) {
+  const G = pl.g.position, turn = pl.g.rotation.y, c = Math.cos(turn), s = Math.sin(turn), h = (x: number, z: number) => ground(G.x + x * c + z * s, G.z - x * s + z * c) - G.y;
+  pl.crops.forEach((crop, k) => {
+    // (as the sand slopes under it, and turned by quarters: it fills a square, and four of them the plot)
+    const { x, z } = crop.position, d = 0.25, up = new THREE.Vector3(h(x - d, z) - h(x + d, z), 2 * d, h(x, z - d) - h(x, z + d)).normalize(), q = Math.floor(4 * place(G.x, G.z, k)), own = place(G.x, G.z, k + 9);
+    const at = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up)).multiply(M([0, 0, 0], [0, q * Math.PI / 2, 0]));
+    const is = Object.fromEntries([...CROP.map((e) => e[1]), 'dry', 'dry-young'].map((n) => [n, [fit('hamasasage', n, at)]])), none: Fits = [], peg = quietly(() => new THREE.Object3D()); pl.g.add(peg); let of: THREE.BufferGeometry | null = null;
+    T.wear(peg, () => {
+      if (of !== pl.soil.geometry) { of = pl.soil.geometry; peg.position.set(x, pl.soil.position.y + earthAt(of, x, z), z); }   // (the earth is heaped anew once, when it is dug: ocean/ground-bits.ts shapeSoil)
+      if (pl.s !== 2) { const w = pl.s === 1 ? withered() : 0; return w > 0.55 ? is.dry : w > 0.25 ? is['dry-young'] : none; }
+      const g = growth(); let n = 'sown'; for (const [from, name, late] of CROP) if (g >= from + late * own) n = name; return is[n];
+    }, meshes(crop));
+  });
 }
+/** How high a plot's heaped earth lies at a place of its own: the mean of its points within 7 cm. */
+function earthAt(g: THREE.BufferGeometry, x: number, z: number) { const p = g.getAttribute('position'); let n = 0, y = 0; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - x, p.getZ(i) - z) < 0.07) { n++; y += p.getY(i); } return n ? y / n : 0.04; }
+// (the dug earth itself: ocean/ground-bits.ts soilLook, which heaps it on the sand as that lies there)
 /** One of the things in the store, once it is put in its place there. */
 const STORE: Record<string, () => Fits> = {
   green_pot: () => [fit('tsubo', 'green', M([0, 0, 0], [0, 0, 0], 0.9))], dry_pot: () => [fit('tsubo', 'dry', M([0, 0, 0], [0, 0.7, 0], 0.9))], fired_pot: () => [fit('tsubo', 'fired', M([0, 0, 0], [0, 1.9, 0], 0.9))],
