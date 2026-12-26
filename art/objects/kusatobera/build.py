@@ -1,7 +1,7 @@
 from helpers import *
 from leaf import held,spirals,petal
 A_=np.array
-TINT=(1.10,1,.80)
+TINT=(1.42,1.24,.88)
 def flowers(bag,pos,ax,d,rng,n,full=True):
     """white half-flowers in the axils of the top leaves, the five petals all to one side like a hand"""
     for q in rng.choice(np.nonzero(d[:,2]>.05)[0],n,replace=False):

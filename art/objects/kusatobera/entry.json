@@ -6,7 +6,7 @@
  "stateNames": [
   "whole"
  ],
- "bytes": 1546560,
+ "bytes": 1548736,
  "pictureBytes": 271134,
  "pictures": {
   "scae_d.png": {
@@ -96,13 +96,13 @@
  "matched": {
   "whole/mid": [
    0.9,
-   0.89,
-   1.07
+   0.9,
+   1.05
   ],
   "whole/far": [
-   1.18,
-   1.17,
-   1.5
+   1.22,
+   1.22,
+   1.47
   ]
  }
 }
