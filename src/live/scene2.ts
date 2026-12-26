@@ -103,11 +103,11 @@ export class Scene2 {
       const seen: Seen[] = [], val: number[] = []; let bad = 0, big = 0;
       for (const q of all) {
         const s = put(q.e.x, q.y, q.e.z); if (!s || Math.abs(s.u) > 1.25 || Math.abs(s.v) > 1.3) { bad += s && s.c < 2.2 && Math.abs(s.u) < 1.1 ? 0.5 : 0; bad += house ? 0.12 : FIRST[q.r.id] ? 0.8 : 0.45; continue; }   // (round the fire all of them belong in it)
-        const px = HEAD / s.c / th / 2, inside = 1 - smooth(0.8, 0.97, Math.abs(s.u)), room = 1 - smooth(0.72, 0.92, s.v), k = (1 - smooth(45, 85, q.a)) * smooth(house ? 0.02 : 0.035, house ? 0.105 : 0.14, px) * inside * room * (1 - q.hid);
+        const px = HEAD / s.c / th / 2, edge = Math.abs(s.u) + (q.r.id === 'kame' ? 0.4 : 0.28) / s.c / tw, inside = 1 - smooth(0.96, 1.14, edge), room = 1 - smooth(0.72, 0.92, s.v), k = (1 - smooth(45, 85, q.a)) * smooth(house ? 0.02 : 0.035, house ? 0.105 : 0.14, px) * inside * room * (1 - q.hid);
         seen.push({ id: q.r.id, a: Math.round(q.a), u: s.u, v: s.v, px, ok: k }); val.push(k * (FIRST[q.r.id] ?? 1) * (q.r.id === A.lead ? 1.35 : 1)); big = Math.max(big, px);
         if (!house && q.a > 60 && q.a < 115 && q.hid < 1 && inside > 0.3) bad -= 0.4 * (1 - smooth(95, 115, q.a)) * smooth(60, 75, q.a) * inside * room;   // (one from the side, turned in to the fire, frames it)
         const wide = q.r.id === 'kame' ? 1.8 : 1; if (q.a > 100) bad += (q.hid < 1 || wide > 1 ? 1 : 0.4) * wide * Math.min(0.9, px / 0.12) * (0.35 + 0.35 * smooth(100, 150, q.a)) * (1 - 0.5 * smooth(0.55, 1, Math.abs(s.u)));   // (a back, a turtle's the widest; one at the very edge leads the eye in)
-        if (inside < 0.9 && Math.abs(s.u) < 1.12) bad += 0.3 * Math.min(1, px / 0.1);   // (cut by the picture's edge)
+        if (inside < 0.9 && Math.abs(s.u) < 1.12) bad += (house ? 0.35 : 0.5) * Math.min(1, px / 0.1);   // (cut by the picture's edge)
         if (px > 0.3) bad += 0.5; if (s.v < -0.62) bad += 0.5; if (house && q.hid < 1 && q.a < 88) { const f = put(q.r.pos.x, q.r.pos.y, q.r.pos.z); if (!f || f.v < -0.98) bad += 0.35; } if (px > 0.15 && q.a > 95) bad += 0.8;   // (a back right before the lens)
       }
       val.sort((a, b) => b - a); let score = val.reduce((s, v, i) => s + v * ([1.7, 1.3, 0.8, 0.5][i] ?? 0.3), 0) - bad; if (!given && val[0] < 0.15) continue;
@@ -139,7 +139,7 @@ export class Scene2 {
     const S = [side[0] / 12, side[1] / 12], frame = Math.min(1, Math.max(S[0], S[1]) * 2) * (1 - Math.min(1, Math.min(S[0], S[1]) * 2.5)); let light = 0; const sun = this.w.sun;
     if (sun && sun.y > 0.02 && this.ask.kind === 'house') { const b = Math.cos(turn(c.yaw, Math.atan2(sun.x, sun.z))); light = 0.25 * (b > 0 ? Math.min(1, b * 1.6) : 0.5 * b); }   // (yaw looks along -z: the sun behind the lens is at the same way)
     // (by the fire no wall of wood behind them: dark, and the heaviest thing there is to draw)
-    const fire = this.ask.kind === 'fire'; Object.assign(c.parts, { sky: sky / 50, sea: sea / 50, frame, mid: mid / 50, light, wood: wood / 50 }); c.score += (fire ? 1 : 0.6) * Math.min(1, sky / 50 / 0.26) - (fire ? 1.2 : 0.4) * wood / 50 + 0.6 * Math.min(1, sea / 50 / 0.06) + (this.ask.kind === 'house' ? 0.65 : 0.3) * frame + light - 3 * Math.min(0.5, mid / 50) - 2.5 * Math.min(0.5, thing / 50);
+    const fire = this.ask.kind === 'fire'; Object.assign(c.parts, { sky: sky / 50, sea: sea / 50, frame, mid: mid / 50, light, wood: wood / 50 }); c.score += (fire ? 1 : 0.6) * Math.min(1, sky / 50 / 0.26) - (fire ? 1.6 : 0.4) * wood / 50 + 0.6 * Math.min(1, sea / 50 / 0.06) + (this.ask.kind === 'house' ? 0.65 : 0.3) * frame + light - 3 * Math.min(0.5, mid / 50) - 2.5 * Math.min(0.5, thing / 50);
   }
   private lit = { h: (x: number, z: number) => this.land.h(x, z), over: (x: number, z: number) => this.land.over(x, z) };
   work(ms: number, clock: () => number = () => performance.now()): boolean {
@@ -148,7 +148,7 @@ export class Scene2 {
       if (this.stage === 0) {
         if (this.keep && !this.i) { this.first(this.keep, [this.keep.fov], this.keep); this.kept = this.best.pop() ?? null; if (this.kept) this.second(this.kept); }
         for (let k = 0; k < 3 && this.i < this.n; k++) { const p = this.at(this.i++); if (p && this.free(p)) this.first(p, L.fov); }
-        if (this.i >= this.n) { this.best.sort((a, b) => b.score - a.score); this.best = this.best.slice(0, 48); this.stage = 1; this.i = 0; }
+        if (this.i >= this.n) { this.best.sort((a, b) => b.score - a.score); { const n = new Map<number, number>(), F = this.ask.at; this.best = this.best.filter((v) => { const w = Math.floor((Math.atan2(v.x - F.x, v.z - F.z) + Math.PI) / TAU * 12), k = n.get(w) ?? 0; n.set(w, k + 1); return k < 6; }).slice(0, 48); } this.stage = 1; this.i = 0; }
       } else if (this.i < this.best.length) this.second(this.best[this.i++]); else { this.best.sort((a, b) => b.score - a.score); if (this.ask.kind === 'house') { this.poor = this.best.filter((v) => v.score <= WORTH); this.best = this.best.filter((v) => v.score > WORTH); } this.done = true; }
       if (clock() >= end) break;
     }
@@ -194,7 +194,7 @@ export class Stage2 {
     if (!this.search && this.t - this.look > AGAIN) { this.look = this.t; this.search = new Scene2(w, this.on(w, a), a, this.t, this.now); }
     if (this.search?.work(ms)) {
       const s = this.search, k = s.kept, b = s.best[0]; this.search = null; this.stats.searches++; if (!k) return this.now;
-      this.now = { ...k }; const lost = !k.faces; this.poor = lost || (b && b.score > k.score + 0.9 && b.faces > k.faces) ? this.poor + AGAIN : 0;
+      this.now = { ...k }; const lost = !k.faces; this.poor = lost || (b && b.score > k.score + (b.faces > k.faces ? 0.9 : 1.4)) ? this.poor + AGAIN : 0;
       if (this.poor >= POOR && b?.faces && (this.age > REST2 || (lost && this.age > REST2 / 3)) && !(talking && !lost)) this.take(b, lost ? 'faces' : 'better');
       else if (this.age > LONG && !talking && s.ask.kind === 'fire') { const way = (v: Shot2) => Math.atan2(v.x - a.at.x, v.z - a.at.z), o = s.best.find((v) => Math.abs(turn(way(v), way(k))) > 0.9 && v.faces > 1 && v.score > k.score - 1.3); if (o) this.take(o, 'long'); }
       else if (lost && !b?.faces && this.poor > POOR * 2) { this.now = null; return null; }

@@ -263,17 +263,17 @@ function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; con
 /** A resident as the picture's camera sees it: turned the way its face is as it is drawn (robots/acting: at the bench it stands
  *  otherwise than the island's own number for it says), taken slowly, so that no glance moves the camera. Only read. */
 const cam2Faces = new WeakMap<object, { who: any; a: number; tilt: number; t: number; work: number; walk: number; eye: THREE.Vector3; soon: null | { a: number; tilt: number } }>();
-function cam2Who(r: any, now = false) {
+function cam2Who(r: any, now = false) {   // (now: the lab's, of one that was put in its place: as it stands, nothing foreseen)
   let f = cam2Faces.get(r); if (!f) { const g: any = { who: null as any, a: r.head ?? 0, tilt: 0, t: -1e9, work: 0, walk: 9, soon: null, eye: new THREE.Vector3(0, -1e9, 0) }; g.who = Object.create(r, { head: { get: () => g.soon?.a ?? g.a }, tilt: { get: () => g.soon?.tilt ?? g.tilt }, eye: { get: () => (g.eye.y > -1e8 ? g.eye : null) } }); cam2Faces.set(r, f = g as NonNullable<typeof f>); }
   const t = U.uTime.value as number, dt = t - f.t; if (dt === 0 && !now) return f.who;
   const A = (cur?.residents as any)?.acting, a: number = A?.drawnFace?.(r.id) ?? r.head ?? 0, look: THREE.Object3D | undefined = A?.actors?.get(r.id)?.body?.marks?.at_look?.node, down = look ? -Math.asin(Math.max(-1, Math.min(1, look.getWorldDirection(_cf).y))) : 0; f.t = t; if (look && A.drawnFace?.(r.id) != null) look.getWorldPosition(f.eye); else f.eye.y = -1e9;
-  const e = now || dt < 0 || dt > 2 ? 1 : 1 - Math.exp(-dt / 1.5); f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * e; f.tilt += (Math.max(0, down) - f.tilt) * (e === 1 ? 1 : e * 0.6);
+  const e = dt < 0 || dt > 2 ? 1 : 1 - Math.exp(-dt / 1.5); f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * e; f.tilt += (Math.max(0, down) - f.tilt) * (e === 1 ? 1 : e * 0.6);
   // (at its work its face is another way than on its way there: how it stood at the same work the last time — at the bench, as anyone stands at it —
   // is what the camera is to be ready for, from the last steps before it until it has settled there)
   const k = r.task, busy = !!k && k.act === 'work', near = busy && hyp(k.x - r.pos.x, k.z - r.pos.z) < 3; f.work = busy && k.arrived && r.act === 'work' ? f.work + Math.max(0, Math.min(dt, 1)) : 0; f.soon = null;
   // (one just setting out: the way it is to go)
   const goes = !!k && !k.arrived && hyp(k.x - r.pos.x, k.z - r.pos.z) > 3; f.walk = goes ? f.walk + Math.max(0, Math.min(dt, 1)) : 0; if (goes && f.walk < 2.5) f.soon = { a: Math.atan2(k.x - r.pos.x, k.z - r.pos.z), tilt: 0 };
-  if (near) { const key = `${r.id} ${k.kind} ${Math.round(k.x)} ${Math.round(k.z)}`; if (f.work > 8) cam2Stood.set(key, { a: f.a, tilt: f.tilt }); else { const b = cam2Work(); f.soon = cam2Stood.get(key) ?? (b && hyp(b.x - k.x, b.z - k.z) < 0.6 ? { a: b.head, tilt: 0.5 } : null); } if (cam2Stood.size > 60) cam2Stood.clear(); }
+  if (near && !(now && k.arrived)) { const key = `${r.id} ${k.kind} ${Math.round(k.x)} ${Math.round(k.z)}`; if (f.work > 8) cam2Stood.set(key, { a: f.a, tilt: f.tilt }); else { const b = cam2Work(); f.soon = cam2Stood.get(key) ?? (b && hyp(b.x - k.x, b.z - k.z) < 0.6 ? { a: b.head, tilt: 0.5 } : null); } if (cam2Stood.size > 60) cam2Stood.clear(); }
   return f.who;
 }
 const cam2Stood = new Map<string, { a: number; tilt: number }>();
