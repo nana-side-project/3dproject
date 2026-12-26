@@ -10,8 +10,8 @@
 // to reach something (approach) — never its middle, which is inside it.
 
 export type SolidKind = 'trunk' | 'rock' | 'driftwood' | 'post' | 'bench' | 'shelf' | 'pile' | 'fire';
-export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number }
-/** A body: radius r (m, with what it carries), standing y0..y1, stepping over anything no higher than step above its feet. */
+export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number; g?: number }   // (g: the ground under it, for what lies on a slope: hit, below)
+/** A body: radius r (m, with what it carries), standing y0..y1, stepping over anything no higher than step above its feet — or, where the solid gives its ground (g), above that. */
 export interface Body { r: number; y0: number; y1: number; step: number }
 /** Solids within rad of (x, z), handed to out (a source may be the forest's trees, worked out cell by cell as asked). */
 export type SolidSource = (x: number, z: number, rad: number, out: (s: Solid) => void) => void;
@@ -38,11 +38,14 @@ export class Solids {
     for (const src of this.sources) src(x, z, rad, f);
     for (const d of this.dyn) for (const s of d()) if (Math.abs(s.x - x) < rad + s.r && Math.abs(s.z - z) < rad + s.r) f(s);
   }
-  /** The solid a body standing at (x, z) with its feet at fy would be inside, or null. */
+  /** The solid a body standing at (x, z) with its feet at fy would be inside, or null. (Low enough to step over, or overhead: by the ground
+   *  under the thing itself where that is given, so the answer is the same from every side of it. By the ground under the feet, a
+   *  log across a slope was a wall from below and stepped over from above: the strip of ground it barred was narrower than the
+   *  body and the way was planned straight through it; Kamemaru, at the log by (262, 35), science on #221, 12/26) */
   hit(x: number, z: number, b: Body, fy: number): Solid | null {
     let got: Solid | null = null, worst = 0;
     this.each(x, z, b.r + 1.5, (s) => {
-      if (s.y1 <= fy + b.step || s.y0 >= fy + b.y1) return;   // (low enough to step over; or overhead)
+      const at = s.g ?? fy; if (s.y1 <= at + b.step || s.y0 >= at + b.y1) return;   // (low enough to step over; or overhead)
       const d = Math.hypot(s.x - x, s.z - z), over = s.r + b.r - d;
       if (over > worst) { worst = over; got = s; }
     });
