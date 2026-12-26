@@ -2113,7 +2113,7 @@
  },
  "hamasasage": {
   "file": "models/hamasasage.glb",
-  "bytes": 785376,
+  "bytes": 787376,
   "materials": [
    "mame",
    "petal",
@@ -8307,7 +8307,7 @@
  },
  "ki-hau": {
   "file": "models/ki-hau.glb",
-  "bytes": 3251792,
+  "bytes": 3248260,
   "materials": [
    "bark",
    "petal",
@@ -13557,7 +13557,7 @@
  },
  "shitakusa": {
   "file": "models/shitakusa.glb",
-  "bytes": 146388,
+  "bytes": 146324,
   "materials": [
    "calo",
    "hau"
@@ -13630,7 +13630,7 @@
      "min": [
       -0.5562,
       0,
-      -0.4697
+      -0.4712
      ],
      "max": [
       0.6568,
@@ -13642,7 +13642,7 @@
      "triangles": 97,
      "draws": 1,
      "min": [
-      -0.5147,
+      -0.5202,
       0,
       -0.5002
      ],
@@ -16314,7 +16314,7 @@
  },
  "wakagi": {
   "file": "models/wakagi.glb",
-  "bytes": 965932,
+  "bytes": 965716,
   "materials": [
    "bark",
    "calo",
