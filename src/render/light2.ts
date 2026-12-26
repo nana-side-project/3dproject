@@ -160,6 +160,7 @@ vec2 l2Shadow(vec3 wp, vec3 n, float soft){
   // near: a 3 x 3 tent of filtered taps, a little over 4 texels across (no wider apart, or the gaps show as a weave); further: four
   // (each square is read only where it counts: most of a wide picture lies past the near one. By textureGrad with no slope
   // at all, the one read of a shadow map that needs nothing from the pixels beside it: allowed in a branch on D3D11 too)
+  ta *= 1.0 + 0.5 * max(uL2Dir.w, 1.0 - smoothstep(0.12, 0.42, uL2Dir.y));   // (under a low sun and the moon the edges a step softer: beside gold, or a lamp's light, a sharp one is a patch cut out; still under two texels from tap to tap)
   #define L2TAP(P, X, Y) textureGrad(uL2Map, vec3((P).xy + vec2(X, Y) * ta, (P).z), vec2(0.0), vec2(0.0))
   float va = 1.0;
   if (wa > 0.0) va = (L2TAP(a, 0.0, 0.0) * 4.0 + (L2TAP(a, 1.15, 0.0) + L2TAP(a, -1.15, 0.0) + L2TAP(a, 0.0, 1.15) + L2TAP(a, 0.0, -1.15)) * 2.0
