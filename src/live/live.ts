@@ -396,13 +396,15 @@ export function makeLive(ctx: LiveCtx) {
     const px = sctx.getImageData(0, 0, SW, SH).data, sx = SW / innerWidth, sy = SH / innerHeight;
     for (const g of groups) {
       const r = g.el.getBoundingClientRect(), shown = r.width > 0 && !g.el.classList.contains('off');
-      const pad = innerHeight / 1080 * 28, x0 = Math.max(r.left - pad * 1.5, r.left - (innerWidth - r.right)), y0 = r.top - pad, w = Math.min(r.width + pad * 3, innerWidth - x0), hh = r.height + pad * 2;   // (never past the screen's edge)
+      const pad = innerHeight / 1080 * (LOOK2 ? 46 : 28), x0 = Math.max(r.left - pad * 1.5, r.left - (innerWidth - r.right)), y0 = r.top - pad, w = Math.min(r.width + pad * 3, innerWidth - x0), hh = r.height + pad * 2;   // (never past the screen's edge)
       Object.assign(g.haze.style, { left: `${x0}px`, top: `${y0}px`, width: `${w}px`, height: `${hh}px` });
       const lum: number[] = [];
       for (let y = Math.max(0, Math.floor(r.top * sy)); y <= Math.min(SH - 1, Math.floor(r.bottom * sy)); y++)
         for (let x = Math.max(0, Math.floor(r.left * sx)); x <= Math.min(SW - 1, Math.floor(r.right * sx)); x++) { const i = (y * SW + x) * 4; lum.push(luminance(px[i], px[i + 1], px[i + 2])); }
       g.h = shown ? hazeFor(brightTenth(lum)) : 0;
-      const st = hazeStyle(g.h), u = innerHeight / 1080; if (LOOK2) st.black = Math.min(0.5, st.black * 1.45);   // (look 2: leaves and sand are drawn with more in them, and the words were lost among it)
+      const st = hazeStyle(g.h), u = innerHeight / 1080;
+      // (look 2: what lost the words was less how bright it is behind them than how much goes on there, leaf by leaf, light and dark: the more, the softer it is made)
+      if (LOOK2 && shown && lum.length) { const o = [...lum].sort((a, b) => a - b), busy = Math.min(1, Math.max(0, (brightTenth(lum) - o[Math.floor(o.length * 0.1)] - 0.02) / 0.10)); st.black = Math.min(0.42, st.black * 1.1 + 0.26 * busy); st.bright = Math.min(st.bright, 1 - 0.12 * busy); st.blurPx = Math.max(st.blurPx, 7 * busy); }
       g.haze.style.setProperty('--black', st.black.toFixed(3));
       g.haze.style.setProperty('--bright', st.bright.toFixed(3));
       g.haze.style.setProperty('--blur', `${(st.blurPx * u).toFixed(2)}px`);

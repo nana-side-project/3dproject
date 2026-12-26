@@ -146,7 +146,7 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **The sea.** Beyond some 10 m single points of sun come and go in the water below the sun or moon (sea2.ts), by the picture's own grid and the island's clock.
 - **Dot at the bench** (`overBench`, acting/dot.ts): when his chin would come down to the work he lifts his head and looks with his eyes; hands and body stay as the job set them.
 - **Kamemaru's lids** are turned to hang to the outside while half shut (`lidTurn.kind`). Rakko's brown is lifted by night only.
-- **Words on the live page** have a wider haze and a closer shadow with look 2 (`#live.look2`).
+- **Words on the live page** have a closer shadow and a wider, softer haze with look 2, the darker the more goes on behind them (`sample`, src/live/live.ts; `#live.look2`).
 
 ## Chance in the published page
 
