@@ -227,7 +227,7 @@ export class Camera2 {
   private take(f: Found | null, cut: boolean, why: string) {
     this.stats.why = why; this.age = 0; this.hidden = this.worse = 0; if (!f) { this.now = null; return; }
     if (cut || !this.now) { this.stats.cuts++; this.from = null; this.k = 1; this.round1 = 0; this.push = { x: 0, z: 0 }; } else { this.stats.glides++; this.from = this.stand(); this.k = 0; }
-    this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) { this.sideK = this.side; this.slipK = f.slip ?? 0; }
+    this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) { this.sideK = this.side; this.slipK = f.slip ?? 0; this.off = turn(f.a, this.who!.head ?? 0); }   // (off: the side of its face kept from here on is the new one)
   }
   /** Where it stands this moment, a glide under way included. */
   private stand(): Stand {
