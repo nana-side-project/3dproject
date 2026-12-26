@@ -188,10 +188,11 @@ void main(){
   A *= 1.0 + vec3(1.9, 1.45, 0.95) * (1.0 - smoothstep(0.03, 0.22, dot(A, vec3(0.3, 0.55, 0.15)))) * (1.0 - 0.35 * wet);
   #endif
   #ifdef FUR
+  float dark0 = 1.0 - smoothstep(0.25, 0.46, dot(A, vec3(0.3, 0.55, 0.15)));   // (before the light in the tips: with it the whole back, seen from ahead, counted as cream and was a pale ball)
   A += uFuzz * vec3(0.13, 0.080, 0.035) * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);   // (all of it is edge, tuft by tuft: at full strength the back went lilac under a blue sky)
   // (and its hue: the hairs' grey tips under a blue sky made the whole back mauve. What is not the cream of face and breast is
   // brown through and through, a little deeper in blue than it should be, for the sky gives that back)
-  float furY = dot(A, vec3(0.3, 0.55, 0.15)), furDark = 1.0 - smoothstep(0.25, 0.46, furY); A = mix(A, furY * vec3(1.90, 1.02, 0.40), 0.85 * furDark);
+  float furY = dot(A, vec3(0.3, 0.55, 0.15)), furDark = dark0; A = mix(A, furY * vec3(1.90, 1.02, 0.40), 0.85 * furDark);
   A *= 1.0 + 1.5 * uNight * furDark * (1.0 - lid);   // (by night the same brown was a hole in the picture: the eye, used to the dark, still finds it)
   #else
   A += uFuzz * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);
@@ -214,7 +215,7 @@ void main(){
   vec3 col = actorLight(A * (1.0 - 0.6 * metal), n, vWp, vis, occ); am = l2Amb * dry;
   #ifdef FUR
   col = l2Sheen(col, n, vWp, rough, (0.07 + 0.69 * wet) * (1.0 - 0.9 * lid), vis, occ);
-  col = l2Enc(l2Lin(col) * mix(vec3(1.0), vec3(1.14, 0.96, 0.74), furDark * (1.0 - 0.6 * wet)));   // (the sky's light comes back out of a brown coat brown)
+  col = l2Enc(l2Lin(col) * mix(vec3(1.0), vec3(1.14, 0.96, 0.74), furDark * (1.0 - 0.6 * wet)) * (1.0 - 0.5 * furDark * (1.0 - lid) * pow(1.0 - nv, 1.5)));   // (the sky's light comes back out of a brown coat brown; and tufts seen end-on shade one another)
   { float rim = pow(1.0 - clamp(dot(n0, V), 0.0, 1.0), 3.2) * uNight * all * (1.0 - lid) * smoothstep(-0.5, 0.6, n.y); col = l2Enc(l2Lin(col) + rim * (0.10 * uL2Moon * vis + 0.40 * uL2Fill) * vec3(1.15, 0.95, 0.72)); }   // (and the moon in the ends of the hairs draws his outline)
   #elif defined(PAWS)
   col = l2Sheen(col, n, vWp, rough, mix(0.35, 1.0, eye), vis, occ);
