@@ -332,7 +332,10 @@ function cam2Take(dt: number, t: number) {
     if (watch.place) {
       const p = cam2Place(watch.place), at = watch.place === 'house' ? cam2AtWork(p) : null, I = cam2.into; if (I.t0 !== fixedCams.t0 || I.who !== at) { I.t0 = fixedCams.t0; I.who = at; I.t = I.gap = 0; I.on = false; I.at = at ? { x: at.pos.x, z: at.pos.z } : null; } else I.gap += dt;
       // (the house with someone at work before it: a look at the whole, and then in to whoever it is, its face to us; the island's programme goes on as it did)
-      if (at) { I.t += dt; const s = cam2.rig.step(cam2Who(at), dt, [], liveUi?.talking?.() ?? false); if (s && (I.on || I.t > CUT_IN && (cam2.rig.now?.parts?.face ?? 0) > 0.45)) { I.on = true; key = at.id; q = cam2Sway(s, t); } }
+      if (at) { I.t += dt; const w = cam2Who(at); let s = cam2.rig.step(w, dt, [], talk);
+        // (in to the best place for it as it works now — not to the view it was followed with, off the air, on its way here)
+        if (s && !I.on && I.t > CUT_IN && at.act === 'work' && (cam2.rig.found(w)?.parts.face ?? 0) > 0.45) { cam2.rig.cut(w); s = cam2.rig.step(w, 0, [], talk); I.on = !!s; }
+        if (s && I.on) { key = at.id; q = cam2Sway(s, t); } }
       if (!q && watch.place === 'house') { const a = cam2Home(p), s = a && cam2.home.step(a, dt, talk); if (s) { key = 'house'; q = cam2Sway({ ...s, yaw: s.yaw + turn2(0.012) }, t); cam2.scene = { key, who: a!.who as any[] }; } }
       if (p && !q) { key = watch.place; const lx = p.lx - p.x, ly = p.ly - p.y, lz = p.lz - p.z; q = { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-lx, -lz) + panAt((performance.now() - fixedCams.t0) / 1000), pitch: Math.atan2(ly, hyp(lx, lz)), fov: p.fov ?? 70 }; }
     } else {

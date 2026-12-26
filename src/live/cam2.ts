@@ -219,6 +219,8 @@ export class Camera2 {
   private on(w: World2, x: number, z: number) { if (!this.land || this.landOf !== w.h || !this.land.has(x, z)) { this.land = new Land(w, x, z); if (this.landOf !== w.h) this.far.clear(); this.landOf = w.h; } return this.land; }
   /** The best way to stand for r now, all of it worked out at once (a cut to one not looked for yet; the lab). */
   best(r: Who, all = false): Found | null | Found[] { const w = this.W(); if (!w) return null; const s = new Search(w, this.on(w, r.pos.x, r.pos.z), r, this.t); s.work(1e9); return all ? s.best : s.best[0] ?? null; }
+  /** The best place found for r as it stands and faces now, of the last few seconds: what a cut to it would take. Null: none yet. */
+  found(r: Who): Found | null { const h = this.ready.get(r.id); return h && this.t - h.t < 4 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 0.5 && Math.abs(turn(h.h, r.head ?? 0)) < 0.4 ? h.f : null; }
   /** Cut to r: at once where it stands best, the way found meanwhile if there is one. */
   cut(r: Who) {
     const h = this.ready.get(r.id), f = h && this.t - h.t < 12 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 1.2 && Math.abs(turn(h.h, r.head ?? 0)) < 0.7 ? h.f : this.best(r) as Found | null;
