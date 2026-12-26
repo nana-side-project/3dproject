@@ -8,9 +8,12 @@
 //   G shut in all round: nowhere (today's camera is used)
 //   H the search draws no chance, and gives the same answer again
 //   I the residents are only read
+//   K round the fire: from the gap between two, low and near, two faces at least to the lens; held; a back turned to it does not hold it
+//   L about the house: the one there now shows its face, the house whole in the picture beside it; no chance drawn, nobody touched
 //   J a low roof before the lens, a stone wall by the feet: the picture from another side, nothing of either across the resident
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/cam2-check.ts
 import { Camera2, hearthSolids, HOLD, turn, wallSolids, type World2 } from '../src/live/cam2';
+import { REST2, Stage2, type Ask } from '../src/live/scene2';
 import type { Solid, Who } from '../src/live/fleet';
 
 let bad = 0; const want = (what: string, ok: boolean, got: unknown = '') => { if (!ok) bad++; console.log(`${what}: ${got} ${ok ? 'ok' : 'FAIL'}`); };
@@ -40,4 +43,10 @@ const best = (r: Who, w: World2) => new Camera2(() => w).best(r) as any;
 { const r = who(), free = best(r, world()), u = Math.sin(free.a), v = Math.cos(free.a), roof = hearthSolids({ x: u * 2.4, y: 1, z: v * 2.4 }, 0, Array(18).fill(true)), stones = [0, 1, 2, 3, 4, 5].flatMap((k) => [0.2, 0.6].map((y) => ({ x: u * 1.3 + v * (k - 2.5) * 0.5, y: 1 + y, z: v * 1.3 - u * (k - 2.5) * 0.5 })));
   const a = best(r, world({ solids: solids(roof) })), b = best(r, world({ solids: solids(wallSolids(stones)) })), off = (f: any) => Math.abs(turn(f.a, free.a)) * deg;
   want('J a low roof before the lens, or a stone wall: from another side, the face still showing', roof.length === 10 && (off(a) > 10 || a.up !== free.up) && off(b) > 10 && a.parts.face > 0.4 && b.parts.face > 0.4, `roof ${off(a).toFixed(0)}° round, wall ${off(b).toFixed(0)}° round`); }
+{ const seat = (id: string, k: number): any => { const a = k / 4 * 6.28 + 0.6, x = Math.cos(a) * 1.7, z = Math.sin(a) * 1.7; return { id, pos: { x, y: 1, z }, head: Math.atan2(-x, -z), tilt: 0, sp: { living: k === 1 || k === 2 } }; }, four = ['dot', 'rakko', 'kame', 'lantern'].map(seat), ask: Ask = { kind: 'fire', who: four, at: { x: 0, y: 1, z: 0 } }, w = world({ company: four }), n0 = drawn, was = JSON.stringify(four);
+  const c = new Stage2(() => w), v = c.step(ask, 0.05)!; let same = true, t = 0; for (; t < REST2 * 2; t += 0.05) { const q = c.step(ask, 0.05)!; if (q.x !== v.x || q.yaw !== v.yaw) same = false; }
+  want('K round the fire: low and near, two faces or more, held', v.faces >= 2 && v.y < 2.6 && v.d < 5.5 && same && drawn === n0 && JSON.stringify(four) === was, `${v.faces} faces (${v.seen.map((q) => `${q.id} ${q.a}°`).join(', ')}), ${v.d.toFixed(1)} m from the fire, ${(v.y - 1).toFixed(2)} m up`);
+  const back = new Stage2(() => world({ company: four })), two: Ask = { ...ask, who: four.slice(0, 2) }; const b = back.best(two) as any; want('K two of them: both to the lens', b.faces === 2, b.seen.map((q: any) => `${q.id} ${q.a}°`).join(', ')); }
+{ const r: any = { id: 'dot', pos: { x: 4, y: 1, z: 2 }, head: 0.6, tilt: 0, sp: { living: false } }, ask: Ask = { kind: 'house', who: [r], at: { x: 0, y: 1, z: 0 }, r: 2.4, tall: 4 }, walls: Solid[] = [{ x: 0, z: 0, r: 1.9, y0: 0.7, y1: 3.2, kind: 'house' }], n0 = drawn, v = new Stage2(() => world({ solids: solids(walls), company: [r] })).best(ask) as any, q = v.seen[0];
+  want('L about the house: its face, the house beside it', q.a < 75 && Math.abs(q.u) < 0.75 && v.parts.house > 0.3 && drawn === n0, `${q.a}°, across ${q.u.toFixed(2)}, house ${v.parts.house.toFixed(2)}`); }
 console.log(bad ? `FAIL (${bad})` : 'all ok'); process.exit(bad ? 1 : 0);

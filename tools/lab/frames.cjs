@@ -1,7 +1,7 @@
 // LAB: the frames the look is judged by: the residents at their work about the house, two to six metres off, as the stream takes
 // them, at several times of the day; each with its draws and triangles. Life is held, the four are put to the work named.
 // Usage (a build served at PORT): node tools/lab/frames.cjs   env PORT 4174, OUT frames, TAG now, SIZE 960x540, TIER high, LOOK 2, EXTRA '&…',
-//   A shot with "live": "dot" is taken by the stream's own camera for that resident, one with "fixed": "house" by the place's; CAM today: as
+//   A shot with "live": "dot" is taken by the stream's own camera for that resident, one with "fixed": "house" by the place's, one with "scene": "fire" or "house" as look 2 takes several at once (src/live/scene2.ts); CAM today: as
 //   with look off (src/live/fleet.ts, fixed.ts), else as look 2 takes them (src/live/cam2.ts). With EXTRA '&live' the picture is the live page's own camera's, whatever the shot asks.
 //   AT noon,eve,night,rain,moon (MOMENTS), ONLY bench,fire,field,shore,house, SHOTS file.json (your own; see tools/lab/frames.json), TOP 8: what costs most, DO: js run once before (s, res)
 const fs = require('fs'), path = require('path'), zlib = require('zlib'); const { chromium } = require('playwright'); const E = process.env;
@@ -42,9 +42,11 @@ const MOMENTS = { noon: [12, 0, 'clear'], dawn: [6, 50, 'clear'], half: [16, 30,
         for (const id in T.held) delete T.held[id]; (0, eval)(`(s, res, T, by, q) => { ${q.do} }`)(s, c.residents, T, T.by, q);
         s.watch.r = null; let pose = null, note = '';
         if (q.live && s.cam2Look && !today) { const r = T.by[q.live].pos; for (let k = 0; k < 60; k++) { T.keep(0.05); s.aim([r.x + 3, r.y + 2.5, r.z + 3], Math.PI / 4, -0.4, 60); s.advance(1, 0.05); } await __guard.settle(); }   // (in its stance first: the camera goes by the face as it is drawn)
-        if (q.live || q.fixed) {
+        if (q.scene) for (let k = 0; k < 60; k++) { T.keep(0.05); s.aim([T.P.hut.x + 8, T.h(T.P.hut.x, T.P.hut.z) + 3, T.P.hut.z + 8], Math.PI / 4, -0.2, 60); s.advance(1, 0.05); }
+        if (q.live || q.fixed || q.scene) {
           const L = window.__look ??= s.cam2Look(), P = T.P, at = (p, fov) => { const x = p.lx - p.x, y = p.ly - p.y, z = p.lz - p.z; return { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), fov }; };
           if (q.live) { const w = T.by[q.live]; w.head = T.held[q.live].face ?? w.head; pose = today ? at(L.today(w), 70) : L.shot(w); s.watch.r = w; note = today ? 'off ' + L.today(w).off + ' ' + JSON.stringify(pose) : JSON.stringify(L.rig.now?.parts, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)) + ` score ${L.rig.now?.score.toFixed(2)} d ${L.rig.now?.d.toFixed(1)} up ${L.rig.now?.up.toFixed(1)}`; }
+          else if (q.scene) { const l = L.scene(q.scene, true) ?? [], v = l[q.nth ?? 0]; if (!v) return { none: true }; pose = { ...v }; if (s.cam2) s.cam2.scene = { key: q.scene, who: Object.keys(T.held).map((id) => T.by[id]) }; const say = (v) => `${v.score.toFixed(2)} faces ${v.faces} d ${v.d.toFixed(1)} fov ${v.fov} [${v.seen.map((o) => `${o.id} ${o.a}° ${o.u.toFixed(2)},${o.v.toFixed(2)} ${o.px.toFixed(3)} ok${o.ok.toFixed(2)}`).join('; ')}] ${Object.entries(v.parts).map(([k, x]) => k + ' ' + x.toFixed(2)).join(' ')}`; note = l.slice(0, 1).map(say).join('') + ' of ' + l.length; }
           else { const t = { x: P.hut.x, y: T.h(P.hut.x, P.hut.z), z: P.hut.z }, o = L.fixed(t, 3.2), n = today ? null : L.place({ ...t }); pose = at(n ?? o, n?.fov ?? 70); note = JSON.stringify(n ?? o); }
           pose.fov ??= 70; q.from = [0, 0, 0]; q.to = [0, 0, 1]; q.fov = pose.fov;
         }
@@ -59,6 +61,7 @@ const MOMENTS = { noon: [12, 0, 'clear'], dawn: [6, 50, 'clear'], half: [16, 30,
         if (s.cam2) note += ' ON AIR ' + JSON.stringify({ key: s.cam2.key, shot: s.cam2.shot, stats: s.cam2.rig.stats, house: s.cam2.house.now && s.cam2.house.key, today: s.camToday().position.toArray() }, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)); const e = s.camera.matrixWorld.elements, off = Math.hypot(e[12] - f[0], e[13] - f[1], e[14] - f[2]);
         return { first, note, url: cv.toDataURL('image/png').split(',')[1], n, by: Object.fromEntries(Object.entries(C.by).map(([k, v]) => [k, v[0] + '/' + Math.round(v[1] / 1000) + 'k'])), tris: best(1), draws: best(0), off: +off.toFixed(2), light: [s.U.uAirSun.value.y, s.U.uMoonI.value, s.U.uCloud.value, s.U.uRain.value].map((v) => +v.toFixed(2)) };
       }, { q, h: MOMENTS[m][0], mi: MOMENTS[m][1], full: !!MOMENTS[m][3], top: +(E.TOP || 0), today: E.CAM === 'today' });
+      if (r.none) { said(`${m} ${q.name}: no such picture`); continue; }
       fs.writeFileSync(`${OUT}/${TAG}-${m}-${q.name}.png`, Buffer.from(r.url, 'base64')); said(`${m} ${q.name}: ${r.n[0]} draws, ${(r.n[1] / 1e6).toFixed(2)} M ${JSON.stringify(r.by)} first after the cut: ${r.first[0]} draws, ${(r.first[1] / 1e6).toFixed(2)} M (${r.first[2]}) light ${r.light} ${r.note}${r.off > 1 ? ' THE CAMERA IS ELSEWHERE ' + r.off : ''}`);
       if (E.TOP) console.log('   ' + r.tris.join('\n   ') + '\n   -- draws\n   ' + r.draws.join('\n   '));
     }

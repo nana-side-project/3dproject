@@ -30,7 +30,7 @@ const R = [19, 105];                  // how far about its middle each square re
 const DEPTH = DEPTH2, BACK = DEPTH / 2;        // the depth the light looks through, and how far back it stands
 const STEP = 2.5;                     // the near square's plants are gathered again when it has moved this far
 const TURN = 0.1, TURNED = Math.cos(TURN * 0.8);   // ... or the view has turned (rad: gathered for a view wider by this)
-const AWAY = 12, CUT = 45;            // the far square is drawn anew when the camera is this far from its middle; at once, past CUT
+const AWAY = 12, CUT = 62;            // the far square is drawn anew when the camera is this far from its middle; at once, past CUT (nearer, the old one still holds 40 m and more round the camera while the new one is drawn beside it)
 const REST_IN = 8;                    // (the rest of one drawn at once: over so many)
 const SPREAD = 28, MINUTE = 60;       // over how many frames; and how long one is kept at most (s)
 const STILL = 1.5, REST = 2;          // a thing stands still after this long (s); for things alone, no sooner than this after the last
@@ -61,7 +61,7 @@ interface Thing { mesh: THREE.Mesh; hash: number; since: number; wait: number; s
 interface Bin { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial; a: Float32Array; n: number; tris: number; wide: number; hi: number; mesh: THREE.InstancedMesh | null; first: number }
 /** A far square: where, by which light, in which part of the map, and what stood there. */
 interface Far { at: THREE.Vector3; dir: THREE.Vector3; moon: boolean; slot: number; M: THREE.Matrix4; ver: number; sig: number; t: number }
-interface Job { far: Far; world: THREE.Matrix4; inv: THREE.Matrix4; step: number; b: number; i: number; begun: boolean; first: boolean }
+interface Job { far: Far; world: THREE.Matrix4; inv: THREE.Matrix4; step: number; b: number; i: number; begun: boolean; first: boolean; ahead: boolean }
 
 export class LandShadow {
   private rt: THREE.WebGLRenderTarget | null = null; private size = 0;
@@ -105,7 +105,7 @@ export class LandShadow {
   setTier(cascades: number, size: number) {
     setLook2Level(cascades); const s = cascades ? size : 0, w = s * (cascades > 1 ? 3 : 1);
     if (s === this.size && !!this.rt === !!s && (!s || this.rt?.width === w)) return;
-    this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.rt = null; this.size = s; this.front = this.job = null;
+    this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.rt = null; this.size = s; this.front = this.job = this.ready2 = null;
     if (s) this.rt = quietIds(() => {
       const t = new THREE.WebGLRenderTarget(w, s, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
       const d = new THREE.DepthTexture(w, s, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; t.depthTexture = d; t.scissorTest = true; return t;
@@ -122,6 +122,13 @@ export class LandShadow {
     let m = this.mats.get(key);
     if (!m) { m = quietIds(() => new THREE.ShaderMaterial({ uniforms: calm ? { ...src.uniforms, uTime: { value: 0 }, uWind: { value: new THREE.Vector4() } } : src.uniforms, defines: { ...src.defines }, vertexShader: src.vertexShader, fragmentShader: c.frag ?? CAST_FS, side: THREE.DoubleSide, colorWrite: false })); if (thin) thinned(m); this.mats.set(key, m); }
     return m;
+  }
+  /** Where the picture is about to cut to, if that is known (the live page's way through the sky): its far square is drawn beside the one
+   *  in use, a part a frame, and taken up at the cut, which then costs no more than another frame. Null: nowhere. */
+  next: { x: number; z: number } | null = null; private ready2: Far | null = null;
+  private aheadOf(moon: boolean, plan: FarPlants | undefined, now: number) {
+    const q = this.next, f = this.front; if (!q || !f || this.job || Math.hypot(q.x - f.at.x, q.z - f.at.z) < CUT || (this.ready2 && Math.hypot(q.x - this.ready2.at.x, q.z - this.ready2.at.z) < AWAY)) return;
+    this.begin(moon, plan, now, false, this.X2.set(q.x, 0, q.z)); this.job!.ahead = true;
   }
   /** Off for this frame (under the water, no sea with land): the painted shade is used throughout. */
   off(r: THREE.WebGLRenderer) { L2U.uL2T.value.z = 0; this.ready(r); }
@@ -150,7 +157,7 @@ export class LandShadow {
     if (E.x + E.y + E.z < 0.004 || (byMoon && moon.y < 0.03)) return;   // (nothing to cast by: a moonless night, full cloud)
     this.frame++; const now = U.uTime.value as number, anew = root !== this.root, fresh = anew || (n > 1 && this.noted !== this.frame - 1);   // (fresh: nobody looked at what stands here the frame before — a tier without the far square — so all of it is taken to have stood)
     if (n > 1) this.noted = this.frame;
-    if (anew) { this.root = root; this.front = this.job = null; this.known = new WeakMap(); }
+    if (anew) { this.root = root; this.front = this.job = this.ready2 = null; this.known = new WeakMap(); }
     // (the light's direction, never flatter than 5 degrees)
     const d = this.want.copy(from); d.y = Math.max(d.y, 0.09); d.normalize();
     if (n < 2 && d.distanceTo(this.dir) > turnOf(d.y)) this.dir.copy(d);
@@ -174,8 +181,10 @@ export class LandShadow {
     try {
       if (n > 1) {
         this.at.set(cam.position.x, Math.max(0, ground(cam.position.x, cam.position.z)), cam.position.z); if (!(this.at.y < 1e4)) this.at.y = 0;
-        const plan = look2Far.get(root), why = this.why(byMoon, plan, now);
-        if (why) { if (why[0] === '!') { this.dir.copy(this.want); this.look(cam, cam.getWorldDirection(this.f)); } this.begin(byMoon, plan, now, why[0] === '!'); st.far.why = why; }
+        const plan = look2Far.get(root), R2 = this.ready2; let why = this.why(byMoon, plan, now);
+        if (why === '!cut' && R2 && R2.moon === byMoon && Math.hypot(this.at.x - R2.at.x, this.at.z - R2.at.z) < AWAY && this.want.distanceTo(R2.dir) < 0.01) { this.front = R2; this.ready2 = this.job = null; st.far.why = 'ahead'; why = ''; }
+        else if (why && why[0] !== '!' && this.next) why = '';   // (on the way elsewhere: what lies ahead is what is drawn)
+        if (why) { if (why[0] === '!') { this.dir.copy(this.want); this.look(cam, cam.getWorldDirection(this.f)); } this.begin(byMoon, plan, now, why[0] === '!'); st.far.why = why; } else this.aheadOf(byMoon, plan, now);
         if (this.job) this.part(r, scene, tiny);
         const far = this.front!; this.dir.copy(far.dir); (L2U.uL2M.value[1] as THREE.Matrix4).copy(far.M); L2U.uL2Far.value = far.slot;
       }
@@ -240,8 +249,9 @@ export class LandShadow {
     return now - f.t > MINUTE || now < f.t ? 'minute' : '';
   }
   // a new one: the plants about it gathered, nothing drawn yet
-  private begin(moon: boolean, plan: FarPlants | undefined, now: number, atOnce: boolean) {
-    const Z = this.want, oc = this.cams[1], far: Far = { at: this.at.clone(), dir: Z.clone(), moon, slot: this.front ? 3 - this.front.slot : 1, M: new THREE.Matrix4(), ver: plan?.ver ?? 0, sig: this.standing(this.at, now), t: now };
+  private begin(moon: boolean, plan: FarPlants | undefined, now: number, atOnce: boolean, about = this.at) {
+    this.ready2 = null;
+    const Z = this.want, oc = this.cams[1], far: Far = { at: about.clone(), dir: Z.clone(), moon, slot: this.front ? 3 - this.front.slot : 1, M: new THREE.Matrix4(), ver: plan?.ver ?? 0, sig: this.standing(about, now), t: now };
     this.axes(Z); const world = new THREE.Matrix4(), [u, v] = this.aim(far.at, Z, 1, world), inv = world.clone().invert(), X = this.X, Y = this.Y;
     far.M.multiplyMatrices(this.bias, oc.projectionMatrix).multiply(inv);
     for (const b of this.bins.values()) b.n = b.first = 0;
@@ -257,7 +267,7 @@ export class LandShadow {
       for (let q = 0; q < 16; q++) b.a[p + q] = m[o + q];
     });
     let tris = 0, n = 0; for (const b of this.bins.values()) { tris += b.n * b.tris; n += b.n; } this.stats.far.plants = n;
-    this.job = { far, world, inv, step: atOnce ? Infinity : Math.max(12000, tris / SPREAD), b: 0, i: 0, begun: false, first: atOnce };
+    this.job = { far, world, inv, step: atOnce ? Infinity : Math.max(12000, tris / SPREAD), b: 0, i: 0, begun: false, first: atOnce, ahead: false };
   }
   // the next part of it: the things that stand there first, then as many plants as a frame's share; the last: it is taken up
   private part(r: THREE.WebGLRenderer, scene: THREE.Scene, _tiny: number) {
@@ -285,7 +295,7 @@ export class LandShadow {
     // (after a cut: with what throws its shadow into the view drawn, it is taken up at once, and the rest, about half of
     // it, comes into it over the next few frames, before the camera can have turned that way)
     if (j.first) { this.front = j.far; j.first = false; j.b = 0; j.i = bins[0]?.first ?? 0; let rest = 0; for (const b of bins) rest += (b.n - b.first) * b.tris; j.step = Math.max(12000, rest / REST_IN); if (rest) return; }
-    this.front = j.far; this.job = null; st.made++;
+    if (j.ahead) this.ready2 = j.far; else this.front = j.far; this.job = null; st.made++;
   }
 
   /* ---------- the near square's plants ---------- */
