@@ -292,6 +292,7 @@ export interface SwapOpts extends Use, Reach {
    *  or these; [] for none. */
   hide?: 'self' | 'all' | THREE.Object3D[];
   /** false: it throws no shadow. */ shadow?: boolean;
+  /** Nothing stands there until the model does (a tree), unless its file will not come. */ wait?: boolean;
 }
 interface Pool { draw: Draw; still: List | null; moving: List | null; users: number }
 const pools = new Map<string, Pool>(); let poolN = 0; const useIds = new WeakMap<object, number>();
@@ -301,18 +302,20 @@ export class Swap {
   constructor(readonly old: THREE.Object3D, private o: SwapOpts) {
     if (o.at || o.scale) { this.at = new THREE.Matrix4(); if (Array.isArray(o.at)) this.at.setPosition(...o.at); else if (o.at) this.at.copy(o.at); if (o.scale) this.at.scale(_v.setScalar(o.scale)); }
     this.state(o.state ?? '');
+    if (MODELS2 && o.wait && !this.pool && (!only || only.has(o.id))) { const s = slot(o.id); if (!s.failed) { this.waits = true; (s.lost ??= []).push(() => { this.waits = false; if (!this.gone) this.show(); }); this.show(); } }
   }
+  private waits = false;
   /** Another state of the model from now on (kept as it was until that is ready). */
   state(name: string, use?: Use) {
     if (use) this.o = { ...this.o, ...use };
     const w = this.want = name + '/' + (use ? ++poolN : 0) + (this.want ? '' : ' '); if (!MODELS2) return this;
-    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; whenReady(p.draw.ps, () => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.show(); }); });
+    bank(this.o.id, (m) => { if (this.gone || this.want !== w || !root) return; const p = poolFor(m, name || Object.keys(m.states)[0], this.o); p.users++; whenReady(p.draw.ps, () => { if (this.gone || this.want !== w) { left(p); return; } if (this.pool) left(this.pool); this.pool = p; this.waits = false; this.show(); }); });
     return this;
   }
   /** Off: today's shape is drawn again, until it is on. */
   on(yes: boolean) { this.off = !yes; this.show(); return this; }
   private show() {
-    this.shown = !!this.pool && !this.off; if (!this.shown) { back(this.was); return; }
+    this.shown = !!this.pool && !this.off; if (!this.shown && !this.waits) { back(this.was); return; }
     const h = this.o.hide ?? 'all'; if (Array.isArray(h)) for (const m of h) hush(m, this.was); else if (h === 'self') hush(this.old, this.was); else this.old.traverse((m) => { if ((m as THREE.Mesh).isMesh) hush(m, this.was); });
   }
   /** Meshes put under the old thing since: not drawn either (with hide: 'all'). */

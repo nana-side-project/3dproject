@@ -422,7 +422,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const look = T.plantLook;
     // (Dot's world has no casuarina: there they are young オオハマボウ, as tall — ocean/shore.ts T.plantLook.sapling)
     const sap = look?.sapling, sw = sap ? 2.7 * sap.wide * 0.75 : 2.4;
-    if (look) { const m = new THREE.InstancedMesh(sap ? sap.geo : look.geo.casuarina, sap ? sap.mat : look.mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw))); m.frustumCulled = false; m.userData.shared = true; pivot.add(m); sameDraws(10); if (sap) swap(m, { id: 'wakagi', state: 'hau', at: new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw)) }); }
+    if (look) { const m = new THREE.InstancedMesh(sap ? sap.geo : look.geo.casuarina, sap ? sap.mat : look.mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw))); m.frustumCulled = false; m.userData.shared = true; pivot.add(m); sameDraws(10); if (sap) swap(m, { id: 'wakagi', state: 'hau', wait: true, at: new THREE.Matrix4().makeRotationY(i * 1.7).scale(new THREE.Vector3(sw, 2.7, sw)) }); }
     else {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 2.4, 7), wood2); trunk.position.y = 1.2; pivot.add(trunk);
       const crown = new THREE.Group(); crown.position.y = 2.3; pivot.add(crown);
