@@ -1,0 +1,1 @@
+cd WORK/cast/check; NODE_PATH=REPO/node_modules REPO/node_modules/.bin/esbuild src/main.js --bundle --format=esm --target=es2022 --outfile=page/main.js --log-level=warning || exit 1; NODE_PATH=/opt/node-tools/node_modules timeout 280 node build/run.cjs "$@" 2>&1 | cut -c1-6000

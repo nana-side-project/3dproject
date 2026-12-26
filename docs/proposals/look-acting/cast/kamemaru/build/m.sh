@@ -1,0 +1,1 @@
+cd "$(dirname "$0")/.."; cp kamemaru.glb page/assets/; node_modules/.bin/esbuild src/main.js --bundle --minify --format=esm --target=es2022 --outfile=page/main.js --log-level=warning; NODE_PATH=/opt/node-tools/node_modules timeout 115 node build/multi.cjs "$@" 2>&1 | cut -c1-900

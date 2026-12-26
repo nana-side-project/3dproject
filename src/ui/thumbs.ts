@@ -1,6 +1,7 @@
 // Field-guide pictures: each creature's own 3D model, rendered once in a small off-screen renderer
 // under clear, even light, and kept as an image per sea.
 import * as THREE from 'three';
+import { S2U } from '../render/sky2';
 import { ridersFor } from '../eco/riders';
 import { critterModel } from '../eco/critters';
 import { U } from '../render/common';
@@ -99,7 +100,8 @@ export function guideThumbs(loc: Sea, ids: string[], budget = Infinity): Record<
   }
   // clear, shallow-water light for every picture; the live values are put back afterwards
   const keep = { cam: U.uCamPos.value.clone(), sun: U.uSunDir.value.clone(), sunI: U.uSunI.value, amb: U.uAmb.value, fog: U.uFogDen.value, abs: U.uAbs.value.clone(), night: U.uNight.value,
-    airSun: U.uAirSun.value.clone(), cloud: U.uCloud.value, moonI: U.uMoonI.value, tint: U.uTint.value.clone(), lamp: U.uLamp.value, cave: U.uCaveOn.value, up: U.uUp.value.clone(), hor: U.uHor.value.clone(), down: U.uDown.value.clone(), gold: U.uGolden.value };
+    airSun: U.uAirSun.value.clone(), cloud: U.uCloud.value, moonI: U.uMoonI.value, tint: U.uTint.value.clone(), lamp: U.uLamp.value, cave: U.uCaveOn.value, up: U.uUp.value.clone(), hor: U.uHor.value.clone(), down: U.uDown.value.clone(), gold: U.uGolden.value, sky2: S2U.uS2On.value };
+  S2U.uS2On.value = 0;
   U.uSunDir.value.set(0.35, 0.85, 0.4).normalize(); U.uSunI.value = 1; U.uAmb.value = 1.1; U.uFogDen.value = 0.0001; U.uAbs.value.set(0, 0, 0); U.uNight.value = 0;
   U.uTint.value.setRGB(1, 1, 1); U.uLamp.value = 0; U.uAirSun.value.set(0.35, 0.85, 0.4).normalize(); U.uCloud.value = 0; U.uMoonI.value = 0; U.uCaveOn.value = 0; U.uGolden.value = 0;
   U.uUp.value.setRGB(0.4, 0.6, 0.7); U.uHor.value.setRGB(0.3, 0.45, 0.55); U.uDown.value.setRGB(0.2, 0.3, 0.35);
@@ -119,7 +121,7 @@ export function guideThumbs(loc: Sea, ids: string[], budget = Infinity): Record<
     have[id] = renderer.domElement.toDataURL('image/png');
   }
   U.uCamPos.value.copy(keep.cam); U.uLodPos.value.copy(keep.cam); U.uSunDir.value.copy(keep.sun); U.uSunI.value = keep.sunI; U.uAmb.value = keep.amb; U.uFogDen.value = keep.fog; U.uAbs.value.copy(keep.abs);
-  U.uNight.value = keep.night; U.uAirSun.value.copy(keep.airSun); U.uCloud.value = keep.cloud; U.uMoonI.value = keep.moonI; U.uTint.value.copy(keep.tint); U.uLamp.value = keep.lamp; U.uCaveOn.value = keep.cave; U.uUp.value.copy(keep.up); U.uHor.value.copy(keep.hor); U.uDown.value.copy(keep.down); U.uGolden.value = keep.gold;
+  U.uNight.value = keep.night; U.uAirSun.value.copy(keep.airSun); U.uCloud.value = keep.cloud; U.uMoonI.value = keep.moonI; U.uTint.value.copy(keep.tint); U.uLamp.value = keep.lamp; U.uCaveOn.value = keep.cave; U.uUp.value.copy(keep.up); U.uHor.value.copy(keep.hor); U.uDown.value.copy(keep.down); U.uGolden.value = keep.gold; S2U.uS2On.value = keep.sky2;
   cache.set(loc.id, have);
   return have;
 }

@@ -1,0 +1,175 @@
+{
+ "id": "hobashira",
+ "name": "The raft's bamboo mast: cut, and broken in two",
+ "lane": "H",
+ "file": "models/hobashira.glb",
+ "stateNames": [
+  "cut",
+  "broken"
+ ],
+ "bytes": 126908,
+ "pictureBytes": 762896,
+ "pictures": {
+  "bamboo_d.png": {
+   "px": 1024,
+   "bytes": 153436
+  },
+  "bamboo_n.png": {
+   "px": 1024,
+   "bytes": 609460
+  }
+ },
+ "materials": [
+  "bamboo"
+ ],
+ "states": {
+  "cut": {
+   "near": {
+    "triangles": 1470,
+    "draws": 1,
+    "min": [
+     -1.25,
+     -0.0005,
+     -0.0332
+    ],
+    "max": [
+     1.25,
+     0.067,
+     0.0389
+    ]
+   },
+   "mid": {
+    "triangles": 348,
+    "draws": 1,
+    "min": [
+     -1.25,
+     0.0023,
+     -0.0328
+    ],
+    "max": [
+     1.25,
+     0.0577,
+     0.0384
+    ]
+   },
+   "far": {
+    "triangles": 30,
+    "draws": 1,
+    "min": [
+     -1.25,
+     0.0029,
+     -0.0295
+    ],
+    "max": [
+     1.25,
+     0.0591,
+     0.027
+    ]
+   },
+   "shadow": {
+    "triangles": 18,
+    "draws": 1,
+    "min": [
+     -1.25,
+     0.0053,
+     -0.0295
+    ],
+    "max": [
+     1.25,
+     0.0567,
+     0.0176
+    ]
+   }
+  },
+  "broken": {
+   "near": {
+    "triangles": 1798,
+    "draws": 1,
+    "min": [
+     -1.25,
+     -0.0077,
+     -0.0349
+    ],
+    "max": [
+     1.2403,
+     0.0783,
+     0.5778
+    ]
+   },
+   "mid": {
+    "triangles": 348,
+    "draws": 1,
+    "min": [
+     -1.25,
+     -0.0012,
+     -0.0319
+    ],
+    "max": [
+     1.2403,
+     0.0572,
+     0.5778
+    ]
+   },
+   "far": {
+    "triangles": 40,
+    "draws": 1,
+    "min": [
+     -1.25,
+     0.0029,
+     -0.0274
+    ],
+    "max": [
+     1.2403,
+     0.0591,
+     0.5737
+    ]
+   },
+   "shadow": {
+    "triangles": 24,
+    "draws": 1,
+    "min": [
+     -1.25,
+     0.0053,
+     -0.0274
+    ],
+    "max": [
+     1.2403,
+     0.0567,
+     0.567
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 5,
+  "mid": 15
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "bamboo picture: the kit's own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "cut/mid": [
+   1.05,
+   1.05,
+   1.06
+  ],
+  "cut/far": [
+   1.09,
+   1.12,
+   1.11
+  ],
+  "broken/mid": [
+   1.15,
+   1.15,
+   1.17
+  ],
+  "broken/far": [
+   1.19,
+   1.16,
+   1.21
+  ]
+ }
+}

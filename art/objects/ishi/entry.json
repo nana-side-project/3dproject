@@ -1,0 +1,119 @@
+{
+ "id": "ishi",
+ "name": "石 (loose stone)",
+ "lane": "B",
+ "file": "models/ishi.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 54212,
+ "pictureBytes": 563274,
+ "pictures": {
+  "rock_d.png": {
+   "px": 768,
+   "bytes": 118644
+  },
+  "rock_n.png": {
+   "px": 768,
+   "bytes": 444630
+  }
+ },
+ "materials": [
+  "rock"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1980,
+    "draws": 1,
+    "min": [
+     -0.1321,
+     -0.0582,
+     -0.1062
+    ],
+    "max": [
+     0.132,
+     0.082,
+     0.1156
+    ]
+   },
+   "mid": {
+    "triangles": 480,
+    "draws": 1,
+    "min": [
+     -0.1321,
+     -0.0582,
+     -0.1062
+    ],
+    "max": [
+     0.132,
+     0.082,
+     0.1156
+    ]
+   },
+   "far": {
+    "triangles": 98,
+    "draws": 1,
+    "min": [
+     -0.1321,
+     -0.0582,
+     -0.1062
+    ],
+    "max": [
+     0.132,
+     0.0819,
+     0.1156
+    ]
+   },
+   "shadow": {
+    "triangles": 78,
+    "draws": 1,
+    "min": [
+     -0.1292,
+     -0.0532,
+     -0.1029
+    ],
+    "max": [
+     0.1288,
+     0.076,
+     0.1128
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "stone pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "whole/far": [
+   1.01,
+   1.01,
+   1.01
+  ]
+ }
+}

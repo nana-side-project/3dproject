@@ -90,7 +90,7 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
   const MAX = 64;
   const mesh = {} as Record<ItemKind, THREE.InstancedMesh>;
   for (const k of KINDS) { const m = new THREE.InstancedMesh(GEO[k], mats[k], MAX); m.count = 0; m.frustumCulled = false; group.add(m); mesh[k] = m; }
-  let list: Item[] = [], next = 1, dirty = true;
+  let list: Item[] = [], next = 1, dirty = true; const veiled = new Set<number>();
   const since: Record<ItemKind, number> = { wood: 0, shell: 0, stone: 0, coconut: 0 };
 
   function add(kind: ItemKind): Item | null {
@@ -111,7 +111,7 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
       const lift = it.kind === 'wood' ? 0.03 : it.kind === 'stone' ? 0.05 : it.kind === 'coconut' ? 0.1 : 0.005;
       _p.set(it.x, h(it.x, it.z) + lift * it.s, it.z);
       _q.setFromEuler(_e.set(it.kind === 'wood' ? Math.sin(it.id) * 0.1 : 0, it.ry, 0));
-      _s.setScalar(it.s);
+      _s.setScalar(veiled.has(it.id) ? 0 : it.s);
       mesh[it.kind].setMatrixAt(n[it.kind]++, _m.compose(_p, _q, _s));
     }
     for (const k of KINDS) { mesh[k].count = n[k]; mesh[k].instanceMatrix.needsUpdate = true; }
@@ -120,7 +120,7 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
 
   return {
     get list() { return list; },
-    geo: GEO,
+    geo: GEO, meshes: mesh,
     // the nearest one not already spoken for, nor one it could not get to a little while ago
     nearest(kind: ItemKind, x: number, z: number, maxD: number, who: string, now = Date.now()): Item | null {
       let best: Item | null = null, bd = maxD;
@@ -136,6 +136,8 @@ export function makeItems(h: (x: number, z: number) => number, spot: Spot, where
     claim(it: Item, who: string) { it.by = who; },
     release(who: string) { for (const it of list) if (it.by === who) it.by = undefined; },
     take(it: Item) { const i = list.indexOf(it); if (i < 0) return false; list.splice(i, 1); dirty = true; return true; },
+    /** Drawing only (robots/acting): one that lies there is not drawn, while another drawing stands for it. */
+    veil(id: number, on: boolean) { if (on === veiled.has(id)) return; if (on) veiled.add(id); else veiled.delete(id); if (list.some((it) => it.id === id)) draw(); },
     has(it: Item) { return list.includes(it); },
     // the sea brings more driftwood and shells now and then; stones turn up as the ground is walked
     tick(dt: number) {

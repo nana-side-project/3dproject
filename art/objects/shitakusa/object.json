@@ -1,0 +1,15 @@
+{
+ "id": "shitakusa", "lane": "A", "name": "Undergrowth of the forest floor: sword fern, tree seedlings, young クワズイモ with ferns",
+ "builder": "src/ocean/forest.ts:150-175 (shrubGeo), placed at :271",
+ "note": "Unit size, as today's: height .616. The island makes it .35 to .8 m tall. Today there is one shape; a, b and c may be chosen by the same place hash (never by a new random draw). a and c are drawn with one material (hau), b with one (calo). No shadow shape: at this size the ground's own dark does it.",
+ "states": {
+  "a": { "frozen": { "min": [null, 0, null], "max": [null, 0.616, null], "tol": 0.02 }, "without": ["far", "shadow"] },
+  "b": { "frozen": { "min": [null, 0, null], "max": [null, 0.616, null], "tol": 0.02 }, "without": ["far", "shadow"] },
+  "c": { "frozen": { "min": [null, 0, null], "max": [null, 0.616, null], "tol": 0.02 }, "without": ["far", "shadow"] }
+ },
+ "old": { "a": { "from": "src/ocean/forest.ts", "get": "shrubGeo()" } },
+ "triangles": { "near": 300, "mid": 80, "far": 0, "shadow": 0 }, "upto": { "near": 12, "mid": 35 },
+ "materials": 2, "bytes": 300000, "sway": "plant",
+ "stage": { "scale": 1.0, "sample": "Scaevola", "cam": { "fill": 0.7 }, "close": { "fill": 1.35, "tilt": 20 } },
+ "sources": [ "leaf pictures: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

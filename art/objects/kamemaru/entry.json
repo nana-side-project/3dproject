@@ -1,0 +1,144 @@
+{
+ "id": "kamemaru",
+ "name": "カメマル",
+ "lane": "F",
+ "file": "models/kamemaru.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 650212,
+ "pictureBytes": 581726,
+ "pictures": {
+  "kame_colour": {
+   "px": 2048
+  },
+  "kame_normal": {
+   "px": 2048
+  },
+  "kame_coat_rough": {
+   "px": 2048
+  }
+ },
+ "materials": [
+  "kame"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 24966,
+    "draws": 1,
+    "min": [
+     -0.564,
+     -0.0022,
+     -0.5375
+    ],
+    "max": [
+     0.564,
+     0.5504,
+     0.7507
+    ]
+   },
+   "mid": {
+    "triangles": 9174,
+    "draws": 1,
+    "min": [
+     -0.564,
+     -0.002,
+     -0.5375
+    ],
+    "max": [
+     0.5639,
+     0.5504,
+     0.7501
+    ]
+   },
+   "far": {
+    "triangles": 1963,
+    "draws": 1,
+    "min": [
+     -0.5621,
+     -0.002,
+     -0.5364
+    ],
+    "max": [
+     0.5639,
+     0.543,
+     0.7447
+    ]
+   },
+   "shadow": {
+    "triangles": 628,
+    "draws": 1,
+    "min": [
+     -0.4703,
+     -0.002,
+     -0.5368
+    ],
+    "max": [
+     0.5621,
+     0.5437,
+     0.7445
+    ]
+   }
+  }
+ },
+ "joints": [
+  "JBody",
+  "JNeck",
+  "JNeckB",
+  "JNeckC",
+  "JThroat",
+  "JHead",
+  "JEyeL",
+  "JLidL",
+  "JLowL",
+  "JRimL",
+  "JFrontL",
+  "JWristL",
+  "JTipL",
+  "JBackL",
+  "JTipBackL",
+  "JEyeR",
+  "JLidR",
+  "JLowR",
+  "JRimR",
+  "JFrontR",
+  "JWristR",
+  "JTipR",
+  "JBackR",
+  "JTipBackR",
+  "JTail",
+  "JSprout",
+  "JStem",
+  "JLeafL",
+  "JLeafR"
+ ],
+ "anchors": [
+  "JEye",
+  "at_belly",
+  "at_carry",
+  "at_chest",
+  "at_chin",
+  "at_crown",
+  "at_flip_l",
+  "at_flip_r",
+  "at_light",
+  "at_look",
+  "at_nape",
+  "at_nose",
+  "at_pack",
+  "at_sole_fl",
+  "at_sole_fr",
+  "at_sole_hl",
+  "at_sole_hr",
+  "at_stow"
+ ],
+ "sway": false,
+ "sources": [
+  "own"
+ ],
+ "upto": {
+  "near": 5,
+  "mid": 35
+ }
+}

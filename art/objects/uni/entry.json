@@ -1,0 +1,129 @@
+{
+ "id": "uni",
+ "name": "ウニ (sea urchin, food)",
+ "lane": "E",
+ "file": "models/uni.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 118280,
+ "pictureBytes": 942974,
+ "pictures": {
+  "shell_d.png": {
+   "px": 1024,
+   "bytes": 191804
+  },
+  "shell_n.png": {
+   "px": 1024,
+   "bytes": 697682
+  },
+  "uni/test_d.png": {
+   "px": 256,
+   "bytes": 19146
+  },
+  "uni/test_n.png": {
+   "px": 256,
+   "bytes": 34342
+  }
+ },
+ "materials": [
+  "shell",
+  "urchin"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1988,
+    "draws": 2,
+    "min": [
+     -0.0486,
+     -0.0389,
+     -0.0486
+    ],
+    "max": [
+     0.0486,
+     0.0389,
+     0.0463
+    ]
+   },
+   "mid": {
+    "triangles": 338,
+    "draws": 2,
+    "min": [
+     -0.0486,
+     -0.0389,
+     -0.0486
+    ],
+    "max": [
+     0.0486,
+     0.0389,
+     0.0463
+    ]
+   },
+   "far": {
+    "triangles": 59,
+    "draws": 2,
+    "min": [
+     -0.0486,
+     -0.0389,
+     -0.0486
+    ],
+    "max": [
+     0.0486,
+     0.0389,
+     0.0463
+    ]
+   },
+   "shadow": {
+    "triangles": 38,
+    "draws": 1,
+    "min": [
+     -0.0486,
+     -0.0389,
+     -0.0486
+    ],
+    "max": [
+     0.0486,
+     0.0389,
+     0.0463
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 4,
+  "mid": 14
+ },
+ "anchors": {
+  "grip": {
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "shell picture: own (art/kit/tex.py)",
+  "skin pictures: own (pictures.py here)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.88,
+   0.91,
+   0.88
+  ],
+  "whole/far": [
+   1.19,
+   1.25,
+   1.19
+  ]
+ }
+}

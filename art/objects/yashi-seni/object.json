@@ -1,0 +1,17 @@
+{
+ "id": "yashi-seni", "lane": "H", "name": "Hanks of coir fibre beaten out of the husk: wet and dry, lying and hung over the rack's pole",
+ "builder": "src/robots/coir-look.ts:40 (bundleGeo), :175 (hungGeo)",
+ "note": "Lying: along x on y 0. Hung: the origin (anchor hang) is the pole's middle, the pole along x, radius up to .02; the hank folds over it, half down each side.",
+ "states": {
+  "wet": { "frozen": { "min": [-0.210, 0.003, -0.051], "max": [0.214, 0.027, 0.053], "tol": 0.012 } },
+  "dry": { "frozen": { "min": [-0.210, 0, -0.121], "max": [0.204, 0.068, 0.108], "tol": 0.015 } },
+  "wet-hung": { "frozen": { "min": [-0.036, -0.189, -0.044], "max": [0.037, 0.034, 0.042], "tol": 0.012 } },
+  "dry-hung": { "frozen": { "min": [-0.086, -0.190, -0.103], "max": [0.074, 0.034, 0.097], "tol": 0.015 } }
+ },
+ "old": { "wet": { "from": "src/robots/coir-look.ts", "get": "bundleGeo(false)", "tint": "5c3d24" }, "dry": { "from": "src/robots/coir-look.ts", "get": "bundleGeo(true)", "tint": "a98052" }, "wet-hung": { "from": "src/robots/coir-look.ts", "get": "hungGeo(false)", "tint": "5c3d24" }, "dry-hung": { "from": "src/robots/coir-look.ts", "get": "hungGeo(true)", "tint": "a98052" } },
+ "triangles": { "near": 2500, "mid": 300, "far": 60, "shadow": 40 }, "upto": { "near": 3.5, "mid": 12 },
+ "materials": 1, "bytes": 500000,
+ "anchors": { "hang": { "at": [0, 0, 0] } }, "needs": ["hang"],
+ "stage": { "scale": 1.0, "rest": "lie", "cam": { "fill": 0.7, "tilt": 30 }, "close": { "fill": 1.7, "tilt": 30 } },
+ "sources": [ "husk picture: the kit's own (art/kit/tex.py)", "shape: own" ]
+}

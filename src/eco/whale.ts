@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { R, rr } from '../core/math';
 import { WHALE_GEO, whaleMaterial } from '../ocean/models';
 import { logEvent, type Env, type Subject } from './env';
-import { U } from '../render/common';
+import { LIFE_FWD } from '../render/common';
 import { waterTopAt } from '../ocean/air';   // (the sea's still top: it rises and falls with the tide — ADR 0009)
 
 export interface WhaleSeason { from: [number, number]; to: [number, number] }   // [month, day], inclusive, wrapping the new year
@@ -78,7 +78,7 @@ export function updateWhales(oc: any, dt: number, env: Env, cam: THREE.Vector3, 
   // and is gone only once it is far off or out of the picture — never in front of someone watching it
   if (W.t > W.dur) {
     W.leaving += dt;
-    const fwd = U.uCamFwd.value as THREE.Vector3;
+    const fwd = LIFE_FWD;
     const unseen = W.pod.every((w) => { _p.subVectors(w.pos, cam); const d = _p.length(); return d > 90 || _p.dot(fwd) < d * 0.25; });
     if (unseen) { W.active = false; W.next = rr(150, 360); for (const w of W.all) w.mesh.visible = false; return; }
     // steer for deep water: of the headings a little either side, the one with the most water under it ahead

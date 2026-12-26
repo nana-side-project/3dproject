@@ -1,0 +1,137 @@
+{
+ "id": "ie-dai",
+ "name": "ランタンの研究台（Lantern's work table）",
+ "lane": "G",
+ "file": "models/ie-dai.glb",
+ "stateNames": [
+  "whole"
+ ],
+ "bytes": 69932,
+ "pictureBytes": 1878476,
+ "pictures": {
+  "rope_d.png": {
+   "px": 1024,
+   "bytes": 206424
+  },
+  "rope_n.png": {
+   "px": 1024,
+   "bytes": 737580
+  },
+  "wood_d.png": {
+   "px": 1024,
+   "bytes": 38870
+  },
+  "wood_n.png": {
+   "px": 1024,
+   "bytes": 228126
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "end",
+  "rope",
+  "wood"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 1470,
+    "draws": 3,
+    "min": [
+     -1.25,
+     -0.005,
+     1.05
+    ],
+    "max": [
+     -0.35,
+     0.775,
+     1.55
+    ]
+   },
+   "mid": {
+    "triangles": 208,
+    "draws": 2,
+    "min": [
+     -1.25,
+     -0.005,
+     1.05
+    ],
+    "max": [
+     -0.35,
+     0.775,
+     1.55
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 1,
+    "min": [
+     -1.25,
+     -0.005,
+     1.05
+    ],
+    "max": [
+     -0.35,
+     0.775,
+     1.55
+    ]
+   },
+   "shadow": {
+    "triangles": 36,
+    "draws": 1,
+    "min": [
+     -1.238,
+     -0.002,
+     1.062
+    ],
+    "max": [
+     -0.362,
+     0.762,
+     1.538
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 25
+ },
+ "anchors": {
+  "top": {
+   "at": [
+    -0.8,
+    0.775,
+    1.3
+   ],
+   "turn": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "sway": false,
+ "sources": [
+  "wood, cut-end and rope pictures: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "whole/mid": [
+   0.97,
+   0.98,
+   0.99
+  ],
+  "whole/far": [
+   0.87,
+   0.88,
+   0.89
+  ]
+ }
+}

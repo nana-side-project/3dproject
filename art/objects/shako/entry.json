@@ -1,0 +1,281 @@
+{
+ "id": "shako",
+ "name": "シャコガイ (small giant clam, set in rock)",
+ "lane": "J",
+ "file": "models/shako.glb",
+ "stateNames": [
+  "whole",
+  "whole-teal",
+  "whole-violet",
+  "whole-green"
+ ],
+ "bytes": 147176,
+ "pictureBytes": 80282,
+ "pictures": {
+  "sango-eda/mantle_d.png": {
+   "px": 256,
+   "bytes": 27978
+  },
+  "sango-eda/mantle_n.png": {
+   "px": 256,
+   "bytes": 14294
+  },
+  "sango-eda/scute_d.png": {
+   "px": 256,
+   "bytes": 12462
+  },
+  "sango-eda/scute_n.png": {
+   "px": 256,
+   "bytes": 25548
+  }
+ },
+ "materials": [
+  "mantle",
+  "scute"
+ ],
+ "states": {
+  "whole": {
+   "near": {
+    "triangles": 525,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 193,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4687,
+     -0.09,
+     -0.2928
+    ],
+    "max": [
+     0.4731,
+     0.2094,
+     0.2809
+    ]
+   }
+  },
+  "whole-teal": {
+   "near": {
+    "triangles": 525,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 193,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4687,
+     -0.09,
+     -0.2928
+    ],
+    "max": [
+     0.4731,
+     0.2094,
+     0.2809
+    ]
+   }
+  },
+  "whole-violet": {
+   "near": {
+    "triangles": 525,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 193,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4687,
+     -0.09,
+     -0.2928
+    ],
+    "max": [
+     0.4731,
+     0.2094,
+     0.2809
+    ]
+   }
+  },
+  "whole-green": {
+   "near": {
+    "triangles": 525,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "mid": {
+    "triangles": 193,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "far": {
+    "triangles": 44,
+    "draws": 2,
+    "min": [
+     -0.5,
+     -0.09,
+     -0.2842
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.2842
+    ]
+   },
+   "shadow": {
+    "triangles": 48,
+    "draws": 1,
+    "min": [
+     -0.4687,
+     -0.09,
+     -0.2928
+    ],
+    "max": [
+     0.4731,
+     0.2094,
+     0.2809
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "crust and mantle pictures: own (sango-eda/pictures.py)",
+  "shape: own, after Tridacna maxima and crocea"
+ ],
+ "matched": {}
+}

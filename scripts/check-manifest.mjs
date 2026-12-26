@@ -9,7 +9,7 @@ const fast = [
   'cord-load-compaction',
   'cord-integer-load',
   'sail-raft-science',
-  'husk-soak', 'husk-host', 'cord-host', 'sail-voyage-host', 'worksite-look-fill', 'live-status', 'live-scrim', 'live-cues', 'bubble', 'fleet', 'fleet-director', 'fixed', 'sights', 'bench-wood', 'live-director', 'live-chapter', 'live-en', 'trial', 'say-words', 'sail-look', 'bamboo-carry', 'milestone',
+  'husk-soak', 'husk-host', 'cord-host', 'sail-voyage-host', 'worksite-look-fill', 'live-status', 'live-scrim', 'live-cues', 'bubble', 'fleet', 'cam2', 'fleet-director', 'fixed', 'sights', 'bench-wood', 'live-director', 'live-chapter', 'live-en', 'trial', 'say-words', 'sail-look', 'bamboo-carry', 'milestone',
   'science-wet-wick', 'science-dry-wick-comparison',
   'coir-cord-identity',
   'manual-husk-handover', 'coir-cord-handover',
@@ -18,9 +18,9 @@ const fast = [
   'manual-husk-work',
   'manual-husk-separation',
   'ai-pool', 'assembly', 'body', 'chapter1', 'chapter2', 'shelve', 'weather-pot', 'brain-weather', 'gauge-epoch', 'gauge-hypothesis', 'house', 'hypo', 'island-science', 'island-time', 'journal', 'tide', 'crabs', 'sea-level', 'tide-reach', 'husk-tide', 'no-way', 'way-gap', 'quiet-finish', 'residents-water',
-  'lamp', 'spawn',
+  'acting-launch', 'apart', 'lamp', 'look2', 'look-files', 'built2', 'spawn', 'plant-cull', 'reef-cull',
   'lantern', 'lantern-brain', 'lantern-residents', 'lantern-sky', 'lantern-study',
-  'lumau', 'map', 'mind', 'nav', 'pottery-host', 'process-runner',
+  'lumau', 'map', 'mind', 'model-size', 'nav', 'pottery-host', 'process-runner',
   'science-barometer-pot', 'science-charcoal', 'science-clay-prep',
   'science-fired-pot-assembly', 'science-firewood', 'science-integration',
   'science-oil-lamp', 'science-pit-fire', 'science-pottery', 'science-vessel',
@@ -28,7 +28,8 @@ const fast = [
 ];
 
 const slow = [
-  'appear', 'astra-wreck', 'bait', 'bird', 'carpet', 'carpet-stuck', 'cave', 'circle',
+  'acting',   // (known failures: it fails when a test fails more often than scripts/fixtures/acting/known.json says)
+  'advanced-life', 'appear', 'astra-wreck', 'bait', 'bird', 'carpet', 'carpet-stuck', 'cave', 'circle',
   'clay-chain', 'clip', 'coral-depth', 'coral-overlap', 'coral-rock',
   'cruise-motion', 'day-lot', 'director', 'director-pingpong', 'dolphin',
   'eagleray', 'fell', 'firewood-habit', 'first-load', 'float', 'hunt', 'iguana', 'jacks', 'jitter', 'kame-shore', 'offer', 'remark',

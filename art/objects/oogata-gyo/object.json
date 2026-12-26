@@ -1,0 +1,109 @@
+{
+ "id": "oogata-gyo",
+ "lane": "J",
+ "name": "大きな魚 (titan triggerfish, leopard coral grouper, great barracuda, blacktip reef shark, live sharksucker)",
+ "builder": "src/ocean/bony.ts (BONY trigger, sujiara, barracuda), src/ocean/models.ts (sharkGeometry reef; plain barracuda shape for the remora), src/eco/riders.ts",
+ "note": "Lengths and outlines follow today's bodies (a fish is 1.28 long from snout to tail, snout at z .5; the blacktip keeps today's measured box). Attributes as today: _afin (0 body, 1 dorsal and anal, 2 tail, 3 pectoral, 7 eye), _ab (s, round, behind the gill cover's edge, lower jaw) for the bony fish and the remora, _aeye for the shark. Swim, turn, breath, fold and gape numbers are given one a fish by the island, not one a vertex. The shark's lower lip sits where today's shader lets the jaw hang. The remora carries its sucking disc on the head, facing up; the island turns it over. No shadow level: today's fish cast none. Fins are two skins back to back: draw front sides only.",
+ "states": {
+  "gomamongara": {
+   "without": [
+    "shadow"
+   ],
+   "frozen": {}
+  },
+  "suji-ara": {
+   "without": [
+    "shadow"
+   ],
+   "frozen": {}
+  },
+  "onikamasu": {
+   "without": [
+    "shadow"
+   ],
+   "frozen": {}
+  },
+  "blacktip": {
+   "without": [
+    "shadow"
+   ],
+   "frozen": {
+    "min": [
+     -0.27996,
+     -0.10546,
+     -0.7908
+    ],
+    "max": [
+     0.27996,
+     0.18197,
+     0.47
+    ],
+    "tol": 0.006
+   }
+  },
+  "kobanzame": {
+   "without": [
+    "shadow"
+   ],
+   "frozen": {},
+   "triangles": {
+    "near": 2900,
+    "mid": 356,
+    "far": 140
+   }
+  }
+ },
+ "old": {
+  "gomamongara": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry('trigger')",
+   "tint": "9a9a60"
+  },
+  "suji-ara": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry('sujiara')",
+   "tint": "d04a30"
+  },
+  "onikamasu": {
+   "from": "src/ocean/bony.ts",
+   "get": "bonyGeometry('barracuda')",
+   "tint": "a8b4ba"
+  },
+  "blacktip": {
+   "from": "src/ocean/models.ts",
+   "get": "sharkGeometry('reef')",
+   "tint": "8a8880"
+  },
+  "kobanzame": {
+   "from": "src/ocean/models.ts",
+   "get": "fishGeometry(SHAPES.barracuda)",
+   "tint": "5c5c5c"
+  }
+ },
+ "triangles": {
+  "near": 7500,
+  "mid": 1500,
+  "far": 300
+ },
+ "upto": {
+  "near": 5,
+  "mid": 18
+ },
+ "materials": 1,
+ "textures": {
+  "ohkii": 2048
+ },
+ "bytes": 3000000,
+ "shade": "part",
+ "stage": {
+  "scale": 0.9,
+  "rest": "lie",
+  "cam": {
+   "yaw": 68,
+   "tilt": 10
+  }
+ },
+ "sources": [
+  "own"
+ ]
+}

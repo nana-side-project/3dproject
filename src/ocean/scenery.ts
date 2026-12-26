@@ -2,6 +2,7 @@
 // marine snow (bioluminescent at night) and the travelling seagrass tile.
 import * as THREE from 'three';
 import { mat } from '../render/common';
+import { LOOK2, SKY_LAST } from '../render/look';
 
 export const WORLD = 260;   // half-size of a sea's seabed (m)
 export const LIMIT = 130;   // how far the drone and animals roam
@@ -9,11 +10,15 @@ export const HN = 512;      // seagrass heightmap resolution
 
 export const oceanScene = new THREE.Scene();
 
+// (SKY_LAST: after everything solid, at the very back — behind the islands on the horizon too: ocean/horizon.ts)
 export const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), mat(
-  `varying vec3 vWp; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  `varying vec3 vWp; void main(){ vec3 d = normalize(vWp - uCamPos); gl_FragColor = vec4(uCamPos.y > uSeaH ? skyAir(d, 1.0) : hazeCol(d), 1.0); }`,
+  `varying vec3 vWp; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;${SKY_LAST ? ' gl_Position.z = gl_Position.w;' : ''} }`,
+  `varying vec3 vWp; void main(){ vec3 d = normalize(vWp - uCamPos); gl_FragColor = vec4(uCamPos.y > uSeaH ? ${LOOK2 ? 'skyFull' : 'skyAir'}(d, 1.0) : hazeCol(d), 1.0); }`,
   { opts: { side: THREE.BackSide, depthWrite: false } }));
-sky.renderOrder = -1;
+sky.renderOrder = SKY_LAST ? 91 : -1;
+/** Just before a camera draws the sea (main.ts). Under the water the sky comes first as ever: the far plane, near there, cuts
+ *  through the ground, whose last few metres are as deep as the depth goes, and the sky would be drawn over them. */
+export const skyFor = (cam: THREE.Camera) => { if (SKY_LAST) sky.renderOrder = (cam as THREE.PerspectiveCamera).far > 1000 ? 91 : -1; };
 oceanScene.add(sky);
 
 export const surface = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1).rotateX(Math.PI / 2), mat(

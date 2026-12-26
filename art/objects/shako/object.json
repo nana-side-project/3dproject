@@ -1,0 +1,112 @@
+{
+ "id": "shako",
+ "lane": "J",
+ "name": "シャコガイ (small giant clam, set in rock)",
+ "builder": "src/ocean/models.ts:353 clamGeo",
+ "note": "The four mantle colours of today (PALETTE.clam: blue, teal, violet, green) stand ready as four states; the shape is one and the same, only the vertex colour differs, so nothing needs tinting. _ATIP marks the mantle as today: 0 on the shell, 1 on the mantle (today's own runs only to about .8 because it is taken from the height). The island sinks it by .06 of its size.",
+ "states": {
+  "whole": {
+   "frozen": {
+    "min": [
+     -0.5,
+     -0.09,
+     -0.28422
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.28422
+    ],
+    "tol": 0.005
+   }
+  },
+  "whole-teal": {
+   "frozen": {
+    "min": [
+     -0.5,
+     -0.09,
+     -0.28422
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.28422
+    ],
+    "tol": 0.005
+   }
+  },
+  "whole-violet": {
+   "frozen": {
+    "min": [
+     -0.5,
+     -0.09,
+     -0.28422
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.28422
+    ],
+    "tol": 0.005
+   }
+  },
+  "whole-green": {
+   "frozen": {
+    "min": [
+     -0.5,
+     -0.09,
+     -0.28422
+    ],
+    "max": [
+     0.5,
+     0.246,
+     0.28422
+    ],
+    "tol": 0.005
+   }
+  }
+ },
+ "old": {
+  "whole": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.clam[0]",
+   "tint": "2f74d0"
+  },
+  "whole-teal": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.clam[0]",
+   "tint": "37b09c"
+  },
+  "whole-violet": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.clam[0]",
+   "tint": "7a52c8"
+  },
+  "whole-green": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO.clam[0]",
+   "tint": "6e9e50"
+  }
+ },
+ "triangles": {
+  "near": 530,
+  "mid": 200,
+  "far": 60,
+  "shadow": 80
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 2,
+ "bytes": 600000,
+ "stage": {
+  "scale": 0.6,
+  "sample": "Rock"
+ },
+ "sources": [
+  "crust and mantle pictures: own (sango-eda/pictures.py)",
+  "shape: own, after Tridacna maxima and crocea"
+ ],
+ "match": false
+}

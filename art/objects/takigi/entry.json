@@ -1,0 +1,185 @@
+{
+ "id": "takigi",
+ "name": "薪 (firewood)",
+ "lane": "B",
+ "file": "models/takigi.glb",
+ "stateNames": [
+  "log",
+  "bundle"
+ ],
+ "bytes": 93696,
+ "pictureBytes": 1605428,
+ "pictures": {
+  "japanese_camphor_bark_diff.jpg": {
+   "px": 1024,
+   "bytes": 400428
+  },
+  "japanese_camphor_bark_nor_gl.jpg": {
+   "px": 1024,
+   "bytes": 537524
+  },
+  "end_d.png": {
+   "px": 1024,
+   "bytes": 90004
+  },
+  "end_n.png": {
+   "px": 1024,
+   "bytes": 577472
+  }
+ },
+ "materials": [
+  "bark",
+  "end"
+ ],
+ "states": {
+  "log": {
+   "near": {
+    "triangles": 756,
+    "draws": 2,
+    "min": [
+     -0.07,
+     -0.5,
+     -0.07
+    ],
+    "max": [
+     0.07,
+     0.5,
+     0.07
+    ]
+   },
+   "mid": {
+    "triangles": 220,
+    "draws": 2,
+    "min": [
+     -0.07,
+     -0.5,
+     -0.07
+    ],
+    "max": [
+     0.07,
+     0.5,
+     0.07
+    ]
+   },
+   "far": {
+    "triangles": 16,
+    "draws": 2,
+    "min": [
+     -0.07,
+     -0.5,
+     -0.07
+    ],
+    "max": [
+     0.07,
+     0.5,
+     0.07
+    ]
+   },
+   "shadow": {
+    "triangles": 16,
+    "draws": 1,
+    "min": [
+     -0.0699,
+     -0.5,
+     -0.0696
+    ],
+    "max": [
+     0.0717,
+     0.4998,
+     0.0696
+    ]
+   }
+  },
+  "bundle": {
+   "near": {
+    "triangles": 780,
+    "draws": 2,
+    "min": [
+     -0.45,
+     0.005,
+     -0.11
+    ],
+    "max": [
+     0.45,
+     0.135,
+     0.09
+    ]
+   },
+   "mid": {
+    "triangles": 210,
+    "draws": 2,
+    "min": [
+     -0.45,
+     0.005,
+     -0.11
+    ],
+    "max": [
+     0.45,
+     0.135,
+     0.09
+    ]
+   },
+   "far": {
+    "triangles": 40,
+    "draws": 2,
+    "min": [
+     -0.45,
+     0.005,
+     -0.11
+    ],
+    "max": [
+     0.45,
+     0.135,
+     0.09
+    ]
+   },
+   "shadow": {
+    "triangles": 28,
+    "draws": 1,
+    "min": [
+     -0.4423,
+     0.0135,
+     -0.0925
+    ],
+    "max": [
+     0.4544,
+     0.1308,
+     0.0925
+    ]
+   }
+  }
+ },
+ "upto": {
+  "near": 6,
+  "mid": 20
+ },
+ "anchors": {},
+ "sway": false,
+ "sources": [
+  "bark: japanese_camphor_bark, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark",
+  "cut end picture: own (art/kit/tex.py)",
+  "shape: own"
+ ],
+ "matched": {
+  "log/mid": [
+   0.97,
+   0.97,
+   0.97
+  ],
+  "log/far": [
+   1.25,
+   1.25,
+   1.25
+  ],
+  "bundle/mid": [
+   1.09,
+   1.09,
+   1.09
+  ],
+  "bundle/far": [
+   1.38,
+   1.36,
+   1.34
+  ]
+ }
+}

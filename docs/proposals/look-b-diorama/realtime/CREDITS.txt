@@ -1,0 +1,5 @@
+素材の出どころ
+- 樹皮の写真テクスチャ (japanese_camphor_bark, 色と凹凸): Poly Haven https://polyhaven.com/a/japanese_camphor_bark  CC0
+- それ以外の形・模様・葉・砂・木目・空・海: この試作のために自作（プログラムで生成）
+- 色の変換表 agx64.bin: Blender の AgX 表示変換を計算して表にしたもの
+- three.js (MIT), meshoptimizer decoder (MIT)

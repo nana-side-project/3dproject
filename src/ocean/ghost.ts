@@ -10,6 +10,8 @@
 //    screen of pixels is left out (the lightest tier).
 //  - The look only: no plant is moved or taken away, nothing is saved, no random draws.
 import * as THREE from 'three';
+import { paintStand } from './plant-cull';
+import { LOOK2 } from '../render/look';
 
 /** In a plant's vertex shader: its amount, from its instance colour (0 when it has none). */
 export const GHOST_VS = /* glsl */ `
@@ -23,7 +25,13 @@ void ghostVs(){
 }`;
 /** In a plant's fragment shader: ghostCut(cover) before anything is drawn (left out where it is seen through and the
  *  scene is not multisampled); ghostCol(col) on the colour; ghostA(alpha) on the alpha. */
-export const GHOST_FS = /* glsl */ `
+export const GHOST_FS = LOOK2 ? /* glsl */ `
+// (look 2: such a plant is left out altogether, and its shadow and soft shade thin with it: land-shadow.ts, open2.ts. Drawn at a third, leaves of true shapes and colours close to the lens
+// read as pale leaves lying on the sand. It goes, and comes back, pixel by pixel on a fine even screen, in its own colour throughout)
+varying float vGh;
+bool ghostCut(){ return vGh > 0.0 && 1.0 - vGh <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }
+vec3 ghostCol(vec3 col){ return col; }
+float ghostA(float a){ return a; }` : /* glsl */ `
 varying float vGh;
 const float GHOST_A = 0.3;   // (how strong a plant seen through is drawn)
 float ghostAlpha(){ return 1.0 - (1.0 - GHOST_A) * vGh; }
@@ -74,7 +82,7 @@ export function makeGhosts() {
   const moving = new Map<string, GhostPlant[]>();   // (those refilled as the camera goes: the forest's; Dot's world's beach trees)
   const live = new Set<GhostPlant>();   // (those not at rest at 0)
   let since = EVERY, held: (() => THREE.Vector3[]) | null | undefined;   // (held: LAB, the points as set by hand)
-  const write = (p: GhostPlant) => { const c = p.mesh.instanceColor; if (c && p.i < c.count) { (c.array as Float32Array)[p.i * 3] = p.g; c.needsUpdate = true; } };
+  const write = (p: GhostPlant) => { if (paintStand(p.mesh, p.i, p.g)) return; const c = p.mesh.instanceColor; if (c && p.i < c.count) { (c.array as Float32Array)[p.i * 3] = p.g; c.needsUpdate = true; } };
   return {
     /** The beach's plants (once, as built). */
     setFixed(list: GhostPlant[]) { fixed = list; },
@@ -113,6 +121,10 @@ export function makeGhosts() {
       since = EVERY; this.update(eye, ask, 0);
       for (const p of live) { p.g = p.t; write(p); if (p.t === 0) live.delete(p); }
     },
+    /** Those seen through now, or on their way, the most first. */
+    thin(): GhostPlant[] { return live.size > 1 ? [...live].sort((a, b) => b.g - a.g || a.r - b.r) : [...live]; },
+    /** All of them as they are kept here, list by list (a new list whenever one is filled again): for who looks for a way past them (live/cam2.ts). */
+    all: (): readonly (readonly GhostPlant[])[] => [fixed, ...moving.values()],
     /** LAB: hold the points by hand (null: none; undefined: back to the camera's). */
     lab(pts: THREE.Vector3[] | null | undefined) { held = pts === undefined ? undefined : pts && (() => pts); since = EVERY; },
     /** LAB: the growing beach plant nearest (x, z), as it is held here. */

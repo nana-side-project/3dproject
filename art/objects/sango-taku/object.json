@@ -1,0 +1,51 @@
+{
+ "id": "sango-taku",
+ "lane": "J",
+ "name": "卓サンゴ (table coral, Acropora hyacinthus)",
+ "builder": "src/ocean/models.ts:173 tableCoralHi (light: :67 tableCoralGeo)",
+ "note": "Unit colony: the island scales it by .6 to 2.5 and tints it. _ATIP is today's aTip: the distance from the middle on the plate, 0 on the stalk, the same at every level. aSeed is one number a colony today (an instance attribute), so it is not in the file. The lobes of the rim are today's, so that overlaps come out as they do now. Second round: a shallow dish of golden brown that pales to lilac cream at a rim of short branchlets, with two younger plates grown over it (near only; mid has them as pale rings).",
+ "states": {
+  "table": {
+   "frozen": {
+    "min": [
+     -1.06449,
+     0,
+     -0.9997
+    ],
+    "max": [
+     1.05676,
+     0.54406,
+     1.07867
+    ],
+    "tol": 0.01
+   }
+  }
+ },
+ "old": {
+  "table": {
+   "from": "src/ocean/models.ts",
+   "get": "CORAL_GEO_HI.table[0]",
+   "tint": "a89878"
+  }
+ },
+ "triangles": {
+  "near": 1056,
+  "mid": 252,
+  "far": 60,
+  "shadow": 60
+ },
+ "upto": {
+  "near": 8,
+  "mid": 30
+ },
+ "materials": 1,
+ "bytes": 1000000,
+ "stage": {
+  "scale": 1,
+  "sample": "Rock"
+ },
+ "sources": [
+  "nubs picture: own (sango-eda/pictures.py)",
+  "shape: own"
+ ]
+}
