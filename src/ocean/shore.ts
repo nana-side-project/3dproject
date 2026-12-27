@@ -22,6 +22,7 @@ import { WORLD } from './scenery';
 import { landOf, type Land } from './land';
 import { buildForest } from './forest';
 import { GHOST_VS, GHOST_FS, ghostable, makeGhosts, type GhostPlant } from './ghost';
+import { leafCells, leafVeil } from './hanging';
 import { makePlantCull, PAD } from './plant-cull';
 import { Solids } from '../robots/solids';
 
@@ -405,6 +406,8 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     for (const kind in MADE) if (meshOf[kind]) made[kind] = many(meshOf[kind], { ...MADE[kind], plant: true }, () => { madeN++; });
   }
   ghosts.setFixed(fixedGhosts);
+  // (look 2: how much of a face the screw pines' blades cover from a place, for the stream's camera: hanging.ts)
+  if (made.pandanus) { let cells: ReturnType<typeof leafCells> | null = null; const hung = lists.pandanus.map((t) => ({ m: t.m!.elements, x: t.x, y: t.y, z: t.z })); T.veil = (p: THREE.Vector3Like, q: THREE.Vector3Like) => { const s = cells ? null : made.pandanus.points('full'); if (s) cells = leafCells(s.leaf); return cells ? leafVeil(cells, hung, p, q) : 0; }; }
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
   const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull, l2 && native);
   // Dot's world: the beach trees, as the forest draws its own (one of its two shapes of each kind, its light, its sway).
