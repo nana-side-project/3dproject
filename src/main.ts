@@ -1556,7 +1556,7 @@ const droneModel = makeDrone(); oceanScene.add(droneModel.group);
 // (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
 // (and the reef and the ground left out where it cannot see them, put back once it has drawn — ocean/reef-cull.ts)
 // (not while the shadow maps are drawn, which gather for themselves: render/land-shadow.ts)
-oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; skyFor(cam); const R = cur?.reef; R?.view(cam, surface); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
+oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; skyFor(cam); const R = cur?.reef; R?.view(cam, surface); cur?.school2?.swim(cam); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
 oceanScene.onAfterRender = () => { if (landShadow?.drawing) return; cur?.life2?.done(); cur?.reef?.done(); cur?.T.cull?.done(); };
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
@@ -4168,7 +4168,8 @@ function frameBody(ts: number) {
     if (tableOwed && cur.residents && mode === 'ocean') { spend(tableOwed); tableOwed = 0; }
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
     islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
-    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.next = cam2 && fleet.bridge ? fleet.bridge.dest ?? fleet.bridge.to?.pos ?? null : null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { open2Thin(cur.T.ghosts?.thin() ?? []); openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now(), (cur.residents as any)?.acting?.drawnAt); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff(), (cur.residents as any).items.list); } } else { if (on) land2Sky(); landShadow.off(renderer); } }
+    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.next = cam2 && fleet.bridge ? fleet.bridge.dest ?? fleet.bridge.to?.pos ?? null : null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { open2Thin(cur.T.ghosts?.thin() ?? []); openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now(), (cur.residents as any)?.acting?.drawnAt); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff(), (cur.residents as any).items.list); } } else if (on && lvl > -30 && (cur as any).reef2) { landShadow.next = null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); }   // (under the water the reef and the residents throw their shade too: render/reef-lit.ts)
+      else { if (on) land2Sky(); landShadow.off(renderer); } }
     sea2Frame(renderer, air, air || lvl > -SPLIT_BAND);
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)

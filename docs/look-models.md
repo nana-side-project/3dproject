@@ -152,6 +152,17 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **No shadows under a full overcast**: `land-shadow.ts` leaves them out while the sun's light is under 0.008 in all. Whoever makes the sun (`sk`, light2.ts) stronger looks at that limit too: a little over it costs 60 to 90 draws in the rain, for nothing seen.
 - **Where a body stands at its work** (acting/stance.ts): a place it can walk to straight from where the island stopped it, found again if it stopped elsewhere than was foreseen or cannot get on; round a post by the side that gives. It is drawn only, the island's place stays.
 
+## 海の底とサンゴ礁 / Sea floor and reef (look 2)
+
+- **Never turn a ground picture by an angle that varies with place.** It turns about the world's origin: 200 m from there a small change of angle draws it out into streaks. `SAND2` (surface.ts) pushes it to and fro by a few metres instead.
+- **Shade under the water.** With the lens in the sea the shadow maps are drawn there too (main.ts); the corals about it throw theirs through `Reef2.shade()` (reef2.ts), by the files' own shadow shapes, into the near square only. `reef-lit.ts` reads them once for sun and nets of light.
+- **Nets of light**: `reefNet` (reef-lit.ts), a hand or two wide over some metres of water. Three `caustic` a pixel under the water, one where the light tier runs. They need sand short of white: `sunny` takes the sunlit sand down while the lens is under water, and only then.
+- **Fish for the picture** (school2.ts): chromis over branching corals, a few rounds of sergeants. Each place comes from its number and the time; no chance, nobody counts or eats them. A coral hemmed in by taller rocks has none, over lower neighbours they swim higher (`ring`): without it they swam through a brain coral. LAB: `seaglass.cur.school2.on`, `.stats`.
+- **Shafts of light** (post.ts) begin some metres before the lens: one the lens stood in was milk over a resident two metres off.
+- **The refraction** (sea2.ts) bends nothing in the outer eighth of the picture: past the edge there is nothing to read, and the last row came out as bars.
+- **Reef that nobody can see.** For a lens in the air a colony under the sea goes once it covers under `FEW` points of the picture (reef2.ts; LAB: `seaglass.cur.reef2.few = 0` draws them all), each at its own distance, by the levels' own cross-fade. Seen steeply (from the sky) the same colony covers more and stays.
+- **Far ground in fewer triangles** (`coarser`, reef-cull.ts): the same corners, fewer of them, blocks of two from `COARSE` 70 m, of four from 125 m. Rims keep all corners, so no gap; the water's edge is never coarsened, since sea2.ts lays the beach over those very triangles. They stand after the fine ones in the index: whoever walks a ground's index stops at `geometry.userData.fine`. LAB: `seaglass.cur.reef.coarse = false`.
+
 ## Chance in the published page
 
 The build's minifier throws out a call whose value nobody uses, and `Math.random();` is one. A draw that is owed must be taken with `spend(n)` (`src/render/model-file.ts`). Only a built page shows the difference:
