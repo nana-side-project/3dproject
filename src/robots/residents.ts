@@ -1185,7 +1185,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const shoreV = village as typeof village & { beachBench?: BeachBench };
   const SHORE_N = 2, SHORE_ROPE = 4, SHORE_WHY = '筏に当ててみて、その場で削って合わせたい';
   /** How high its top's flat side is over the ground at its middle (m). Its legs, 0.4 m of log, end 7 cm under that ground, so that
-   *  every one is in the sand on the steepest ground it may stand on too (shoreLevel; science on #221, 12/26). What lies on it goes by this. */
+   *  every one is in the sand on the steepest ground it may stand on too (shoreLevel; science on #221, 12/26) — the smooth ground: far from home the drawn one, in 3 m triangles, lies lower at a few places. What lies on it goes by this. */
   const SHORE_TOP = 0.375;
   /** Its solids as its parts stand (along its length, radius): the legs at one end, at the other, the top between. */
   const SHORE_SOLID: [number, number][] = [[-0.3, 0.14], [0.3, 0.14], [0, 0.17]];
