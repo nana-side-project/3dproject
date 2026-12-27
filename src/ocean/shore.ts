@@ -16,6 +16,7 @@ import { SEA_REACH } from '../render/sea-reach';
 import { OPEN2 } from '../render/open2';
 import { GroundBits } from './ground-bits';
 import { Yard2 } from './yard2';
+import { Tide2, TIDE_KINDS } from './tide2';
 import { GROUND2_HEAD, GROUND2_ALBEDO, CANOPY2_HEAD, CANOPY2, ground2Uniforms } from '../render/ground2';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
 import { WORLD } from './scenery';
@@ -381,7 +382,13 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     list.forEach((it, i) => {
       q.setFromEuler(e.set((R() - 0.5) * 0.12, it.ry, (R() - 0.5) * 0.12));
       if (kind === 'drift') s3.set(it.s, it.s * 0.45, it.s * 0.45); else s3.set(it.s * rr(0.85, 1.15), it.s, it.s * rr(0.85, 1.15));
-      m4.compose(p3.set(it.x, it.y - 0.1, it.z), q, s3); mesh?.setMatrixAt(i, m4);
+      m4.compose(p3.set(it.x, it.y - 0.1, it.z), q, s3);
+      if (l2 && kind === 'drift') {   // (look 2: a log lies along the slope, part sunk, not held level over it. Only as drawn: what is solid stays)
+        const d = 0.32 * it.s, ux = Math.cos(it.ry) * d, uz = -Math.sin(it.ry) * d, vx = Math.sin(it.ry) * 0.15, vz = Math.cos(it.ry) * 0.15, H = (x: number, z: number) => T.drawn(it.x + x, it.z + z);
+        const X = new THREE.Vector3(2 * ux, H(ux, uz) - H(-ux, -uz), 2 * uz).normalize(), Z = new THREE.Vector3(2 * vx, H(vx, vz) - H(-vx, -vz), 2 * vz), Y = Z.cross(X).normalize();
+        m4.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)).scale(s3).setPosition(it.x, (H(ux, uz) + H(-ux, -uz) + H(0, 0)) / 3 + 0.012 * it.s, it.z);
+      }
+      mesh?.setMatrixAt(i, m4);
       it.m = m4.clone();   // (kept for trunks() below: no draw of its own)
     });
     if (!mesh) continue;
@@ -559,12 +566,13 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     return (x: number, z: number) => { let d = 1.2; for (const [a, b, r] of at.get(key(Math.floor(x / 2), Math.floor(z / 2))) ?? []) d = Math.min(d, Math.hypot(a - x, b - z) - r); return d; };
   };
   const yard = l2 && native ? new Yard2(group, { f: T.drawn, can, sand, gaps, shrubs, felled: () => forest.clearings }) : null;
-  const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
-    shrubs, extra: (k) => yard?.extra.get(k) }) : null;
+  const tide = l2 && native ? new Tide2(group, { f: T.drawn, can, sand, kept }, lists.drift, lists.rock) : null; tide?.lay();   // (what the sea leaves along the beach: ocean/tide2.ts)
+  const bits = l2 && native ? new GroundBits(group, { kinds: TIDE_KINDS(), f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
+    shrubs, extra: (k) => { const a = yard?.extra.get(k), b = tide?.extra.get(k); return a && b ? [...a, ...b] : a ?? b; } }) : null;
   const woods = l2 && native && MODELS2 ? new Woods2(group, { f: T.drawn, can, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), trunks: (x, z, r, f) => forest.trunks(x, z, r, f), felled: () => forest.clearings.length, faint: () => ghosts.thin() }) : null;   // (the forest's floor close to)
-  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); bits?.anew(); } if (items) yard?.mind(items); } } : null;
+  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); tide?.lay(); bits?.anew(); } if (items) yard?.mind(items); } } : null;
   return {
-    bits, open, yard, crown2, woods,
+    bits, open, yard, crown2, woods, tide,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
     update(cam: THREE.Vector3, near: number, life?: THREE.Vector3) {
