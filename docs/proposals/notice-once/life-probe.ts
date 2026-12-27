@@ -17,12 +17,12 @@ const { loadIslandWeather, islandWeather, setIslandEpoch } = await import('../sr
 const pick = mulberry32(SEED + 500);
 const open = () => { const R: any = buildOcean(loc).residents; R.setBrain(BRAIN === 'none' ? null : async (i: any) => { const o = (i.options ?? []).filter((x: any) => x.ready !== false); return o.length ? { goal: { text: 'テスト', why: 'テスト' }, plan: [o[Math.floor(pick() * o.length)].id] } : null; }); return R; };
 let R = open(); const cam = new THREE.Vector3(0, 50, 0), errors: string[] = [], t0 = now;
-const who: Record<string, any> = {}; for (const id of ['dot', 'rakko']) who[id] = { stops: 0, run: 0, longest: 0, last: 0, lines: 0, done: 0, failed: 0, why: {} as Record<string, number>, at: [] as string[] };
+const who: Record<string, any> = {}; for (const id of ['dot', 'rakko']) who[id] = { stops: 0, run: 0, longest: 0, last: 0, lines: 0, done: 0, told: 0, failed: 0, why: {} as Record<string, number>, at: [] as string[] };
 let lies = 0; const held: Record<string, number> = {}; const last = new Map<any, any>();
 const read = () => { for (const r of R.list) { const w = who[r.id]; if (!w) continue; const d = r.diary, i = last.has(r) ? d.lastIndexOf(last.get(r)) + 1 : 0;
   for (const e of d.slice(i)) { w.lines++; if (e.key !== 'got') continue;
     if (/途中でやめた.*気になるものが見えた/.test(e.text)) { w.stops++; w.run = e.at - w.last < 10e3 ? w.run + 1 : 1; if (w.run === 1) w.at.push(((e.at - t0) / 3.6e6).toFixed(1)); w.last = e.at; w.longest = Math.max(w.longest, w.run); }
-    else if (/：できた/.test(e.text)) w.done++; else if (/：(もうなかった|道がなかった|進めなかった|立てる場所がなかった|時間がかかりすぎた|できなかった)/.test(e.text)) { w.failed++; const k = e.text.replace(/[（(][\d.]+ ?m[）)]/, '').replace(/[\d/]+/g, '').slice(0, 60); w.why[k] = (w.why[k] ?? 0) + 1; } }
+    else if (/：できた/.test(e.text)) { w.done++; if (/場所を教える/.test(e.text)) w.told++; } else if (/：(もうなかった|道がなかった|進めなかった|立てる場所がなかった|時間がかかりすぎた|できなかった)/.test(e.text)) { w.failed++; const k = e.text.replace(/[（(][\d.]+ ?m[）)]/, '').replace(/[\d/]+/g, '').slice(0, 60); w.why[k] = (w.why[k] ?? 0) + 1; } }
   if (d.length) last.set(r, d.at(-1)); } };
 for (let s = 1; s <= HOURS * 3600; s++) {
   now += 1000; try { R.update(1, now, cam); } catch (e: any) { if (errors.length < 5) errors.push(String(e?.stack).slice(0, 300)); }

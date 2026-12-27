@@ -31,7 +31,7 @@ export class Agent {
   /** what it has once noticed, by kind (and which one: `which`): kept when the things themselves are gone or forgotten,
    *  and through a save, so that the same thing is news once */
   noticed = new Map<string, string>();
-  /** something new has come into view since it last chose a step: worth stopping for, once */
+  /** something new has come into view that it has not yet stopped for, nor chosen a step with its mind on: worth stopping for, once */
   struck = false;
   /** why it should stop and think, if it should ('' : get on with it) */
   why = 'まだ何も決めていない';
@@ -75,6 +75,11 @@ export class Agent {
     if (EVERYDAY.includes(o.kind) || this.noticed.get(o.kind) === which(o)) return false;
     this.noticed.set(o.kind, which(o)); return true;
   }
+  /** Its mind has had its rest since it was last asked. (Not the longer rest after no answer: there it gets on by habit,
+   *  and what it sees is not put off for minutes.) */
+  private rested(wall: number) { return wall - this.lastCall > (MINDS[this.who]?.minGapS ?? 0) * 1000; }
+  /** Does it stop what it is on for what it has seen? Once for it, and not before its mind can be asked about it. */
+  stops(wall: number) { if (!this.struck || !this.rested(wall)) return false; this.struck = false; return true; }
   forget(id: string) { this.seen.delete(id); }
   /** Something another told it: kept as heard (not as seen), from whom — and a reason to think. */
   hear(o: Observation, from: string, text: string, now: number) {
@@ -99,7 +104,7 @@ export class Agent {
    *  to do: the body's own habits carry on). */
   next(options: Option[], input: () => BrainInput, now: number, wall: number): string | 'ponder' | null {
     const set = MINDS[this.who];
-    this.struck = false;   // (what it has just seen, it knows as it chooses: the step it takes now is not stopped for that)
+    if (this.rested(wall)) this.struck = false;   // (what it has just seen, it knows as it chooses: the step it takes now is not stopped for that)
     // thinking under way: wait for it, a little, then get on by habit
     if (this.thinking) {
       if (!this.thinking.done && wall - this.thinking.since < (set?.ponderMaxS ?? 8) * 1000) return 'ponder';

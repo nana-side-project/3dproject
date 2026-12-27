@@ -4384,7 +4384,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // (at the tide pool, it sees how the husks lying there are: only when it is there; noted once, as it changes)
         { const p = husk.sites().pool, seen = husk.lookIntoPool(r.id, Math.hypot(r.pos.x - p.x, r.pos.z - p.z) <= POOL_REACH_M ? 'here' : 'away', clockMs); if (seen) act(r, 'got', `潮だまりの殻を見た：${seen}`); }
         { const seen = cord.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `縄の作業場を見た：${seen}`); }
-        if (village.raft.parts >= RAFT_N) { const seen = sail.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `帆の作業場を見た：${seen}`); } if (a.struck && r.task && !r.task.arrived && r.task.opt) { a.struck = false; report(r, r.task, 'interrupted', '気になるものが見えた'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; } } }
+        if (village.raft.parts >= RAFT_N) { const seen = sail.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `帆の作業場を見た：${seen}`); } if (r.task && !r.task.arrived && r.task.opt && a.stops(Date.now())) { report(r, r.task, 'interrupted', '気になるものが見えた'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; } } }
       for (const r of list) dayStart(r);
       if (!still) for (const r of list) step(r, dt, false);   // (still: posed for a photograph, nobody moves on)
       for (const r of list) if (r.sayUntil && clockMs >= r.sayUntil) { r.sayUntil = 0; if (!r.talk) r.saying = ''; }

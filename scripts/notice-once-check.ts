@@ -8,7 +8,8 @@
 //  5 the island saved and opened again: the same stone does not stop it; nor with the stones it saw gone or forgotten
 //  6 a save from before (without what was noticed): it loads, and what it remembers seeing is no news
 //  7 the strange thing on the beach: once, after a reload too, or told of it by another; the next one that washes up: once again
-//  8 with a mind that answers: it stops, and is asked about what it saw
+//  8 with a mind that answers: it stops, and is asked about what it saw; asked just before (it rests 20 s between), it goes on
+//    until it can be asked, and only then stops, once
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/notice-once-check.ts
 import * as THREE from 'three';
 import { makeResidents } from '../src/robots/residents';
@@ -48,6 +49,7 @@ async function onWay(far = 90) {
   const w = island(), log = put(w.R, 'wood', 61, -145 + 30); w.mind.look(w.R.observe(w.dot)); log.z = -145 + far;
   const going = await run(w.R, 30, () => w.dot.task?.opt === `gather:wood#${log.id}` && !w.dot.task.arrived);
   if (!going) want('(set up) Dot on its way to the log', false, w.dot.task?.kind);
+  w.mind.lastCall = now - 30e3; w.mind.unanswered = 5;   // (asked half a minute ago, without an answer: not again for minutes)
   return { ...w, log };
 }
 
@@ -90,7 +92,7 @@ async function onWay(far = 90) {
     const { R, dot, mind } = island(), log = put(R, 'wood', 61, -115); mind.look(R.observe(dot)); log.z = -55;
     now = T0 + (kind === 'sleep' ? 14 : kind === 'fire' ? 9.5 : 0) * 3600e3;   // (midnight; half past seven in the evening)
     hold(dot, kind); const tk = dot.task; tk.opt = opt; if (kind === 'sleep') dot.act = tk.act = 'sleep';
-    mind.why = ''; mind.lastCall = now; mind.unanswered = 5;   // (its mind has just been asked, and did not answer)
+    mind.why = ''; mind.lastCall = now - 30e3; mind.unanswered = 5;   // (its mind was asked half a minute ago, and did not answer)
     put(R, 'stone', 63, -137); await run(R, 4);
     const kept = dot.task === tk, knew = [...mind.seen.values()].some((o) => o.kind === 'stone');
     if (kind !== 'craft') now = T0 + 24 * 3600e3;
@@ -129,12 +131,13 @@ async function onWay(far = 90) {
   const c = mk(); c.look([hut]); c.hear(at(10, 20), 'rakko', 'ラッコから聞いた', now); const told = news(c, at(10, 20));
   want('7 told of it by another: no surprise on seeing it', told === false, told);
 }
-{ // 8
+for (const just of [false, true]) { // 8
   const { R, dot, mind } = await onWay(); const asked: string[] = [];
-  mind.lastCall = -1e12; mind.why = ''; mind.unanswered = 0;
+  mind.lastCall = just ? now : -1e12; mind.why = ''; mind.unanswered = 0;
   R.setBrain(async (i: any) => { asked.push(i.why); const g = i.options.find((o: any) => o.action === 'gather'); return { goal: { text: '小屋を建てる', why: 'テスト' }, plan: [g?.id ?? 'look:shore'] }; });
   put(R, 'stone', dot.pos.x + 4, dot.pos.z + 14); await run(R, 10);
-  want('8 a mind that answers: stopped once, and asked about it', stops(dot) === 1 && asked.length === 1 && /はじめて見るもの：石/.test(asked[0]), `${stops(dot)}, ${asked.join(' / ')}`);
+  if (just) { want('8 asked just before: it goes on meanwhile', stops(dot) === 0 && !asked.length, `${stops(dot)}, asked ${asked.length}`); await run(R, 20); }
+  want(`8 a mind that answers${just ? ', once it can be asked' : ''}: stopped once, and asked about it`, stops(dot) === 1 && asked.length === 1 && /はじめて見るもの：石/.test(asked[0]), `${stops(dot)}, ${asked.join(' / ')}`);
 }
 console.log(bad ? `\n${bad} FAILED` : '\nall ok');
 process.exit(bad ? 1 : 0);
