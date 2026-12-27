@@ -67,7 +67,7 @@ const EACH = 1, ROUND = 2.5;
 /** And the ones for a pair of hands at work: closer in the picture, what stands about left out; OVER from just across the bench, past what is heaped before it. */
 const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44], OVER: [number, number] = [2.05, 50], TIGHT: [number, number] = [2.5, 50];
 /** In the sea. Under it: at about its own height, near enough that the water does not take its colours; over it: low over the surface (metres over it). */
-const UNDER: [number, number][] = [[2.5, 50], [3.1, 48], [3.8, 46]], UNDER_UP = [0.1, 0.4, 0.75], AFLOAT: [number, number][] = [[3, 46], [3.6, 43], [4.2, 46]], AFLOAT_UP = [0.6, 0.8, 1.05, 1.4];
+const UNDER: [number, number][] = [[2.5, 50], [3.1, 48], [3.8, 46]], UNDER_UP = [0.1, 0.4, 0.75], AFLOAT: [number, number][] = [[3, 46], [3.6, 43], [4.2, 46]], AFLOAT_UP = [0.6, 0.8, 1.05];
 const UPS = [0.95, 1.45, 2.1], LOW = 0.72, WAYS = 24;   // (LOW: for one bent over its work, whose face looks down)
 /** How far the face of the one filmed looks down as it is drawn (rad), if that is known. */
 /** How far one lies on its back (0..1), its face to the sky, if that is known. */
@@ -207,8 +207,10 @@ export class Search {
       if (!W.under) for (const t of [20, 35, 55, 80, 110]) if (this.land.h(p.x + ux * t, p.z + uz * t) > 0.4) { shore = true; break; }
       if (deep) open++; if (shore) land++; }
     const n = COLS.length, off = W.under ? 0 : land / n; q.sea = open / n; q.near = near; q.line = off; q.frame = Math.min(1, 6 * Math.max(side[0], side[1])) * (Math.min(side[0], side[1]) < 0.02 ? 1 : 0); q.home = behind;
+    // (its face as it is drawn now, down at the weed: not behind a coral)
+    const e = (this.r as { eye?: P3 | null }).eye, lost = e && this.reef.some((s) => through(p.x, p.y, p.z, e.x, e.y, e.z, s, 0.12)) ? 1 : 0;
     // (from beside it a swimmer is seen best; straight before it its body is hidden by its head)
-    c.score = 1.9 * q.face - 1.5 * (1 - smooth(0.35, 0.8, q.face)) + 0.3 * q.light - 0.12 * c.d + (W.under ? 1.1 * Math.min(1, behind / 0.16) + 0.6 * q.sea : 0.6 * Math.min(1, off / 0.4) * (1 - 0.4 * smooth(0.7, 1, off)) + 0.2 * q.sea) - (W.under ? 5 : 2) * Math.max(0, near - 0.03) - 1.2 * foot / n + 0.2 * q.frame + 0.5 * lieOf(this.r) * Math.min(1.4, c.up) - 0.5 * Math.abs(p.y - this.g - c.up);
+    c.score = 1.9 * q.face - 1.5 * (1 - smooth(0.35, 0.8, q.face)) - 1.6 * lost + 0.3 * q.light - 0.12 * c.d + (W.under ? 1.1 * Math.min(1, behind / 0.16) + 0.6 * q.sea : 0.6 * Math.min(1, off / 0.4) * (1 - 0.4 * smooth(0.7, 1, off)) + 0.2 * q.sea) - (W.under ? 5 : 2) * Math.max(0, near - 0.03) - 1.2 * foot / n + 0.2 * q.frame + 0.4 * lieOf(this.r) * c.up - 0.5 * Math.abs(p.y - this.g - c.up);
   }
   private reef: Solid[] | null = null;
   /** What the picture is made of: fifty lines through it. */
@@ -428,7 +430,7 @@ export function* placing2(t: { x: number; y: number; z: number; r: number }, w: 
     const across = (q: { x: number; z: number }) => { const e = q.x - x, g = q.z - z; return Math.abs((-cy * e + sy * g) / Math.max(0.5, sy * e + cy * g)) / tw; }, to = Math.hypot(t.x - x, t.z - z);
     if (to < t.r + 3 || across(t) + t.r / to / tw > 0.96 || (ly + tall * 0.6 - y) / to - Math.tan(pitch) > th * 0.96 || aims.some((q) => across(q) > 0.92)) continue;
     let hid = 0, bushy = 0; const about = land.about(x, z, 17);
-    for (const [u, v] of low ? [[0, 0.35], [0, 0.12], [-t.r * 0.45, 0.15], [t.r * 0.45, 0.15], [-t.r * 0.9, 0.2], [t.r * 0.9, 0.2]] : [[0, tall * 0.95], [0, tall * 0.45], [-t.r * 0.8, tall * 0.4], [t.r * 0.8, tall * 0.4]]) { const X = t.x - cy * u, Z = t.z + sy * u, Y = t.y + v; if (rest.some((s) => s.kind === 'trunk' && through(x, y, z, X, Y, Z, s, t.r))) hid += 0.6; for (const s of about) if (through(x, y, z, X, Y, Z, low && s.y1 - s.y0 > 2.5 ? { ...s, r: 0.25 } : s, low ? 0.3 : t.r)) bushy += low ? 0.7 : 0.35; }
+    for (const [u, v] of low ? [[0, 0.35], [0, 0.12], [-t.r * 0.45, 0.15], [t.r * 0.45, 0.15], [-t.r * 0.9, 0.2], [t.r * 0.9, 0.2]] : [[0, tall * 0.95], [0, tall * 0.45], [-t.r * 0.8, tall * 0.4], [t.r * 0.8, tall * 0.4]]) { const X = t.x - cy * u, Z = t.z + sy * u, Y = t.y + v; if (rest.some((s) => s.kind === 'trunk' && through(x, y, z, X, Y, Z, s, t.r))) hid += 0.6; for (const s of about) if (through(x, y, z, X, Y, Z, low && s.y1 - s.y0 > 2.5 ? { ...s, r: 0.25 } : s, low ? 0.3 : t.r)) bushy += low ? 0.6 : 0.35; }
     for (const q of aims) { const Y = w.h(q.x, q.z) + 0.6; if (near.some((s) => (own(s) || s.kind === 'trunk') && through(x, y, z, q.x, Y, q.z, s, 0.6))) hid += 1.2; for (const s of about) if (through(x, y, z, q.x, Y, q.z, s, 0.4)) bushy += 0.4; }
     let sea = 0, sky = 0, close = 0, n50 = 0; const side = [0, 0];
     for (const u of COLS) for (const v of ROWS) {
@@ -442,7 +444,9 @@ export function* placing2(t: { x: number; y: number; z: number; r: number }, w: 
     // (thin posts standing before all the rest, and a tree at one side with the other open)
     let bars = 0; for (const s of rest) if (s.r < 0.3 && s.kind !== 'trunk') { const e = Math.hypot(s.x - x, s.z - z); if (e < 0.6 * to && across(s) < 1 && sy * (s.x - x) + cy * (s.z - z) > 0) bars += 0.12; }
     const S = [side[0] / 12, side[1] / 12], frame = Math.min(1, Math.max(S[0], S[1]) * 1.5) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3));
-    const score = (low ? 2.8 * Math.min(1, sea / n50 / 0.24) : 1.4 * Math.min(1, sea / n50 / 0.1)) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d + face + 0.6 * frame - Math.min(0.8, bars);
+    // (the raft before the sea, not beside it: past it the ground is soon under water)
+    let back = 0; if (low) for (const u of [-1.2, 0, 1.2]) for (const q of [7, 11, 16]) if (land.h(t.x - cy * u + (t.x - x) / to * q, t.z + sy * u + (t.z - z) / to * q) < -0.05) back += 1 / 9;
+    const score = 1.6 * back + (low ? 2.8 * Math.min(1, sea / n50 / 0.24) : 1.4 * Math.min(1, sea / n50 / 0.1)) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d + face + 0.6 * frame - Math.min(0.8, bars);
     yield;
     const got: Placed2 = { parts: all && { sea: sea / n50, sky: sky / n50, close: close / n50, hid, bushy, face, frame, bars }, x, y, z, ang: a, off: 0, el: 0, dist: d, lx: cx, ly, lz: cz, fov, score }; all?.push(got);
     if (!best || score > best.score + 1e-9) best = got;
