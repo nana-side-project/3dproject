@@ -1900,7 +1900,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       return hidden ? -1 : d;
     };
     const add = (id: string, kind: string, label: string, x: number, z: number, y = L.h(x, z) + 0.2) => { const d = seen(x, z, y); if (d >= 0) out.push({ id, kind, label, x, z, dist: d, at: clockMs }); };
-    for (const it of items.list) add(`${it.kind}#${it.id}`, it.kind, ({ wood: '流木', shell: '貝殻', stone: '石' } as Record<string, string>)[it.kind] + (it.by && it.by !== r.id ? `（${byId[it.by]?.v.name ?? '誰か'}が取りに行っている）` : ''), it.x, it.z);
+    for (const it of items.list) add(`${it.kind}#${it.id}`, it.kind, ({ wood: '流木', shell: '貝殻', stone: '石', coconut: 'ヤシの実' } as Record<string, string>)[it.kind] + (it.by && it.by !== r.id ? `（${byId[it.by]?.v.name ?? '誰か'}が取りに行っている）` : ''), it.x, it.z);
     if (drift.kind >= 0 && !list.some((o) => o.holding === 'drift')) add('drift', 'unknown', '浜に打ち上げられた見慣れないもの', drift.x, drift.z);
     for (const o of list) if (o !== r) add(o.id, 'friend', o.v.name, o.pos.x, o.pos.z, o.pos.y + 0.5);
     add('hut', 'place', `小屋（${r.stats.built}/${HUT.length}）`, hut.position.x, hut.position.z, hut.position.y + 1);

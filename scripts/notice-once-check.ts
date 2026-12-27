@@ -106,19 +106,22 @@ async function onWay(far = 90) {
   const reopened = async (edit?: (m: any) => void) => {
     if (edit) { const s = JSON.parse(store.get(KEY)!); edit(s.minds.dot); store.set(KEY, JSON.stringify(s)); }
     const { R, dot, mind } = island(true), s0 = stops(dot), log = R.items.list.find((i: any) => i.kind === 'wood');
-    log.x = 61; log.z = -55; const st = R.items.list.find((i: any) => i.kind === 'stone'); st.x = 65; st.z = -60;
-    await run(R, 40, () => !!dot.task?.opt && !dot.task.arrived);
-    st.x = dot.pos.x + Math.sin(dot.head) * 9; st.z = dot.pos.z + Math.cos(dot.head) * 9; await run(R, 10);
-    return { n: stops(dot) - s0, seen: [...mind.seen.values()].some((o) => o.kind === 'stone'), mind };
+    log.x = 61; log.z = -55; const st = R.items.list.find((i: any) => i.kind === 'stone'); st.x = 900; st.z = 900;
+    // (on an errand of its own, one that a sight can stop, and the stone comes into view ahead; when it is stopped, sent on the same errand again)
+    let on = 0; const go = () => { dot.task = { kind: 'wander', x: 61, z: 400, act: 'look', dur: 60, t: 0, arrived: false, opt: 'look:test', label: '見てまわる' }; };
+    dot.pos.set(61, 2, -145); dot.head = 0; go(); await run(R, 2); mind.lastCall = now - 30e3; mind.unanswered = 5;
+    st.x = dot.pos.x + 1; st.z = dot.pos.z + 14;
+    for (let k = 0; k < 24; k++) { if (dot.task?.opt === 'look:test') on++; else go(); await run(R, 0.5); if (dot.pos.z > st.z - 4) st.z = dot.pos.z + 14; }
+    return { n: stops(dot) - s0, seen: [...mind.seen.values()].some((o) => o.kind === 'stone' && o.x < 800), mind, on };
   };
   await save(); let a = await reopened();
-  want('5 opened again: the same stone does not stop it', a.n === 0 && a.seen, a.n);
+  want('5 opened again: the same stone does not stop it', a.n === 0 && a.seen && a.on >= 20, `${a.n}, on its errand at ${a.on} of 24 looks`);
   await save(); a = await reopened((m) => { m.seen = m.seen.filter((o: any) => o.kind !== 'stone'); });
-  want('5 nor with the stones it saw gone from what it remembers', a.n === 0 && a.seen, a.n);
+  want('5 nor with the stones it saw gone from what it remembers', a.n === 0 && a.seen && a.on >= 20, `${a.n}, on its errand at ${a.on} of 24 looks`);
   await save(); a = await reopened((m) => { delete m.noticed; });
-  want('6 a save from before: it loads, what it remembers is no news', a.n === 0 && a.seen && a.mind.goal !== undefined, a.n);
+  want('6 a save from before: it loads, what it remembers is no news', a.n === 0 && a.seen && a.on >= 20 && a.mind.goal !== undefined, `${a.n}, on its errand at ${a.on} of 24 looks`);
   await save(); a = await reopened((m) => { delete m.noticed; m.seen = m.seen.filter((o: any) => o.kind !== 'stone'); });
-  want('6 a save from before that has forgotten it: once at the most', a.n <= 1 && a.seen, a.n);
+  want('6 a save from before that has forgotten it: once', a.n === 1 && a.seen && a.on >= 20, `${a.n}, on its errand at ${a.on} of 24 looks`);
 }
 { // 7 (the mind by itself: what its eyes give it, and what it is told)
   const mk = () => new Agent('dot', 'test', () => null, null), at = (x: number, z: number) => ({ id: 'drift', kind: 'unknown', label: '浜に打ち上げられた見慣れないもの', x, z, dist: 9, at: now }), hut = { id: 'hut', kind: 'place', label: '小屋', x: 0, z: 0, dist: 5, at: now };
