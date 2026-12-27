@@ -66,6 +66,7 @@ A resident is in the water about a tenth of the day. Today's camera stays over t
 - **Corals and rocks** are solids for the rig alone: upright cylinders read once a cell from the drawn instances (`cam2Reef`).
 - **What follows the lens under water**: exposure (at once, at the cut), haze, the water's sound, the bubbles' sound, the resident's lamp, which reef cells are drawn. **What keeps to today's camera**, because the life or its chance hangs on it: birds, meteors, idle chat, the crabs' fear of the lamp (`airToday`, `camToday()`). If you read the camera's height anywhere, choose which of the two you mean.
 - One on the pier or the raft is filmed as on land.
+- One afloat is now drawn riding the swell (`robots/acting/actor.ts`; only the drawing): from near by it was now under, now over the surface.
 
 ## Hanging leaves
 
