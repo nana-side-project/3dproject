@@ -188,14 +188,26 @@ float l2Vis(vec3 wp, vec3 n, float soft, float fake){ vec2 s = l2Shadow(wp, n, s
   return mix(fake, s.x, s.y) * (1.0 - 0.62 * veil); }
 // by night a cold edge on what stands before the moon, where its light only grazes
 vec3 l2Edge(vec3 A, vec3 n, vec3 V){ float e = 1.0 - max(dot(n, V), 0.0), b = 0.5 - 0.5 * dot(V, uAirMoon); return uL2Moon * (0.10 + 0.5 * A) * (e * e * e * b * b * 1.6 * (1.0 - smoothstep(0.55, 0.9, n.y))); }
+// a resident's own outline by night (robots/acting/material.ts), under the open sky: the moon's edge, and without a moon what the sky
+// itself lays on a shoulder or a shell seen aslant. occ: how much of the sky it stands under
+vec3 l2Rim(vec3 A, vec3 n, vec3 V, float vm, float occ){
+  float e = 1.0 - max(dot(n, V), 0.0), side = 0.5 - 0.5 * dot(normalize(V.xz + 1e-4), normalize(uAirMoon.xz + 1e-4)); e *= e;
+  return (uL2Moon * (0.35 + 0.65 * side) * vm * 2.2 + uL2Fill * 3.2) * (0.06 + 0.55 * A) * (e * uNight * occ * occ * smoothstep(-0.45, 0.5, n.y));
+}
 float l2Amb;   // (the share of the last light worked out that was ambient)
+// a leaf under a low sun: gold laid on green at full strength is mustard, and on a pale shrub scorched. To the eye the green
+// holds: the sun's strength stays, less of its red; and the side away from it has the cool of the sky
+float l2Gold(){ return smoothstep(-0.06, 0.04, uAirSun.y) * (1.0 - smoothstep(0.16, 0.42, uAirSun.y)) * (1.0 - uL2Dir.w); }
+vec3 l2LeafSun(vec3 S){ return mix(S, dot(S, vec3(0.3, 0.55, 0.15)) * vec3(0.88, 1.12, 0.50), 0.58 * l2Gold()); }
+vec3 l2LeafSky(){ return mix(vec3(1.0), vec3(0.74, 0.92, 1.22), l2Gold()); }
 // alb: display space, as every colour here; vis: how much of the sun (or the moon) reaches it; occ: how much of the sky
 vec3 airLit2(vec3 alb, vec3 n, vec3 wp, float trans, float vis, float occ){
   vec3 A = l2Lin(alb);
   float nl = dot(n, uAirSun), nm = dot(n, uAirMoon), vs = mix(vis, 1.0, uL2Dir.w), vm = mix(1.0, vis, uL2Dir.w);
-  vec3 key = uL2Sun * (max(nl, 0.0) * A + trans * 0.55 * max(-nl, 0.0) * A * vec3(1.15, 1.2, 0.7)) * vs
+  float lf = smoothstep(0.2, 0.5, trans);
+  vec3 key = mix(uL2Sun, l2LeafSun(uL2Sun), lf) * (max(nl, 0.0) * A + trans * 0.55 * max(-nl, 0.0) * A * vec3(1.15, 1.2, 0.7)) * vs
            + uL2Moon * A * (max(nm, 0.0) + trans * 0.4 * max(-nm, 0.0)) * vm;
-  vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * occ + (A + 0.035) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.6, 1.0, occ);
+  vec3 amb = A * (l2Sky(n) + uL2Gnd * (0.5 - 0.5 * n.y)) * mix(vec3(1.0), l2LeafSky(), lf) * occ + (A + 0.035) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.6, 1.0, occ);
   vec3 lm = l2Lamps(A, wp, n);   // (the lamps, the fires: render/fire2-light.ts)
   vec3 c = key + amb + lm, V = normalize(uCamPos - wp); float nv = max(dot(n, V), 0.0), wt = s2Wet();
   c += l2Edge(A, n, V) * vm * occ;

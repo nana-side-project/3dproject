@@ -269,7 +269,10 @@ void main(){
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
   float nl = dot(n, L);
   float gold = smoothstep(-0.06, 0.04, uAirSun.y) * (1.0 - smoothstep(0.16, 0.42, uAirSun.y));   // (a low sun's own colour in the leaves: olive and amber, no lemon)
-  vec3 through = mix(vec3(1.9, 1.75, 0.6), vec3(1.75, 1.22, 0.42), gold);
+  vec3 through = mix(vec3(1.9, 1.75, 0.6), vec3(1.42, 1.32, 0.45), gold);
+  #ifdef M_LEAF
+  S = l2LeafSun(S);
+  #endif
   vec3 dirL = S * vis * (max(nl, 0.0) * (1.0 - tr) + max(-nl, 0.0) * tr * through);
   #ifdef M_LEAF
   // (a leaf under other leaves is not in the dark: what sun falls through those above it reaches it, green, and goes on through
@@ -288,7 +291,7 @@ void main(){
   // (with the sun high the inside of a crown is deep: what the sky gives it there is little beside the leaves in the sun, and
   // that is what a tree's shape is seen by. A low sun reaches in under the leaves: then it is left as it is)
   #ifdef M_LEAF
-  E *= mix(vec3(1.0), vec3(0.88, 0.72, 0.72), gold * sunny);
+  E *= mix(vec3(1.0), 0.80 * l2LeafSky(), gold * sunny);
   E *= mix(1.0, mix(0.26, 0.56, smoothstep(0.15, 0.8, V)), sunny * smoothstep(0.22, 0.6, uAirSun.y));
   #endif
   vec3 amb = A * E + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);

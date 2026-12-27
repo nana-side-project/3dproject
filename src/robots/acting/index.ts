@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { quietly } from '../../render/model-file';
 import { modelHere, modelsFirst } from '../../render/models2';
 import { look2Movers } from '../../render/light2';
+import { lamp2 } from '../lamp2';
 import type { ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
@@ -122,6 +123,7 @@ export function makeActing(w: Land): OnIsland {
     // its light, its wet coat, its beam (none in the air where it stands at work: the cone ended in a hard line on the bench it lights, and hung over what lay behind as a pale stain)
     const S = B.skin, c = o.actor.shown; o.wet += ((s.wet || s.rain > 0.3 && !s.roofed ? 1 : 0) - o.wet) * (1 - Math.exp(-s.dt / (s.wet || s.rain > 0.3 ? 2 : 90))); S.uSkinWet.value = o.wet; S.uSkinWetY.value = s.wet ? w.water(s.x, s.z) : -99; S.uEyeShut.value = c[CH.lids];
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
+    if (o.id === 'lantern') lamp2(o.beamAt, o.actor.ground.head, s.lightK * (1 - 0.7 * o.actor.stance.atWork));
     o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); const u = (o.beam.material as THREE.ShaderMaterial).uniforms; u.uBeamK.value = 0.16 * s.lightK * (1 - o.actor.stance.atWork); u.uBeamY.value = o.actor.ground.y; }
     o.extra?.draw(o); if (d < 35) o.soles.draw(s, host, o.actor.ground.head); else o.soles.mesh.visible = false; return true;
   }

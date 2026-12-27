@@ -233,12 +233,12 @@ vec3 skyAir(vec3 d, float disks){ return uS2On > 0.5 ? skySoft2(d) : skyAir1(d, 
 vec3 skyFull(vec3 d, float disks){ return uS2On > 0.5 ? skyFull2(d, disks) : skyAir1(d, disks); }
 // Seen from the air: water between`);
   swap('vec3(0.36, 0.44, 0.3), 0.55) * (0.3 + 0.55 * smoothstep(-0.05, 0.3, uAirSun.y));\n    col = mix(col, hz, uHaze * 0.55 * (1.0 - exp(-d * 0.03)));\n  }',
-    'vec3(0.36, 0.44, 0.3), 0.55) * (0.3 + 0.55 * smoothstep(-0.05, 0.3, uAirSun.y));\n    col = mix(col, hz, uHaze * 0.55 * (1.0 - exp(-d * 0.03)));\n  }\n  col = s2Haze(col, wp, d, dir);');
+    'vec3(0.36, 0.44, 0.3), 0.55) * (0.3 + 0.55 * smoothstep(-0.05, 0.3, uAirSun.y));\n    hz *= mix(1.0, 1.0 - 0.72 * uNight, uS2On); col = mix(col, hz, uHaze * mix(0.55 * (1.0 - exp(-d * 0.03)), 0.42 * (1.0 - exp(-max(d - 22.0, 0.0) * 0.022)), uS2On));   // (the wood is clear for a good way in, and by night the dark between the trunks stays dark)\n  }\n  col = s2Haze(col, wp, d, dir);');
   swap('vec3 fogAir(vec3 col, vec3 wp){', `// the air between the eye and what stands in it: clear, nothing to speak of on the island; in rain the far trees go grey
 vec3 s2Haze(vec3 col, vec3 wp, float d, vec3 dir){
   float k = (1.0 - exp(-d / uS2Air.x)) * uS2On * step(uSeaH, wp.y);
   // (and on the island itself a little of it already: what stands further off lies paler and cooler behind what is near; under a low sun more, and gold toward it)
-  float low = smoothstep(-0.12, 0.05, uAirSun.y) * (1.0 - smoothstep(0.10, 0.40, uAirSun.y)); k = max(k, uS2On * smoothstep(uSeaH + 0.2, uSeaH + 0.7, wp.y) * (0.15 + 0.15 * low) * (1.0 - 0.45 * uS2Air.w) * (1.0 - exp(-max(d - 14.0, 0.0) / 75.0)));
+  float low = smoothstep(-0.12, 0.05, uAirSun.y) * (1.0 - smoothstep(0.10, 0.40, uAirSun.y)); k = max(k, uS2On * smoothstep(uSeaH + 0.2, uSeaH + 0.7, wp.y) * (0.15 + 0.15 * low) * (1.0 - 0.45 * uS2Air.w) * (1.0 - exp(-max(d - mix(14.0, 25.0, uHaze), 0.0) / 75.0)));
   return mix(col, skyAir(normalize(vec3(dir.x, max(dir.y, 0.0) * 0.5 + 0.03, dir.z)), -1.0), k);
 }
 vec3 fogAir(vec3 col, vec3 wp){`);

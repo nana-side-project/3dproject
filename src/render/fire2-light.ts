@@ -15,17 +15,21 @@ import * as THREE from 'three';
 /** How many things can throw a shadow away from the fire: the four residents, then what stands nearest. */
 export const F2_N = 18;
 const v4 = () => new THREE.Vector4(0, -100, 0, 0);
+/** How many trunks and posts throw a shadow in Lantern's light, and how far that reaches (m). */
+export const C2_N = 10, C2_R = 9;
 export const F2U = {
   uF2: { value: v4() },                                                // the middle of the flames, and their strength (0: out)
   uF2S: { value: new THREE.Vector4(0.16, 0, 0, 0) },                   // x: half the flames' width (m), for how soft the shadows are; y: how many throw one; z: the ground's height there
   uF2O: { value: Array.from({ length: F2_N }, v4) },                   // each: its middle, and its half width
   uF2P: { value: Array.from({ length: F2_N }, () => new THREE.Vector2(1, 0)) },   // half width over half height, and how much it keeps out
   uF2L: { value: v4() },                                               // the oil lamp's flame, and its strength
+  // Lantern's light on its way through the dark (robots/lamp2.ts): the lamp, and its strength; which way it shines; what stands in it (x, z, half width, height of its top)
+  uF2C: { value: v4() }, uF2D: { value: new THREE.Vector4(0, 0, 1, 0) }, uF2T: { value: Array.from({ length: C2_N }, v4) },
 };
-const HEAD = /* glsl */ `uniform vec4 uF2; uniform vec4 uF2S; uniform vec4 uF2O[${F2_N}]; uniform vec2 uF2P[${F2_N}]; uniform vec4 uF2L;`;
+const HEAD = /* glsl */ `uniform vec4 uF2; uniform vec4 uF2S; uniform vec4 uF2O[${F2_N}]; uniform vec2 uF2P[${F2_N}]; uniform vec4 uF2L; uniform vec4 uF2C; uniform vec4 uF2D; uniform vec4 uF2T[${C2_N}];`;
 
 /** No fire (a sea without the island is entered: main.ts). */
-export function fire2Out() { F2U.uF2.value.w = 0; F2U.uF2L.value.w = 0; }
+export function fire2Out() { F2U.uF2.value.w = 0; F2U.uF2L.value.w = 0; F2U.uF2C.value.w = 0; }
 /** Before lamp() in render/common.ts. */
 export const FIRE2 = /* glsl */ `
 ${HEAD}
@@ -65,6 +69,25 @@ vec3 fire2(vec3 wp, vec3 n){
   }
   return c;
 }
+// Lantern's lamp: a wide, soft cone ahead of it, warm, that falls on what stands there and lays the shadows of trunks away
+// from it. Outside its reach and its cone a pixel is done after a few sums; the trunks (uF2D.w of them) are looked at within
+// it alone. An upright column each, seen in plan: the light passes over a stump lower than its way.
+vec3 cone2(vec3 wp, vec3 n){
+  vec3 d = uF2C.xyz - wp; float d2 = dot(d, d);
+  if (uF2C.w < 0.002 || d2 > ${(C2_R * C2_R).toFixed(1)}) return vec3(0.0);
+  float r = sqrt(d2); vec3 l = d / max(r, 1e-3); float c = -dot(l, uF2D.xyz), k = smoothstep(0.30, 0.88, c) * (0.45 + 0.55 * smoothstep(0.80, 0.99, c));
+  if (k <= 0.0) return vec3(0.0);
+  float e = uF2C.w * k * 2.3 / (0.7 + 0.42 * d2), far = 1.0 - d2 / ${(C2_R * C2_R).toFixed(1)}; e *= far * far * smoothstep(0.25, 0.8, r) * max((dot(n, l) + 0.22) / 1.22, 0.0);
+  int m = int(uF2D.w + 0.5); float LL = max(dot(d.xz, d.xz), 1e-4), L = sqrt(LL);
+  for (int i = 0; i < ${C2_N}; i++) {
+    if (i >= m) break;
+    vec4 O = uF2T[i]; vec2 o = O.xy - wp.xz; float q = dot(o, d.xz) / LL; if (q <= 0.0 || q >= 1.0) continue;
+    float b = q * L, pen = O.z * 0.12 + 0.05 * b / max(L - b, 0.3);
+    e *= 1.0 - (1.0 - smoothstep(O.z - pen, O.z + pen, length(d.xz * q - o))) * smoothstep(0.3, 1.0, b / O.z) * smoothstep(0.05, -0.05, wp.y + d.y * q - O.w);
+  }
+  e = e / (1.0 + 0.8 * e);   // (eased off close by, as the fire is)
+  return vec3(1.0, 0.70, 0.35) * e;
+}
 // (by the fire the little lights the residents carry count for little)
 float fire2Near(vec3 wp){ vec3 d = uF2.xyz - wp; return min(uF2.w * 2.5, 1.0) * exp(-dot(d, d) * 0.05); }
 `;
@@ -78,6 +101,6 @@ vec3 l2Lamps(vec3 A, vec3 wp, vec3 n){
   vec3 lm = lamp0(vec3(1.0), wp, n); float lk = 0.0;
   // (the drone's pool goes with the moon: near white, it lay brown on the sand in every shadow the moon threw)
   vec3 sd = wp - uSpot.xyz; lm = max(lm + vec3(-0.44, -0.23, 0.04) * uSpot.w * exp(-dot(sd.xz, sd.xz) * 0.014) * (1.0 - smoothstep(4.0, 14.0, abs(sd.y))) * (0.35 + 0.65 * max(n.y, 0.0)), 0.0); lk = max(max(lm.r, max(lm.g, lm.b)), 1e-4);
-  return A * (pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 0.55 + fire2(wp, n));
+  return A * (pow(lm / lk, vec3(1.35)) * pow(lk, 1.6) * 0.55 + fire2(wp, n) + cone2(wp, n) * (1.0 - 0.8 * fire2Near(wp)));
 }
 `;

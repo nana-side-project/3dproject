@@ -173,3 +173,8 @@ BUILT=1 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm 
 - What the round edge saves in triangles goes into more and smaller leaves. A plant's inside is filled with large dark leaves (`inside`, kusatobera), never with a closed lump: that shines like one.
 - No two plants of a kind are quite the same green: by where each stands (`M_PLANT` in models2-mat.ts, no dice).
 - While a plant's model is on its way nothing stands in its place, and then its leaves come out one by one. Today's shapes, dark lumps from afar, are drawn only if the model will not come (`Many`, models2.ts; `beside`: their far meshes).
+
+## 朝夕の葉、遠くの夜 / Leaves at a low sun, the wood by night (look 2)
+
+- Gold light on green at full strength is mustard. `l2LeafSun` / `l2LeafSky` (light2.ts) take some of the red out of a low sun for leaves alone, and give their shaded side more of the sky's cool. Whatever draws a leaf by itself uses both (`airLit2` with `trans`, `M_LEAF`).
+- The wood's haze starts at 22 m and is dark by night (sky2.ts, the swaps in `SKY2_COMMON`): nearer or paler, it lifts the blacks and the wood is grey.
