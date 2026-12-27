@@ -19,6 +19,7 @@ import { makeShoalSystem } from '../eco/shoal';
 import { makeRiders } from '../eco/riders';
 import { makeCritters } from '../eco/critters';
 import { Life2, lifeOf } from '../render/life2';
+import { School2 } from '../render/school2';
 import { makeRareEvents } from '../eco/events';
 import { Ecosystem } from '../eco/ecosystem';
 import { makeOctopi } from '../eco/octopus';
@@ -879,7 +880,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   yield* settle(items);
   yield 'rocks';
   for (const kind in items) items[kind].forEach((list, v) => { if (list.length) addInstanced(kind, v, list, group, oc.cells, light); });
-  if (light) oc.reef2 = new Reef2(group, (k) => (PALETTE as any)[k]);
+  if (light) { oc.reef2 = new Reef2(group, (k) => (PALETTE as any)[k]); oc.reef2.cells = () => oc.cells; }
   if (light) for (const m of clumps(oc.cells)) group.add(m);   // (seen from the air, a long way off: one draw for a stretch of it)
 
   // By an island the sea is far bigger than the stretch round the drone that is filled in at the start: as
@@ -1008,7 +1009,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
   oc.jacks = makeJacks(oc, 1);   // the jacks' spot on the reef's edge, where they mill or wind up into a tornado
   oc.riders = makeRiders(oc); if (oc.riders) group.add(oc.riders.group);
   oc.critters = makeCritters(oc); if (oc.critters) group.add(oc.critters.group);
-  if (light) { oc.life2 = new Life2(group); for (const l of lifeOf(oc)) oc.life2.add(l); }
+  if (light) { oc.life2 = new Life2(group); for (const l of lifeOf(oc)) oc.life2.add(l); oc.school2 = new School2(oc); }
   oc.breach = makeBreach(oc);   // whales and mantas leaping out of the sea
   oc.rare = makeRareEvents(oc);   // rare scenes, now and then   // morays, sea snakes, jellyfish   // remoras, pilot fish and trevally with the big ones
   oc.lobosVisitors = makeLobosVisitors(oc);

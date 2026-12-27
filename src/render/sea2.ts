@@ -126,12 +126,16 @@ void main(){
   #else
   float below = clamp(b0.a * 1000.0 - zs, 0.0, 12.0);
   vec4 c2 = uProj * viewMatrix * vec4(vWp + vec3(n.x, 0.0, n.z) * below * 0.3 * smoothstep(0.02, 0.25, dep) * min(1.0, d / 9.0), 1.0);   // (right before the lens less: the waves there are wide in the picture, and the floor under them went into swirls like marble)
-  vec4 b2 = mix(b0, texture2D(tRefr, c2.xy / c2.w * 0.5 + 0.5), uRefrOn); b2 = mix(b2, b0, step(b2.a * 1000.0, zs + 0.05));   // (something in front of the water: the straight view)
+  vec2 u2 = c2.xy / c2.w * 0.5 + 0.5, u3 = abs(uv * 2.0 - 1.0); u2 = mix(u2, uv, smoothstep(0.84, 1.0, max(u3.x, u3.y)));   // (at the picture's edge the straight view: past it there is nothing to bend, and the last row was drawn out into bars)
+  vec4 b2 = mix(b0, texture2D(tRefr, u2), uRefrOn); b2 = mix(b2, b0, step(b2.a * 1000.0, zs + 0.05));   // (something in front of the water: the straight view)
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
   deep = mix(deep, 60.0, past * past);
   float low = (1.0 - smoothstep(0.08, 0.36, uAirSun.y)) * smoothstep(-0.22, -0.07, uAirSun.y) * (1.0 - 0.8 * smoothstep(0.45, 1.0, uS2Sea.x));   // (low: under a low sun the sky's colours lie on the water more than the water's own)
   vec3 bed = l2Lin(b2.rgb) * mix(1.0, uS2Bed, 1.0 - exp(-dep * 2.0)); bed *= mix(vec3(1.0), vec3(1.2, 1.36, 1.48), smoothstep(0.02, 0.3, dep) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
+  // (what grows down there is told from the sand by its colour. Through more than a knee's depth of water yellow and brown came out a hard, bright
+  // green, like paint: less of the colour, a little less of the light)
+  { float bs = dot(bed, vec3(0.3, 0.55, 0.15)), grown = (1.0 - smoothstep(0.42, 0.72, bed.b / max(max(bed.r, bed.g), 1e-4))) * smoothstep(0.25, 1.1, dep) * (1.0 - uNight); bed = mix(bed, bs * vec3(1.06, 0.93, 0.80), 0.62 * grown) * (1.0 - 0.22 * grown); }
   // (corals seen from the beach: dark patches ever so sharp broke the calm of the lagoon. The further off, the more the light that
   // hangs in the water between lies over them)
   bed = mix(bed, max(bed, vec3(0.40, 0.375, 0.31) * E), 0.62 * smoothstep(8.0, 50.0, d) * smoothstep(0.15, 0.6, dep) * (1.0 - 0.5 * uNight));

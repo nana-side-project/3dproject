@@ -84,6 +84,7 @@ vec3 reefSurface(vec3 p, vec3 n, float reef, out vec3 nOut){
   vec3 col = vec3(0.0), dn = vec3(0.0);
   #ifdef SAND2
   vec2 sand2W = (vec2(vn2(p.xz * 0.043 + 9.0), vn2(p.xz * 0.037 + 31.0)) - 0.5) * 5.0, sand2X = dFdx(sand2W), sand2Y = dFdy(sand2W);
+  float sand2N = (1.0 - smoothstep(0.003, 0.012, max(length(px), length(py)))) * step(uLowFx, 0.5) * smoothstep(0.5, 0.9, n.y);
   #endif
   if (sandM > 0.01) {
     // turn the ripple field to face the current, wavering a little from place to place
@@ -99,6 +100,11 @@ vec3 reefSurface(vec3 p, vec3 n, float reef, out vec3 nOut){
     #endif
     vec3 c = vec3(0.0), dn0 = vec3(0.0);
     triSample(tSandC, tSandN, vec3(rq.x, p.y, rq.y), vec3(rx.x, px.y, rx.y), vec3(ry.x, py.y, ry.y), w, 0.3, 0.8, c, dn0, sandM);
+    #ifdef SAND2
+    // (right before a lens the picture's own points are a thumb wide: its grain once more, finer, about its mean)
+    if (sand2N > 0.0) { vec2 q = rq.yx * 1.31 + 0.37; c *= mix(vec3(1.0), textureGrad(tSandC, q, rx.yx * 1.31, ry.yx * 1.31).rgb / max(textureLod(tSandC, q, 5.0).rgb, 0.05), 0.30 * sand2N);
+      dn0.xz += (textureGrad(tSandN, q, rx.yx * 1.31, ry.yx * 1.31).yx * 2.0 - 1.0) * 0.35 * sand2N * sandM; }
+    #endif
     dn += vec3(dot(dn0.xz, vec2(cos(ra), -sin(ra))), dn0.y, dot(dn0.xz, vec2(sin(ra), cos(ra))));
     col += c * uSand * 1.4;
   }
