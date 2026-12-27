@@ -26,7 +26,7 @@ export const CROWN = { from: 50, full: 66, end: 74 };
 const STEP = [118, 235], OVER = 1.14;   // (from where the second and the third shape are used; over how much of the distance one gives way)
 // how each kind's crown sits on it: its half width (of the tree's), its middle and its half height (of the tree's height); its green
 const KIND = [[0.43, 0.70, 0.31], [0.60, 0.66, 0.30], [0.35, 0.74, 0.27], [0.64, 0.70, 0.27]];
-const TINT = [[0.165, 0.285, 0.10], [0.24, 0.335, 0.115], [0.20, 0.325, 0.115], [0.155, 0.275, 0.10]];
+const TINT = [[0.185, 0.30, 0.155], [0.255, 0.35, 0.18], [0.22, 0.335, 0.175], [0.175, 0.29, 0.155]];   // (so that in the linear light a crown far off is, mean and spread, what the made trees before it are)
 
 const VS = /* glsl */ `
 attribute vec4 aP; attribute vec4 aQ; attribute vec4 aK; uniform float uM2Zoom; uniform vec4 uCrownD; uniform vec3 uCrownK[4]; uniform vec3 uCrownC[4];
@@ -58,7 +58,7 @@ void main(){
   vec3 V = normalize(uCamPos - vWp), n = normalize(vN); vec3 c;
   // (the picture of heaped leaves, on each tuft its own piece of it; its own slopes, so that nothing twinkles)
   vec2 q = vQ + vK.w * 37.0, qx = dFdx(q), qy = dFdy(q); vec4 t;
-  t = textureGrad(tG2, vec3(q / 6.5, 5.0), qx / 6.5, qy / 6.5);
+  t = textureGrad(tG2, vec3(q / 8.5, 5.0), qx / 8.5, qy / 8.5);
   float ed = max(dot(n, V), 0.0) - 0.34 * (1.0 - t.r) + 0.02, cover = abs(vK.z) > 0.5 ? 1.0 : clamp(ed / max(fwidth(ed), 1e-3) + 0.5, 0.0, 1.0);
   if (cover < mix(0.5, 0.02, uA2C)) discard;
   vec2 sl = (t.ba - 0.502) * 2.0;
@@ -70,7 +70,7 @@ void main(){
   else {
     float leafy = smoothstep(0.18, 0.62, t.r);
     n = normalize(n - vec3(sl.x, 0.0, sl.y) * 0.9 + vec3(0.0, 0.12, 0.0)); { float s = dot(n, V); n = normalize(n + V * max(0.30 - s, 0.0)); }   // (a tuft seen from its edge is still leaves with light on them, no bright rim)
-    vec3 A = vCol * mix(vec3(1.0), vec3(1.25, 1.12, 0.85), smoothstep(0.6, 0.95, t.g) * 0.5) * (0.60 + 0.75 * t.r) * L2_LEAF;
+    vec3 A = vCol * mix(vec3(1.0), vec3(1.14, 1.10, 0.88), smoothstep(0.6, 0.95, t.g) * 0.5) * (0.22 + 1.8 * t.r * t.r + 0.3 * t.r) * L2_LEAF; A += vec3(0.085, 0.10, 0.055) * smoothstep(0.62, 0.88, t.r) * smoothstep(0.35, 0.8, lump);
     float deep = mix(0.30, 1.0, lump) * mix(0.28, 1.0, top);
     c = airLit2(A, n, vWp, 0.5, veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
     c = l2Sheen(c, n, vWp, 0.6, 0.14, veil * leafy * deep, deep);

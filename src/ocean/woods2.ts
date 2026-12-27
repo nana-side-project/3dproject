@@ -62,8 +62,8 @@ export class Woods2 {
       const T: Trunk[] = []; w.trunks(x0 + C / 2, z0 + C / 2, C * 0.72 + 2, (t) => T.push(t));
       for (const t of T) {
         if (t.x < x0 || t.x >= x0 + C || t.z < z0 || t.z >= z0 + C) continue; const h = hash(t.x * 3.7, t.z * 5.9), g = hash(t.z * 2.3, t.x * 8.1);
-        { const foot = FOOT[(t.g ?? 0) >> 1] * (t.m ? Math.hypot(t.m[0], t.m[2]) : t.h * 0.8), s = Math.min(1.5, Math.max(0.45, foot / 0.155)) * (0.88 + 0.24 * hash(t.x, t.z * 4.4));   // (as wide as its trunk: they leave it at a tenth of a metre from the middle)
-          lay(h < 0.5 ? 'ne-a' : 'ne-b', t.x, t.z, g * 6.28, s, s * (0.55 + 0.35 * g), 0.012, 1, 1); }
+        { const foot = FOOT[(t.g ?? 0) >> 1] * (t.m ? Math.hypot(t.m[0], t.m[2]) : t.h * 0.8), hau = (t.g ?? 0) >> 1 === 1, s = Math.min(1.25, Math.max(0.45, foot / 0.165)) * (0.88 + 0.24 * hash(t.x, t.z * 4.4));   // (as wide as its trunk: they leave it at a tenth of a metre from the middle; lower under the hau, whose trunks part at the ground)
+          lay(h < 0.5 ? 'ne-a' : 'ne-b', t.x, t.z, g * 6.28, s, s * (hau ? 0.42 + 0.2 * g : 0.52 + 0.3 * g), 0.012, 1, 1); }
         if (h > 0.62) { const a = g * 6.28 + 2, d = 0.9 + 0.5 * h; const x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (this.way(x, z) > 0.9 && w.clear(x, z, w.f(x, z), 0)) lay('kuzu', x, z, a, 0.65 + 0.4 * g, 0.7); }
         // (a length of dead trunk, where another tree stands so close that nobody passes between)
         for (const o of T) { const d = Math.hypot(o.x - t.x, o.z - t.z); if (d > 1.1 && d < 1.95 && (o.x > t.x || (o.x === t.x && o.z > t.z)) && h > 0.25) { lay('marota', (o.x + t.x) / 2, (o.z + t.z) / 2, -Math.atan2(o.z - t.z, o.x - t.x), Math.min(1, d / 1.7), 0.9 + 0.4 * g, 0.02, 1, 0.6); break; } }
