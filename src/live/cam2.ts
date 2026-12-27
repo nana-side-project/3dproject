@@ -361,26 +361,6 @@ export class Camera2 {
   }
 }
 
-// ---------- from the sea toward the shore ----------
-/** A short look at the shore from the sea, for the beginning of a scene by the water that is come to from far off: low over the water, the shore
- *  going off to one side with its wood, open sea at the other; whoever it is of in the picture and to be seen there. Tried a place at a time. */
-export function* shoring2(t: P3, w: World2, top: (x: number, z: number) => number, amp: (x: number, z: number) => number): Generator<undefined, (Shot2 & { score: number; parts: Record<string, number> }) | null> {
-  const land = new Land(w, t.x, t.z), T = [3, 6, 9, 13, 18, 24, 32, 42, 56, 75, 100]; let best: (Shot2 & { score: number; parts: Record<string, number> }) | null = null; const sun = w.sun;
-  for (const d of [12, 16, 21, 27]) for (let k = 0; k < 24; k++) {
-    const a = k / 24 * TAU, x = t.x + Math.sin(a) * d, z = t.z + Math.cos(a) * d; yield; if (!land.has(x, z) || w.h(x, z) > -0.8) continue;
-    const y = top(x, z) + 1.5 + amp(x, z); if (!openView(w, { x, y, z }, t) || [0.4, 0.6, 0.75, 0.88].some((f) => land.h(x + (t.x - x) * f, z + (t.z - z) * f) > y + (t.y - y) * f - 0.1)) continue; const fov = 46, hw = Math.atan(Math.tan(fov * Math.PI / 360) * 16 / 9);
-    for (const side of [-0.42, 0, 0.42]) {   // (whoever it is at the third to the one side, in the middle, or at the other third)
-      const yaw = a + Math.PI + side * hw, at: number[] = [], tall: number[] = [];
-      for (const u of COLS) { const b = yaw + Math.atan(u * Math.tan(hw)); let l = 200, h = 0; for (const q of T) { const X = x + Math.sin(b) * q, Z = z + Math.cos(b) * q, g = land.h(X, Z); if (g > 0.35) { l = q; for (const e of [4, 10, 18]) { const o = land.over(X + Math.sin(b) * e, Z + Math.cos(b) * e), g2 = land.h(X + Math.sin(b) * e, Z + Math.cos(b) * e); if (o > -1e8) h = Math.max(h, o - g2); } break; } } at.push(l); tall.push(h); }
-      const n = COLS.length, shore = at.filter((l) => l < 100).length / n, wood = tall.filter((h) => h > 3).length / n, near = Math.min(...at), L = at.slice(0, 5).reduce((s, l) => s + Math.log(l), 0) / 5, R = at.slice(5).reduce((s, l) => s + Math.log(l), 0) / 5; if (near < 7 || shore < 0.35) continue;
-      const light = sun && sun.y > 0.02 ? Math.max(0, -Math.cos(turn(yaw, Math.atan2(sun.x, sun.z)))) : 0.5, seen = 1 - smooth(12, 34, d);
-      const score = 1.2 * Math.min(1, Math.abs(L - R) / 0.9) + 1.1 * Math.min(1, wood / 0.6) + 0.8 * (1 - smooth(14, 40, near)) - 0.8 * smooth(0.85, 1, shore) + 0.5 * light + 0.7 * seen;
-      if (!best || score > best.score + 1e-9) best = { x, y, z, yaw: yaw + Math.PI, pitch: 0.075, fov, score, parts: { along: Math.abs(L - R), wood, near, shore, light, seen, d } };
-    }
-  }
-  return best;
-}
-
 // ---------- the house, and the places' fixed cameras (fixed.ts) ----------
 /** Dot's house as upright cylinders, to look past and stand clear of: its walls up to the eaves, its roof over them. (Nothing
  *  that walks needs it so: solids.ts has its walls as it is built.) half: half its width and depth; eave: how high they are. */
@@ -430,7 +410,7 @@ export function* placing2(t: { x: number; y: number; z: number; r: number }, w: 
     const across = (q: { x: number; z: number }) => { const e = q.x - x, g = q.z - z; return Math.abs((-cy * e + sy * g) / Math.max(0.5, sy * e + cy * g)) / tw; }, to = Math.hypot(t.x - x, t.z - z);
     if (to < t.r + 3 || across(t) + t.r / to / tw > 0.96 || (ly + tall * 0.6 - y) / to - Math.tan(pitch) > th * 0.96 || aims.some((q) => across(q) > 0.92)) continue;
     let hid = 0, bushy = 0; const about = land.about(x, z, 17);
-    for (const [u, v] of low ? [[0, 0.35], [0, 0.12], [-t.r * 0.45, 0.15], [t.r * 0.45, 0.15], [-t.r * 0.9, 0.2], [t.r * 0.9, 0.2]] : [[0, tall * 0.95], [0, tall * 0.45], [-t.r * 0.8, tall * 0.4], [t.r * 0.8, tall * 0.4]]) { const X = t.x - cy * u, Z = t.z + sy * u, Y = t.y + v; if (rest.some((s) => s.kind === 'trunk' && through(x, y, z, X, Y, Z, s, t.r))) hid += 0.6; for (const s of about) if (through(x, y, z, X, Y, Z, low && s.y1 - s.y0 > 2.5 ? { ...s, r: 0.25 } : s, low ? 0.3 : t.r)) bushy += low ? 0.6 : 0.35; }
+    for (const [u, v] of low ? [[0, 0.35], [0, 0.12], [-t.r * 0.45, 0.15], [t.r * 0.45, 0.15], [-t.r * 0.9, 0.2], [t.r * 0.9, 0.2]] : [[0, tall * 0.95], [0, tall * 0.45], [-t.r * 0.8, tall * 0.4], [t.r * 0.8, tall * 0.4]]) { const X = t.x - cy * u, Z = t.z + sy * u, Y = t.y + v; if (rest.some((s) => s.kind === 'trunk' && through(x, y, z, X, Y, Z, s, t.r))) hid += 0.6; for (const s of about) if (through(x, y, z, X, Y, Z, !low ? s : s.y1 - s.y0 > 2.5 ? { ...s, r: 0.25 } : { ...s, r: s.r + 0.1, y1: s.y1 + 0.3 }, low ? 0.3 : t.r)) bushy += low ? 0.9 : 0.35; }
     for (const q of aims) { const Y = w.h(q.x, q.z) + 0.6; if (near.some((s) => (own(s) || s.kind === 'trunk') && through(x, y, z, q.x, Y, q.z, s, 0.6))) hid += 1.2; for (const s of about) if (through(x, y, z, q.x, Y, q.z, s, 0.4)) bushy += 0.4; }
     let sea = 0, sky = 0, close = 0, n50 = 0; const side = [0, 0];
     for (const u of COLS) for (const v of ROWS) {
@@ -446,7 +426,7 @@ export function* placing2(t: { x: number; y: number; z: number; r: number }, w: 
     const S = [side[0] / 12, side[1] / 12], frame = Math.min(1, Math.max(S[0], S[1]) * 1.5) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3));
     // (the raft before the sea, not beside it: past it the ground is soon under water)
     let back = 0; if (low) for (const u of [-1.2, 0, 1.2]) for (const q of [7, 11, 16]) if (land.h(t.x - cy * u + (t.x - x) / to * q, t.z + sy * u + (t.z - z) / to * q) < -0.05) back += 1 / 9;
-    const score = 1.6 * back + (low ? 2.8 * Math.min(1, sea / n50 / 0.24) : 1.4 * Math.min(1, sea / n50 / 0.1)) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d + face + 0.6 * frame - Math.min(0.8, bars);
+    const score = 1.6 * back + (low ? 2.8 * Math.min(1, sea / n50 / 0.24) : 1.4 * Math.min(1, sea / n50 / 0.1)) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(low ? 4 : 2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d + face + 0.6 * frame - Math.min(0.8, bars);
     yield;
     const got: Placed2 = { parts: all && { sea: sea / n50, sky: sky / n50, close: close / n50, hid, bushy, face, frame, bars }, x, y, z, ang: a, off: 0, el: 0, dist: d, lx: cx, ly, lz: cz, fov, score }; all?.push(got);
     if (!best || score > best.score + 1e-9) best = got;

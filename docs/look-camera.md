@@ -75,9 +75,9 @@ Blades of the screw pines hang to a resident's chest: the beach's own trees, and
 
 A pose of its own too (`placing2(…, low)`): 4.6 to 6.4 m off, 1.15 to 2 m up, the sea behind it before all else. The pose kept in the browser stays today's. For a dawn or a sunset that today's camera has in its picture and the low one has not, today's is used.
 
-## The shore from the sea
+## The shore from the sea: tried, and left out
 
-A scene by the water that is come to through the sky's picture may begin with five seconds from the sea (`shoring2`, `cam2Coast`): 12 to 27 m out, low over the water, whoever it is of in the picture on the shore. Not more than once in ten minutes, not while a line is said or two talk, only if a good place was found during the bridge. The programme does not know of it: number, words and length are the resident's own.
+A short look at the shore from the water makes one of the best pictures of the island. As the beginning of a scene it does not serve: from 12 to 27 m out, whoever the scene is of could be seen at 2 of 53 places round the shore, and neither view was good; from further off the picture names somebody who is not in it. It wants a camera of its own in the programme (05, the sea: MULTICAM.md), not the rig.
 
 ## Several at once (`scene2.ts`)
 

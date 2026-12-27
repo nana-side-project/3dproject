@@ -16,10 +16,9 @@
 //   P one that dives and comes up: one cut down and one up, none for a bob; at once right when it comes on the air
 //   Q a screw pine's blades hanging across its face, clear of the cylinder the plant is left out by: from another side
 //   R the raft on the beach: low and near, the sea behind it, no tree or bush before it
-//   S the shore from the sea: the lens over the water, the shore off to one side, the one it is of in the picture
 //   J a low roof before the lens, a stone wall by the feet: the picture from another side, nothing of either across the resident
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/cam2-check.ts
-import { Camera2, FLOOR, hearthSolids, HOLD, placing2, shoring2, SURFACE, turn, wallSolids, Wet2, type World2 } from '../src/live/cam2';
+import { Camera2, FLOOR, hearthSolids, HOLD, placing2, SURFACE, turn, wallSolids, Wet2, type World2 } from '../src/live/cam2';
 import { REST2, Stage2, type Ask } from '../src/live/scene2';
 import type { Solid, Who } from '../src/live/fleet';
 import { leafCells, leafVeil } from '../src/ocean/hanging';
@@ -89,7 +88,5 @@ const swimmer = (y = -1.8, head = 0) => ({ ...who(head), id: 'kame', pos: { x: 0
 { const beach = (x: number) => (x > 0 ? Math.max(-3, 0.9 - x * 0.12) : Math.min(2.4, 0.9 - x * 0.08)), wood: any[] = []; for (let k = 0; k < 14; k++) wood.push({ x: -7 - (k % 3), z: k * 2.2 - 15, y0: 1, y1: 8, r: 2 }); wood.push({ x: 1.5, z: 3, y0: 0.5, y1: 1.9, r: 0.9 }); const w = world({ h: beach, plants: () => [wood], over: (x) => (x < -5 ? 8 : -1e9) }), t = { x: 1, y: beach(1), z: 0, r: 0.9 };
   let e: any, q: any; const g = placing2(t, w, 0.9, [], null, undefined, true); while (!(e = g.next()).done); q = e.value; const d = q && Math.hypot(q.x - t.x, q.z - t.z), h = q && placing2(t, w, 0.9, [], null, undefined, true); let same: any; if (h) while (!(same = h.next()).done);
   want('R the raft: low and near, the sea behind it', !!q && d > 3.9 && d < 6.6 && q.y - t.y < 2.2 && beach(q.x) > 0.1 && q.lx - q.x > 0.4 * d && JSON.stringify(same.value) === JSON.stringify(q), q && `${d.toFixed(1)} m off, ${(q.y - t.y).toFixed(2)} m up`); }
-{ const shore = (x: number, z: number) => (x < 3 + z * 0.35 ? 1.2 : -2.5), w = world({ h: shore, over: (x, z) => (x < -3 + z * 0.35 ? 9 : -1e9) }), t = { x: 0, y: 2, z: 0 }; let e: any; const g = shoring2(t, w, () => 0.1, () => 0.05); while (!(e = g.next()).done); const q = e.value, off = q && Math.abs(turn(Math.atan2(t.x - q.x, t.z - q.z), q.yaw + Math.PI)), inland = shoring2({ x: -400, y: 2, z: 0 }, w, () => 0.1, () => 0.05); let i: any; while (!(i = inland.next()).done);
-  want('S the shore from the sea; none for one far inland', !!q && shore(q.x, q.z) < -0.8 && q.y > 0.1 + SURFACE && q.y < 2.5 && off < Math.atan(Math.tan(q.fov * Math.PI / 360) * 16 / 9) && i.value === null, q && `${q.parts.d} m off, ${q.y.toFixed(2)} m up, ${(off * deg).toFixed(0)}° from the middle, score ${q.score.toFixed(2)}`); }
 want('no chance drawn by any of it', drawn === 0, drawn);
 console.log(bad ? `FAIL (${bad})` : 'all ok'); process.exit(bad ? 1 : 0);
