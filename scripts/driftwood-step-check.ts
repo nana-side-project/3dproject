@@ -4,6 +4,7 @@
 //  1 every log on the shore, for each resident: the same answer all the way round it — a wall from every side, or from none
 //  2 Kamemaru past that log and the one by (292, 44), up the slope and down it, at mean sea level, the year's lowest water and the highest: there, never a
 //    minute without getting 1.5 m on
+//  4 Rakko afloat over a log that lies under the water at the highest tide, not held by it: there
 //  3 the others across the same log, Dot and Rakko with a log in their arms too: there
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/driftwood-step-check.ts
 import './node-land';
@@ -61,6 +62,7 @@ const past = [[268, 42, 230, 10], [265.5, 39.5, 239.1, 23], [263.8, 39.1, 257.7,
 for (const [h, tide] of [[0, 'mean sea'], [-1.04, 'low water'], [0.91, 'high water']] as const) {
   sea = h; for (const legs of h ? past.slice(1, 4) : past) want(`2 ${tide}, Kamemaru`, legs, send('kame', legs));
 }
+sea = 0.91; for (const legs of [[245.1, -623.0, 237.9, -628.7], [244.9, -622.9, 237.9, -628.7]]) want('4 high water, Rakko afloat', legs, send('rakko', legs, { wet: true }));
 sea = 0;
 for (const [who, holding] of [['dot', ''], ['dot', 'wood'], ['lantern', ''], ['rakko', ''], ['rakko', 'wood']]) want(`3 ${who}${holding ? ' with a log' : ''}`, past[3], send(who, past[3], { holding, hour: who === 'lantern' ? 17 : 11 }));   // (Lantern in the evening: in the morning it goes off to something of its own at once)
 console.log(bad ? `FAIL ${bad}` : 'PASS');

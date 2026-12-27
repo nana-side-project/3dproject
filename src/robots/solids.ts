@@ -12,7 +12,7 @@
 export type SolidKind = 'trunk' | 'rock' | 'driftwood' | 'post' | 'bench' | 'shelf' | 'pile' | 'fire';
 export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number; g?: number }   // (g: the ground under it, for what lies on a slope: hit, below)
 /** A body: radius r (m, with what it carries), standing y0..y1, stepping over anything no higher than step above its feet — or, where the solid gives its ground (g), above that. */
-export interface Body { r: number; y0: number; y1: number; step: number }
+export interface Body { r: number; y0: number; y1: number; step: number; /** afloat: what lies under it is measured from the water it is on */ afloat?: boolean }
 /** Solids within rad of (x, z), handed to out (a source may be the forest's trees, worked out cell by cell as asked). */
 export type SolidSource = (x: number, z: number, rad: number, out: (s: Solid) => void) => void;
 
@@ -45,7 +45,7 @@ export class Solids {
   hit(x: number, z: number, b: Body, fy: number): Solid | null {
     let got: Solid | null = null, worst = 0;
     this.each(x, z, b.r + 1.5, (s) => {
-      const at = s.g ?? fy; if (s.y1 <= at + b.step || s.y0 >= at + b.y1) return;   // (low enough to step over; or overhead)
+      const at = s.g === undefined ? fy : b.afloat ? Math.max(s.g, fy) : s.g; if (s.y1 <= at + b.step || s.y0 >= at + b.y1) return;   // (low enough to step over; or overhead)
       const d = Math.hypot(s.x - x, s.z - z), over = s.r + b.r - d;
       if (over > worst) { worst = over; got = s; }
     });

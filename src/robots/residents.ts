@@ -3506,7 +3506,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // by something built round it — may still step out). Held up, it edges round it, the way that still gets
     // it nearer; with no way round, it stops, and thinks again of the way from here.
     if (!fast && step > 0) {
-      const over = (x: number, z: number) => { const h = solids.hit(x, z, B, feet(x, z)); return h ? h.r + B.r - Math.hypot(h.x - x, h.z - z) : 0; };
+      const Bw = r.wet ? { ...B, afloat: true } : B;   // (one afloat goes over a log that lies under the water, at a high tide)
+      const over = (x: number, z: number) => { const h = solids.hit(x, z, Bw, feet(x, z)); return h ? h.r + B.r - Math.hypot(h.x - x, h.z - z) : 0; };
       const now = over(r.pos.x, r.pos.z);
       if (over(nx, nz) > now + 1e-4) {
         let best = -1, bx = 0, bz = 0;
