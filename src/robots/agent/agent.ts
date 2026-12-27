@@ -15,6 +15,12 @@ export interface TrialEvent { kind: 'start' | 'result'; result?: 'confirmed' | '
 
 export interface Habit { (options: Option[], a: Agent): { text: string; why: string; plan: string[] } | null }
 
+/** Always about, and never news. */
+const EVERYDAY = ['place', 'friend', 'plot', 'young-tree'];
+/** Which one of its kind counts as another sight: driftwood, shells and stones are each one kind of thing, however many;
+ *  what nobody knows is a thing of its own each time it washes up, told by where it lies (one lies there at a time). */
+const which = (o: Observation) => (o.kind === 'unknown' ? `${Math.round(o.x)},${Math.round(o.z)}` : '');
+
 const FAIL: Outcome[] = ['gone', 'no way', 'blocked', 'nowhere to stand', 'unavailable', 'timeout', 'refused'];
 
 export class Agent {
@@ -22,6 +28,11 @@ export class Agent {
   results: ActionResult[] = [];
   knowledge: Knowledge[] = [];
   seen = new Map<string, Observation>();
+  /** what it has once noticed, by kind (and which one: `which`): kept when the things themselves are gone or forgotten,
+   *  and through a save, so that the same thing is news once */
+  noticed = new Map<string, string>();
+  /** something new has come into view that it has not yet stopped for, nor chosen a step with its mind on: worth stopping for, once */
+  struck = false;
   /** why it should stop and think, if it should ('' : get on with it) */
   why = 'まだ何も決めていない';
   /** Who told it of what (by the thing's id), to know when something heard turned out to be of use. */
@@ -48,23 +59,34 @@ export class Agent {
 
   private id(p: string) { return `${this.who}-${p}${++this.n}`; }
 
-  /** What its eyes give it this moment: kept, by id, as the last time it saw each thing. Something of a kind it
-   *  has never seen before is a reason to stop and think. */
+  /** What its eyes give it this moment: kept, by id, as the last time it saw each thing. Something it has never noticed
+   *  before is a reason to stop and think. True: there was something new. */
   look(obs: Observation[]) {
-    const kinds = new Set([...this.seen.values()].map((s) => s.kind)), first = this.seen.size === 0;
+    const first = this.seen.size === 0; let fresh = false;
     for (const o of obs) {
-      if (!first && !kinds.has(o.kind) && !['place', 'friend', 'plot', 'young-tree'].includes(o.kind)) this.why ||= `はじめて見るもの：${o.label}`;
-      kinds.add(o.kind); this.seen.set(o.id, o);
+      if (this.notice(o) && !first) { this.why ||= `はじめて見るもの：${o.label}`; fresh = true; }
+      this.seen.set(o.id, o);
     }
+    if (fresh) this.struck = true;
+    return fresh;
   }
-  /** Something new has come into view while it was busy: worth stopping for. */
-  get struck() { return this.why.includes('はじめて'); }
+  /** Is this news to it? (and from now on it is not) */
+  private notice(o: Observation) {
+    if (EVERYDAY.includes(o.kind) || this.noticed.get(o.kind) === which(o)) return false;
+    this.noticed.set(o.kind, which(o)); return true;
+  }
+  /** Its mind has had its rest since it was last asked. (Not the longer rest after no answer: there it gets on by habit,
+   *  and what it sees is not put off for minutes.) */
+  private rested(wall: number) { return wall - this.lastCall > (MINDS[this.who]?.minGapS ?? 0) * 1000; }
+  /** Does it stop what it is on for what it has seen? Once for it, and not before its mind can be asked about it. */
+  stops(wall: number) { if (!this.struck || !this.rested(wall)) return false; this.struck = false; return true; }
   forget(id: string) { this.seen.delete(id); }
   /** Something another told it: kept as heard (not as seen), from whom — and a reason to think. */
   hear(o: Observation, from: string, text: string, now: number) {
     this.heardFrom.set(o.id, from);
     const mine = this.seen.get(o.id);
     if (!mine || mine.at < o.at) this.seen.set(o.id, { ...o, from });
+    this.notice(o);   // (told of it: no surprise when it comes to see it)
     this.knowledge.push({ id: this.id('k'), text, source: 'heard', at: now });
     this.out.diary.push(`聞いた：${text}`);
     this.why ||= `話を聞いた：${text}`;
@@ -82,6 +104,7 @@ export class Agent {
    *  to do: the body's own habits carry on). */
   next(options: Option[], input: () => BrainInput, now: number, wall: number): string | 'ponder' | null {
     const set = MINDS[this.who];
+    if (this.rested(wall)) this.struck = false;   // (what it has just seen, it knows as it chooses: the step it takes now is not stopped for that)
     // thinking under way: wait for it, a little, then get on by habit
     if (this.thinking) {
       if (!this.thinking.done && wall - this.thinking.since < (set?.ponderMaxS ?? 8) * 1000) return 'ponder';
@@ -186,11 +209,15 @@ export class Agent {
     return r;
   }
 
-  save() { return { goal: this.goal, results: this.results.slice(-30), knowledge: this.knowledge.slice(-60), seen: [...this.seen.values()].slice(-80), n: this.n, values: this.values.save() }; }
+  save() { return { goal: this.goal, results: this.results.slice(-30), knowledge: this.knowledge.slice(-60), seen: [...this.seen.values()].slice(-80), noticed: [...this.noticed], n: this.n, values: this.values.save() }; }
   load(s: any) {
     if (!s || typeof s !== 'object') return;
     this.goal = s.goal ?? null; this.results = Array.isArray(s.results) ? s.results : []; this.knowledge = Array.isArray(s.knowledge) ? s.knowledge : [];
-    this.seen = new Map((Array.isArray(s.seen) ? s.seen : []).map((o: Observation) => [o.id, o])); this.n = Number.isSafeInteger(s.n) ? s.n : 0;
+    this.seen = new Map((Array.isArray(s.seen) ? s.seen : []).map((o: Observation) => [o.id, o]));
+    this.noticed = new Map(); this.struck = false;
+    for (const o of this.seen.values()) this.notice(o);   // (a save from before this was kept: what it remembers seeing)
+    if (Array.isArray(s.noticed)) for (const e of s.noticed) if (Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string') this.noticed.set(e[0], e[1]);
+    this.n = Number.isSafeInteger(s.n) ? s.n : 0;
     this.values.load(s.values);
     this.why = this.goal ? '' : 'まだ何も決めていない';
   }
