@@ -131,12 +131,28 @@ def roots():
     root = ss(.25, .8, blur(im, 1.)) * bury; h = hh * bury + 2.2 * lo + .25 * noise(30, .8, 200, seed=74) * root
     save('g2_roots', np.clip(ss(.3, 1.9, noise(2, 1.5, 40, seed=75)), 0, 1), root, h, .5, 78)
 
-# ---- dug soil, 1.2 m across: ridges a hand apart, clods
+# ---- dug soil, 1.2 m across: earth turned with a digging stick and left to dry. Clods from a thumb's to half a hand's width, broken with
+# flat faces and lying on one another over crumbs, a few stones, straw and dead root. (Its rows are the plot's own shape: ocean/ground-bits.ts)
 def soil():
-    y = np.mgrid[0:N, 0:N][0] / N; w = noise(2, 1.8, 16, seed=81); c = noise(10, .9, 60, seed=82); f = noise(40, .5, seed=83)
-    ridge = .5 + .5 * np.cos(2 * np.pi * (y * 4) + .55 * w); clod = np.abs(c) ** .7
-    h = 15 * ridge + 3.4 * clod + 1.5 * noise(24, .7, 160, seed=84) + .5 * f
-    lum = np.clip(.40 + .10 * ridge + .040 * clod + .035 * f + .02 * w, 0, 1); save('g2_soil', lum, np.clip(.4 + .12 * w + .08 * c, 0, 1), h, .5)
+    px = N / 1.2; w = noise(2, 1.8, 16, seed=81); c = noise(14, .8, 80, seed=82); f = noise(60, .5, seed=83)
+    L = np.clip(.34 + .030 * c + .035 * f + .015 * w, .1, .7); T = np.clip(.30 + .10 * w + .05 * f, 0, 1); H = 2.2 * c + .7 * f
+    def clod(r, i, n):
+        old = i / n; R = (.0045 + .021 * r.random() ** 3.2 * (.35 + .65 * old)) * px; e = r.uniform(.68, 1); ph = r.uniform(0, 6.28, 3); stone = r.random() < .035; tone = (.38 + .13 * old) * r.uniform(.84, 1.17); hue = r.uniform(.1, .75)
+        fa = r.uniform(0, 6.28, 5); ft = r.uniform(.15, .85, 5); fo = r.uniform(.42, .95, 5)      # (its broken faces: planes cut off a dome)
+        def g(u, v):
+            v = v / e; th = np.arctan2(v, u); rim = R * (1 + (.03 if stone else .13) * np.sin(3 * th + ph[0]) + (.02 if stone else .08) * np.sin(5 * th + ph[1]) + (0 if stone else .05) * np.sin(9 * th + ph[2])); q = np.hypot(u, v) / rim
+            m = np.clip((1 - q) * R * .8 + .5, 0, 1); d = np.sqrt(np.clip(1 - np.minimum(q, 1) ** 2, 0, 1))
+            if not stone:
+                for a, t, o in zip(fa, ft, fo): d = np.minimum(d, o - t * (u * np.cos(a) + v * np.sin(a)) / R * .8)
+            d = np.clip(d, 0, 1); return m, (tone + .09 if stone else tone) * (.60 + .55 * d), np.full_like(u, .08 if stone else hue), R * .85 * d
+        return dict(r=R * 1.45 + 2, a=r.uniform(0, 6.28), f=g, up=.6)
+    def straw(r, i, n):
+        ln = r.uniform(.010, .040) * px; wd = r.uniform(.7, 1.7); k = r.uniform(-.006, .006); tone = r.uniform(.50, .66)
+        def g(u, v): v = v - k * u * u; m = np.clip(wd - np.abs(v) + .5, 0, 1) * (np.abs(u) < ln); return m, np.full_like(u, tone), np.full_like(u, .9), np.full_like(u, wd)
+        return dict(r=ln + 4, a=r.uniform(0, 6.28), f=g, up=.5)
+    L, T, H = shapes(5200, lambda r, i, n: straw(r, i, n) if r.random() < .018 else clod(r, i, n), 85, L, T, H)
+    H = blur(H, .8); cav = H - blur(H, 12); L = L * (1 + .05 * f) * np.clip(1 + .045 * cav, .45, 1.25)      # (deep between the clods it is dark)
+    save('g2_soil', np.clip(L * .48 / L.mean(), 0, 1), np.clip(T * .4 / T.mean(), 0, 1), H, .42)
 
 # ---- the crowns of the forest from above, 9 m across: heaps of leaves with dark gaps. light: open to the sky; hue: young leaf
 def crowns():
