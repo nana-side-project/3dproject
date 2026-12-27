@@ -1,0 +1,16 @@
+import './node-land';
+import * as THREE from 'three';
+let sim = Date.parse('2026-11-12T08:00:00+09:00'); Date.now = () => sim;
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
+const { mulberry32 } = await import('../src/core/math'); Math.random = mulberry32(2);
+const { loadLand } = await import('../src/ocean/land'); const { DOTWORLD } = await import('../src/data/locations');
+const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far);
+const { buildOcean } = await import('../src/ocean/build');
+const fakeEl = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }), addEventListener() {}, removeEventListener() {} });
+Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: fakeEl, createElementNS: fakeEl, getElementById: () => null } });
+const O: any = buildOcean(loc), R = O.residents, cam = new THREE.Vector3(0, 50, 0), G = R.pierHost.G; R.setBrain(null);
+const T = R.solids; console.log(Object.keys(R).join(' '));
+sim += 1000; R.update(1, sim, cam);
+for (const r of R.list) console.log(r.id, r.sp.home, r.sp.range, JSON.stringify(R.bodies?.[r.id] ?? R.body?.(r) ?? ''));
+export { R, G, sim };

@@ -1,0 +1,92 @@
+// Headless check (places one could not get out of, or to; shore-edge.md and notice-once.md, 12/26). On the island as built:
+//  1 Kamemaru at (359.8, 83.6) and Lantern at (202, -599), among trunks, sent far off: the way planned on the usual grid led
+//    between two trunks too close for them, and planned again it was the same, a hundred times running. They must be on their
+//    way within a minute, walking all of it — no step longer than their legs make
+//  2 Rakko, a shell in its arms, its pile walled round: given up on, and not chosen again at once; what it carries set down;
+//    something else done; few lines in its diary, not one a frame. The wall gone: a shell on the pile again within the hour
+//  3 the same with a mind that always wants the pile: it is shown the step, not ready, and why; and chooses again only later
+//  4 the seat at the fire walled round as they gather: Kamemaru goes for it a few times, not every frame, and does something
+//    else; opened, it is there in the time the ten minutes and the walk take
+//  5 shut in between four posts: its three tries over, it walks out between them a step at a time, not put down outside
+//  6 Rakko tells Dot where a log is only when Dot is near enough to be reached before it gives up
+// Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
+import './node-land';
+import * as THREE from 'three';
+
+let sim = Date.parse('2026-11-12T10:00:00+09:00'); Date.now = () => sim;
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
+const { mulberry32 } = await import('../src/core/math'); Math.random = mulberry32(2);
+const { loadLand } = await import('../src/ocean/land');
+const { DOTWORLD } = await import('../src/data/locations');
+const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far);
+const { buildOcean } = await import('../src/ocean/build');
+const fakeEl = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }), addEventListener() {}, removeEventListener() {}, setAttribute() {}, style: {} });
+Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: fakeEl, createElementNS: fakeEl, getElementById: () => null } });
+const R: any = buildOcean(loc).residents, cam = new THREE.Vector3(0, 50, 0), G = R.pierHost.G, of = (id: string) => R.list.find((r: any) => r.id === id); R.setBrain(null);
+
+let bad = 0;
+const want = (what: string, ok: boolean, got: unknown = '') => { if (!ok) bad++; console.log(`${what}: ${got} ${ok ? 'ok' : 'FAIL'}`); };
+/** On to the next hr o'clock (JST), nothing lived between. */
+const clock = (hr: number) => { const d = new Date(sim + 9 * 3.6e6); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + (hr - 9) * 3.6e6; while (t < sim) t += 86400e3; sim = t; };
+const rest = (q: any) => { q.talk = q.resume = undefined; q.task = { kind: 'wander', x: q.pos.x, z: q.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true }; };
+/** who, put at (x, z) with nothing in mind; the others at home, out of its way. */
+const put = (who: string, x: number, z: number, holding = '') => {
+  const r = of(who); for (const q of R.list) if (q !== r) { q.pos.set(q.sp.home[0], G(...(q.sp.home as [number, number])), q.sp.home[1]); q.path = q.goal = undefined; rest(q); }
+  r.talk = r.resume = r.path = r.goal = r.went = undefined; r.task = null; r.pos.set(x, G(x, z), z); r.blocked = r.under = r.head = 0; r.wet = G(x, z) < 0.05; r.holding = holding;
+  for (const k of ['noWay', 'heldUp', 'shut', 'lastPlan', 'search', 'wedged', 'freeing', 'roundAt']) r.mo[k] = undefined; r.mo.bad = []; return r;
+};
+let longest = 0;
+const step = (r: any, dt: number) => { const x = r.pos.x, z = r.pos.z; sim += dt * 1000; for (const q of R.list) { q.battery = 1; q.hunger = q.sleepy = 0.1; } R.update(dt, sim, cam); longest = Math.max(longest, Math.hypot(r.pos.x - x, r.pos.z - z) / dt); };
+const P = R.places().pit, seat = (who: string) => { const a = R.list.indexOf(of(who)) / 4 * 6.28 + 0.6; return [P.x + Math.cos(a) * 1.7, P.z + Math.sin(a) * 1.7] as [number, number]; };
+const wall = (x: number, z: number, rad: number) => { const out: any[] = []; for (let a = 0; a < 6.28; a += 0.5 / rad) { const s = { kind: 'rock', x: x + Math.cos(a) * rad, z: z + Math.sin(a) * rad, r: 0.45, y0: -9, y1: 9 }; R.solids.add(s); out.push(s); } return () => { for (const s of out) s.y0 = s.y1 = -99; }; };
+
+for (const [who, hr, x, z] of [['kame', 11, 359.8, 83.6], ['kame', 11, 360, 83.3], ['lantern', 22, 202, -599], ['lantern', 22, 202.1, -598.8]] as [string, number, number, number][]) {
+  clock(hr); const r = put(who, x, z), [tx, tz] = seat(who); longest = 0;
+  const t = r.task = { kind: 'wander', x: tx, z: tz, act: 'look', dur: 50, t: 0, arrived: false } as any; let s = 0;
+  while (s < 60 && r.task === t && Math.hypot(r.pos.x - x, r.pos.z - z) < 6) { s += 0.05; step(r, 0.05); }
+  const d = Math.hypot(r.pos.x - x, r.pos.z - z);
+  want(`1 ${who} at (${x}, ${z}), to the fire: on its way within a minute, no jump`, d >= 6 && r.task === t && longest < 1.5, `${d.toFixed(1)} m off after ${s.toFixed(0)} s${r.task === t ? '' : ', given up'}, at most ${longest.toFixed(2)} m a second`);
+}
+
+const lines = (r: any, from: number, what: RegExp) => r.diary.filter((e: any) => e.at > from && what.test(e.text)).length;
+for (const mind of [false, true]) {
+  const n = mind ? '3' : '2'; clock(10); const r = put('rakko', -89, -186.5, 'shell'), home = r.sp.home, from = sim, open = wall(home[0] + 2, home[1] + 1, 4.5);
+  let asked = 0, told = '';
+  R.setBrain(mind ? async (i: any) => { if (i.who !== 'rakko') return null; asked++; const p = i.options.find((o: any) => o.id === 'pile:beach'); if (p?.ready === false && i.now.holding === 'shell') told ||= p.needs; const ok = i.options.filter((o: any) => o.ready !== false).map((o: any) => o.id); return { goal: { text: '貝殻を並べたい', why: '貝殻がある' }, plan: [ok.find((k: string) => k === 'pile:beach') ?? ok.find((k: string) => /^(putdown|groom|float|wander)/.test(k)) ?? ok[0]] }; } : null);
+  let down = false; const kinds = new Set<string>();
+  for (let s = 0; s < 3000; s++) { step(r, 1); await Promise.resolve(); await Promise.resolve(); down ||= !r.holding; if (r.task?.arrived) kinds.add(r.task.kind); }
+  const all = r.diary.filter((e: any) => e.at > from).length, pile = lines(r, from, /^貝殻を浜の山に並べる$/);
+  want(`${n} the pile walled round, ${mind ? 'a mind that wants it' : 'by habit'}: fifty minutes on, chosen a few times, a line or two each time`, pile >= 1 && pile <= 6 && all < 120, `chosen ${pile} times, ${all} lines in all`);
+  want(`${n} the shell set down, something else done`, down && [...kinds].some((k) => !['pile', 'putdown', 'ponder'].includes(k)), `${down ? 'set down' : 'still held'}; ${[...kinds].join(', ')}`);
+  if (mind) want('3 the step shown to it, not ready, and why', /道/.test(told), told || 'not told');
+  open(); const shells = r.stats.shells; let s = 0; if (!r.holding) { r.holding = 'shell'; }
+  while (s < 5400 && r.stats.shells === shells) { step(r, 1); s++; await Promise.resolve(); await Promise.resolve(); if (!r.holding && r.stats.shells === shells) r.holding = 'shell'; }
+  want(`${n} the wall gone: a shell on the pile within the hour and the walk`, r.stats.shells > shells, `${(s / 60).toFixed(0)} min`);
+}
+R.setBrain(null);
+
+{
+  clock(18.9); const r = put('kame', P.x + 22, P.z + 4), [x, z] = seat('kame'), open = wall(x, z, 1.9), t0 = sim; let tries = 0, was: any = null, meet = 0; const other = new Set<string>();
+  while (sim - t0 < 3 * 3.6e6 && r.task?.kind !== 'fire') step(r, 1);
+  while (meet < 1500) { step(r, 1); meet++; if (r.task !== was) { was = r.task; if (r.task?.kind === 'fire') tries++; else if (r.task) other.add(r.task.kind); } }
+  want('4 the seat at the fire walled round: gone for a few times in 25 minutes, not every frame, and something else done', tries >= 1 && tries <= 12 && other.size > 0, `${tries} times; ${[...other].join(', ') || 'nothing else'}`);
+  open(); let s = 0; while (s < 1500 && !(r.task?.kind === 'fire' && r.task.arrived)) { step(r, 1); s++; }
+  want('4 opened: at the fire in ten minutes and the walk', r.task?.kind === 'fire' && r.task.arrived, `${(s / 60).toFixed(1)} min`);
+}
+{
+  clock(11); const x = 60, z = -120, r = put('dot', x, z), posts = [0, 1, 2, 3].map((k) => { const a = k * Math.PI / 2 + 0.4, s = { kind: 'post', x: x + Math.cos(a) * 0.36, z: z + Math.sin(a) * 0.36, r: 0.15, y0: -9, y1: 9 }; R.solids.add(s); return s; });
+  longest = 0; let s = 0, gone = 0, was: any = null;
+  while (s < 1500 && gone < 0.7) { if (!r.task || (r.task.kind !== 'survey' && !r.mo.freeing)) r.task = { kind: 'survey', x: x + 12, z: z + 3 * (gone + 1), act: 'look', dur: 5, t: 0, arrived: false }; step(r, 0.05); s += 0.05; gone = Math.hypot(r.pos.x - x, r.pos.z - z); was = r.task; }
+  want('5 shut in between four posts: out of them, step by step', gone >= 0.7 && longest < 1.5, `${gone.toFixed(1)} m off after ${s.toFixed(0)} s, at most ${longest.toFixed(2)} m a second`);
+  for (const p of posts) p.y0 = p.y1 = -99; void was;
+}
+{
+  clock(11); const r = put('rakko', -117, -290), dot = of('dot'), a = R.talkDev.agentOf(r), w = R.items.list.find((i: any) => i.kind === 'wood'); w.by = undefined;
+  a.seen.set(`wood#${w.id}`, { id: `wood#${w.id}`, kind: 'wood', label: '流木', x: w.x, z: w.z, dist: 5, at: sim }); dot.act = 'idle';
+  const tells = () => R.talkDev.optionsFor(r, a).filter((o: any) => o.action === 'tell').length, d = () => Math.hypot(dot.pos.x - r.pos.x, dot.pos.z - r.pos.z).toFixed(0);
+  const far = tells(), fd = d(); dot.pos.set(-90, G(-90, -270), -270); const near = tells();
+  want('6 to tell Dot where a log is: when Dot is near, not from across the island', far === 0 && near > 0, `at ${fd} m ${far}, at ${d()} m ${near}`);
+}
+console.log(bad ? `FAIL ${bad}` : 'PASS');
+process.exit(bad ? 1 : 0);
