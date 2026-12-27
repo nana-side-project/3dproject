@@ -237,6 +237,13 @@ void main(){
   #ifdef WATER
   // (in the sea: the reef's light and the caustics on it, as the made things have it there)
   vec3 sea = reefLit(l2Enc(A) * 0.72 * mix(0.6, 1.0, occ), vWp, n, 0.5);
+  // (by night, seen from in the water, it was a dark hole before the lit reef: the lamp finds it as it finds the corals, and what comes down
+  // through the surface draws the edge of its back)
+  { float inW = uNight * (1.0 - step(uSeaH, uCamPos.y)), e = 1.0 - nv; sea *= 1.0 + 0.95 * inW;
+    #ifdef FUR
+    sea *= 1.0 + 0.5 * (1.0 - uNight) * (1.0 - step(uSeaH, uCamPos.y));   // (and his brown coat by day: beside the white sand it was near black)
+    #endif
+    sea += inW * exp(-0.12 * length(uCamPos - vWp)) * e * e * smoothstep(-0.5, 0.5, n0.y) * mix(0.35, 1.0, occ) * vec3(0.045, 0.105, 0.135); }
   #else
   vec3 sea = shade(l2Enc(A) * mix(0.7, 1.0, occ), vWp, n, 0.5);
   #endif

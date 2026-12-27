@@ -269,9 +269,10 @@ function cam2Sea(under: boolean): World2 | null {
 }
 const cam2Cells = new WeakMap<object, { n: number; l: ReturnType<typeof houseSolids> }>();
 function cam2Reef(c: any) {
-  const had = cam2Cells.get(c); if (had && had.n === c.mesh.count) return had.l; const l: ReturnType<typeof houseSolids> = [], g = c.mesh.geometry, M = c.mesh.instanceMatrix.array as Float32Array; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox as THREE.Box3;
+  const drawn = !!(cur as any).reef2?.has(c), had = cam2Cells.get(c), n = drawn ? -1 : c.mesh.count; if (had && had.n === n) return had.l; const l: ReturnType<typeof houseSolids> = [], g = c.mesh.geometry, M = c.mesh.instanceMatrix.array as Float32Array; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox as THREE.Box3;
+  if (drawn) { for (const p of c.r2.parts) for (const i of p.ids) { const o = i * 16, r = 0.85 * p.kind.wide * p.size[i], tall = p.kind.top * p.size[i]; if (r > 0.08 && tall > 0.12) l.push({ kind: 'reef', x: p.M[o + 12], z: p.M[o + 14], r, y0: p.M[o + 13] - 0.3, y1: p.M[o + 13] + tall }); } cam2Cells.set(c, { n, l }); return l; }   // (as the made shapes are drawn: today's cylinders let a boulder stand before a face)
   for (let i = 0, o = 0; i < c.mesh.count; i++, o += 16) { const sx = Math.hypot(M[o], M[o + 1], M[o + 2]), sy = Math.hypot(M[o + 4], M[o + 5], M[o + 6]), sz = Math.hypot(M[o + 8], M[o + 9], M[o + 10]), tall = b.max.y * sy, r = 0.23 * ((b.max.x - b.min.x) * sx + (b.max.z - b.min.z) * sz); if (r > 0.08 && tall > 0.12) l.push({ kind: 'reef', x: M[o + 12], z: M[o + 14], r, y0: M[o + 13] - 0.3, y1: M[o + 13] + tall }); }
-  cam2Cells.set(c, { n: c.mesh.count, l }); return l;
+  cam2Cells.set(c, { n, l }); return l;
 }
 /** A resident as the picture's camera sees it: turned the way its face is as it is drawn (robots/acting: at the bench it stands
  *  otherwise than the island's own number for it says), taken slowly, so that no glance moves the camera. Only read. */

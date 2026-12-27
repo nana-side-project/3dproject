@@ -156,6 +156,8 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        #endif
        // (right under the surface, seen from in the water: the full sun there burnt every coral out to a pinkish white)
        if (uCamPos.y < uSeaH) alb *= mix(0.72, 1.0, smoothstep(0.0, 4.5, uSeaH - vWp.y));
+       // (and from over it: a colony's pale rim a hand under the surface was cut out of white paper)
+       else { float y = dot(alb, vec3(0.3, 0.6, 0.1)); alb *= mix(1.0, 0.52 / max(y, 0.52), 0.85 * step(vWp.y, uSeaH)); }
        vec3 shut = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3), 0.35 * (1.0 - op));
        // (a table's underside is lit by the pale sand below it: shut in as it is, it was a black sheet in the water)
        float under = max(-vN.y, 0.0) * step(vWp.y, uSeaH);
@@ -192,7 +194,7 @@ function shapesOf(file: string, model: Model) {
 }
 
 /* ---------- what is drawn ---------- */
-interface Kind { spec: Spec; pools: Pool[]; tris: number[]; R: number; top: number; shade: Pool | null }
+interface Kind { spec: Spec; pools: Pool[]; tris: number[]; R: number; /** half its width, seen from above */ wide: number; top: number; shade: Pool | null }
 /** A cell's things of one kind: the cell's own matrices, their colours as this look wants them, how big each is. */
 interface Part2 { id: number; kind: Kind; M: Float32Array; T: Float32Array | null; ids: Int32Array; size: Float32Array }
 
@@ -227,9 +229,9 @@ export class Reef2 {
     for (const f of REEF2_FILES) bank(f, (model) => void (async () => {
       const got = quietly(() => shapesOf(f, model)), made: [Spec, Kind][] = [];
       quietly(() => { for (const spec of specsOf(f)) {
-        const sh = got.get(spec)!, tint = !!sh.levels[0][0].mat.defines.TINT; let R = 0, top = 0;
-        for (const l of sh.levels) for (const q of l) { const b = q.geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); top = Math.max(top, b.max.y); }
-        made.push([spec, { spec, pools: sh.levels.map((l) => new Pool(l, tint ? [['aLv', 3], ['aFoot', 3], ['aEnd', 3]] : [['aLv', 3]], this.group, 'reef2')), tris: sh.tris, R, top, shade: sh.shade.length ? new Pool(sh.shade, [], this.group, 'reef2 shade') : null }]);
+        const sh = got.get(spec)!, tint = !!sh.levels[0][0].mat.defines.TINT; let R = 0, wide = 0, top = 0;
+        for (const l of sh.levels) for (const q of l) { const b = q.geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); wide = Math.max(wide, 0.25 * (b.max.x - b.min.x + b.max.z - b.min.z)); top = Math.max(top, b.max.y); }
+        made.push([spec, { spec, pools: sh.levels.map((l) => new Pool(l, tint ? [['aLv', 3], ['aFoot', 3], ['aEnd', 3]] : [['aLv', 3]], this.group, 'reef2')), tris: sh.tris, R, wide, top, shade: sh.shade.length ? new Pool(sh.shade, [], this.group, 'reef2 shade') : null }]);
       } });
       await ready(made.flatMap(([, k]) => k.pools.flatMap((p) => p.meshes))).catch(() => {});
       for (const [s, k] of made) this.kinds.set(s, k);

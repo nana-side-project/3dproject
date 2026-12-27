@@ -41,7 +41,7 @@ void main(){
   { float cw = min(uCut.w, 9.0); s *= smoothstep(cw * 0.8, cw * 1.3 + 0.01, distance(aP.xz, uCut.xz)); }   // (opened over a resident watched from above)
   int k = int(aQ.z + 0.5); vec3 K = uCrownK[k];
   float c = cos(aQ.y), sn = sin(aQ.y); mat2 r = mat2(c, sn, -sn, c); vec3 p = position, w;
-  if (aK.y > 0.5) { w = vec3(r * p.xz * aP.w, p.y * K.y * aP.w).xzy; }
+  if (aK.y > 0.5) { float wd = 0.62 + 0.5 * fract(own * 7.3); w = vec3(r * p.xz * aP.w * wd + (vec2(own, fract(own * 13.7)) - 0.5) * p.y * abs(p.y) * 0.30 * aP.w, p.y * K.y * aP.w).xzy; }   // (none as straight and as thick as the next, or a wood's edge is a fence)
   else { p.xz *= 1.0 + 0.10 * sin(aQ.y * 3.0 + p.zx * 2.4); w = vec3(r * p.xz * K.x * aQ.x * s, (K.y + p.y * K.z * s) * aP.w).xzy; }
   w += aP.xyz;
   float ph = aP.x * 0.37 + aP.z * 0.23, wk = clamp(uWind.z / 10.0, 0.0, 1.8), up = clamp((w.y - aP.y) / 6.0, 0.0, 1.2);
@@ -66,13 +66,14 @@ void main(){
   vec2 cq = vWp.xz - uL2Dir.xz / max(uL2Dir.y, 0.25) * vWp.y; cq = cq * 0.021 - uS2W * uTime * 0.012;
   float veil = 1.0 - 0.62 * smoothstep(0.50, 0.72, vn2(cq) * 0.7 + vn2(cq * 2.3 + 9.0) * 0.3) * smoothstep(0.12, 0.4, uL2Dir.y) * (1.0 - uL2Dir.w) * uS2On;
   float top = smoothstep(-0.35, 0.75, vK.x), lump = vK.y;
-  if (vK.z > 0.5) c = airLit2(vec3(0.42, 0.37, 0.30), n, vWp, 0.0, 0.25 * veil, 0.35);
+  if (vK.z > 0.5) c = airLit2(vec3(0.42, 0.37, 0.30) * (0.45 + 0.75 * fract(vK.w * 5.1)), n, vWp, 0.0, 0.25 * veil, 0.35);
   else {
     float leafy = smoothstep(0.18, 0.62, t.r);
     n = normalize(n - vec3(sl.x, 0.0, sl.y) * 0.9 + vec3(0.0, 0.12, 0.0)); { float s = dot(n, V); n = normalize(n + V * max(0.30 - s, 0.0)); }   // (a tuft seen from its edge is still leaves with light on them, no bright rim)
     vec3 A = vCol * mix(vec3(1.0), vec3(1.14, 1.10, 0.88), smoothstep(0.6, 0.95, t.g) * 0.5) * (0.22 + 1.8 * t.r * t.r + 0.3 * t.r) * L2_LEAF; A += vec3(0.085, 0.10, 0.055) * smoothstep(0.62, 0.88, t.r) * smoothstep(0.35, 0.8, lump);
     float deep = mix(0.30, 1.0, lump) * mix(0.28, 1.0, top);
-    c = airLit2(A, n, vWp, 0.5, veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
+    float g = l2Gold();   // (the sun low: it comes through the upper leaves of each crown as through the made trees', and the hollows between stay cool and dark, or the forest is one brown lawn)
+    c = airLit2(A * mix(vec3(1.0), mix(vec3(0.72, 0.86, 0.98), vec3(0.96, 1.16, 0.94), smoothstep(0.15, 0.75, deep)), g), n, vWp, 0.5 + 1.5 * g * smoothstep(0.25, 0.8, deep), veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
     c = l2Sheen(c, n, vWp, 0.6, 0.14, veil * leafy * deep, deep);
   }
   gl_FragColor = vec4(fogIt(c, vWp), mix(1.0, cover, uA2C));

@@ -486,7 +486,7 @@ export const rakko: Character = {
     if (!w && TAKE.test(kind)) return take(s, c, h); if (!w && PUT.test(kind)) return put(s, c, h);
     if (kind === 'fire' || s.act === 'sit') { if (!w) { rise(c, 1); restPaws(h); } return; }
     if (kind === 'photo') { if (!w) { rise(c, plateau(s.t, 0.1, 0.6, 2.4, 3)); } return; }
-    if (w && (kind === 'float' || s.act === 'float' || s.act === 'idle' || s.act === 'look' || kind === 'shelter')) { onBack(c, s, s.storm ? 0.25 : 0.6); if (s.storm || s.rough > 0.5) { c[B.bodyPitch] += 0.10 * Math.sin(s.now * 0.9) * s.rough; } restPaws(h); }
+    if (w && (kind === 'float' || s.act === 'float' || s.act === 'idle' || s.act === 'look' || kind === 'shelter')) { onBack(c, s, s.storm ? 0.25 : 1.15); if (s.storm || s.rough > 0.5) { c[B.bodyPitch] += 0.10 * Math.sin(s.now * 0.9) * s.rough; } restPaws(h); }
   },
   load(s: Snap, c: Chan, h: Hands) {
     hands = h; if (own || held.kind || s.p > 0 && s.arrived && (PUT.test(s.kind) || TAKE.test(s.kind))) return; const kind = s.holding, w = wet(s), hv = sizeOf(kind)[2];
