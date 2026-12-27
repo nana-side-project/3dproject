@@ -52,12 +52,12 @@ function stick() {
   bitShapes.tube(S, [[0.12, 0.05, 0], [0.24, 0.08, 0.14], [0.30, 0.085, 0.20]], [0.026, 0.017, 0.008], c, 5); return S.geo();
 }
 // limestone broken off the bed: flat faces, edges the weather has only begun on
-function shard(s: number, R = 13, L = 5) {
+function shard(s: number, R = 13, L = 5, hard = 0.72) {
   const S = new Shape(), r = rnd(s), pl: [V, number][] = []; for (let k = 0; k < 9; k++) { const a = k * 2.4 + r(), y = [0.1, 0.9, 1.9][k % 3] * (0.7 + 0.6 * r()), l = Math.hypot(1, y); pl.push([[Math.cos(a) / l, y / l, Math.sin(a) / l], 0.55 + r() * 0.35]); }
   const at: V[] = [], g = (x: number, y: number, z: number): V => { let d = 1.1; for (const [n, o] of pl) { const q = n[0] * x + n[1] * y + n[2] * z; if (q > 0.05) d = Math.min(d, o / q); } d *= 0.96 + 0.08 * r(); return [x * d, y * d * 0.72, z * d * 0.86]; };
   at.push(g(0, 1, 0)); for (let l = 1; l <= L; l++) for (let k = 0; k < R; k++) { const a = (k + l * 0.5) / R * 6.283, e = l / L * 1.85; at.push(g(Math.cos(a) * Math.sin(e), Math.cos(e), Math.sin(a) * Math.sin(e))); }
   // (each face with points of its own: broken stone keeps its edges)
-  const F = (a: number, b: number, c: number) => { const A = at[a], B = at[b], C = at[c], e: V = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], f: V = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n: V = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1; S.tri(...[A, B, C].map((p) => { const q = Math.hypot(...p) || 1, m: V = [n[0] / l * 0.72 + p[0] / q * 0.28, n[1] / l * 0.72 + p[1] / q * 0.28, n[2] / l * 0.72 + p[2] / q * 0.28], v = 0.60 * (0.72 + 0.30 * sm(-0.1, 0.35, p[1])) * (0.94 + 0.12 * r()); return S.v(p, m, [v, v * 0.965, v * 0.89], 0, 0); })); };
+  const F = (a: number, b: number, c: number) => { const A = at[a], B = at[b], C = at[c], e: V = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], f: V = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n: V = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1; S.tri(...[A, B, C].map((p) => { const q = Math.hypot(...p) || 1, m: V = [n[0] / l * hard + p[0] / q * (1 - hard), n[1] / l * hard + p[1] / q * (1 - hard), n[2] / l * hard + p[2] / q * (1 - hard)], v = 0.60 * (0.72 + 0.30 * sm(-0.1, 0.35, p[1])) * (0.94 + 0.12 * r()); return S.v(p, m, [v, v * 0.965, v * 0.89], 0, 0); })); };
   for (let k = 0; k < R; k++) F(0, 1 + (k + 1) % R, 1 + k); for (let l = 0; l < L - 1; l++) for (let k = 0; k < R; k++) { const a = 1 + l * R + k, b = 1 + l * R + (k + 1) % R, c = a + R, d = b + R; F(a, b, c); F(b, d, c); }
   return S.geo();
 }
@@ -70,15 +70,15 @@ function line(x: number, z: number, h: number, wide = 1): [number, number] {
 }
 const open = (G: { sand: number; can: number }) => sm(0.2, 0.6, G.sand) * (1 - sm(0.55, 0.95, G.can));
 /** How stony the shore is at a place (0..1). */
-const stony = (x: number, z: number, G: { h: number; rock: number }) => (G.h < 0.5 || G.h > 2.6 ? 0 : sm(0.04, 0.5, G.rock) * (0.35 + 0.65 * sm(-0.2, 0.6, Math.sin(x * 1.3 + Math.sin(z * 0.9)) * Math.sin(z * 1.1 + Math.sin(x * 0.8)))));
+const stony = (x: number, z: number, G: { h: number; rock: number }) => (G.h < 0.5 || G.h > 2.6 ? 0 : sm(0.03, 0.24, G.rock) * (0.5 + 0.5 * sm(-0.2, 0.6, Math.sin(x * 1.3 + Math.sin(z * 0.9)) * Math.sin(z * 1.1 + Math.sin(x * 0.8)))));
 /** More kinds of small things for ground-bits.ts. */
 export const TIDE_KINDS = (): Kind[] => [
   { name: 'weed', geo: () => weed(54, 5), cell: 4, R: 40, max: 1500, tries: 170, put: (x, z, r, G, o) => { if (G.h > 1.5) return; const [a, b] = line(x, z, G.h); if (r() < (a * 3.0 + b * 0.5) * open(G) * (1 - 0.6 * G.rock)) o(x, z, (0.18 + 0.34 * r() * r()) * (0.7 + 0.5 * a), tint(of(WEED, r), r, 0.4), 0.12, 0.0, 0.8 + r() * 0.7); } },
   { name: 'grit', geo: () => grit(9), cell: 4, R: 20, max: 520, tries: 110, put: (x, z, r, G, o) => { if (G.h > 1.6) return; const [a, b] = line(x + 3, z, G.h, 1.7); if (r() < (a * 0.6 + b * 0.25 + 0.30 * Math.exp(-(((G.h - 0.74 - 0.04 * Math.sin(x * 0.31 + Math.sin(z * 0.27))) / 0.03) ** 2))) * open(G)) o(x, z, 0.5 + 0.7 * r(), tint([1, 1, 1], r, 0.1), 0.06, 0.0, 0.7 + r() * 0.35); } },
   { name: 'stick', geo: stick, cell: 8, R: 34, max: 260, cast: 1, tries: 170, put: (x, z, r, G, o) => { if (G.h > 1.6) return; const [a, b] = line(x, z + 5, G.h, 1.5); if (r() < (a * 0.20 + b * 0.16) * open(G)) o(x, z, 0.07 + 0.24 * r() * r(), tint(of(WOOD, r), r, 0.25), 0.14, 0.03); } },
   // (stony ground: thick where it is stoniest, thinning out at its rim. Chips close by; slabs, worn low and half sunk, from further off)
-  { name: 'shard', geo: () => shard(23, 8, 3), cell: 4, R: 17, max: 2400, cast: 1, tries: 130, put: (x, z, r, G, o) => { const k = stony(x, z, G); if (r() > k * 0.7) return; o(x, z, Math.min(0.13, 0.022 + 0.032 * -Math.log(1 - r() * 0.95)), tint(of(LIME, r), r, 0.22), 0.5, 0.16, 0.6 + r() * 0.4); } },
-  { name: 'slab', geo: () => shard(47), cell: 4, R: 42, max: 900, cast: 1, tries: 34, put: (x, z, r, G, o) => { const k = stony(x, z, G); if (r() > k * 0.75) return; o(x, z, 0.09 + 0.25 * r() * r() * k, tint(of(LIME, r), r, 0.24), 0.16, 0.12, 0.36); } },
+  { name: 'shard', geo: () => shard(23, 8, 3), cell: 4, R: 17, max: 2400, cast: 1, tries: 230, put: (x, z, r, G, o) => { const k = stony(x, z, G); if (r() > k * 0.7) return; o(x, z, Math.min(0.13, 0.022 + 0.032 * -Math.log(1 - r() * 0.95)), tint(of(LIME, r), r, 0.22), 0.5, 0.16, 0.6 + r() * 0.4); } },
+  { name: 'slab', geo: () => shard(47, 17, 7, 0.45), cell: 4, R: 42, max: 900, cast: 1, tries: 74, put: (x, z, r, G, o) => { const k = stony(x, z, G); if (r() > k * 0.75) return; o(x, z, 0.065 + 0.125 * r() * r() * k, tint(of(LIME, r), r, 0.24), 0.16, 0.12, 0.36); } },
   { name: 'clod', geo: () => shard(31, 9, 4), cell: 4, R: 24, max: 2200, tries: 0, put: () => {} },   // (earth on the beds: ocean/yard2.ts)
 ];
 

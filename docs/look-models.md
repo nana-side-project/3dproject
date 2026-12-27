@@ -184,6 +184,7 @@ BUILT=1 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm 
 - `src/ocean/tide2.ts` lays what the sea leaves: dried sea grass, shell grit, sticks along the last high tide's line (0.97 m), more thinly along an older one (1.24 m), grit at 0.74 m; and beside each log and rock what has caught there. The lines are heights, so they follow every bay. Places come from the place alone, never from the island's dice.
 - Its small things are kinds of `ground-bits.ts` (`BitsWorld.kinds`), one draw each. Kinds with `tries: 0` are placed only by `extra`. Limestone chips and slabs (`shard`, `slab`) lie where the land's own map is stony (`rock`), such as beside the raft.
 - A driftwood log lies along the slope as drawn (shore.ts); its solid is where it was.
+- `iwa` is thinned with folds hard only past 108 degrees: at 62 every pit's wall was a fold and the stone looked cut from paper. Slabs stay under 0.19 m: larger ones show their flat faces.
 - `M_TIDE` (models2-mat.ts, the stuff `rock` alone): wet up to where the sea stood a little while ago (`uWetH`), and a dark film at the foot, below about 0.8 m.
 - `src/robots/prints2.ts`: hollows where drawn feet have stood on sand. One draw, at most 420, gone after 260 s or when the sea runs over them. Read off the drawn body after it is posed; nobody is told.
 - Rakko's shells are heaped by `dressPiles` (things2-table.ts). How many there are comes from his own count, as before.

@@ -192,7 +192,7 @@ vec3 l2Edge(vec3 A, vec3 n, vec3 V){ float e = 1.0 - max(dot(n, V), 0.0), b = 0.
 // itself lays on a shoulder or a shell seen aslant. occ: how much of the sky it stands under
 vec3 l2Rim(vec3 A, vec3 n, vec3 V, float vm, float occ){
   float e = 1.0 - max(dot(n, V), 0.0), side = 0.5 - 0.5 * dot(normalize(V.xz + 1e-4), normalize(uAirMoon.xz + 1e-4)); e *= e;
-  return (uL2Moon * (0.35 + 0.65 * side) * vm * 2.2 + uL2Fill * 3.2) * (0.06 + 0.55 * A) * (e * uNight * occ * occ * smoothstep(-0.45, 0.5, n.y));
+  return (uL2Moon * (0.35 + 0.65 * side) * vm * 2.2 + uL2Fill * 3.2) * (0.16 + 0.55 * A) * (e * uNight * occ * occ * smoothstep(-0.45, 0.5, n.y));
 }
 float l2Amb;   // (the share of the last light worked out that was ambient)
 // a leaf under a low sun: gold laid on green at full strength is mustard, and on a pale shrub scorched. To the eye the green
