@@ -157,7 +157,9 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        // (right under the surface, seen from in the water: the full sun there burnt every coral out to a pinkish white)
        if (uCamPos.y < uSeaH) alb *= mix(0.72, 1.0, smoothstep(0.0, 4.5, uSeaH - vWp.y));
        vec3 shut = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3), 0.35 * (1.0 - op));
-       vec3 lit = alb * mix(1.0, open, 0.8) * shut;
+       // (a table's underside is lit by the pale sand below it: shut in as it is, it was a black sheet in the water)
+       float under = max(-vN.y, 0.0) * step(vWp.y, uSeaH);
+       vec3 lit = alb * mix(vec3(mix(1.0, open, 0.8)) * shut, vec3(1.9, 1.8, 1.55), 0.75 * under);
        // soft tissue lets the light through
        lit += alb * pow(max(dot(-V, SUN), 0.0), 2.0) * uTr * 1.4 * uSunI;
        gl_FragColor = vec4(reefLit(lit, vWp, normalize(mix(n, vAO.xyz, 0.15 * (1.0 - op))), 0.85), 1.0);
