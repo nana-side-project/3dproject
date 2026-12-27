@@ -22,6 +22,7 @@ import { WORLD } from './scenery';
 import { landOf, type Land } from './land';
 import { buildForest } from './forest';
 import { Crowns2 } from './crowns2';
+import { Woods2 } from './woods2';
 import { GHOST_VS, GHOST_FS, ghostable, makeGhosts, type GhostPlant } from './ghost';
 import { makePlantCull, PAD } from './plant-cull';
 import { Solids } from '../robots/solids';
@@ -557,13 +558,14 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   const yard = l2 && native ? new Yard2(group, { f: T.drawn, can, sand, gaps, shrubs, felled: () => forest.clearings }) : null;
   const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
     shrubs, extra: (k) => yard?.extra.get(k) }) : null;
+  const woods = l2 && native && MODELS2 ? new Woods2(group, { f: T.drawn, can, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), trunks: (x, z, r, f) => forest.trunks(x, z, r, f), felled: () => forest.clearings.length, faint: () => ghosts.thin() }) : null;   // (the forest's floor close to)
   const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); bits?.anew(); } if (items) yard?.mind(items); } } : null;
   return {
-    bits, open, yard, crown2,
+    bits, open, yard, crown2, woods,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
     update(cam: THREE.Vector3, near: number, life?: THREE.Vector3) {
-      forest.update(cam, near, life); nativeUpdate(cam); bits?.update(cam, performance.now(), near); (canopyMat.uniforms.uNear as { value: number }).value = near;
+      forest.update(cam, near, life); nativeUpdate(cam); bits?.update(cam, performance.now(), near); woods?.update(cam, near); (canopyMat.uniforms.uNear as { value: number }).value = near;
       if (crown2 && crownsOf !== forest.clearings.length) { crownsOf = forest.clearings.length; crown2.fill(forest.all()); }
       // under the trees? then the air there is hazy (render/common.ts fogAir)
       const inF = Math.abs(cam.x) < FAR && Math.abs(cam.z) < FAR && cam.y > 0 && can(cam.x, cam.z) > 0.5 && cam.y < top(cam.x, cam.z).y - 0.5 ? 1 : 0;
