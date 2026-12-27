@@ -7,6 +7,7 @@ import { quietly } from '../../render/model-file';
 import { modelHere, modelsFirst } from '../../render/models2';
 import { look2Movers } from '../../render/light2';
 import { lamp2 } from '../lamp2';
+import { prints2 } from '../prints2';
 import type { ItemKind } from '../items';
 import type { Resident, Task } from '../residents';
 import { Actor } from './actor';
@@ -125,7 +126,7 @@ export function makeActing(w: Land): OnIsland {
     if (o.id === 'lantern') { S.uShine.value = 0.35 + 0.65 * glow.ring; S.uRing.value.set(glow.ring, glow.up, glow.low, glow.disc); } else if (o.id === 'dot') S.uShine.value = Math.max(0.35, Math.min(1, 0.55 + 0.45 * s.lightK + c[CH.light]));
     if (o.id === 'lantern') lamp2(o.beamAt, o.actor.ground.head, s.lightK * (1 - 0.7 * o.actor.stance.atWork));
     o.beam.visible = s.lightK > 0.02; if (o.beam.visible) { o.beamAt.getWorldPosition(o.beam.position); o.beam.rotation.set(-(Math.PI / 2 - w.light[o.id].tilt), o.actor.ground.head, 0, 'YXZ'); const u = (o.beam.material as THREE.ShaderMaterial).uniforms; u.uBeamK.value = 0.16 * s.lightK * (1 - o.actor.stance.atWork); u.uBeamY.value = o.actor.ground.y; }
-    o.extra?.draw(o); if (d < 35) o.soles.draw(s, host, o.actor.ground.head); else o.soles.mesh.visible = false; return true;
+    o.extra?.draw(o); if (d < 35) o.soles.draw(s, host, o.actor.ground.head); else o.soles.mesh.visible = false; if (!s.wet && !s.hidden) prints2(o.id, o.rig, host.ground, o.actor.ground.head, s.jump); return true;
   }
   /** Not drawn any more: what it had hidden of the island's lies there again, and the others do not see it where it was. */
   function away(o: One) { for (const [n, v] of veiled) if (v.by === o.id) { w.veil(v.id, false); veiled.delete(n); } o.parts.props.begin(0); o.parts.props.update(); o.extra?.off(); people.delete(o.id); if (o.id === 'dot') bench.give(); }

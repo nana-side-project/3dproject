@@ -14,6 +14,7 @@ import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
 import { LOOK2 } from '../render/look';
 import { makeFire2 } from './fire2';
 import { lamp2Among } from './lamp2';
+import { prints2On } from './prints2';
 import { OPEN2 } from '../render/open2';
 import { soilLook } from '../ocean/ground-bits';
 import * as D2 from './things2-table';
@@ -3278,8 +3279,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     r.task = null;
   }
-  const fire2 = LOOK2 ? makeFire2(group, PIT, solids) : null; if (LOOK2) lamp2Among(solids); fire2?.hide(...flames, sparksM);   // (look 2: the fire and its light, robots/fire2.ts; today's go on, not drawn)
-  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer, L.h); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
+  const fire2 = LOOK2 ? makeFire2(group, PIT, solids) : null; if (LOOK2) { lamp2Among(solids); prints2On(group, (x, z) => (T.landCover ? T.landCover(x, z).sand as number : 0)); } fire2?.hide(...flames, sparksM);   // (look 2: the fire and its light, robots/fire2.ts; today's go on, not drawn)
+  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer, L.h); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns, L.h); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
     const n = Math.min(80, byId.rakko.stats.shells);

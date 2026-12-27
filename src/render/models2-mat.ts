@@ -262,6 +262,11 @@ void main(){
   #ifndef M_GLASS
   { bool lf = uM2.z > 0.001; float bare = lf ? 1.0 : smoothstep(0.15, 0.55, uM2.x);
     wt = s2Wet() * (lf ? smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V) : smoothstep(0.08, 0.42, all) * smoothstep(-0.8, 0.0, ng.y) * smoothstep(0.03, 0.26, V));   // (it runs down posts and walls too, and the eaves drip)
+  #ifdef M_TIDE
+    // (rock of the beach: wet as far up as the sea stood and splashed a little while ago, and a dark film where it comes every day)
+    { float r1 = vn2(vWp.xz * 3.1 + vWp.y * 2.3) - 0.5, h = vWp.y - 0.16 * r1; wt = max(wt, 0.92 * (1.0 - smoothstep(0.14, 0.34, h - max(uWetH, uSeaH) - uSwell * 0.5)));
+      A *= mix(vec3(1.0), vec3(0.44, 0.45, 0.40), (1.0 - smoothstep(0.66, 0.92, h)) * (0.85 + 0.3 * r1)); }
+  #endif
     if (!lf) A = mix(A, vec3(dot(A, vec3(0.3, 0.55, 0.15))), 0.22 * wt * bare);
     A *= mix(vec3(1.0), lf ? vec3(0.60, 0.70, 0.56) : vec3(0.36), wt * bare); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
   #endif
@@ -335,7 +340,7 @@ export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
   m = quietIds(() => {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
     on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr); on('M_EDGE', s.edge);
-    on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_FOOT', use.plant && !use.raw && s.name === 'bark' && s.map && !s.tri); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
+    on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_TIDE', !use.water && !use.raw && s.name === 'rock'); on('M_PLANT', use.plant && !use.raw); on('M_FOOT', use.plant && !use.raw && s.name === 'bark' && s.map && !s.tri); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
     const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(...(TONE[s.name] ?? [1, 1, 1])) }, ...(use.uniforms ?? {}) };
     const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant || !!s.edge);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));
