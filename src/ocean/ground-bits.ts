@@ -341,9 +341,9 @@ export function soilLook(mesh: THREE.Mesh) {
     if (!soilM) {
       soilM = look2Mat(mat(`attribute float aE; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying vec2 vR; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vL = vec3(position.xz, aE); vR = normalize(modelMatrix[0].xz); gl_Position = projectionMatrix * viewMatrix * w; }`,
         `${AIRLIT}${AIRLIT2}${OPEN2} uniform highp sampler2DArray tG2; varying vec3 vWp; varying vec3 vN; varying vec3 vL; varying vec2 vR;
-         void main(){ vec2 q = vL.xy + vWp.xz * 0.13; vec4 t = texture(tG2, vec3(q / 1.2, 6.0)), b = texture(tG2, vec3(q.yx / 0.37 + 0.3, 6.0)), k = texture(tG2, vec3(q / 0.8 + 0.6, 1.0)); vec2 s = (t.ba - 0.502) * 1.4 + (b.ba - 0.502).yx * 1.5 + (k.ba - 0.502) * 2.6; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
+         void main(){ vec2 q = vL.xy + vWp.xz * 0.13; vec4 t = texture(tG2, vec3(q / 1.2, 6.0)), b = texture(tG2, vec3(q.yx / 0.37 + 0.3, 6.0)), k = texture(tG2, vec3(q / 0.8 + 0.6, 1.0)); vec2 s = (t.ba - 0.502) * 1.4 + (b.ba - 0.502).yx * 1.1 + (k.ba - 0.502) * 1.2; s = vec2(s.x * vR.x - s.y * vR.y, s.x * vR.y + s.y * vR.x);
            vec3 n = normalize(normalize(vN) - vec3(s.x, 0.0, s.y)); float up = clamp(vN.y, 0.0, 1.0);
-           vec3 alb = clamp((0.5 * t.r + 0.5 * b.r) * 2.5 - 0.72 + (k.r - 0.5) * 0.35, 0.09, 1.0) * mix(vec3(0.54, 0.405, 0.295), vec3(0.76, 0.585, 0.44), clamp(t.g * 0.7 + b.g * 0.3, 0.0, 1.0)) * mix(0.72, 1.06, smoothstep(0.72, 0.99, up));
+           vec3 alb = clamp((0.66 * t.r + 0.34 * b.r) * 2.0 - 0.48 + (k.r - 0.5) * 0.35, 0.09, 1.0) * mix(vec3(0.54, 0.405, 0.295), vec3(0.76, 0.585, 0.44), clamp(t.g * 0.7 + b.g * 0.3, 0.0, 1.0)) * mix(0.72, 1.06, smoothstep(0.72, 0.99, up));
            float e = vL.z + (b.r - 0.48) * 0.16 + (t.g - 0.4) * 0.05; alb = mix(mix(${SAND2}, alb, 0.72), alb, smoothstep(-0.03, 0.06, e)) * mix(vec3(1.0), vec3(0.84, 0.845, 0.86), s2Wet());
            float vis = l2Vis(vWp, n, 0.0, 1.0); vec4 op = open2Ground(vWp); float oc = op.w * open2Bodies(vWp, n); vec3 c = airLit2(alb, n, vWp, 0.0, vis, oc); float am = l2Amb, wt = s2Wet(); c = l2Sheen(c, n, vWp, 0.45, wt * 0.4, vis, oc); l2Amb = am; gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { uniforms: ground2Uniforms() }));
     }

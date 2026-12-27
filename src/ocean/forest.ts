@@ -15,6 +15,7 @@ import { AIRLIT2, look2Mat, look2Plants } from '../render/light2';
 import { hash, mulberry32, hyp } from '../core/math';
 import { GHOST_VS, GHOST_FS, ghostable, branchBefore, type Ghosts, type GhostPlant } from './ghost';
 import type { PlantCull } from './plant-cull';
+import { CROWN } from './crowns2';
 
 const CELL = 40;
 // look 2 (render/look.ts): how much sky each part sees goes to the sky's light alone, and the sun's shade comes from the
@@ -285,10 +286,8 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     const m = new Float32Array(16); m4.compose(p3.set(x, y, z), q, s3.set(w, h, w)).toArray(m);
     return { x, z, y, h, g, m };
   };
-  const cellAt = (ci: number, cj: number) => {
-    const k = ci + ',' + cj; let c = cells.get(k);
-    if (c) return c;
-    const trees: Tree[] = [], under: Tree[] = [];
+  const treesAt = (ci: number, cj: number) => {
+    const trees: Tree[] = [];
     for (let gz = cj * CELL; gz < (cj + 1) * CELL; gz += S) for (let gx = ci * CELL; gx < (ci + 1) * CELL; gx += S) {
       const x = gx + hash(gx * 0.7, gz * 1.3) * S, z = gz + hash(gx * 1.9 + 4, gz * 0.3 - 2) * S;
       if (Math.abs(x) > E || Math.abs(z) > E) continue;
@@ -299,6 +298,12 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
       const h = Math.max(2.2, top(x, z).y - y) * (u < 0.3 ? rr2(x, z, 0.5, 0.75) : rr2(x, z, 0.85, 1.15));   // (a few under the canopy, the rest of it)
       trees.push(place(x, y, z, h, h * KINDS[kd].wide * rr2(z, x, 0.75, 1.0), kd * 2 + (hash(x * 9.1, z) < 0.5 ? 0 : 1)));
     }
+    return trees;
+  };
+  const cellAt = (ci: number, cj: number) => {
+    const k = ci + ',' + cj; let c = cells.get(k);
+    if (c) return c;
+    const trees = treesAt(ci, cj), under: Tree[] = [];
     // the understorey: saplings and clumps on a finer grid, thinner where the canopy is thin
     const S2 = 2.2;
     for (let gz = cj * CELL; gz < (cj + 1) * CELL; gz += S2) for (let gx = ci * CELL; gx < (ci + 1) * CELL; gx += S2) {
@@ -326,7 +331,7 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
   // render/models2.ts. Which model goes by the kind, which clump by the place; no draw of the world's dice. A model has
   // levels of its own by each tree's distance, so from then on all of a kind are in its first mesh, near and far)
   const bank: (Many | null)[] = new Array(G).fill(null), KIND_ID = ['teriha', 'hau', 'hasunoha', 'gajumaru'];
-  const model = (g: number): ManyOpts => g < YOUNG ? { id: 'ki-' + KIND_ID[g >> 1], state: 'ab'[g & 1], plant: true, ...(g >> 1 === 1 ? { near: 8.5, mid: 38 } : { near: 12, mid: 46 }) } : g < SHRUB ? { id: 'wakagi', state: KIND_ID[g - YOUNG], plant: true }
+  const model = (g: number): ManyOpts => g < YOUNG ? { id: 'ki-' + KIND_ID[g >> 1], state: 'ab'[g & 1], plant: true, end: CROWN.end, ...(g >> 1 === 1 ? { near: 7.5, mid: 32 } : { near: 10, mid: 38 }) } : g < SHRUB ? { id: 'wakagi', state: KIND_ID[g - YOUNG], plant: true, end: 60 }
     : { id: 'shitakusa', state: (_i, x, z) => 'abc'[Math.min(2, Math.floor(hash(x * 6.1 + 2, z * 5.3) * 3))], plant: true, mid: 40, end: 40 };
   const shownAs = (g: number) => !!bank[g]?.shown;
   let modelN = 0; const room: number[] = new Array(G * 2).fill(0);
@@ -389,6 +394,8 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
      *  the beach's trees in Dot's world). The forest's own: not to be disposed of. */
     shape(kind: number, variant: number, young = false) { const k = Math.max(0, Math.min(3, kind)), i = young ? YOUNG + k : k * 2 + (variant ? 1 : 0); return { geo: geos[i], lo: geosLo[i], far: geosCast[i], mat: treeMat, wide: KINDS[k].wide }; },
     get near() { return near; },
+    /** Every grown tree that stands on the island now, near or far (worked out for this and not kept): for their crowns from afar (ocean/crowns2.ts). */
+    *all() { const n = Math.ceil(E / CELL); for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) for (const t of cells.get(i + ',' + j)?.trees ?? treesAt(i, j)) if (standing(t)) yield { x: t.x, y: t.y, z: t.z, h: t.h, w: Math.hypot(t.m[0], t.m[1], t.m[2]), g: t.g }; },
     /** How many times a tree has gone (or come) or is drawn as another shape: for what is kept of them elsewhere (the shadows far off). */
     get changes() { return felledN + modelN; },
     /** What a tree of a kind casts its shadow with far off now: the made model's own, once that is what is drawn. */

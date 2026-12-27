@@ -108,7 +108,7 @@ Tones that belong to the whole and not to one file (thatch, rock) are in TONE, s
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
-A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether: its leaves one by one, then in a moment its wood; it comes back only once it has been out of the way for four seconds. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether: its leaves one by one, then in a moment its wood; it comes back only once it has been out of the way for four seconds. Its shadow breaks up and goes, and its soft shade lifts, at the same pace (land-shadow.ts `thinned`, open2.ts `open2Thin`): at full strength it read as a hole in the sand, and a few flecks left over as shadows of nothing.
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 
@@ -128,6 +128,15 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - The dug plots are heaped by `soilLook` / `shapeSoil` (ground-bits.ts), each on the sand as it slopes there. The model `hatake` is no longer drawn.
 - Rain: `g2Rain` (how wet, how much of a puddle) goes from the ground's colour to its light (`landLit`, shore.ts). Puddles stand where the walked sand's shapes lie lowest.
 - LAB: `seaglass.cur.shore.yard.stats()` says how many of each, and how long laying and painting took.
+
+## 森 / The forest (look 2)
+
+- **From afar every tree is a crown of its own** (`src/ocean/crowns2.ts`): tufts of leaves over a dark lumpy dome, as wide and high as its kind grows, on a stick of a trunk, at the tree's own place (`forest.all()`, about 28,700). The old surface over the treetops (`canopyMesh`, shore.ts) stays for rays and the drone's ceiling and is on no layer. Domes grow inside the leaves between `CROWN.from` and `CROWN.full` metres, each at a distance of its own, and the made tree goes at `CROWN.end` (`end` in `forest.model`): change the three together, or a gap or a ring shows. Tint per kind: `TINT` there. After changing a tree's leaves compare both in one picture from 50 m up. What is hidden behind the wood round the camera is left out as they are packed (`DEEP`, `ONE`, `TWO`): seen from inside the forest they had cost 0.9 M triangles.
+- **A plant's leaves are drawn only if its crown is in the picture** (`Draw.crown`, models2.ts): a trunk close by costs its wood alone. A plant's wood changes level by coverage and shows no dots (`cov`, models2-mat.ts); without multisampling the screen of dots is still there.
+- **The shadow close by** (`leafShade`) is the middle level's leaves, half of them and larger, on the far level's wood.
+- **The floor** (`src/ocean/woods2.ts`): the model `rinsho` (roots at every trunk, boughs, dead wood, twigs) and groups of `shitakusa`. What is higher than a sole (`marota`) lies only between two trunks nobody can pass between: residents know nothing of any of it and walk through it.
+- `woodsMap` (ground2.ts) is the ground texture's ninth layer, 256 m square, a quarter of a metre a point, painted again when the camera has gone 72 m: 0 how near a worn way's middle, 1 how near a trunk, 2 under ferns, 3 free. The ways (`WAYS`, woods2.ts) join the places they live and gather at; they are a drawing, not a record of where anyone walked.
+- LAB: `seaglass.cur.shore.crown2.stats`, `….woods.stats`.
 
 ## 当番の直しで決めたこと / Settled when the whole was mended (look 2)
 
