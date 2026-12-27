@@ -210,14 +210,14 @@ export const reef2Tag = {
 };
 
 let ids = 1;
-const SUB = 10, PAD = 0.6;
+const SUB = 10, PAD = 0.6, FEW = 14, NONE = 1e6;   // (FEW: the picture's points, of 1080 lines, a colony under the sea must cover for a camera in the air to draw it; NONE: past all levels)
 const AHEAD = 11, REACH = 15, STEP = 2, HIGH = 24;   // (the shadows' near square is a ball 19 m wide before the lens; from higher up than HIGH a colony's shadow is nothing)
 export interface Reef2View { planes: THREE.Plane[]; eye: THREE.Vector3; zoom: number; air: boolean; sea: number; subShows: (k: string) => boolean }
 
 let last: Reef2 | null = null, asked = false;   // (the island's reef: there is one)
 export class Reef2 {
   /** LAB / a way back: off, today's shapes are drawn; k: every distance stretched. */
-  on = true; k = 1; loaded = false; private kinds = new Map<Spec, Kind>(); private shown: THREE.Object3D[] = []; stats = { n: [0, 0, 0], tris: 0, draws: 0 };
+  on = true; k = 1; few = FEW; loaded = false; private kinds = new Map<Spec, Kind>(); private shown: THREE.Object3D[] = []; stats = { n: [0, 0, 0], tris: 0, draws: 0 };
   constructor(private group: THREE.Object3D, private paletteOf: (kind: string) => number[][][]) { last = this; if (!asked) { asked = true; look2Before.push(() => { if (last?.group.parent) last.shade(); }); } }
   /** Ask the bank for the files; each kind is drawn anew from when its file is in and `ready` has made it ready. */
   load(ready: (o: THREE.Object3D[]) => Promise<unknown>) {
@@ -284,7 +284,7 @@ export class Reef2 {
   put(c: Reef2Cell, v: Reef2View) {
     const { planes, eye, zoom, air, sea } = v, ex = eye.x, ey = eye.y, ez = eye.z; let last = '', lastOk = true;
     for (const p of c.r2!.parts!) {
-      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], endsAir = [...ends.slice(0, L), ends[L] / 0.3], S = this.eye.levels(p, size.length);
+      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], endsAir = [...ends.slice(0, L), Math.min(NONE, ends[L] / 0.3)], S = this.eye.levels(p, size.length);
       next: for (let q = 0; q < I.length; q++) {
         const i = I[q], o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = size[i], r = kind.R * s + PAD * (kind.spec.sway ? 1 : 0) + 0.02;
         for (let k = 0; k < 6; k++) { const n = planes[k].normal; if (n.x * x + n.y * y + n.z * z + planes[k].constant < -r) continue next; }
@@ -292,7 +292,10 @@ export class Reef2 {
         const d = Math.hypot(x - ex, y - ey, z - ez) * zoom;
         // (from the air what lies under the sea is seen through its ripples: the light level from near by, though not right before the lens)
         const under = air && y + kind.top * s < sea, w = this.k * Math.min(1.5, Math.max(0.55, s)) * (under ? 0.85 - 0.55 * Math.min(1, Math.max(0, (d - 5) / 9)) : 1);
-        this.eye.each(S, i, d / w, under ? endsAir : ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
+        // (and seen flat from far off it is a line with the sky lying on it: once it covers no more than some points of the picture it goes, each
+        // colony for itself as it comes to that, a dot at a time. A camera on land drew half a million triangles of reef it could not show)
+        let dv = d / w; if (under && d > 25) { const q = 1870 * kind.R * s / d, few = q * q * 0.7 * Math.max(0.004, (ey - sea) * zoom / d) / this.few; if (few < 1.6) dv = Math.max(dv, NONE * Math.pow(few, -1 / 3)); }
+        this.eye.each(S, i, dv, under ? endsAir : ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
       }
     }
   }

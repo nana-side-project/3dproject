@@ -256,7 +256,7 @@ export function* sea2Steps(oc: any): Generator<void> {
     const G = new THREE.Group(); G.matrixAutoUpdate = false;
     for (const g of [near, far]) {
       const P = g.attributes.position, ix = g.index!, by = new Map<string, number[]>();
-      for (let t = 0; t < ix.count; t += 3) {
+      for (let t = 0; t < (g.userData.fine ?? ix.count); t += 3) {   // (the ground's own triangles: after them come the coarser ones, ocean/reef-cull.ts)
         const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2), ya = P.getY(a), yb = P.getY(b), yc = P.getY(c);
         if (Math.max(ya, yb, yc) < LOW || Math.min(ya, yb, yc) > HIGH) continue;
         const k = Math.floor(P.getX(a) / CHUNK) + ',' + Math.floor(P.getZ(a) / CHUNK) + ',' + (Math.max(ya, yb, yc) < -0.45 ? 0 : 1);   // (the flats that only a low tide bares apart)

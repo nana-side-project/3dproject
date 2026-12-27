@@ -51,7 +51,7 @@ import { makeCrabLook, makeBurrowLook, crabLookTest, crabTestPoses } from './cra
 import { makeCrabHost } from '../eco/crab-host';
 import { Bodies, bodyOf, type Body } from './substrate';
 import { CORAL_GEO_FAR, clumps, quiet } from './reef-far';
-import { makeReefCull, groundTiles, type GroundGrid } from './reef-cull';
+import { makeReefCull, groundTiles, coarser, type GroundGrid } from './reef-cull';
 import { waterTopAt } from './air';   // (the sea's still top: it rises and falls with the tide — ADR 0009)
 
 /* ================= building a sea ================= */
@@ -355,6 +355,7 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
      }`, { uniforms: { ...SURF_UNIFORMS, ...(land ? landUniforms(land, l2) : {}) }, defines: { ...defs, ...(l2 ? { SAND2: 1 } : {}) } }));
   const shoreMat = floorMat(land ? { LAND: 1 } : {});
   let floorMats: THREE.Material | THREE.Material[] = shoreMat;
+  const beachy = (y: number) => y > -1.45 && y < 1.85;   // (where render/sea2.ts lays the beach over the ground's own triangles)
   if (land) {
     const p = floorGeo.attributes.position, ix = floorGeo.index!, wet: number[] = [], dryT: number[] = [], both: number[] = [];
     // (land alone only over the sea's highest tide and its run-up: below that, the shore's blend, seabed when the tide is in)
@@ -365,7 +366,8 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
       (hi < -0.1 ? wet : lo > landTop ? dryT : both).push(a, b, c);
     }
     // (laid out by squares, each drawn only where a camera sees it: the same triangles, heights and shading — reef-cull.ts)
-    const laid = groundTiles([wet, dryT, both], p.array, WORLD, 40);
+    const laid = groundTiles([wet, dryT, both], p.array, WORLD, 40); floorGeo.userData.fine = laid.index.length;
+    if (l2 && !loc.pelagic) coarser(laid.index, laid.tiles, SEGS, p.array, beachy);   // (and in fewer triangles further off: look 2)
     floorGeo.setIndex(laid.index);
     floorGeo.addGroup(0, wet.length, 0); floorGeo.addGroup(wet.length, dryT.length, 1); floorGeo.addGroup(wet.length + dryT.length, both.length, 2);
     if (!loc.pelagic) { reef.tiles(floorGeo, laid.tiles); grounds.push({ half: WORLD, n: SEGS, pos: p.array }); }
@@ -389,8 +391,12 @@ export function* buildOceanSteps(loc): Generator<string, any, unknown> {
       if (!inside) keep.push(ix[t], ix[t + 1], ix[t + 2]);
     }
     g.setIndex(keep); g.computeVertexNormals();
-    const laid = groundTiles([keep], p.array, E1, 80); g.setIndex(laid.index); g.addGroup(0, keep.length, 0);   // (the normals first: summed in the order they were)
-    const outer = new THREE.Mesh(g, [shoreMat]); outer.frustumCulled = false;
+    // (look 2: here too a triangle wholly under the water is seabed alone and one wholly dry is land alone, the same colours without the other's work)
+    const lists: number[][] = l2 ? [[], [], []] : [keep], top = tideTop(loc) + 0.06;
+    if (l2) for (let t = 0; t < keep.length; t += 3) { const a = p.getY(keep[t]), b = p.getY(keep[t + 1]), c = p.getY(keep[t + 2]), hi = Math.max(a, b, c); lists[hi < -0.1 ? 0 : Math.min(a, b, c) > top ? 1 : 2].push(keep[t], keep[t + 1], keep[t + 2]); }
+    const laid = groundTiles(lists, p.array, E1, 80); g.userData.fine = laid.index.length; if (l2) coarser(laid.index, laid.tiles, N - 1, p.array, beachy);
+    g.setIndex(laid.index); let at = 0; lists.forEach((l, k) => { g.addGroup(at, l.length, k); at += l.length; });   // (the normals first: summed in the order they were)
+    const outer = new THREE.Mesh(g, l2 ? floorMats : [shoreMat]); outer.frustumCulled = false;
     group.add(outer);
     reef.tiles(g, laid.tiles); grounds.push({ half: E1, n: N - 1, pos: p.array }); if (l2) reef.ground(grounds);   // (what the ground hides: asked with look 2 only, reef.behind)
     if (l2) oc.sea2Floors = [floorGeo, g];   // (look 2: the ground as drawn, for the sea's edge on it: render/sea2.ts)

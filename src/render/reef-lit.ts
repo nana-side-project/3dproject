@@ -42,7 +42,7 @@ float reefNet(vec3 wp, float depth){
   // in a tide pool at low water that would leave it no water at all)
   ${l2 ? `// (look 2: what stands in the sun's way — a coral, a rock, a resident, a tree on the shore — throws its shade through the water
   // too: render/land-shadow.ts, off the reef's own shadow shapes, reef2.ts. The nets of light are the sun's: none in the shade)
-  float sh2 = mix(l2Vis(wp, n, 0.0, 1.0), 1.0, 0.18 * smoothstep(0.0, 0.8, depth) * (1.0 - up));   // (water throws light about: no shade in it is black)
+  float sh2 = mix(l2Vis(wp, n, 0.0, 1.0), 1.0, (0.18 + 0.32 * uNight) * smoothstep(0.0, 0.8, depth) * (1.0 - up));   // (water throws light about: no shade in it is black, the moon's least)
   // (from in the water a lens set for the residents: the sunlit sand short of white, so that the nets of light and the shade are seen on it)
   float inW = 1.0 - step(uSeaH, uCamPos.y), sunny = 1.6 * mix(1.0, 0.70, inW * smoothstep(0.3, 0.9, uSunI));
   ` : ''}vec3 cz = vec3(0.95, 1.0, 0.95) * exp(-depth * uAbs) * ${l2 ? 'reefNet(wp, depth)' : 'caus2(wp)'} * max(n.y, 0.0) * causAmt * alb * (1.0 - up)${l2 ? ' * sh2' : ''};

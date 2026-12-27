@@ -129,7 +129,7 @@ export class Horizon {
 }
 
 /** A stretch of the ground's triangles: where in its index, which material, the box about them. */
-export interface GroundTile { start: number; count: number; mat: number; box: THREE.Box3 }
+export interface GroundTile { start: number; count: number; mat: number; box: THREE.Box3; far?: { start: number; count: number }[] }
 /** Lay a flat grid's triangles out by squares of `size` m within each of the lists (one a material): the same triangles,
  *  each once. The squares follow a winding order, so those seen together lie together. */
 export function groundTiles(lists: ArrayLike<number>[], pos: ArrayLike<number>, half: number, size: number) {
@@ -147,6 +147,34 @@ export function groundTiles(lists: ArrayLike<number>[], pos: ArrayLike<number>, 
   });
   return { index, tiles };
 }
+/** The same ground again in fewer triangles, for tiles a long way off (look 2): after the grid's own triangles in its index, each tile
+ *  once in blocks of two by two squares and once of four by four. A block whose squares are all the tile's own, and none of them where
+ *  the water's edge comes and goes (keep: the beach is drawn over the ground's very triangles there, render/sea2.ts), is two triangles;
+ *  a side it does not share with another such block keeps all its corners, so that no gap opens to what lies beside it. No corner is
+ *  moved: heights, light and colours at those that stay are the ground's own. */
+export function coarser(index: number[], tiles: GroundTile[], n: number, pos: ArrayLike<number>, keep: (y: number) => boolean) {
+  const w = n + 1, own = new Map<number, number[]>();
+  for (const t of tiles) t.far = [];
+  for (const S of [2, 4]) for (const t of tiles) {   // (all of one coarseness together: those seen side by side are one draw)
+    own.clear();   // (a square's triangles of this tile, by its corner)
+    for (let k = t.start; k < t.start + t.count; k += 3) { const a = index[k], b = index[k + 1], c = index[k + 2], x = Math.min(a % w, b % w, c % w), y = Math.floor(Math.min(a, b, c) / w), q = y * w + x; let l = own.get(q); if (!l) own.set(q, l = []); l.push(k); }
+    {
+      const start = index.length, ok = new Set<number>(), seen = new Set<number>();
+      const whole = (bx: number, by: number) => { for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) if (own.get((by + j) * w + bx + i)?.length !== 2) return false;
+        for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) if (keep(pos[((by + j) * w + bx + i) * 3 + 1])) return false; return true; };
+      for (const q of own.keys()) { const bx = Math.floor((q % w) / S) * S, by = Math.floor(Math.floor(q / w) / S) * S, b = by * w + bx; if (seen.has(b)) continue; seen.add(b); if (whole(bx, by)) ok.add(b); }
+      for (const b of ok) {
+        const has = [ok.has(b - S * w), ok.has(b + S), ok.has(b + S * w), ok.has(b - S)], c = [b, b + S, b + S * w + S, b + S * w];   // (its sides: north, east, south, west; its corners from the north-west on)
+        if (has.every(Boolean)) { index.push(c[0], c[3], c[1], c[3], c[2], c[1]); continue; }
+        const step = [1, w, -1, -w], mid = b + (S / 2) * w + S / 2, rim: number[] = []; for (let s = 0; s < 4; s++) for (let k = 0; k < (has[s] ? 1 : S); k++) rim.push(c[s] + step[s] * k);
+        for (let k = 0; k < rim.length; k++) index.push(mid, rim[(k + 1) % rim.length], rim[k]);
+      }
+      for (const [q, l] of own) if (!ok.has(Math.floor(Math.floor(q / w) / S) * S * w + Math.floor((q % w) / S) * S)) for (const k of l) index.push(index[k], index[k + 1], index[k + 2]);
+      t.far!.push({ start, count: index.length - start });
+    }
+  }
+}
+const COARSE = [70, 125];   // (m through a 60 degree lens: from here on a tile in blocks of two, and of four)
 const GAP = 6000;   // (corners: a stretch out of sight this short is drawn along, rather than one more draw)
 
 const SURF = 440;   // (the sea's underside is a sheet 450 m each way about the camera: scenery.ts)
@@ -186,7 +214,7 @@ export function makeReefCull(o: ReefView) {
   const api = {
     /** LAB / a way back: off, everything is drawn as it was before (behind: what the ground or the surface hides; far: the
      *  lighter shapes a long way off; at: how far; fish: the fish too). */
-    on: true, behind: true, far: true, fish: true, at: [FAR, MOUND, SLANT, LOW] as number[],
+    on: true, behind: true, far: true, coarse: true, fish: true, at: [FAR, MOUND, SLANT, LOW] as number[],
     /** The ground as drawn: hides what is behind it. */
     ground(grids: GroundGrid[]) { horizon = new Horizon(new LowGround(grids)); },
     /** A ground mesh laid out by groundTiles, its geometry's groups the whole of it. */
@@ -239,12 +267,15 @@ export function makeReefCull(o: ReefView) {
       }
       r2?.end(); api.turn++;
       for (const g of grounds) {
-        const out: any[] = []; let last: any = null;
+        // (0 its own triangles, 1 blocks of two, 2 of four. A stretch out of sight is drawn along if it is short; one drawn at another
+        // coarseness never, or the ground would lie there twice)
+        const out: any[] = [], last: any[] = [null, null, null];
         for (const t of g.tiles) {
           if (!inView(f, t.box) || api.hides(t.box)) continue;
-          n.tiles++;
-          if (last && last.materialIndex === t.mat && t.start - (last.start + last.count) <= GAP) last.count = t.start + t.count - last.start;
-          else out.push(last = { start: t.start, count: t.count, materialIndex: t.mat });
+          n.tiles++; let l = 0; if (t.far && one && api.coarse) { const d = t.box.distanceToPoint(eye) * zoom; l = d > COARSE[1] ? 2 : d > COARSE[0] ? 1 : 0; }
+          const q = l ? t.far![l - 1] : t, was = last[l]; last[0] = l ? null : last[0]; last[1] = l === 1 ? last[1] : null; last[2] = l === 2 ? last[2] : null;
+          if (was && was.materialIndex === t.mat && q.start - (was.start + was.count) <= GAP / (l ? 4 : 1)) was.count = q.start + q.count - was.start;
+          else out.push(last[l] = { start: q.start, count: q.count, materialIndex: t.mat });
         }
         g.geo.groups = out;
       }

@@ -160,6 +160,8 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **Fish for the picture** (school2.ts): chromis over branching corals, a few rounds of sergeants. Each place comes from its number and the time; no chance, nobody counts or eats them. LAB: `seaglass.cur.school2.on`, `.stats`.
 - **Shafts of light** (post.ts) begin some metres before the lens: one the lens stood in was milk over a resident two metres off.
 - **The refraction** (sea2.ts) bends nothing in the outer eighth of the picture: past the edge there is nothing to read, and the last row came out as bars.
+- **Reef that nobody can see.** For a lens in the air a colony under the sea goes once it covers under `FEW` points of the picture (reef2.ts; LAB: `seaglass.cur.reef2.few = 0` draws them all), each at its own distance, by the levels' own cross-fade. Seen steeply (from the sky) the same colony covers more and stays.
+- **Far ground in fewer triangles** (`coarser`, reef-cull.ts): the same corners, fewer of them, blocks of two from `COARSE` 70 m, of four from 125 m. Rims keep all corners, so no gap; the water's edge is never coarsened, since sea2.ts lays the beach over those very triangles. They stand after the fine ones in the index: whoever walks a ground's index stops at `geometry.userData.fine`. LAB: `seaglass.cur.reef.coarse = false`.
 
 ## Chance in the published page
 
