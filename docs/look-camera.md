@@ -74,11 +74,11 @@ Blades of the screw pines hang to a resident's chest: the beach's own trees, and
 
 ## Camera 07 (the raft)
 
-A pose of its own too (`placing2(…, low)`): 4.6 to 6.4 m off, 1.15 to 2 m up, the sea behind it before all else. The pose kept in the browser stays today's. For a dawn or a sunset that today's camera has in its picture and the low one has not, today's is used.
+A pose of its own too (`placing2(…, low)`): 4.6 to 6.4 m off, 1.15 to 2 m up, the sea behind it or beside it, nothing before it. The small plants near it are known only while a camera is near, so it is searched once more then. The pose kept in the browser stays today's. For a dawn or a sunset that today's camera has in its picture and the low one has not, today's is used.
 
 ## The shore from the sea: tried, and left out
 
-A short look at the shore from the water makes one of the best pictures of the island. As the beginning of a scene it does not serve: from 12 to 27 m out, whoever the scene is of could be seen at 2 of 53 places round the shore, and neither view was good; from further off the picture names somebody who is not in it. It wants a camera of its own in the programme (05, the sea: MULTICAM.md), not the rig.
+A short look at the shore from the water makes one of the best pictures of the island. As the beginning of a scene it does not serve: from 12 to 27 m out, the search found a view with the scene's own person in it at only 2 of 53 places round the shore (trees, corals, shallow water), so it would hardly ever come; from further off the picture names somebody who is not in it. It wants a camera of its own in the programme (05, the sea: MULTICAM.md), not the rig.
 
 ## Several at once (`scene2.ts`)
 
