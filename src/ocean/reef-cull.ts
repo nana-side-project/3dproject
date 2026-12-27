@@ -218,7 +218,7 @@ export function makeReefCull(o: ReefView) {
     /** The ground as drawn: hides what is behind it. */
     ground(grids: GroundGrid[]) { horizon = new Horizon(new LowGround(grids)); },
     /** A ground mesh laid out by groundTiles, its geometry's groups the whole of it. */
-    tiles(geo: THREE.BufferGeometry, tiles: GroundTile[]) { grounds.push({ geo, tiles, whole: geo.groups }); },
+    tiles(geo: THREE.BufferGeometry, tiles: GroundTile[]) { geo.userData.tiles = tiles; grounds.push({ geo, tiles, whole: geo.groups }); },
     /** Whether, for the camera just told of (view), none of this box can show though it may be in its picture. */
     hides(b: THREE.Box3) {
       if (b.min.y > roof && Math.hypot(Math.max(eye.x - b.min.x, b.max.x - eye.x), Math.max(eye.z - b.min.z, b.max.z - eye.z)) < SURF) return true;
