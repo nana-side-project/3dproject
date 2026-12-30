@@ -3942,15 +3942,19 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // (an animal's meal is not cut by its bedtime: Kamemaru grazing when the night comes eats, then sleeps — kame-fix.log)
     if (!r.task || (sleepTime(r, hr) !== (r.task.kind === 'sleep') && r.task.kind !== 'approach' && r.task.kind !== 'shelter' && r.task.kind !== 'voyage' && !(r.sp.living && ['forage', 'eat', 'groom', 'graze'].includes(r.task.kind)))) {
       if (r.task) { report(r, r.task, 'interrupted', sleepTime(r, hr) ? '眠る時間になった' : '起きる時間になった'); items.release(r.id); }
-      if (shutIn(r)) r.task = task('wander', [r.pos.x, r.pos.z], 'idle', 60, { arrived: true, wet: r.sp.swims && r.wet });
-      else { const nt = (!sleepTime(r, hr) && maybeVisit(r, hr)) || decide(r, hr); 
+      // (bedtime, and no getting home: it sleeps where it is, and tries again in ten minutes)
+      const here = (dur: number) => task(sleepTime(r, hr) ? 'sleep' : 'wander', [r.pos.x, r.pos.z], sleepTime(r, hr) ? 'sleep' : 'idle', sleepTime(r, hr) ? 600 : dur, { arrived: true, wet: r.sp.swims && r.wet });
+      if (shutIn(r)) r.task = here(60);
+      else {
+        const nt = (!sleepTime(r, hr) && maybeVisit(r, hr)) || decide(r, hr);
         if (nt && !nt.arrived && setAside(r, nt.x, nt.z)) {
           // (a place set aside after all: said once, to its mind too, and the step not offered again till then; something else now.
           // Dropped without a word, it was chosen again the next frame, with a line in the diary each time: Rakko at (-89, -187), a
           // shell in hand, 1795 lines in an hour; notice-once.md, 12/26)
           shutStep(r, nt); report(r, nt, 'no way', 'あとでまた試す'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = '';
-          r.task = elsewhere(r);
-        } else r.task = nt; }
+          r.task = sleepTime(r, hr) ? here(0) : elsewhere(r);
+        } else r.task = nt;
+      }
       r.blocked = 0; r.mo.fails = 0;
       if (!r.task) { r.act = 'idle'; r.walk = 0; placeY(r); return; }
     }

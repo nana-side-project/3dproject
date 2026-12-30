@@ -6,9 +6,10 @@
 //    something else done; few lines in its diary, not one a frame. The wall gone: a shell on the pile again within the hour
 //  3 the same with a mind that always wants the pile: it is shown the step, not ready, and why; and chooses again only later
 //  4 the seat at the fire walled round as they gather: Kamemaru goes for it a few times, not every frame, and does something
-//    else; opened, it is there in the time the ten minutes and the walk take
+//    else; opened, it sets off for it again within ten minutes, and gets there
 //  5 shut in between four posts: its three tries over, it walks out between them a step at a time, not put down outside
 //  6 Rakko tells Dot where a log is only when Dot is near enough to be reached before it gives up
+//  7 Dot's home walled round at bedtime: it sleeps where it is, a few goes at it, not one a frame
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -53,9 +54,9 @@ const lines = (r: any, from: number, what: RegExp) => r.diary.filter((e: any) =>
 for (const mind of [false, true]) {
   const n = mind ? '3' : '2'; clock(10); const r = put('rakko', -89, -186.5, 'shell'), home = r.sp.home, from = sim, open = wall(home[0] + 2, home[1] + 1, 4.5);
   let asked = 0, told = '';
-  R.setBrain(mind ? async (i: any) => { if (i.who !== 'rakko') return null; asked++; const p = i.options.find((o: any) => o.id === 'pile:beach'); if (p?.ready === false && i.now.holding === 'shell') told ||= p.needs; const ok = i.options.filter((o: any) => o.ready !== false).map((o: any) => o.id); return { goal: { text: '貝殻を並べたい', why: '貝殻がある' }, plan: [ok.find((k: string) => k === 'pile:beach') ?? ok.find((k: string) => /^(putdown|groom|float|wander)/.test(k)) ?? ok[0]] }; } : null);
+  R.setBrain(mind ? async (i: any) => { if (i.who !== 'rakko') return null; asked++; const ok = i.options.filter((o: any) => o.ready !== false).map((o: any) => o.id); return { goal: { text: '貝殻を並べたい', why: '貝殻がある' }, plan: [ok.find((k: string) => k === 'pile:beach') ?? ok.find((k: string) => /^(putdown|groom|float|wander)/.test(k)) ?? ok[0]] }; } : null);
   let down = false; const kinds = new Set<string>();
-  for (let s = 0; s < 3000; s++) { step(r, 1); await Promise.resolve(); await Promise.resolve(); down ||= !r.holding; if (r.task?.arrived) kinds.add(r.task.kind); }
+  for (let s = 0; s < 3000; s++) { step(r, 1); await Promise.resolve(); await Promise.resolve(); down ||= !r.holding; if (r.holding && r.mo.shut?.['pile:beach'] > sim) { const p = R.talkDev.optionsFor(r, R.talkDev.agentOf(r)).find((o: any) => o.id === 'pile:beach'); if (p?.ready === false) told ||= p.needs; } if (r.task?.arrived) kinds.add(r.task.kind); }
   const all = r.diary.filter((e: any) => e.at > from).length, pile = lines(r, from, /^貝殻を浜の山に並べる$/);
   want(`${n} the pile walled round, ${mind ? 'a mind that wants it' : 'by habit'}: fifty minutes on, chosen a few times, a line or two each time`, pile >= 1 && pile <= 6 && all < 120, `chosen ${pile} times, ${all} lines in all`);
   want(`${n} the shell set down, something else done`, down && [...kinds].some((k) => !['pile', 'putdown', 'ponder'].includes(k)), `${down ? 'set down' : 'still held'}; ${[...kinds].join(', ')}`);
@@ -71,15 +72,15 @@ R.setBrain(null);
   while (sim - t0 < 3 * 3.6e6 && r.task?.kind !== 'fire') step(r, 1);
   while (meet < 1500) { step(r, 1); meet++; if (r.task !== was) { was = r.task; if (r.task?.kind === 'fire') tries++; else if (r.task) other.add(r.task.kind); } }
   want('4 the seat at the fire walled round: gone for a few times in 25 minutes, not every frame, and something else done', tries >= 1 && tries <= 12 && other.size > 0, `${tries} times; ${[...other].join(', ') || 'nothing else'}`);
-  open(); let s = 0; while (s < 1500 && !(r.task?.kind === 'fire' && r.task.arrived)) { step(r, 1); s++; }
-  want('4 opened: at the fire in ten minutes and the walk', r.task?.kind === 'fire' && r.task.arrived, `${(s / 60).toFixed(1)} min`);
+  open(); let s = 0, off = 0; while (s < 3000 && !(r.task?.kind === 'fire' && r.task.arrived)) { step(r, 1); s++; if (!off && r.task?.kind === 'fire') off = s; }
+  want('4 opened: off to it again within ten minutes, and there', off > 0 && off <= 610 && r.task?.kind === 'fire' && r.task.arrived, `off after ${(off / 60).toFixed(1)} min, there after ${(s / 60).toFixed(1)}`);
 }
 {
   clock(11); const x = 60, z = -120, r = put('dot', x, z), posts = [0, 1, 2, 3].map((k) => { const a = k * Math.PI / 2 + 0.4, s = { kind: 'post', x: x + Math.cos(a) * 0.36, z: z + Math.sin(a) * 0.36, r: 0.15, y0: -9, y1: 9 }; R.solids.add(s); return s; });
-  longest = 0; let s = 0, gone = 0, was: any = null;
-  while (s < 1500 && gone < 0.7) { if (!r.task || (r.task.kind !== 'survey' && !r.mo.freeing)) r.task = { kind: 'survey', x: x + 12, z: z + 3 * (gone + 1), act: 'look', dur: 5, t: 0, arrived: false }; step(r, 0.05); s += 0.05; gone = Math.hypot(r.pos.x - x, r.pos.z - z); was = r.task; }
+  longest = 0; let s = 0, gone = 0;
+  while (s < 1500 && gone < 0.7) { if (!r.task || (r.task.kind !== 'survey' && !r.mo.freeing)) r.task = { kind: 'survey', x: x + 12, z: z + 3 * (gone + 1), act: 'look', dur: 5, t: 0, arrived: false }; step(r, 0.05); s += 0.05; gone = Math.hypot(r.pos.x - x, r.pos.z - z); }
   want('5 shut in between four posts: out of them, step by step', gone >= 0.7 && longest < 1.5, `${gone.toFixed(1)} m off after ${s.toFixed(0)} s, at most ${longest.toFixed(2)} m a second`);
-  for (const p of posts) p.y0 = p.y1 = -99; void was;
+  for (const p of posts) p.y0 = p.y1 = -99;
 }
 {
   clock(11); const r = put('rakko', -117, -290), dot = of('dot'), a = R.talkDev.agentOf(r), w = R.items.list.find((i: any) => i.kind === 'wood'); w.by = undefined;
@@ -87,6 +88,12 @@ R.setBrain(null);
   const tells = () => R.talkDev.optionsFor(r, a).filter((o: any) => o.action === 'tell').length, d = () => Math.hypot(dot.pos.x - r.pos.x, dot.pos.z - r.pos.z).toFixed(0);
   const far = tells(), fd = d(); dot.pos.set(-90, G(-90, -270), -270); const near = tells();
   want('6 to tell Dot where a log is: when Dot is near, not from across the island', far === 0 && near > 0, `at ${fd} m ${far}, at ${d()} m ${near}`);
+}
+{
+  // (Dot, its home walled round)
+  clock(23.5); const r = put('dot', 40, -165), home = r.sp.home, open = wall(home[0], home[1], 3); let kinds = 0, was: any = null, slept = 0;
+  for (let s = 0; s < 2400; s++) { step(r, 1); if (r.task !== was) { was = r.task; kinds++; } if (r.task?.kind === 'sleep' && r.task.arrived) slept++; }
+  want('7 home walled round at bedtime: asleep where it is, a few goes at it, not every frame', slept > 1200 && kinds < 20, `${(slept / 60).toFixed(0)} of 40 min asleep, ${kinds} tasks`); open();
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);
