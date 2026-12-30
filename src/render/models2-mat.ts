@@ -14,6 +14,7 @@ import { AIRLIT } from './airlit';
 import { AIRLIT2, look2Mat, look2Own, quietIds } from './light2';
 import { OPEN2 } from './open2';
 import { REEF_LIT2 } from './reef-lit';
+import { LEAF_EDGE } from './leaf-edge';
 import { GHOST_FS, GHOST_VS } from '../ocean/ghost';
 
 
@@ -23,7 +24,7 @@ export const BLEND = 0.16, M2ZOOM = { value: 1 };
 export interface Stuff {
   name: string; map: THREE.Texture | null; nrm: THREE.Texture | null; rmap: THREE.Texture | null; emap: THREE.Texture | null;
   ns: number; rough: number; spec: number; trans: number; tri: number; both: boolean; cut: number;
-  nb: boolean; sway: boolean; pbr: boolean;
+  nb: boolean; sway: boolean; pbr: boolean; edge?: boolean;   // (edge: its leaves' outlines are cut by the shader, leaf-edge.ts)
 }
 /** How a use of it differs from standing about on land.
  *  water: it may be under the sea (render/reef-lit.ts: lit as the reef is, there and out of the water).
@@ -100,6 +101,10 @@ void main(){
   #endif
   vWp = w.xyz; vEye = w.xyz - uCamPos; vN = normalize(m3 * (nrm / s2)); vCol = color.rgb * 4.0;   // (stored at a quarter: models2.ts)
   #ifdef M_LEAF
+  #if defined(M_PLANT) && defined(M_LEAF) && defined(USE_INSTANCING)
+  // (no two plants of a kind quite the same green, by where they stand: one yellower and light, its neighbour deep and cool)
+  { vec2 h = fract(sin(vec2(dot(o.xz, vec2(12.71, 31.17)), dot(o.xz, vec2(26.95, 18.33)))) * 437.585); vCol *= mix(vec3(0.72, 0.86, 0.90), vec3(1.16, 1.03, 0.84), h.x) * (0.86 + 0.22 * h.y); }
+  #endif
   vAO = vec4(m3 * (_ao.xyz - 0.5) / sqrt(s2.y), _ao.w);
   #else
   vAO = vec4(normalize(m3 * (_ao.xyz * 2.0 - 1.0) + 1e-5), _ao.w);
@@ -157,6 +162,9 @@ varying vec3 vLP; varying vec3 vLN; varying mat3 vRot;
 #else
 varying vec2 vUv;
 #endif
+#ifdef M_EDGE
+${LEAF_EDGE}
+#endif
 void main(){
   // (interleaved gradient noise: a screen whose steps are fine and even, the same for both levels)
   float scr = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
@@ -166,7 +174,13 @@ void main(){
   #endif
   bool gone = scr >= vLv.x || scr < vLv.y;
   #ifdef M_PLANT
-  gone = gone || (vGh > 0.0 && 1.0 - vGh <= scr);
+  // (one that steps out of the lens's way: its leaves first, one by one, and then in a moment its wood. Both at once left
+  // leaves hanging in the air about branches of dots)
+  #ifdef M_LEAF
+  gone = gone || (vGh > 0.0 && 1.0 - vGh * 1.5 <= scr);
+  #else
+  gone = gone || (vGh > 0.0 && 1.0 - (vGh - 0.68) * 5.5 <= scr);
+  #endif
   #endif
   vec3 ng = normalize(vN); float face = 1.0;
   #ifdef M_BOTH
@@ -185,6 +199,9 @@ void main(){
   #else
   #ifdef M_MAP
   vec4 t = texture2D(tM2, vUv, -0.6);
+  #ifdef M_EDGE
+  vec3 lf = leafAt(vUv); alpha = leafCover(lf.z, fwidth(lf.z)); gone = gone || alpha < mix(0.5, 0.02, uA2C); alpha = mix(1.0, alpha, uA2C);
+  #endif
   #ifdef M_PBR
   A *= mix(vec3(1.0), t.rgb, vPbr.w);
   #else
@@ -243,7 +260,10 @@ void main(){
   // under a roof, on a wall's lee or in the thick of the leaves. ground2.ts goes by the same rain)
   float wt = 0.0;
   #ifndef M_GLASS
-  { wt = s2Wet() * smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V); A *= mix(vec3(1.0), uM2.z > 0.001 ? vec3(0.60, 0.70, 0.56) : vec3(0.56, 0.57, 0.60), wt * (uM2.z > 0.001 ? 1.0 : smoothstep(0.25, 0.8, uM2.x))); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
+  { bool lf = uM2.z > 0.001; float bare = lf ? 1.0 : smoothstep(0.15, 0.55, uM2.x);
+    wt = s2Wet() * (lf ? smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V) : smoothstep(0.08, 0.42, all) * smoothstep(-0.8, 0.0, ng.y) * smoothstep(0.03, 0.26, V));   // (it runs down posts and walls too, and the eaves drip)
+    if (!lf) A = mix(A, vec3(dot(A, vec3(0.3, 0.55, 0.15))), 0.22 * wt * bare);
+    A *= mix(vec3(1.0), lf ? vec3(0.60, 0.70, 0.56) : vec3(0.36), wt * bare); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
   #endif
   float vis = l2Vis(vWp, ng, 0.05 * step(0.001, uM2.z), 1.0), tr = uM2.z;
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
@@ -292,7 +312,7 @@ void main(){
   l2Amb = am;
   #ifdef M_GLASS
   gl_FragColor = vec4(col, 0.06 + 0.5 * pow(1.0 - abs(dot(ng, normalize(vEye))), 3.0));
-  #elif defined(M_PLANT) || defined(M_CUT)
+  #elif defined(M_PLANT) || defined(M_CUT) || defined(M_EDGE)
   gl_FragColor = vec4(ghostCol(col), ghostA(alpha));
   #else
   gl_FragColor = vec4(col, l2Alpha());
@@ -307,14 +327,14 @@ const idOf = (o: object | null | undefined) => { if (!o) return 0; let i = texId
 const TONE: Record<string, [number, number, number]> = { thatch: [0.80, 0.70, 0.78], rock: [0.70, 0.665, 0.65] };
 /** The material for a piece: the same one for all pieces made of the same stuff and used in the same way. */
 export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
-  const key = [s.name, s.rough, s.spec, s.trans, s.tri, s.ns, s.both, s.cut, s.nb, s.sway, s.pbr, idOf(s.map), idOf(s.nrm), idOf(s.rmap), idOf(s.emap), !!use.water, !!use.plant, !!use.raw, use.key ?? '', use.tint ? use.tint.getHexString() : '', use.motion ?? '', idOf(use.uniforms)].join('|');
+  const key = [s.name, s.rough, s.spec, s.trans, s.tri, s.ns, s.both, s.cut, s.nb, s.sway, s.pbr, !!s.edge, idOf(s.map), idOf(s.nrm), idOf(s.rmap), idOf(s.emap), !!use.water, !!use.plant, !!use.raw, use.key ?? '', use.tint ? use.tint.getHexString() : '', use.motion ?? '', idOf(use.uniforms)].join('|');
   let m = made.get(key); if (m) return m;
   m = quietIds(() => {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
-    on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr);
+    on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr); on('M_EDGE', s.edge);
     on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_FOOT', use.plant && !use.raw && s.name === 'bark' && s.map && !s.tri); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
     const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(...(TONE[s.name] ?? [1, 1, 1])) }, ...(use.uniforms ?? {}) };
-    const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant);
+    const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant || !!s.edge);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));
     look2Own.add(o); return o;
   });

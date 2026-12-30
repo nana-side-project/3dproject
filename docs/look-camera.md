@@ -1,6 +1,6 @@
 # 見た目2のカメラ / The camera of look 2
 
-For the viewer team. Code: `src/live/cam2.ts` (pure), its use: `src/main.ts` (`cam2*`). Check: `scripts/cam2-check.ts`. Lab: `tools/lab/cam2-life.ts`.
+For the viewer team. Code: `src/live/cam2.ts` (one resident), `src/live/scene2.ts` (several at once), both pure; their use: `src/main.ts` (`cam2*`). Check: `scripts/cam2-check.ts`. Lab: `tools/lab/cam2-life.ts`, `tools/lab/cam2-film.cjs` (minutes of the page's own picture).
 
 **With look off nothing changed: the same camera, the same rules, the same picture.** All of this is on only with `?look=2` and `?live`. `?look=2&cam2=0` gives look 2 with today's camera.
 
@@ -35,9 +35,9 @@ Which way the face is turned is read from the body as it is drawn (its way, and 
 
 The resident stands a sixth of the picture away from the middle, with the room on the side it faces.
 
-**At a bench** (`act: 'work'`): nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
+**At a bench** (`act: 'work'`): just across it (`OVER`: 2.05 m off, 1.2 m up, 50°), past the boards heaped before it, so that body and legs show beside the stump (what the bench hides, `hid`, and a heap across the foot of the picture, `heap`, count against a place). Else nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
 
-**Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Never while a line is being said. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
+**Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Not while a line is being said, unless it has gone on for 8 s. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
 
 **Moving.** Along with a walker the camera keeps its side of the face, going round at 20° a second at most. It is eased past trunks and posts, and is never inside one.
 
@@ -53,17 +53,63 @@ The resident stands a sixth of the picture away from the middle, with the room o
 
 A real band of sea shows about the house only from some 6 m up, looking to +z. A resident is then small and seen from above. So it is not used for residents.
 
+**How it will stand there.** A resident at work looks down, and at another way than the island's number says. So the place is chosen before the cut for how its face stood the last time it was at that work (`cam2Stood`; the first time: down by half a radian at the bench). (For one just setting out this was tried, by the line to its goal and by its planned way, and left out: it was wrong more often than right.) The angle between face and lens is reckoned with the look down, so a worker is filmed from lower, and well inside the good angles, as the head sways by twenty degrees at work. The bench before its feet hides nothing that matters. One that has turned its back is left sooner than a view that is only less good.
+
+**Posts and walls.** A post taller than the lens counts against a place anywhere in the picture as it is held (to 1.3 times the resident's distance), one within 2 m of the lens the most. One that stands only at the very edge is turned out of it: the lens goes up to a fifth of half the picture further round (`slip`). A stone wall across the foot of the picture counts up to 1.5. Between walls (the door) a place 2.5 m off is tried too.
+
+## Several at once (`scene2.ts`)
+
+Two of today's pictures showed several and none well: the gathering, small, from the house's camera, with backs in it; and the house with nobody to be seen. Both are now looked for as pictures of all who are there. The programme still decides that it is the gathering, or the house, and for how long.
+
+**Round the fire.** 36 ways, 2.5 to 5.4 m off, 0.6 to 1.3 m up, lenses of 40 to 54°. Counted: how many faces show (within 45° in full, none past 85°), how large, whether the flames or another stands before them; one from the side, turned in to the fire, as a frame; the fire in the picture; sky. Against it: whoever is not in it (Dot the most); backs, the larger the more, a turtle's nearly twice; a body cut by the edge; posts; bushes to be left out; wood behind. Whoever is still on its way counts as sitting in its place, so that nobody sits down before the lens.
+
+**About the house.** Whoever is within ten metres or so of it stands at one third, the house at the other. Its feet are in the picture, with some ground. A leaf or a branch at one side counts for it, one within an arm's length of the lens rules the place out. Whoever sleeps is no reason for a picture. When nothing found is worth it (nobody there, or only backs, or posts before everyone), camera 06's own wide picture stands as before.
+
+**Held.** 24 s at least. It is left when the faces have gone for 6 s, or for one clearly better. By the fire another side is taken after 80 s, if it is nearly as good. Off the air the search goes on a little a frame (0.2 to 0.25 ms), so the cut finds its place. If they have moved since, all of it is done at the cut, once.
+
+## The first picture after a cut
+
+A far cut through the sky took the whole far shadow square in one frame. Now it is drawn for the place the way leads to while the lens is still on it, a part a frame, and taken up at the cut (`next`, `aheadOf` in `src/render/land-shadow.ts`). A cut nobody could foresee, straight across the island, still draws it at once.
+
 ## Camera 06 (the house)
 
 With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
 
-**In to the one at work.** When someone works with its hands near the house, the whole is shown for 8 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. The programme, the number and the length of the shot stay as they are.
+**In to the one at work.** When someone works with its hands near the house, the whole is shown for 6 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. A rest of its hands of up to 12 s, or a step aside, is no end. The programme, the number and the length of the shot stay as they are. The way in is to the best place for it as it works now. So it is whenever a resident's camera comes on the air: not where it stood while it only went by.
 
 The flat ring on the ground where the watched one is heading (residents.ts `marker`) is not drawn in look 2: no light falls on it, and at night it was a pale stain in the picture.
 
 ## Plants left out before the lens
 
 A bush close before the lens is not drawn (`src/ocean/ghost.ts`), but kept its full shadow: a black stain on the sand with nothing over it. With look 2 its shadow and its soft shade now thin with it, to broken flecks, as slowly as the plant itself goes. So nothing pops.
+
+A tree's boughs reach past the upright cylinder it is kept as, and the lens stood among them. With look 2 the models' own points are asked as well (`branchBefore`): a bough or leaf within 0.8 m before the lens (1.2 m while it is left out), or wood across the line to the face. And the line goes to the face as it is *drawn* (`drawnAt`, main.ts): at the bench Dot walks to and fro, off the island's own number for him.
+
+## What the page itself shows (`tools/lab/cam2-film.cjs`)
+
+Four minutes each of the stream's own page, by its own choice, before this round (695b0c2a) and after. "Readable": a face in the picture within 70° of the lens and at least 7 % of its height large. The first twelve seconds are left out.
+
+| | readable, share of time | longest stretch without | faces at once |
+|---|---|---|---|
+| Dot at the bench, noon | 71 % to 83 % (Dot's own shots within 70°: 94 % to 96 %) | 21.5 s to 12.5 s (within 70° at any size: 5.5 s) | |
+| the gathering | 13 % to 100 % | 200 s to 0 s | 0.2 to 2.3 |
+| about the house, noon | 45 % to 83 % | 75 s to 6.5 s | |
+| about the house, evening | 30 % to 76 % | 75 s to 15.5 s | |
+| one walking about | 67 % to 68 % | 12 s to 10 s | |
+
+At the bench under the full moon it is 83 %, 9 s at the longest (382 draws, 1.96 M; no film of before). The film's wall clock hardly moves, so a line once begun lasts there till the end; in such a one the picture stayed on Dot's back for three minutes, until a line could hold a change off for 8 s only.
+
+One walking about has gained nothing: it turns within seconds, and a cut each time would be worse. A quiet life: the tool sets who does what, not where the camera stands.
+
+| draws, triangles a frame | before | after | most after a cut, after |
+|---|---|---|---|
+| bench | 387, 1.85 M | 386, 1.88 M | 434, 2.07 M |
+| gathering | 401, 1.62 M | 319, 2.20 M | 468, 2.23 M |
+| house, noon | 372, 1.70 M | 336, 1.67 M | 418, 2.28 M |
+| house, evening | 391, 1.67 M | 352, 1.79 M | 385, 2.05 M |
+| walking | 337, 1.78 M | 337, 1.80 M | 436, 2.53 M |
+
+The gathering is heavier than before, by the plants near behind it. The tools used to draw twelve directions of the soft shade (`open2.ts`) in a frame, to be ready sooner; the page draws one. A frame after a cut counted so (980 draws, 3.6 M) was the tool's, not the page's. The film tool now counts as the page draws.
 
 ## Numbers
 

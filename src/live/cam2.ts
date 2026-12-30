@@ -19,33 +19,37 @@ export interface World2 extends Ground {
   plants?: () => readonly (readonly Bush[])[];
   /** The way to the sun (or the moon by night), and how high. */
   sun?: { x: number; y: number; z: number };
+  /** What lies low and wide where somebody works (the store of boards by the bench): no wall to the lens, but not to fill the foot of the picture. */
+  low?: readonly { x: number; z: number; r: number; y1: number }[];
   /** All the residents: the others are good company in the picture, but not right before the lens. */
   company?: readonly Who[];
 }
 /** A way to stand: a: the way from the resident to the camera (rad, world); up: the lens over the resident's ground (m). */
 export interface Stand { a: number; up: number; d: number; fov: number }
 /** What a view is made of, each 0..1 or in metres. */
-export interface Parts { face: number; sea: number; line: number; sky: number; near: number; wall: number; frame: number; light: number; bushes: number; leaves: number; home: number }
-export interface Found extends Stand { score: number; parts: Parts }
+export interface Parts { face: number; sea: number; line: number; sky: number; near: number; wall: number; frame: number; light: number; bushes: number; leaves: number; home: number; /** (at its work) how much of the body the bench hides; how much of the picture's foot a heap of boards takes */ hid?: number; heap?: number }
+export interface Found extends Stand { score: number; parts: Parts; /** The lens turned that much further, past a post at the edge (rad). */ slip?: number }
 
 const TAU = Math.PI * 2;
 export const turn = (to: number, from: number) => { let d = (to - from) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)), smooth = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)); export const smooth = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 
 /** The lenses and distances, for a robot; for the animals (low, longer than high) as near again as `SMALL`. */
 const LENS: [number, number][] = [[3.5, 46], [4.6, 40], [5.4, 50]], SMALL = 0.8;
 /** Seconds between two looks for a better place for the one filmed; and for each of the others in turn, so that a cut finds its way ready. */
 const EACH = 1, ROUND = 2.5;
-/** And the one for a pair of hands at work: closer in the picture, what stands about left out. */
-const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44];
-const UPS = [0.95, 1.45, 2.1], WAYS = 24;
+/** And the ones for a pair of hands at work: closer in the picture, what stands about left out; OVER from just across the bench, past what is heaped before it. */
+const CLOSE: [number, number] = [3.5, 35], NEARER: [number, number] = [2.6, 44], OVER: [number, number] = [2.05, 50], TIGHT: [number, number] = [2.5, 50];
+const UPS = [0.95, 1.45, 2.1], LOW = 0.72, WAYS = 24;   // (LOW: for one bent over its work, whose face looks down)
+/** How far the face of the one filmed looks down as it is drawn (rad), if that is known. */
+const tiltOf = (r: Who) => (r as { tilt?: number }).tilt ?? 0;
 /** Nearer than this to something that cannot be gone through, the lens does not go (m, past its own size). */
 export const CLEAR = 0.35;
 
 // ---------- what stands about ----------
 const G = 512, HALF = G / 2;
 /** The ground, the crowns and the plants about the island, read once and kept (the crowns read again every few minutes: trees are felled). */
-class Land {
+export class Land {
   private hs = new Float32Array(G * G).fill(NaN); private os = new Float32Array(G * G).fill(NaN); private at = -1e9; private x0: number; private z0: number;
   private cell = new Map<number, Bush[]>(); private lists: readonly (readonly Bush[])[] = [];
   constructor(private w: World2, x: number, z: number) { this.x0 = Math.round(x) - HALF; this.z0 = Math.round(z) - HALF; }
@@ -64,7 +68,7 @@ class Land {
 }
 
 /** Whether the line a → b (its last `spare` m left out) goes through the upright cylinder s. */
-function through(ax: number, ay: number, az: number, bx: number, by: number, bz: number, s: { x: number; z: number; r: number; y0: number; y1: number }, spare: number) {
+export function through(ax: number, ay: number, az: number, bx: number, by: number, bz: number, s: { x: number; z: number; r: number; y0: number; y1: number }, spare: number) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, ex = ax - s.x, ez = az - s.z, A = dx * dx + dz * dz, B = ex * dx + ez * dz, C = ex * ex + ez * ez - s.r * s.r, L = Math.sqrt(A + dy * dy), end = 1 - spare / Math.max(L, spare + 1e-3);
   let t0 = 0, t1 = end; if (A > 1e-9) { const D = B * B - A * C; if (D <= 0) return false; const q = Math.sqrt(D); t0 = Math.max(0, (-B - q) / A); t1 = Math.min(end, (-B + q) / A); } else if (C > 0) return false;
   if (t0 >= t1) return false;
@@ -83,18 +87,21 @@ export function openView(w: World2, p: { x: number; y: number; z: number }, q: {
 const COLS = [-0.92, -0.72, -0.52, -0.32, -0.12, 0.12, 0.32, 0.52, 0.72, 0.92], ROWS = [0.8, 0.45, 0.15, -0.12, -0.5];
 const REACH: number[] = []; for (let t = 0.5; t < 150; t += t < 8 ? 0.5 : t < 24 ? 1.2 : t < 60 ? 3 : 8) REACH.push(t);
 
+/** What it is doing, and whether it is on its way: a place found for the one is none for the other. */
+const doing = (r: Who, go: number) => `${(r as { act?: string }).act ?? ''} ${go > 0.15}`;
 /** Looks for the best ways to film one resident where it is: a few ways each time `work` is called, best first in `best`. */
 export class Search {
-  best: Found[] = []; done = false; readonly h: number; x: number; z: number; begun: number;
+  best: Found[] = []; done = false; readonly h: number; x: number; z: number; begun: number; /** What it was doing when the search began, and whether it stood. */ readonly for: string;
   private list: Found[] = []; private i = 0; private stage = 0; private near: Solid[] = []; private bushes: Bush[] = [];
   readonly g: number; readonly small: boolean;
   constructor(readonly w: World2, readonly land: Land, readonly r: Who, now: number, readonly v = { x: 0, z: 0 }, readonly keep: Stand | null = null) {
-    this.x = r.pos.x; this.z = r.pos.z; this.h = r.head ?? 0; this.begun = now; this.g = r.pos.y; this.small = !!r.sp?.living; land.fresh(now);
+    this.x = r.pos.x; this.z = r.pos.z; this.h = r.head ?? 0; this.begun = now; this.for = doing(r, Math.hypot(v.x, v.z)); this.g = r.pos.y; this.small = !!r.sp?.living; land.fresh(now);
     w.solids?.each(this.x, this.z, 9, (s) => { this.near.push(s); }); this.bushes = land.about(this.x, this.z, 9);
     const k = this.small ? SMALL : 1;
     if (this.near.some((s) => s.kind === 'house' && Math.hypot(s.x - this.x, s.z - this.z) < s.r - 0.3 && this.g + 0.5 > s.y0 && this.g + 0.5 < s.y1)) { this.done = true; return; }   // (inside the house: nowhere)
+    const tight = !this.small && this.near.filter((s) => s.kind !== 'trunk' && Math.hypot(s.x - this.x, s.z - this.z) < 3.4).length > 5;   // (between walls: no room for the usual distance)
     if (keep) this.list.push({ ...keep, score: 0, parts: null as unknown as Parts });
-    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, ...LENS] : LENS) for (const up of UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
+    for (let n = 0; n < WAYS; n++) for (const [d, fov] of this.busy() ? [CLOSE, NEARER, OVER, ...LENS] : tight ? [TIGHT, ...LENS] : LENS) for (const up of fov === OVER[1] && d === OVER[0] ? [1.2] : this.busy() ? [LOW, ...UPS] : UPS) this.list.push({ a: (r.head ?? 0) + (n / WAYS) * TAU, up: up * k, d: d * k, fov, score: 0, parts: null as unknown as Parts });
   }
   private busy() { return !this.small && (this.r as { act?: string }).act === 'work'; }
   /** The camera's place for a way to stand (null: it cannot be there). */
@@ -109,7 +116,8 @@ export class Search {
     const x = this.x + ox, z = this.z + oz, ups = [headOf(this.r), midOf(this.r), 0.15]; let leaves = 0; const hit: Bush[] = [];
     for (const u of ups) {
       const y = this.g + u;
-      for (const q of this.near) if (through(p.x, p.y, p.z, x, y, z, q, 0.45)) return null;
+      // (what it works at stands before its feet: no matter, from the front it is part of the picture)
+      for (const q of this.near) if (!(q.kind === 'bench' && u < 0.6 && this.busy()) && through(p.x, p.y, p.z, x, y, z, q, 0.45)) return null;
       let lv = 0; for (let t = 0.25; t < s.d - 0.4; t += 0.5) { const k = t / s.d, X = p.x + (x - p.x) * k, Y = p.y + (y - p.y) * k, Z = p.z + (z - p.z) * k; if (Y < this.land.h(X, Z) - 0.1 && Y < this.w.h(X, Z) - 0.05) return null; if (this.w.over && inLeaves(this.lit, X, Y, Z)) lv += 0.5; }
       leaves = Math.max(leaves, lv);
     }
@@ -123,24 +131,36 @@ export class Search {
     const s = this.sees(c); if (!s) return false;
     const go = Math.hypot(this.v.x, this.v.z);
     if (go > 0.15) for (const t of this.keep && c === this.list[0] ? [0.8] : [1.2, 2.6]) if (!this.sees(c, this.v.x * t, this.v.z * t)) return false;   // (one that walks: also where it will be)
-    const f = Math.abs(turn(c.a, this.r.head ?? 0)) * 180 / Math.PI;   // (0: straight before its face)
-    const face = this.small ? (f < 30 ? 0.75 + f / 120 : 1 - smooth(75, 150, f)) : (f < 25 ? 0.8 + f / 125 : 1 - smooth(42, 104, f));
+    // (0: straight before its face. One bent over its work looks down: from low before it the face is seen, from the side or from above it is an edge)
+    const side = turn(c.a, this.r.head ?? 0), tilt = tiltOf(this.r), el = Math.atan2(c.up - headOf(this.r), c.d), f = tilt > 0.12 ? Math.acos(clamp(Math.cos(tilt) * Math.cos(el) * Math.cos(side) - Math.sin(tilt) * Math.sin(el), -1, 1)) * 180 / Math.PI : Math.abs(side) * 180 / Math.PI;
+    const face = this.small ? (f < 30 ? 0.75 + f / 120 : 1 - smooth(75, 150, f)) : (f < 25 ? 0.8 + f / 125 : this.busy() ? 1 - smooth(30, 86, f) : 1 - smooth(42, 104, f));   // (its hands at work the head sways by twenty degrees and more: a place with that much to spare)
     let light = 0.5; const sun = this.w.sun; if (sun && sun.y > 0.02) { const k = turn(c.a, Math.atan2(sun.x, sun.z)), b = Math.cos(k), low = 1 - smooth(0.2, 0.7, sun.y); light = 0.5 + (b > 0 ? 0.5 * Math.min(1, b * 1.6) * (1 - 0.35 * Math.max(0, b - 0.8) * 5) : 0.42 * b) * (0.45 + 0.55 * low); }   // (from beside or behind the lens; a little less straight along it, where nothing throws a shadow that shows)
     c.parts = { face, sea: 0, line: 0, sky: 0, near: 0, wall: 0, frame: 0, light, bushes: s.bushes.length, leaves: s.leaves, home: 0 };
     let with2 = 0; const p = this.place(c)!; for (const o of this.w.company ?? []) if (o.id !== this.r.id) {
       const x = o.pos.x - p.x, z = o.pos.z - p.z, d = Math.hypot(x, z), h = headOf(o); if (d > 14 || Math.abs(o.pos.y - this.g) > 2) continue; const w = turn(Math.atan2(x, z), c.a + Math.PI), half = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9);
       if (d < 0.9 || (d < c.d - 0.2 && through(p.x, p.y, p.z, this.x, this.g + midOf(this.r), this.z, { x: o.pos.x, z: o.pos.z, r: 0.4, y0: this.g, y1: this.g + h }, 0.3))) with2 -= 1; else if (Math.abs(w) < half * 1.05) with2 += d < c.d * 0.7 ? -0.6 : d < 9 ? 0.12 : 0.05; }
     // (one that works with its hands at something before it: nearer, from a little higher, over the board's edge, and from its right, where the work lies open)
-    const job = this.busy() ? (c.up < 1.2 ? -0.45 : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : c.fov === NEARER[1] ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) - 0.8 * (1 - smooth(0.45, 0.72, face)) : 0;   // (bent over its work the face is soon lost: no side view, if there is a better)
+    const job = this.busy() ? (c.up < 0.8 ? -0.3 : c.up < 1.2 ? (tiltOf(this.r) > 0.3 ? 0 : -0.45) : c.up > 1.8 ? -0.5 : 0) + (c.d < 4 ? 0.2 : 0) + (c.fov === CLOSE[1] ? 0.3 : c.fov === NEARER[1] || c.fov === OVER[1] ? 0.2 : 0) + (turn(c.a, this.r.head ?? 0) < -0.2 ? 0.15 : 0) - 1.4 * (1 - smooth(0.55, 0.92, face)) : 0;   // (bent over its work the face is soon lost: no side view, if there is a better)
     // (and not over a roof: it fills the foot of the picture)
     const q0 = this.place(c)!, roof = this.near.some((q) => q.kind !== 'trunk' && q.r > 0.4 && q.y1 < q0.y && q.y1 > this.g + 0.6 && Math.hypot(q.x - q0.x, q.z - q0.z) < q.r + 2.2) ? 2 : 0;
     // (nor with a post right before the lens: a bar down the whole picture)
-    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9); let bar = 0; for (const q of this.near) if (q.r < 0.3 && q.y1 > q0.y && q.y0 < q0.y) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); if (l < 0.6 * c.d && Math.abs(turn(Math.atan2(x, z), c.a + Math.PI)) < hw * 1.1) bar += l < 2 ? 0.9 : 0.3; }
-    c.score = job - roof - Math.min(1.4, bar) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.1 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
+    const hw = Math.atan(Math.tan(c.fov * Math.PI / 360) * 16 / 9), mid = c.a + Math.PI + aim(c, this.r, 0).yaw; let bar = 0, close = 0, slip = 0; const tall = this.near.flatMap((q) => { if (!(q.r < 0.3 && q.y1 > q0.y - 0.35 * Math.hypot(q.x - q0.x, q.z - q0.z) && q.y0 < q0.y)) return []; const x = q.x - q0.x, z = q.z - q0.z, l = Math.hypot(x, z); return l < 1.3 * c.d && (l < 2 || q.y1 > q0.y) ? [{ l, off: turn(Math.atan2(x, z), mid), half: (q.r + 0.04) / Math.max(0.3, l) }] : []; });
+    // (one that stands only in the outer edge of it: the lens a little further round, and it is out; whoever is filmed then stands nearer the third)
+    const reach = (turned: number) => tall.filter((q) => Math.abs(q.off - turned) - q.half < hw * 1.02); let into = reach(0); if (go <= 0.15 && into.length) for (const k of [0.07, -0.07, 0.14, -0.14, 0.2, -0.2]) { const l = reach(k * hw); if (l.length < into.length) { into = l; slip = k * hw; } }
+    for (const q of into) if (q.l < 2) close += 1; else bar += q.l < 0.6 * c.d ? 0.5 : 0.35; c.slip = slip;
+    // (nor over a wall: its top is a road across the foot of the picture)
+    let wall = 0; for (const q of this.near) if (q.kind === 'post' && q.r >= 0.3 && q.r < 0.4 && q.y1 > this.g + 0.4 && q.y1 < q0.y + 0.4) { const x = q.x - q0.x, z = q.z - q0.z; if (Math.hypot(x, z) < 0.95 * c.d && Math.abs(turn(Math.atan2(x, z), mid)) < hw * 1.1) wall += 0.18; }
+    // (at its work: the body beside what it works at and not behind it, and no heap of boards across the foot of the picture)
+    let hid = 0, heap = 0; if (this.busy()) {
+      const sx = Math.cos(c.a) * 0.13, sz = -Math.sin(c.a) * 0.13; for (const u of [0.18, 0.4]) for (const k of [-1, 1]) if (this.near.some((q) => q.kind === 'bench' && through(q0.x, q0.y, q0.z, this.x + sx * k, this.g + u, this.z + sz * k, q, 0.1))) hid += 0.25;
+      const half = c.fov * Math.PI / 360, foot = Math.atan2(q0.y - this.g - midOf(this.r), c.d) - aim(c, this.r, 0).pitch + half;
+      for (const q of this.w.low ?? []) { const x = q.x - q0.x, z = q.z - q0.z, l = Math.max(0.3, Math.hypot(x, z)); if (l < c.d * 1.05 && Math.abs(turn(Math.atan2(x, z), mid)) < hw + q.r / l * 0.6 && Math.atan2(q0.y - q.y1, l + q.r) < foot) heap = Math.max(heap, smooth(0.15, 0.6, q.r / l / Math.tan(half) / 1.6)); }
+    }
+    c.parts.hid = hid; c.parts.heap = heap; c.score = job - 0.75 * hid - 1.1 * heap - roof - Math.min(1.4, bar) - Math.min(2, close) - Math.min(1.5, wall) + with2 - (c.d * Math.tan(c.fov * Math.PI / 360) > 2.2 * (this.small ? SMALL : 1) ? 0.65 : 0) + 1.9 * face - 1.5 * (1 - smooth(0.35, 0.8, face)) + 0.35 * light - 0.3 * Math.min(3, s.bushes.length) - 0.12 * s.leaves; (c as any).out = s.bushes; return true;
   }
   /** What the picture is made of: fifty lines through it. */
   private second(c: Found) {
-    const p = this.place(c)!, out: Bush[] = (c as any).out, L = this.land, A = aim(c, this.r, 0), tx = this.x + 0, tz = this.z, dx = tx - p.x, dz = tz - p.z, yaw = Math.atan2(dx, dz) + A.yaw, pitch = Math.atan2(this.g + midOf(this.r) - p.y, Math.hypot(dx, dz)) + A.pitch;
+    const p = this.place(c)!, out: Bush[] = (c as any).out, L = this.land, A = aim(c, this.r, 0), tx = this.x + 0, tz = this.z, dx = tx - p.x, dz = tz - p.z, yaw = Math.atan2(dx, dz) + A.yaw + (c.slip ?? 0), pitch = Math.atan2(this.g + midOf(this.r) - p.y, Math.hypot(dx, dz)) + A.pitch;
     const th = Math.tan(c.fov * Math.PI / 360), tw = th * 16 / 9, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), own = -Math.tan(A.yaw) / -tw;
     let sea = 0, sky = 0, near = 0, wall = 0, all = 0, behind = 0, home = 0; const side = [0, 0];
     for (const u of COLS) for (const v of ROWS) {
@@ -162,7 +182,7 @@ export class Search {
     let line = 0; for (const u of COLS) { const l = Math.hypot(1, u * tw), ux = (sy - cy * u * tw) / l, uz = (cy + sy * u * tw) / l; for (const t of REACH) { const x = p.x + ux * t, y = p.y - 0.026 * t, z = p.z + uz * t, g = L.h(x, z); if (y < Math.max(g, 0)) { if (g < -0.1) line++; break; } if (L.bush(x, y, z, out)) break; if (this.w.over) { const o = L.over(x, z) - 0.5; if (o > -1e8 && y < o && o - g > 1.2 && y > g + 0.4 * (o - g)) break; } } }
     const q = c.parts, n = near / all, S = [side[0] / 15, side[1] / 15]; q.sea = sea / all; q.sky = sky / all; q.near = n; q.wall = wall / Math.max(1, behind); q.home = home / all;
     q.frame = Math.min(1, Math.max(S[0], S[1]) * 1.6) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3)) * (1 - smooth(0.28, 0.45, n));   // (one side dark with a tree, the other open)
-    q.line = line / COLS.length; c.score += 1.1 * Math.min(1, Math.max(q.sea / 0.12, q.line * 0.7)) + 0.5 * Math.min(1, q.sky / 0.35) - 0.8 * q.wall - 2.2 * smooth(0.16, 0.5, n) + 0.35 * q.frame + 0.2 * Math.min(1, q.home / 0.15);
+    q.line = line / COLS.length; c.score += 1.1 * Math.min(1, Math.max(q.sea / 0.12, q.line * 0.7)) + 0.75 * Math.min(1, q.sky / 0.35) - 0.8 * q.wall - 2.2 * smooth(0.16, 0.5, n) + 0.35 * q.frame + 0.2 * Math.min(1, q.home / 0.15);
   }
   /** Goes on with the search for `ms` milliseconds at most; true once it is done. */
   work(ms: number, clock: () => number = () => performance.now()): boolean {
@@ -197,27 +217,29 @@ export function aim(s: Stand, r: Who, side: number): { yaw: number; pitch: numbe
 
 // ---------- the camera on air ----------
 export interface Shot2 { x: number; y: number; z: number; yaw: number; pitch: number; fov: number }
-export const HOLD = 14, GLIDE_S = 3.4, NARROW = 0.6;   // (s a view is held before a better one is taken; s a glide takes; rad: wider, it cuts)
+export const HOLD = 14, GLIDE_S = 3.4, NARROW = 0.6, LINE_S = 8;   // (s a view is held before a better one is taken; s a glide takes; rad: wider, it cuts; s a line being said holds a change off, at most)
 /** Follows one resident at a time. */
 export class Camera2 {
   now: Found | null = null; who: Who | null = null; age = 0; side = 1; hidden = 0; worse = 0;
   /** For the checks: cuts within one resident's shot, glides, and why the last. */
   stats = { cuts: 0, glides: 0, why: '', ms: 0, most: 0, searches: 0 };
-  private land: Land | null = null; private landOf: World2['h'] | null = null; private search: Search | null = null; private ready = new Map<string, { t: number; x: number; z: number; h: number; f: Found }>();
-  private p = { x: 0, y: 0, z: 0 }; private v = { x: 0, z: 0 }; private last = { x: 0, z: 0 }; private from: Stand | null = null; private k = 1; private sideK = 1; private yaw = 0; private push = { x: 0, z: 0 }; private look = -9; private round = 0; private t = 0; private others = 0;
+  private land: Land | null = null; private landOf: World2['h'] | null = null; private search: Search | null = null; private ready = new Map<string, { t: number; x: number; z: number; h: number; f: Found; for: string }>();
+  private p = { x: 0, y: 0, z: 0 }; private v = { x: 0, z: 0 }; private last = { x: 0, z: 0 }; private from: Stand | null = null; private k = 1; private sideK = 1; private slipK = 0; private yaw = 0; private push = { x: 0, z: 0 }; private look = -9; private round = 0; private t = 0; private others = 0;
   constructor(private W: () => World2 | null) {}
   private on(w: World2, x: number, z: number) { if (!this.land || this.landOf !== w.h || !this.land.has(x, z)) { this.land = new Land(w, x, z); if (this.landOf !== w.h) this.far.clear(); this.landOf = w.h; } return this.land; }
   /** The best way to stand for r now, all of it worked out at once (a cut to one not looked for yet; the lab). */
   best(r: Who, all = false): Found | null | Found[] { const w = this.W(); if (!w) return null; const s = new Search(w, this.on(w, r.pos.x, r.pos.z), r, this.t); s.work(1e9); return all ? s.best : s.best[0] ?? null; }
+  /** The best place found for r as it stands, faces and works now, of the last few seconds: what a cut to it would take. Null: none yet. */
+  found(r: Who): Found | null { const h = this.ready.get(r.id); return h && this.t - h.t < 4 && h.for === doing(r, 0) && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 0.5 && Math.abs(turn(h.h, r.head ?? 0)) < 0.4 ? h.f : null; }
   /** Cut to r: at once where it stands best, the way found meanwhile if there is one. */
   cut(r: Who) {
-    const h = this.ready.get(r.id), f = h && this.t - h.t < 12 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 1.2 && Math.abs(turn(h.h, r.head ?? 0)) < 0.7 ? h.f : this.best(r) as Found | null;
+    const h = this.ready.get(r.id), f = h && this.t - h.t < 12 && Math.hypot(h.x - r.pos.x, h.z - r.pos.z) < 1.2 && Math.abs(turn(h.h, r.head ?? 0)) < 0.7 && ((r as { act?: string }).act !== 'work' || h.for === doing(r, 0)) ? h.f : this.best(r) as Found | null;
     this.who = r; this.search = null; this.p = { ...r.pos }; this.v = { x: 0, z: 0 }; this.last = { x: r.pos.x, z: r.pos.z }; this.take(f, true, 'cut'); this.stats.cuts--;
   }
   private take(f: Found | null, cut: boolean, why: string) {
     this.stats.why = why; this.age = 0; this.hidden = this.worse = 0; if (!f) { this.now = null; return; }
     if (cut || !this.now) { this.stats.cuts++; this.from = null; this.k = 1; this.round1 = 0; this.push = { x: 0, z: 0 }; } else { this.stats.glides++; this.from = this.stand(); this.k = 0; }
-    this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) this.sideK = this.side;
+    this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) { this.sideK = this.side; this.slipK = f.slip ?? 0; this.off = turn(f.a, this.who!.head ?? 0); }   // (off: the side of its face kept from here on is the new one)
   }
   /** Where it stands this moment, a glide under way included. */
   private stand(): Stand {
@@ -227,7 +249,7 @@ export class Camera2 {
   /** One frame on. others: the rest of the residents, looked round in turn so that a cut finds its way ready; talking: a
    *  line is being said. Null: nowhere to stand (today's camera is to be used). */
   step(r: Who, dt: number, others: readonly Who[] = [], talking = false, budget = 0.35): Shot2 | null {
-    const w = this.W(); if (!w) return null; const t0 = performance.now(); this.t += dt; this.age += dt;
+    const w = this.W(); if (!w) return null; const t0 = performance.now(); this.t += dt; this.age += dt; this.said = talking ? this.said + dt : 0; talking &&= this.said < LINE_S;
     if (this.who !== r || Math.hypot(r.pos.x - this.p.x, r.pos.z - this.p.z) > 6) this.cut(r);
     const land = this.on(w, r.pos.x, r.pos.z), e = 1 - Math.exp(-dt / 0.35), P = this.p;
     if (dt > 0) { const u = Math.min(1, dt / 0.8); this.v.x += ((r.pos.x - this.last.x) / dt - this.v.x) * u; this.v.z += ((r.pos.z - this.last.z) / dt - this.v.z) * u; } this.last.x = r.pos.x; this.last.z = r.pos.z;
@@ -237,7 +259,7 @@ export class Camera2 {
     if (!this.search) { const mine = this.t - this.look > EACH, o = mine ? r : this.t - this.round > ROUND ? others.filter((q) => q.id !== r.id)[this.others++ % Math.max(1, others.length - 1)] : undefined; if (o) { if (mine) this.look = this.t; else this.round = this.t; this.search = new Search(w, o === r ? land : this.landFor(w, o, land), o, this.t, o === r && go > 0.15 ? { ...this.v } : undefined, o === r && this.now ? { a: this.now.a, up: this.now.up, d: this.now.d, fov: this.now.fov } : null); } }
     if (this.search?.work(budget)) {
       const s = this.search; this.search = null; this.stats.searches++; const b = s.best[0];
-      if (b) this.ready.set(s.r.id, { t: this.t, x: s.x, z: s.z, h: s.h, f: b }); else this.ready.delete(s.r.id);
+      if (b) this.ready.set(s.r.id, { t: this.t, x: s.x, z: s.z, h: s.h, f: b, for: s.for }); else this.ready.delete(s.r.id);
       if (s.r === r) this.judge(s, b ?? null, go, talking, this.t - s.begun);
     }
     if (!this.now) { this.stats.ms = performance.now() - t0; return null; }
@@ -250,11 +272,11 @@ export class Camera2 {
     const pe = 1 - Math.exp(-dt / 0.3); this.push.x += (ox - this.push.x) * pe; this.push.z += (oz - this.push.z) * pe; x += this.push.x; z += this.push.z;
     w.solids?.each(x, z, 0.5, (q) => { if (y0 < q.y0 - 0.1 || y0 > q.y1 + 0.1) return; const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz) || 1e-3, o = q.r + 0.12 - d; if (o > 0) { x += dx / d * o; z += dz / d * o; } });
     const y = Math.max(P.y + s.up, w.h(x, z) + 0.4, 0.3), dx = P.x - x, dz = P.z - z, L = Math.hypot(dx, dz);
-    this.sideK += (this.side - this.sideK) * (1 - Math.exp(-dt / 1.2)); const A = aim(s, r, 1);
+    this.sideK += (this.side - this.sideK) * (1 - Math.exp(-dt / 1.2)); this.slipK += ((go > 0.25 ? 0 : this.now.slip ?? 0) - this.slipK) * (1 - Math.exp(-dt / 1.6)); const A = aim(s, r, 1);
     this.stats.ms = performance.now() - t0; this.stats.most = Math.max(this.stats.most, this.stats.ms);
-    return { x, y, z, yaw: Math.atan2(-dx, -dz) + A.yaw * this.sideK, pitch: Math.atan2(P.y + midOf(r) - y, L) + A.pitch, fov: s.fov };
+    return { x, y, z, yaw: Math.atan2(-dx, -dz) + A.yaw * this.sideK + this.slipK, pitch: Math.atan2(P.y + midOf(r) - y, L) + A.pitch, fov: s.fov };
   }
-  private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
+  private said = 0; private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
   /** (one that is far off: a map of its own round it, kept) */
   private far = new Map<string, Land>();
   private landFor(w: World2, o: Who, land: Land) { if (land.has(o.pos.x, o.pos.z)) return land; let l = this.far.get(o.id); if (!l || this.landOf !== w.h || !l.has(o.pos.x, o.pos.z)) this.far.set(o.id, l = new Land(w, o.pos.x, o.pos.z)); return l; }
@@ -262,14 +284,15 @@ export class Camera2 {
     if (!this.now) { if (b) this.take(b, true, 'first'); return; }
     if (this.k < 1) return;
     const k = s.kept, dt = since + EACH;
-    if (!k) { this.hidden += dt; if (this.hidden > (go > 0.25 ? 1.8 : 2.8) && b && !talking) this.change(b, 'hidden'); return; }
+    if (!k) { this.hidden += dt; if (this.hidden > (this.age < 6 ? 4 : go > 0.25 ? 1.8 : 2.8) && b && !talking) this.change(b, 'hidden'); return; }
     this.hidden = 0; this.now.score = k.score; this.now.parts = k.parts; if (!b) return;
     const more = b.score - k.score, lost = k.parts.face < 0.25;
     // (seen from the side at its work: a view with its face is worth moving for. The head sways as it works and the figures with
     // it: a moment the other way takes a little off the wait, and does not begin it anew)
     const side = go < 0.25 && k.parts.face < 0.65 && b.parts.face > k.parts.face + 0.15;
     this.worse = more > (lost || side ? 0.5 : 1.1) ? this.worse + dt : Math.max(0, this.worse - dt);
-    if (!talking && this.worse > 4.5 && this.age > (lost ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
+    const off = lost && go > 0.25;   // (one that has turned about on its way: not followed by its back to the end)
+    if (!talking && this.worse > (off ? 2.5 : 4.5) && this.age > (off ? HOLD * 0.5 : lost || side ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
   }
   private change(b: Found, why: string) { this.take(b, Math.abs(turn(b.a, this.now!.a)) > NARROW || !this.clear(b), why); }
   /** Whether nothing stands on the way of a glide to b. */

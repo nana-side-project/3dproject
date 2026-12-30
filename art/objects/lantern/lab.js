@@ -47,5 +47,6 @@ function stone([x, y, z], seed = 5.2) {
   let rock; set.Rock.traverse(o => { if (o.isMesh) rock ??= o }); const m = new THREE.Mesh(g, rock.material); m.castShadow = m.receiveShadow = true; m.userData = { ...rock.userData }; return m
 }
 // the approved shape, to stand beside
-{ const buf = await (await fetch('/approved.glb')).arrayBuffer(), g = await new GLTFLoader().parseAsync(buf, ''), s = g.scene; s.traverse(o => { if (o.isMesh) { if (o.name === 'LampGlow') { o.visible = false; return } dress(o); if (o.material.isMeshBasicMaterial) o.material.color.setScalar(1.7) } if (o.name === 'JSlate') o.visible = false }); level['approved'] = s }
+const old = await fetch('/approved.glb')   // (left out where only what the game needs is kept: art/RULES.md. Then the sheet 'approved' alone is wanting)
+if (old.ok) { const buf = await old.arrayBuffer(), g = await new GLTFLoader().parseAsync(buf, ''), s = g.scene; s.traverse(o => { if (o.isMesh) { if (o.name === 'LampGlow') { o.visible = false; return } dress(o); if (o.material.isMeshBasicMaterial) o.material.color.setScalar(1.7) } if (o.name === 'JSlate') o.visible = false }); level['approved'] = s }
 window.glow = glow; window.THREE = THREE; window.labReady = true
