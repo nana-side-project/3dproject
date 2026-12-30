@@ -11,6 +11,11 @@
 //  6 Rakko in the sea, in sight, and Dot would go over to it: tried once, not again the next moment
 //  7 Dot's home walled round at bedtime: it sleeps where it is, a few goes at it, not one a frame
 //  8 on the pier with trees grown up at its landing: off it, not sent back to the landing for ever
+//  9 Dot, a log in hand, its bench walled round: the log set down, though it could make a reef of it; something else done
+// 10 the seat at the fire behind posts it cannot pass, but the way planned leads between (held up, not "no way"): a few tries,
+//    not one after another
+// 11 shut in where there is a way to nowhere: the ways given up on, it rests, not looking for one after another
+// 12 wedged beside a gap just wide enough: out by the gap, not through the posts
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -104,6 +109,33 @@ R.setBrain(null);
   while (s < 180 && r.task === t && !t.arrived) { step(r, 0.05); s += 0.05; }
   want('8 on the pier, trees grown up at its landing: off it and there, not to and fro', !!t.arrived, `${t.arrived ? 'there' : 'not there'} after ${s.toFixed(0)} s`);
   for (const q of s1) q.y0 = q.y1 = -99; V.deck = deck;
+}
+{
+  clock(10); const r = put('dot', 40, -165, 'wood'), open = wall(63.3, -144.3, 3); let down = 0, reef = false; const kinds = new Set<string>();
+  for (let s = 0; s < 1800; s++) { step(r, 1); await Promise.resolve(); await Promise.resolve(); if (!r.holding && !down) down = s; if (r.holding) reef ||= R.talkDev.optionsFor(r, R.talkDev.agentOf(r)).some((o: any) => o.id === 'reef:sea' && o.ready !== false && r.mo.shut?.['craft:bench'] > sim); if (r.task?.arrived) kinds.add(r.task.kind); }
+  want('9 the bench walled round, a log in hand: set down, though a reef could be made of it, and something else done', down > 0 && reef && [...kinds].some((k) => !['craft', 'putdown', 'ponder'].includes(k)), `${down ? `set down after ${(down / 60).toFixed(1)} min` : 'still held'}, a reef ${reef ? 'offered' : 'not offered'}; ${[...kinds].join(', ')}`); open();
+}
+{
+  // (posts a body cannot pass between, their ring thinner than the cells of the usual grid)
+  clock(19.2); const r = put('dot', P.x + 14, P.z + 3), [x, z] = seat('dot'), posts: any[] = []; for (let k = 0; k < 20; k++) { const a = k / 20 * 6.28, q = { kind: 'post', x: x + Math.cos(a) * 1.2, z: z + Math.sin(a) * 1.2, r: 0.05, y0: -9, y1: 9 }; R.solids.add(q); posts.push(q); }
+  let tries = 0, was: any = null, held = 0, noway = 0;
+  for (let s = 0; s < 1200; s += 0.25) { step(r, 0.25); if (r.task !== was) { if (was?.kind === 'fire' && !was.arrived) { if (r.went === 'no way') noway++; else held++; } was = r.task; if (r.task?.kind === 'fire') tries++; } }
+  want('10 held up at posts on the way to the fire: a few tries in twenty minutes, not one after another', held > 0 && tries <= 6, `${tries} tries, held up ${held}, no way ${noway}`); for (const q of posts) q.y0 = q.y1 = -99;
+}
+{
+  clock(11); const x = 60, z = -120, r = put('dot', x, z), open = wall(x, z, 2.2); let was: any = null, set = 0, looked = 0, last = '';
+  for (let s = 0; s < 3600; s++) { step(r, 1); if (r.task !== was) { was = r.task; if (was && !was.arrived) set++; } if (r.went === 'no way' && last !== 'no way') looked++; last = r.went ?? ''; if (s % 10 === 0) { await Promise.resolve(); await Promise.resolve(); } }
+  want('11 shut in: an hour, resting, not off after one place after another', set <= 15, `set off ${set} times, no way ${looked} times`); open();
+}
+{
+  // (given up on there for the third time: the last resort. Posts all round it, close; a gap to the west-southwest a little wider than it is; the nearest clear footing, the first looked at, to the east)
+  clock(11); const x = 60, z = -120, r = put('dot', x, z), b = R.body(r).r, rad = b + 0.12, gap = 11.25 / 180 * Math.PI + Math.PI, posts: any[] = [];
+  for (let k = 0; k < 40; k++) { const a = k / 40 * 6.28, px = Math.cos(a) * rad, pz = Math.sin(a) * rad, across = Math.abs(-Math.sin(gap) * px + Math.cos(gap) * pz); if (Math.cos(a - gap) > 0 && across < b + 0.13) continue; const q = { kind: 'post', x: x + px, z: z + pz, r: 0.1, y0: -9, y1: 9 }; R.solids.add(q); posts.push(q); }
+  let s = 0, gone = 0, deep = 0, freed = false;
+  r.task = { kind: 'survey', x: x + 12, z: z + 3, act: 'look', dur: 5, t: 0, arrived: false }; step(r, 0.05); r.mo.wedged = { x: r.pos.x, z: r.pos.z, n: 2 }; r.blocked = 21; r.went = 'blocked'; step(r, 0.05); freed = !!r.mo.freeing;
+  while (s < 60 && r.mo.freeing) { step(r, 0.05); s += 0.05; gone = Math.hypot(r.pos.x - x, r.pos.z - z); for (const q of posts) deep = Math.max(deep, q.r + b - Math.hypot(q.x - r.pos.x, q.z - r.pos.z)); }
+  want('12 wedged beside a gap just wide enough: out by the gap, through no post', freed && gone >= 0.55 && deep < 0.1, `${gone.toFixed(1)} m off after ${s.toFixed(0)} s, ${freed ? 'worked free' : 'no way out looked for'}, at most ${(deep * 100).toFixed(0)} cm into a post (its half width ${b.toFixed(2)})`);
+  for (const q of posts) q.y0 = q.y1 = -99;
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);
