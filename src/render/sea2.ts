@@ -29,7 +29,7 @@ const S2: Record<string, { value: any }> = {
   // world's own figures, which step: cloud, rain, the wind's waves, how murky; and how much more or less light the bottom
   // is to have than it is drawn with)
   uS2Sea: { value: new THREE.Vector4(0, 0, 1, 0) }, uS2Bed: { value: 1 },
-  uS2Who: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },   // (the residents in the water: their middles, and how far each reaches; 0: none)
+  uS2Who: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4()) },   // (the residents in the water: round the body of each and round its head, how far it reaches; 0: no more)
 };
 // the sky about the sea, laid out by bearing across and by height up, finer toward the horizon
 const PUV = 'vec2 skyUv(vec3 d){ return vec2(atan(d.z, d.x) * 0.15915494 + 0.5, sqrt(clamp(d.y, 0.0, 1.0))); }';
@@ -46,7 +46,7 @@ const VS_SHORE = /* glsl */ `varying vec3 vWp; void main(){ vWp = position; gl_P
 export const SEA2_FS = SWELL + AIRLIT2 + PUV + /* glsl */ `
 varying vec3 vWp;
 uniform float uPxA; uniform sampler2D tRefr; uniform float uRefrOn; uniform vec2 uRes; uniform mat4 uProj;
-uniform highp sampler2D tBed; uniform highp sampler2D tBedF; uniform vec4 uBedN; uniform vec4 uBedF; uniform sampler2D tRip; uniform sampler2D tSky; uniform vec4 uS2Sea; uniform float uS2Bed; uniform vec4 uS2Who[4];
+uniform highp sampler2D tBed; uniform highp sampler2D tBedF; uniform vec4 uBedN; uniform vec4 uBedF; uniform sampler2D tRip; uniform sampler2D tSky; uniform vec4 uS2Sea; uniform float uS2Bed; uniform vec4 uS2Who[8];
 // a small wave: ph its phase, k its waves a metre, a its height: its slope along its way (x) and its height (y); crests sharper than troughs
 vec2 wv(float ph, float k, float a){ float s = sin(ph), e = exp(s - 1.0) * 1.55; return vec2(a * k * cos(ph) * e, a * (e - 0.72)); }
 void main(){
@@ -133,7 +133,7 @@ void main(){
   #endif
   // (a resident near the surface is no floor: told from the ground by where it is, it keeps its own colours. As the floor it was a flat blue shape)
   float who = 0.0; vec3 wq = uCamPos + v * (b2.a * 1000.0 / max(zs, 1e-3)); float under = max(vWp.y - wq.y, 0.0);
-  if (uS2Who[0].w > 0.0) { for (int i = 0; i < 4; i++) who = max(who, 1.0 - smoothstep(0.72, 1.0, distance(wq, uS2Who[i].xyz) / max(uS2Who[i].w, 1e-3))); who *= smoothstep(0.03, 0.12, wq.y - h); }
+  if (uS2Who[0].w > 0.0) { for (int i = 0; i < 8; i++) { if (uS2Who[i].w <= 0.0) break; who = max(who, 1.0 - smoothstep(0.72, 1.0, distance(wq, uS2Who[i].xyz) / uS2Who[i].w)); } who *= smoothstep(0.03, 0.12, wq.y - h); }
   deep = mix(deep, min(deep, under), who);
   deep = mix(deep, 60.0, past * past);
   float low = (1.0 - smoothstep(0.08, 0.36, uAirSun.y)) * smoothstep(-0.22, -0.07, uAirSun.y) * (1.0 - 0.8 * smoothstep(0.45, 1.0, uS2Sea.x));   // (low: under a low sun the sky's colours lie on the water more than the water's own)
@@ -327,9 +327,9 @@ export function sea2Things(oc: any): THREE.Object3D[] { const s = LOOK2 ? shoreO
   return [one(seaTop.geometry, mSea!), one(s.chunks[0].m.geometry, mShore!), one((sky!.scene.children[0] as THREE.Mesh).geometry, (sky!.scene.children[0] as any).material), one(spray.geometry, drops!, true)];
 }
 /** Once a frame, before the picture: the sky it mirrors (every few frames: clouds are slow), and which beaches may be wet. */
-export function sea2Frame(r: THREE.WebGLRenderer, air: boolean, seen: boolean, swim: readonly { wet?: unknown; pos: THREE.Vector3Like }[] = []) {   // (air: the camera is in the air; seen: or at the waterline)
+export function sea2Frame(r: THREE.WebGLRenderer, air: boolean, seen: boolean, swim: readonly { id: string; wet?: unknown; pos: THREE.Vector3Like }[] = [], face?: (id: string) => THREE.Object3D | undefined) {   // (air: the camera is in the air; seen: or at the waterline)
   if (!on || !sky) return;
-  { const W = S2.uS2Who.value as THREE.Vector4[]; let n = 0; for (const q of swim) if (q.wet && n < 4) W[n++].set(q.pos.x, q.pos.y + 0.15, q.pos.z, 0.88); while (n < 4) W[n++].w = 0; }
+  { const W = S2.uS2Who.value as THREE.Vector4[]; let n = 0; for (const q of swim) if (q.wet && n < 7) { W[n++].set(q.pos.x, q.pos.y + 0.15, q.pos.z, 0.85); const e = face?.(q.id)?.matrixWorld.elements; if (e && Math.hypot(e[12] - q.pos.x, e[14] - q.pos.z) < 2) W[n++].set(e[12], e[13], e[14], 0.5); } while (n < 8) W[n++].w = 0; }
   S2.uS2Sea.value.set(S2WX.cloud, S2WX.rain, S2WX.wave, S2WX.murk); S2.uS2Bed.value = S2WX.bed;
   on.group.visible = seaTop.visible; if (age++ % 20 === 0) look(); lift(air); if (!seen) return;
   const s = seaHeight(), lo = s - 0.35 - U.uSwell.value * 1.8, hi = Math.max(s, U.uWetH.value) + 0.3 + 0.12 * Math.max(U.uWave.value, S2WX.wave) + U.uSwell.value * 0.8;

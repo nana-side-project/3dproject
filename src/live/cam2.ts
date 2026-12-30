@@ -357,8 +357,9 @@ export class Camera2 {
     // (a leaf across its face, or one that has rolled onto its back since, as after a dive: this view was chosen for something else, and is mended soon)
     const veiled = (k.parts.veil ?? 0) > 0.18 && (b.parts.veil ?? 0) < 0.08, rolled = lieOf(s.r) > this.lay + 0.5 && !this.W()?.water?.under;
     if ((veiled || rolled && !talking) && more > 0.3) { this.amiss += talking ? dt / 2 : dt; if (this.amiss > 1.5) { this.change(b, veiled ? 'leaf' : 'rolled'); return; } } else this.amiss = 0;
+    const wet = !!this.W()?.water?.under;   // (one that dives tumbles all the time, and is up again soon)
     const off = lost && go > 0.25;   // (one that has turned about on its way: not followed by its back to the end)
-    if (!talking && this.worse > (off || lost ? 2.5 : 4.5) && this.age > (lost ? HOLD * (off ? 0.5 : 0.62) : side ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
+    if (!talking && this.worse > (off || lost && !wet ? 2.5 : 4.5) && this.age > (lost ? HOLD * (off ? 0.5 : wet ? 0.7 : 0.62) : side ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
   }
   private change(b: Found, why: string) { this.take(b, Math.abs(turn(b.a, this.now!.a)) > NARROW || !this.clear(b), why); }
   /** Whether nothing stands on the way of a glide to b. */

@@ -4172,7 +4172,7 @@ function frameBody(ts: number) {
     islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
     if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.next = cam2 && fleet.bridge ? fleet.bridge.dest ?? fleet.bridge.to?.pos ?? null : null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { open2Thin(cur.T.ghosts?.thin() ?? []); openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now(), (cur.residents as any)?.acting?.drawnAt); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff(), (cur.residents as any).items.list); } } else if (on && lvl > -30 && (cur as any).reef2) { landShadow.next = null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); }   // (under the water the reef and the residents throw their shade too: render/reef-lit.ts)
       else { if (on) land2Sky(); landShadow.off(renderer); } }
-    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND, cur.residents?.list);
+    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND, cur.residents?.list, (id) => (cur!.residents as any).acting?.actors?.get(id)?.body?.marks?.at_look?.node);
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)
     if (usePost() && Math.abs(lvl) < SPLIT_BAND && !watch.pov) {
