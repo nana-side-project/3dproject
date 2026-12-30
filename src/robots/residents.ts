@@ -1054,6 +1054,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // coarse for a doorway)
   /** Inside the walled house, or on the line through its door just outside: where a resident walks straight. */
   const inHouseWay = (x: number, z: number) => { if (!houseLook.parts[stepsBefore('wattle')].visible) return false; const p = houseLocal(x, z); return insideHouse(p.x, p.z) || (Math.abs(p.x) < 0.6 && p.z > HD - 1 && p.z < HD + 2.3); };   // (out to two metres in front of the door: the way planned from there, clear of the walls — planned any nearer, a wide body found no way and searched far afield every time)
+  /** Going by before the door on a way planned to somewhere else outside: that way is kept. (Left for a straight line, one on its way
+   *  from the front of the house to the back walked at the wall, into the doorway, was sent out again, and so on until its time
+   *  was up: Dot with the grass for the roof, house-check 2026-12-30.) */
+  const passesDoor = (r: Resident, tx: number, tz: number) => { const P = r.path as any; if (!P || P.house || Math.hypot(P.tx - tx, P.tz - tz) >= 4) return false; const p = houseLocal(r.pos.x, r.pos.z), t = houseLocal(tx, tz); return !insideHouse(p.x, p.z) && !insideHouse(t.x, t.z) && !inHouseWay(tx, tz); };
   function viaDoor(r: Resident, tx: number, tz: number): [number, number] | null {
     if (!houseLook.parts[stepsBefore('wattle')].visible) return null;
     const p = houseLocal(r.pos.x, r.pos.z), t = houseLocal(tx, tz), pin = insideHouse(p.x, p.z), tin = insideHouse(t.x, t.z);
@@ -1062,6 +1066,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // (in the doorway itself: on through it to clear of it, the way the target lies — straight at a target off to the side
     // it walked back in past the jamb, and to the doorway again, until the time ran out; house-check 2026-10-10)
     if (inDoorway) return Math.abs(t.x) < 0.4 && Math.abs(t.z - HD) < 1.8 ? null : tin ? go(0, HD - 1.4) : go(0, HD + 1.6);   // (going to the doorway itself, or just by it: straight there)
+    // (before the door with no way planned, and off to beside the house or behind it: out to where a way can be planned from,
+    // not straight at the wall. As near as 0.6 m counts as there: past the 2.3 m where that begins)
+    if (!pin && !tin && t.z < HD + 0.5 && inHouseWay(r.pos.x, r.pos.z) && !passesDoor(r, tx, tz)) return go(0, HD + 3);
     if (pin === tin) return null;
     if (!pin) return Math.hypot(p.x - ox, p.z - oz) < 0.7 ? go(ix, iz) : go(ox, oz);
     return Math.hypot(p.x - ix, p.z - iz) < 0.7 ? go(ox, oz) : go(ix, iz);
@@ -3637,7 +3644,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     const planned = (onFoot && G(tx, tz) > 0.2) || swimWay || (holds && wetTask && Math.hypot(r.path!.tx - tx, r.path!.tz - tz) < 4);
     // (in the house, or at its door: straight — the room is clear, and a grid a metre to the cell finds no way through a door
     // under a metre wide; Lantern, living in the house, was shut in by its walls — life-run 2026-10-09)
-    if (!fast && inHouseWay(r.pos.x, r.pos.z)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }
+    if (!fast && inHouseWay(r.pos.x, r.pos.z) && !passesDoor(r, tx, tz)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }
     else if (!fast && onPierWay(r.pos.x, r.pos.z) && onPierWay(tx, tz)) { r.path = { pts: [[tx, tz]], tx, tz, t: clockMs, house: true } as any; }   // (along the pier: straight)
     else if (!fast && planned) {
       const P = r.path;
