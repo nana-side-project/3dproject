@@ -16,6 +16,7 @@
 //    not one after another
 // 11 shut in where there is a way to nowhere: the ways given up on, it rests, not looking for one after another
 // 12 wedged beside a gap just wide enough: out by the gap, not through the posts
+// 13 the bench by the raft walled round, a log for the raft in hand: shaped at the hut's bench, not set down
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -136,6 +137,13 @@ R.setBrain(null);
   while (s < 60 && r.mo.freeing) { step(r, 0.05); s += 0.05; gone = Math.hypot(r.pos.x - x, r.pos.z - z); for (const q of posts) deep = Math.max(deep, q.r + b - Math.hypot(q.x - r.pos.x, q.z - r.pos.z)); }
   want('12 wedged beside a gap just wide enough: out by the gap, through no post', freed && gone >= 0.55 && deep < 0.1, `${gone.toFixed(1)} m off after ${s.toFixed(0)} s, ${freed ? 'worked free' : 'no way out looked for'}, at most ${(deep * 100).toFixed(0)} cm into a post (its half width ${b.toFixed(2)})`);
   for (const q of posts) q.y0 = q.y1 = -99;
+}
+{
+  clock(10); const V = R.village, d = of('dot'), was = d.stats.built; d.stats.built = 24; Object.assign(V.map.seen, { near: { at: sim } }); V.raft.x = 71; V.raft.z = -80; V.raft.parts = 1; V.beachBench = { n: 2, at: [73, -88], face: 2.95, plank: 'beach', made: 0, fitted: 0 };
+  R.setWeather({ ok: true, at: 0, cloud: 0.2, rain: 0, rainMeasured: 0, code: 1, wind: 3, windMeasured: 3, windDir: 90, gust: 5, pressure: 1012, typhoon: false, source: 'test', record: { station: 'test', at: '' } });
+  const r = put('dot', 71, -96, 'wood'), open = wall(73, -88, 2.4), t0 = sim; let shore = false, s = 0;
+  for (; s < 2400 && r.holding === 'wood'; s++) { step(r, 1); await Promise.resolve(); await Promise.resolve(); shore ||= r.task?.kind === 'craft' && !!r.task.data?.shore; }
+  want("13 the bench by the raft walled round, a log in hand: shaped at the hut's, not set down", shore && r.holding === 'piece', `${shore ? 'off to the one by the raft first' : 'never off to it'}, then ${r.holding || lines(r, t0, /そこに置いた/) + ' set down'} after ${(s / 60).toFixed(0)} min`); open(); d.stats.built = was;
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);
