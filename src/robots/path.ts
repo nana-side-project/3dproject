@@ -43,6 +43,17 @@ export function findNear(sx: number, sz: number, tx: number, tz: number, cost: C
   const s = search(sx, sz, tx, tz, cost, false, 1, [0, 0], { C: cell, M: round }); s.step(Infinity); return s.way;
 }
 
+/** Whether one standing here can get no further than this many metres, whichever way it goes: gone through outward from it, on a
+ *  grid fine enough for any gap a body goes through. */
+export function enclosed(x: number, z: number, cost: Cost, round = 12, cell = 0.25): boolean {
+  const n = Math.ceil(round / cell), W = 2 * n + 1, seen = new Uint8Array(W * W), next = [n * W + n]; seen[next[0]] = 1;
+  while (next.length) {
+    const i = next.pop()!, ix = i % W, iz = Math.floor(i / W); if (!ix || !iz || ix === W - 1 || iz === W - 1) return false;
+    for (const j of [i - 1, i + 1, i - W, i + W]) if (!seen[j]) { seen[j] = 1; if (isFinite(cost(x + (j % W - n) * cell, z + (Math.floor(j / W) - n) * cell))) next.push(j); }
+  }
+  return true;
+}
+
 function search(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false, fine = 1, shift: readonly [number, number] = [0, 0], grid?: { C: number; M: number }): Search {
   const dist = Math.hypot(tx - sx, tz - sz);
   // (wide: a way that may go a long way round — round a bay, back along the beach it came by — searched further out)
