@@ -492,9 +492,10 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   for (const p of lists.casuarina) solids.add({ kind: 'trunk', x: p.x, z: p.z, r: Math.max(0.12, 0.03 * p.s), y0: p.y - 0.3, y1: p.y + p.s * 0.8 });
   for (const p of lists.pandanus) solids.add({ kind: 'trunk', x: p.x, z: p.z, r: 0.14 * p.s, y0: p.y - 0.3, y1: p.y + p.s });
   for (const p of lists.drift) {
-    // (a log: discs along it, its length s along its own x, turned by ry; the root plate at one end)
+    // (a log: discs along it, its length s along its own x, turned by ry; the root plate at one end. g: stepped over,
+    // or not, by the ground under it: robots/solids.ts hit)
     const ux = Math.cos(p.ry), uz = -Math.sin(p.ry), w = Math.max(0.08, 0.06 * 0.45 * p.s), n = Math.ceil(p.s / (w * 2));
-    for (let k = 0; k <= n; k++) { const t = -0.5 + k / n; solids.add({ kind: 'driftwood', x: p.x + ux * p.s * t, z: p.z + uz * p.s * t, r: k === 0 ? Math.max(w, 0.055 * p.s) : w, y0: p.y - 0.3, y1: p.y - 0.1 + 0.12 * 0.45 * p.s * (k === 0 ? 2 : 1) }); }
+    for (let k = 0; k <= n; k++) { const t = -0.5 + k / n, x = p.x + ux * p.s * t, z = p.z + uz * p.s * t; solids.add({ kind: 'driftwood', x, z, g: f(x, z), r: k === 0 ? Math.max(w, 0.055 * p.s) : w, y0: p.y - 0.3, y1: p.y - 0.1 + 0.12 * 0.45 * p.s * (k === 0 ? 2 : 1) }); }
   }
   // (the residents fell trees: robots/residents.ts. What they have cleared opens the canopy above it, too)
   T.forest = {
