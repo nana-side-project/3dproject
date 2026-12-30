@@ -15,6 +15,7 @@ export interface Pose {
   key?: number; elapsed?: number;     // which spell of doing something this is, and how long it has been at it (s)
   bottom?: number;                    // how far it is settled on the bottom under the water (0..1): resting there, not swimming
   task?: string;                      // what the doing is for (the same act serves several: a pick to gather, to plant, to harvest)
+  low?: boolean;                      // Dot's work lies lower and further off than on the hut's bench (the one by the raft): it bends down to it
   probe?: number;                     // Lantern trying the footing ahead: 0..1 through it (unset: not)
   beat?: { role: 'speak' | 'listen'; t: number };   // in a conversation: saying something, or hearing it (s since the line began)
 }
@@ -131,7 +132,7 @@ export function robotKit(M: Mats, shadows = false) {
     const hammer = tool(0.2, box(0.05, 0.05, 0.1, 0.01, M.joint), 0.1); hammer.name = 'thing:hammer';   // (names: for look 2, robots/things2-table.ts)
     const axeHead = box(0.02, 0.1, 0.08, 0.01, M.joint); axeHead.position.y = 0.04; const axe = tool(0.34, axeHead, 0.15); axe.name = 'thing:axe';
     const hoeHead = box(0.12, 0.012, 0.07, 0.004, M.joint); hoeHead.position.y = -0.03; const hoe = tool(0.5, hoeHead, 0.24); hoe.name = 'thing:hoe';
-    let blink = 2, look = 0, lookT = 1, sleepK = 0, crouchK = 0, sitK = 0;
+    let blink = 2, look = 0, lookT = 1, sleepK = 0, crouchK = 0, sitK = 0, lowK = 0;
     const gaze = makeGaze(1.1, 0.5, 0.7);
     return { root, carry, eye, update(t, dt, p = DEMO) {
       const walk = p.act === 'demo' ? 1 : p.walk, w = gaitPhase(p, t, 0.9, 4.2);
@@ -156,7 +157,9 @@ export function robotKit(M: Mats, shadows = false) {
       const insp = p.task === 'review' && p.act === 'look' ? 1 : 0, ik = p.k ?? 0;
       sitK += ((p.act === 'sit' ? 1 : 0) - sitK) * Math.min(1, dt * 2);
       const bend = crouchK * (p.act === 'dig' ? 0.45 : 1);
-      legs.forEach((l, i) => { const ph = w + i * Math.PI; l.up.pivot.rotation.x = Math.sin(ph) * 0.35 * walk - sleepK * 1.3 - bend * 0.9 - sitK * 1.45; l.lo.pivot.rotation.x = Math.max(0, -Math.cos(ph)) * 0.55 * walk + sleepK * 1.5 + bend * 1.5 + sitK * 0.2; });
+      // (bent down to low work: from the hips, the legs upright under it and the feet flat)
+      lowK += ((cb && p.low ? 1 : 0) - lowK) * Math.min(1, dt * 6); const low = lowK * (0.34 + (cb ? cb.push * 0.05 : 0));
+      legs.forEach((l, i) => { const ph = w + i * Math.PI; l.up.pivot.rotation.x = Math.sin(ph) * 0.35 * walk - sleepK * 1.3 - bend * 0.9 - sitK * 1.45 - low; l.lo.pivot.rotation.x = Math.max(0, -Math.cos(ph)) * 0.55 * walk + sleepK * 1.5 + bend * 1.5 + sitK * 0.2; });
       const sw = t * (p.act === 'chop' ? 2.2 : p.act === 'dig' ? 1.6 : 4.5), strike = Math.pow(Math.max(0, Math.sin(sw)), 0.6);   // (a quick fall after a slower rise)
       const wave = p.act === 'wave' || (p.act === 'demo' && Math.max(0, Math.sin(t * 0.4)) > 0.92);
       const tap = Math.max(0, Math.sin(t * 6)) ** 3;
@@ -172,7 +175,9 @@ export function robotKit(M: Mats, shadows = false) {
         else if (p.act === 'hammer') { if (a.sx > 0) { a.up.pivot.rotation.set(-1.0 - strike * 1.4, 0, 0.1); a.lo.pivot.rotation.set(-0.9 + strike * 0.4, 0, 0); } else { a.up.pivot.rotation.set(-1.0, 0, -0.2); a.lo.pivot.rotation.set(-0.6, 0, 0); } }
         else if (cb) {
           // the left hand steadies the work; the right pushes the plane along it; stopping to look, both rest on it
-          if (a.sx > 0) { a.up.pivot.rotation.set(-1.15 - cb.push * 0.35 + cb.look * 0.25, 0, 0.1); a.lo.pivot.rotation.set(-0.85 + cb.push * 0.65, 0, 0); }
+          // (low: the angles that bring the fingers to a log 0.45 m up and 0.6 m off; at the hut's bench it is 0.58 and 0.45)
+          if (p.low) { if (a.sx > 0) { a.up.pivot.rotation.set(-1.18 - cb.push * 0.38 - cb.look * 0.13, 0, 0.1); a.lo.pivot.rotation.set(-0.57 + cb.push * 0.55 + cb.look * 0.22, 0, 0); } else { a.up.pivot.rotation.set(-1.32, 0, -0.1); a.lo.pivot.rotation.set(-0.08, 0, 0); } }
+          else if (a.sx > 0) { a.up.pivot.rotation.set(-1.15 - cb.push * 0.35 + cb.look * 0.25, 0, 0.1); a.lo.pivot.rotation.set(-0.85 + cb.push * 0.65, 0, 0); }
           else { a.up.pivot.rotation.set(-0.95 + cb.look * 0.15, 0, -0.1); a.lo.pivot.rotation.set(-0.55, 0, 0); }
         }
         else if (p.act === 'carry' && lift < 1) { a.up.pivot.rotation.set(-1.0 + lift * 0.1, 0, a.sx * (0.1 - lift * 0.05)); a.lo.pivot.rotation.set(-0.2 - lift * 0.5, 0, 0); }
@@ -184,9 +189,9 @@ export function robotKit(M: Mats, shadows = false) {
       });
       carry.visible = p.act === 'carry'; carry.position.y = 0.32 + 0.18 * lift; carry.position.z = 0.36 - 0.1 * lift;
       hammer.visible = p.act === 'hammer'; axe.visible = p.act === 'chop'; hoe.visible = p.act === 'dig';
-      body.position.y = Math.abs(Math.sin(w)) * 0.02 * walk - sleepK * 0.24 - bend * 0.16 - sitK * 0.3;
+      body.position.y = Math.abs(Math.sin(w)) * 0.02 * walk - sleepK * 0.24 - bend * 0.16 - sitK * 0.3 + 0.36 * (1 - Math.cos(low));
       body.rotation.z = Math.sin(w) * 0.03 * walk;
-      body.rotation.x = bend * 0.35 + (p.act === 'chop' || p.act === 'dig' ? strike * 0.15 : 0) + (cb ? 0.1 + cb.push * 0.07 + cb.look * 0.12 : 0) + (hb ? 0.06 + hb.check * 0.1 - hb.lift * 0.04 : 0) + insp * 0.04;
+      body.rotation.x = bend * 0.35 + (p.act === 'chop' || p.act === 'dig' ? strike * 0.15 : 0) + low + (cb && !p.low ? 0.1 + cb.push * 0.07 + cb.look * 0.12 : 0) + (hb ? 0.06 + hb.check * 0.1 - hb.lift * 0.04 : 0) + insp * 0.04;
       body.rotation.y = p.act === 'chop' ? (strike - 0.5) * 0.4 : cb ? cb.shift : 0;
       if ((blink -= dt) < 0) blink = 2 + Math.random() * 3;
       const b = sleepK > 0.5 ? 0.08 : blink < 0.12 ? 0.1 : 1;
