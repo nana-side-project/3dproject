@@ -10,6 +10,7 @@
 //   (default: the island, Kayama and the reef; both tiers; both)   EXTRA='&…': more of the page's address
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')); }
@@ -48,7 +49,7 @@ const samplers = () => {
   }
   return { n: most, over };
 };
-const exe = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const exe = process.env.CHROMIUM || ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((f) => fs.existsSync(f)) || undefined;   // (none of them: playwright's own)
 const b = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
 for (const post of posts) for (const tier of tiers) for (const sea of seas) {

@@ -14,20 +14,24 @@ export class Stance {
   atWork = 0; toWork = 0;                               // it stands where the work is; metres left to there
   want: { x: number; z: number; face: number } | null = null;   // the work point
   cap = 0.35;
-  private hv = 0; private stopAt: V3 = { x: 0, y: 0, z: 0 }; private tmp: V3 = { x: 0, y: 0, z: 0 }; private key = ''; private ready = false; private lead = 0; private ly = 0;
+  private hv = 0; private stopAt: V3 = { x: 0, y: 0, z: 0 }; private tmp: V3 = { x: 0, y: 0, z: 0 }; private key = ''; private from = { x: 0, z: 0 }; private stuck = 0; private ready = false; private lead = 0; private ly = 0;
   constructor(readonly turnRate: number, readonly walkRate: number) {}
-  reset(s: Snap) { this.x = s.x + this.px; this.z = s.z + this.pz; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.hv = 0; this.want = null; this.key = ''; this.atWork = this.toWork = 0; this.ready = true; }
+  reset(s: Snap) { this.x = s.x + this.px; this.z = s.z + this.pz; this.head = s.head; this.ox = this.oz = this.vx = this.vz = this.turn = this.lead = 0; this.hv = 0; this.want = null; this.key = ''; this.atWork = this.toWork = this.stuck = 0; this.ready = true; }
+  /** Whether it can walk there straight (what lies within its own size of where it starts does not count: it stands there). */
+  private open(s: Snap, host: Host, x0: number, z0: number, x1: number, z1: number) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.09); for (let i = 1; i < n; i++) if (l * i / n > 0.1 && !host.free(s.id, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)) return false; return true; }
   /** The work point of w, coming from where it is now: found once for a thing, kept while it is worked on. */
   private place(s: Snap, w: Work, host: Host) {
-    const key = w.thing + '|' + w.at.x.toFixed(2) + '|' + w.at.z.toFixed(2); if (key === this.key && this.want) return; this.key = key; const cap = this.cap = Math.max(w.cap, w.grips.length ? 0.6 : 0);   // (what is taken hold of may lie .59 m from the stop, plus the stand-off, less the lead: DESIGN.md 1.5)
+    const key = w.thing + '|' + w.at.x.toFixed(2) + '|' + w.at.z.toFixed(2), stands = s.arrived;
+    // (kept — but it stopped elsewhere than was foreseen, or cannot get there from where it is: found again from here. It had stood behind the posts and hammered at the air)
+    if (key === this.key && this.want && !(stands && (Math.hypot(this.from.x - s.x, this.from.z - s.z) > 0.15 && this.toWork > 0.06 || this.stuck > 0.6))) return; this.key = key; this.stuck = 0; const cap = this.cap = Math.max(w.cap, w.grips.length ? 0.6 : 0);   // (what is taken hold of may lie .59 m from the stop, plus the stand-off, less the lead: DESIGN.md 1.5)
     let gx = 0, gz = 0; for (const g of w.grips) { gx += g.p.x; gz += g.p.z; } if (w.grips.length) { gx /= w.grips.length; gz /= w.grips.length; } else { gx = w.at.x; gz = w.at.z; }
-    const A = s.arrived || s.speed < 0.02 && s.togo < 0.01 ? (this.stopAt.x = s.x, this.stopAt.z = s.z, this.stopAt) : host.ahead(s.id, 1e9, this.stopAt), B = s.arrived ? A : host.ahead(s.id, Math.max(0, s.togo - 0.5), this.tmp);
+    const A = s.arrived || s.speed < 0.02 && s.togo < 0.01 ? (this.stopAt.x = s.x, this.stopAt.z = s.z, this.stopAt) : host.ahead(s.id, 1e9, this.stopAt), B = s.arrived ? A : host.ahead(s.id, Math.max(0, s.togo - 0.5), this.tmp); this.from.x = A.x; this.from.z = A.z; const x0 = stands ? s.x + this.ox : A.x, z0 = stands ? s.z + this.oz : A.z;
     // from the grip back along the way it comes by the stand-off; where that is not free, round the thing by the nearest side
     let dx = gx - A.x, dz = gz - A.z; if (Math.hypot(dx, dz) < 0.12) { dx = A.x - B.x; dz = A.z - B.z; if (Math.hypot(dx, dz) < 0.05) { dx = Math.sin(s.head); dz = Math.cos(s.head); } }
     const base = Math.atan2(dx, dz); let best: { x: number; z: number; face: number } | null = null, score = 1e9;
     for (let far = 0; far < 4 && !best; far++) for (let k = 0; k < 13; k++) {   // (nowhere free at that distance, a wall's stones, say: a little further off, not left where the island stopped)
       const w0 = w.stand + 0.08 * far, a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, x = gx - Math.sin(a) * w0, z = gz - Math.cos(a) * w0, off = Math.hypot(x - A.x, z - A.z);
-      if (!host.free(s.id, x, z)) continue; const c = off + 0.3 * Math.abs(a - base) + (off > cap ? 10 : 0); if (c < score) { score = c; best = { x, z, face: a }; }
+      if (!host.free(s.id, x, z)) continue; const c = off + 0.3 * Math.abs(a - base) + (off > cap ? 10 : 0) + (off > 0.12 && !this.open(s, host, x0, z0, x, z) ? 4 : 0); if (c < score) { score = c; best = { x, z, face: a }; }
     }
     if (!best) best = { x: A.x, z: A.z, face: base };
     const off = Math.hypot(best.x - A.x, best.z - A.z);
@@ -63,12 +67,15 @@ export class Stance {
     if (e > 1e-6) {
       const nx = this.ox + ex / e * m, nz = this.oz + ez / e * m;
       // (never into something solid, deep water, another: it stays where it was beside the island, or comes back toward it)
-      if (far < 0.02 || host.free(s.id, s.x + nx, s.z + nz) || Math.hypot(nx, nz) < far) { this.ox = nx; this.oz = nz; } else { const b = Math.max(0, 1 - dt * 1.5); this.ox *= b; this.oz *= b; }
+      if (far < 0.02 || host.free(s.id, s.x + nx, s.z + nz) || Math.hypot(nx, nz) < far) { this.ox = nx; this.oz = nz; }
+      // (something in the way of where it is to stand: round it, by the side that gives least)
+      else if (still && W && [0.6, -0.6, 1.1, -1.1].some((q) => { const c = Math.cos(q), d = Math.sin(q), x = this.ox + (ex * c + ez * d) / e * m, z = this.oz + (ez * c - ex * d) / e * m; if (!host.free(s.id, s.x + x, s.z + z)) return false; this.ox = x; this.oz = z; return true; })) { /* gone */ }
+      else { const b = Math.max(0, 1 - dt * 1.5); this.ox *= b; this.oz *= b; }
     }
     this.x = s.x + this.ox + this.px; this.z = s.z + this.oz + this.pz;
     // the way it faces: the island turns in a moment, a body on its feet does not; no faster than its own rate, begun and ended softly
     const err = wrap(s.head + face - this.head), top2 = clamp(err / 0.22, -this.turnRate, this.turnRate); this.hv += (top2 - this.hv) * (1 - Math.exp(-dt / 0.09)); if (Math.abs(this.hv * dt) > Math.abs(err)) this.hv = err / dt; this.head += this.hv * dt;
-    this.toWork = W ? Math.hypot(W.x - s.x - this.ox, W.z - s.z - this.oz) : 0; const at = W && this.toWork < 0.05 && still ? 1 : 0; this.atWork = lerp(this.atWork, at, 1 - Math.exp(-dt / 0.06));
+    this.toWork = W ? Math.hypot(W.x - s.x - this.ox, W.z - s.z - this.oz) : 0; this.stuck = W && s.arrived && this.toWork > 0.08 && Math.hypot(this.x - lx, this.z - lz) < 0.03 * dt ? this.stuck + dt : 0; const at = W && this.toWork < 0.05 && still ? 1 : 0; this.atWork = lerp(this.atWork, at, 1 - Math.exp(-dt / 0.06));
     if (s.jump) { this.vx = this.vz = this.turn = 0; } else { this.vx = (this.x - lx) / dt; this.vz = (this.z - lz) / dt; this.turn = wrap(this.head - lh) / dt; }
   }
 }

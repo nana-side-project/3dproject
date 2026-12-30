@@ -6,7 +6,7 @@
 #   4 the same wood and the same shoots, in the same order of rank, make every level: fewer shoots, larger leaves, so the outline stays   Tree.wood(), foliage()
 #   5 settle(): the crown alone is eased onto the frozen box; the trunk line does not move
 from helpers import *
-from leaf import fine
+from leaf import fine,held
 M5=5.; KR={18:(7,2),16:(6,2),14:(6,1),12:(5,1),10:(4,1),8:(4,0),6:(3,0),4:(2,0)}
 def limb(a,az,L,up0,up1,r0,r1,crook=.10,seed=0,n=6):
     """a limb from a: azimuth in degrees, length, its rise at the start and at the end (slope angle, degrees), radii, how crooked"""
@@ -181,18 +181,19 @@ def leafage(sh,leaf,per,seed,mode='turn',back=2.2,el=(.0,.85),flat=.55,size=(1.,
     q=[np.concatenate(x) for x in zip(*L)]; q=[x[q[8]] for x in q[:8]]; m=len(q[0]); d=np.full(m,9.); w=(1-skin+skin*q[6]**2)*(1+tip*(q[4]>.99)); o=[int(np.argmax(q[0][:,2]))]
     for _ in range(m-1): d=np.minimum(d,np.linalg.norm(q[0]-q[0][o[-1]],axis=1)); d[o[-1]]=-1; o.append(int(np.argmax(d*w)))
     r=dict(zip(('P','D','U','S','k','o','dep','lum'),[x[o] for x in q])); r.update(age=rng.random(m),tw=rng.normal(0,.22,(m,3)),wi=rng.uniform(.9,1.1,m),fo=rng.uniform(.04,.10,m),bd=rng.random(m),dr=rng.uniform(.5,1.3,m)); return r
-def dress(bag,Q,tris,shape,wide,cls,big=1.,bend=(.04,.20),droop=.16,stalk=.12,sky=.55,dark=(.74,.42),tint=(1,1,.9),second=.4,old=.015,young=.92,petiole=0.,into=.05,lean=.28,plain=False,flat_=False,fold=1.,curved=None,foot=0.):
-    """as many leaves of Q as `tris` triangles pay for. cls: [(triangles a leaf, share)], the outermost and lowest first, which are the ones people come close to; flat_: turned to the sky (shadow shapes); petiole: half width of the stalk, drawn on leaves of more than 4 triangles; curved: (least and most bend, cup, wave): the leaves of kit/leaf.py, of KR[triangles] points; foot: where the foot stands in the picture (leaf.FOOT). Returns how many"""
-    c0=sum(d*h for d,h in cls)+(sum(h for d,h in cls if d>4) if petiole else 0); n=len(Q['P']); N=min(n,int(tris/c0)-(len(cls)>1)*2); K=slice(0,N); P,D,U,S,k,o,dep,lum,age,tw=[Q[x][K] for x in('P','D','U','S','k','o','dep','lum','age','tw')]; up0=np.array([0,0,1.])
+def dress(bag,Q,tris,shape,wide,cls,big=1.,bend=(.04,.20),droop=.16,stalk=.12,sky=.55,dark=(.74,.42),tint=(1,1,.9),second=.4,old=.015,young=.92,petiole=0.,into=.05,lean=.28,plain=False,flat_=False,fold=1.,curved=None,foot=0.,cut=None):
+    """as many leaves of Q as `tris` triangles pay for. cls: [(triangles a leaf, share)], the outermost and lowest first, which are the ones people come close to; flat_: turned to the sky (shadow shapes); petiole: half width of the stalk, drawn on leaves of more than 4 triangles; curved: (least and most bend, cup, wave): the leaves of kit/leaf.py, of KR[triangles] points; cut: (least and most bend, cup): leaves cut to their outline by the shader (leaf.held), of 12, 8, 4, 2 or 1 triangles; foot: where the foot stands in the picture (leaf.FOOT). Returns how many"""
+    pt=2 if cut else 4; c0=sum(d*h for d,h in cls)+(sum(h for d,h in cls if d>pt) if petiole else 0); n=len(Q['P']); N=min(n,int(tris/c0)-(len(cls)>1)*2); K=slice(0,N); P,D,U,S,k,o,dep,lum,age,tw=[Q[x][K] for x in('P','D','U','S','k','o','dep','lum','age','tw')]; up0=np.array([0,0,1.])
     r=np.argsort(np.argsort(-(dep-.25*o[:,2])))/max(1,N); det=np.zeros(N,int); t=0
     for d_,h in cls: det[(r>=t)&(det==0)]=d_; t+=h; det[r>=t]=0
     det[det==0]=cls[-1][0]
-    d=unit(unit(D)-up0*(droop*Q['dr'][K])[:,None]); up=unit(up0*sky+o*.80+U*.2+tw*1.5); up=up0+up*.35 if flat_ else up; sz=S*big; base=P+d*((np.where(det>4,stalk,min(stalk,.10)) if petiole else stalk)*S)[:,None]
+    d=unit(unit(D)-up0*(droop*Q['dr'][K])[:,None]); up=unit(up0*sky+o*.80+U*.2+tw*1.5); up=up0+up*.35 if flat_ else up; sz=S*big; base=P+d*((np.where(det>pt,stalk,min(stalk,.10)) if petiole else stalk)*S)[:,None]
     c=np.where(age<second,1,0); c=np.where((k>=young)&(dep>.8),2,c); c=np.where((age>1-old)&(k<.5)&(dep>.8),3,c); v=(dark[0]+dark[1]*np.clip(o[:,2]*.5+.5,0,1))*(.45+.55*dep)*lum; tn=np.round(np.stack([v*tint[0]*(1+tw[:,0]*.25),v*tint[1],v*tint[2]],1)*64)/64; so=o*[1,1,1.1]+[0,0,.15]; rk=np.arange(N)/n; keep_=OUT[shape]; OUT[shape]=OUTB[shape]
     for d_ in sorted(set(det)):
         m=det==d_
+        if cut: bd=Q['bd'][K][m]; held(bag,base[m],d[m],up[m],sz[m],(sz*wide*Q['wi'][K])[m],cut[0]+(cut[1]-cut[0])*bd,cut[2]*(.4+Q['fo'][K][m]*8.5),c[m],tn[m],shape,int(d_),so[m],lean,rk[m],twist=tw[:,1][m]*.6); continue
         if curved: bd=Q['bd'][K][m]; fine(bag,base[m],d[m],up[m],sz[m],(sz*wide*Q['wi'][K])[m],curved[0]+(curved[1]-curved[0])*bd,curved[2]*(.5+Q['fo'][K][m]*7),c[m],tn[m],shape,KR[int(d_)],so[m],lean*.8,rk[m],wave=curved[3],twist=tw[:,1][m]*.6); continue
         blades(bag,base[m],d[m],up[m],sz[m],(sz*wide*Q['wi'][K])[m],(bend[0]+(bend[1]-bend[0])*Q['bd'][K])[m],Q['fo'][K][m]*fold,c[m],tn[m],shape,so[m],int(d_),rk[m],lean,plain,foot)
     OUT[shape]=keep_
-    if petiole: P,d,base,sz,up,tn,o,rk=[x[det>4] for x in(P,d,base,sz,up,tn,o,rk)]; m=len(P); x=unit(np.cross(d,[.2,.1,1.]))*petiole; e=base+d*(into*sz)[:,None]-up*.0006; bag.add(np.stack([P-x,P+x,e],1).reshape(-1,3),np.arange(m*3).reshape(-1,3),np.tile([[2.5/4,.3],[2.5/4,.3],[2.5/4,.5]],(m,1)),np.repeat(tn*[1,.9,.8],3,0),np.repeat(unit(o+[0,0,.3]),3,0),np.stack([np.tile([0,0,.02],m),np.repeat(np.arange(m)*.618%1,3),np.zeros(m*3),np.repeat(rk,3)],1))
+    if petiole: P,d,base,sz,up,tn,o,rk=[x[det>pt] for x in(P,d,base,sz,up,tn,o,rk)]; m=len(P); x=unit(np.cross(d,[.2,.1,1.]))*petiole; e=base+d*(into*sz)[:,None]-up*.0006; bag.add(np.stack([P-x,P+x,e],1).reshape(-1,3),np.arange(m*3).reshape(-1,3),np.tile([[2.5/4,.3],[2.5/4,.3],[2.5/4,.5]],(m,1)),np.repeat(tn*[1,.9,.8],3,0),np.repeat(unit(o+[0,0,.3]),3,0),np.stack([np.tile([0,0,.02],m),np.repeat(np.arange(m)*.618%1,3),np.zeros(m*3),np.repeat(rk,3)],1))
     return N
