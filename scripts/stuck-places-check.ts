@@ -10,6 +10,7 @@
 //  5 shut in between four posts: its three tries over, it walks out between them a step at a time, not put down outside
 //  6 Rakko in the sea, in sight, and Dot would go over to it: tried once, not again the next moment
 //  7 Dot's home walled round at bedtime: it sleeps where it is, a few goes at it, not one a frame
+//  8 on the pier with trees grown up at its landing: off it, not sent back to the landing for ever
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -94,6 +95,15 @@ R.setBrain(null);
   clock(23.5); const r = put('dot', 40, -165), home = r.sp.home, open = wall(home[0], home[1], 3); let kinds = 0, was: any = null, slept = 0;
   for (let s = 0; s < 2400; s++) { step(r, 1); if (r.task !== was) { was = r.task; kinds++; } if (r.task?.kind === 'sleep' && r.task.arrived) slept++; }
   want('7 home walled round at bedtime: asleep where it is, a few goes at it, not every frame', slept > 1200 && kinds < 20, `${(slept / 60).toFixed(0)} of 40 min asleep, ${kinds} tasks`); open();
+}
+{
+  // (as on an island where two trees had grown up there: Rakko, a log in its arms, off to where the next post goes)
+  clock(11); const V = R.village, deck = V.deck; V.deck = 4; const r = put('rakko', 43.3, -84.6, 'wood'); r.wet = false;
+  const s1 = [[42.99, -87.29, 0.55], [43.41, -86.37, 0.55], [43.74, -86.23, 0.49]].map(([x, z, rad]) => { const q = { kind: 'trunk', x, z, r: rad, y0: -9, y1: 9 }; R.solids.add(q); return q; });
+  const t = r.task = { kind: 'wander', x: 41.47, z: -78.89, act: 'look', dur: 50, t: 0, arrived: false, wet: true } as any; let s = 0;
+  while (s < 180 && r.task === t && !t.arrived) { step(r, 0.05); s += 0.05; }
+  want('8 on the pier, trees grown up at its landing: off it and there, not to and fro', !!t.arrived, `${t.arrived ? 'there' : 'not there'} after ${s.toFixed(0)} s`);
+  for (const q of s1) q.y0 = q.y1 = -99; V.deck = deck;
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);

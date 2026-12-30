@@ -4034,9 +4034,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // (the pier's landing, once more than 2.5 m from it, is to be gone by again: moved off it after, or the one it goes to come
       // off the deck, it walked straight at the pier's side and gave up there; science on #221, 12/25. As near as 2.5 m, past
       // the 1.7 m Lantern was held up at. viaAt: where it stood, if something wide on the landing let it no nearer than that —
-      // counted from there, or the mark was made and dropped again every frame and it stood for good)
+      // counted from there, or the mark was made and dropped again every frame and it stood for good. And while it is still on the
+      // deck the mark stays: Rakko, two trees grown up at the landing, had come within 2.4 m of it, was past the 2.5 a step on, and
+      // was sent back, to and fro for hours, a log in its arms; 12/30)
       const pl = pierLanding();
-      if ((tk as any).viaDone) { const [x, z] = (tk as any).viaAt ?? pl; if (Math.hypot(r.pos.x - x, r.pos.z - z) > 2.5) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
+      if ((tk as any).viaDone) { const [x, z] = (tk as any).viaAt ?? pl; if (Math.hypot(r.pos.x - x, r.pos.z - z) > 2.5 && !((tk as any).viaAt && onDeck(r.pos.x, r.pos.z))) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
       const v0 = viaDoor(r, tk.x, tk.z) ?? viaPier(r, tk.x, tk.z), k0 = v0 ? v0.join() : '';
       const via = v0 && !((tk as any).viaDone as string[] | undefined)?.includes(k0) ? v0 : null, vk = via ? k0 : '';
       // (come onto the pier's landing, straight on from there: that way point is done with too. A step on, between the landing's
@@ -4045,7 +4047,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (!v0 && (tk as any).via && onPierWay(r.pos.x, r.pos.z)) ((tk as any).viaDone ??= []).push((tk as any).via);
       if ((tk as any).via !== vk) { (tk as any).via = vk; r.path = undefined; }   // (a new leg: its way planned again)
       if (via) {
-        if (move(r, via[0], via[1], dt, !!tk.wet, fast)) { ((tk as any).viaDone ??= []).push(vk); if (vk === pl.join()) (tk as any).viaAt = Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 2.5 ? [r.pos.x, r.pos.z] : undefined; }
+        if (move(r, via[0], via[1], dt, !!tk.wet, fast)) { ((tk as any).viaDone ??= []).push(vk); if (vk === pl.join()) (tk as any).viaAt = Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 1.7 ? [r.pos.x, r.pos.z] : undefined; }
         tk.arrived = false;
       }
       else tk.arrived = move(r, tk.x, tk.z, dt, !!tk.wet, fast);
