@@ -1,0 +1,20 @@
+1 beside the hut: 6.5 m from the hut ok
+1 nothing in the way where it stands (no trees): clear ok
+2 every step not ready until it has what it needs: {"piece":false,"grass":true} ok
+2 posts, frame, braces, rafters and thatch, one at a time: the roof: 32/42, rope 6m ok
+2 each step in its record, and its reward: 茅を束ねて、軒から重ねて葺いた（32/42） / 家の屋根が葺き上がった。もう雨は中に入らない ok
+3 with the roof whole, no rain inside: it does not wear (it dries there): 0.200 → 0.150 ok
+3 worn, in the rain, it goes in under the roof (through the door): shelter at 0.56,0.91 ok
+4 the walls need bamboo: not ready, and a crossing for it offered: 竹8本（いま0本。南の島から筏で運ぶ） | 筏でsopunuへ家の竹と粘土を取りに行く（いま竹0本・粘土0kg、まだ要るのは竹40本・粘土600kg） ok
+4 a raft load home, by the house: bamboo 20, clay 80 ok
+5 a bamboo lattice, then clay on it, side by side: 40/42 ok
+5 a typhoon: both robots shelter in the house: dot shelter true, lantern shelter true ok
+5 inside the walls, a typhoon wears it only a tenth — less than it dries there: -0.168 in 4 island hours (outside ≈ +0.80) ok
+6 not weighed down: a course of thatch blown off: lost 1 ok
+6 it shows:  ok
+6 laid again first:  ok
+6 weighed down before the typhoon: nothing blown off: 台風が過ぎた（約1時間） ok
+7 the floor and Lantern's table: the house is done: 42/42 ok
+7 kept across a save:  ok
+8 from its place in the house out by the door: -0.0, 7.9 (house-local), went arrived, goal 0.0,9.0 none false, task look ok
+PASS

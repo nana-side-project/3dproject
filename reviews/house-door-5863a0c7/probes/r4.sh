@@ -1,0 +1,1 @@
+IFS=: read a s <<< "$1"; cd /tmp/claude-0/s/787016586119/scratchpad/$a; SEED=$s HOURS=60 timeout 560 npx tsx --import ./scripts/node-assets.mjs scripts/zz-r4-life.ts > ../out/r4-life-$a-$s.json 2> ../out/r4-life-$a-$s.err
