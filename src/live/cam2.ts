@@ -46,8 +46,8 @@ export class Wet2 {
   under = false; private t = 0; private held = 0;
   /** b: how deep its body is under the surface; room: how deep the water is; fresh: just come on the air. */
   step(b: number, room: number, amp: number, dt: number, fresh: boolean, talking = false): boolean {
-    const least = FLOOR + SURFACE + amp, want = this.under ? b > 0.35 && room > least + 0.05 : b > 0.6 && room > least + 0.2; this.held += dt;
-    if (fresh) { this.under = b > 0.45 && room > least + 0.2; this.t = 0; this.held = 0; return this.under; }
+    const least = FLOOR + SURFACE + amp, want = this.under ? b > 0.25 && room > least + 0.05 : b > 0.4 && room > least + 0.2; this.held += dt;
+    if (fresh) { this.under = b > 0.36 && room > least + 0.2; this.t = 0; this.held = 0; return this.under; }
     if (want === this.under) { this.t = 0; return this.under; }
     this.t += dt; if (this.t > (talking ? LINE_S : want ? 1.4 : 2.4) && this.held > 5) { this.under = want; this.t = this.held = 0; } return this.under;
   }
@@ -298,7 +298,7 @@ export class Camera2 {
     this.who = r; this.search = null; this.p = { ...r.pos }; this.v = { x: 0, z: 0 }; this.last = { x: r.pos.x, z: r.pos.z }; this.take(f, true, 'cut'); this.stats.cuts--;
   }
   private take(f: Found | null, cut: boolean, why: string) {
-    this.stats.why = why; this.age = 0; this.hidden = this.worse = 0; if (!f) { this.now = null; return; }
+    this.stats.why = why; this.age = 0; if (this.who) this.lay = lieOf(this.who); this.hidden = this.worse = this.amiss = 0; if (!f) { this.now = null; return; }
     if (cut || !this.now) { this.wetY = -1e9; this.stats.cuts++; this.from = null; this.k = 1; this.round1 = 0; this.push = { x: 0, z: 0 }; } else { this.stats.glides++; this.from = this.stand(); this.k = 0; }
     this.now = { ...f }; this.side = aim(f, this.who!, 0).side; if (cut || !this.from) { this.sideK = this.side; this.slipK = f.slip ?? 0; this.off = turn(f.a, this.who!.head ?? 0); }   // (off: the side of its face kept from here on is the new one)
   }
@@ -337,8 +337,9 @@ export class Camera2 {
     this.stats.ms = performance.now() - t0; this.stats.most = Math.max(this.stats.most, this.stats.ms);
     return { x, y, z, yaw: Math.atan2(-dx, -dz) + A.yaw * this.sideK + this.slipK, pitch: Math.atan2(P.y + midOf(r) - y, L) + A.pitch, fov: s.fov };
   }
+  private lay = 0;   // (how far on its back it lay when this view was taken)
   private wetY = -1e9; private thin = 0;  // (in the sea: the lens's height, eased; how long the water has been too thin for it)
-  private said = 0; private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
+  private amiss = 0; private said = 0; private off = 0; private round1 = 0;   // (how it goes round with one that walks: the side of its face it keeps, and how fast it goes, rad/s)
   /** (one that is far off: a map of its own round it, kept) */
   private far = new Map<string, Land>();
   private landFor(w: World2, o: Who, land: Land) { if (land.has(o.pos.x, o.pos.z)) return land; let l = this.far.get(o.id); if (!l || this.landOf !== w.h || !l.has(o.pos.x, o.pos.z)) this.far.set(o.id, l = new Land(w, o.pos.x, o.pos.z)); return l; }
@@ -353,8 +354,11 @@ export class Camera2 {
     // it: a moment the other way takes a little off the wait, and does not begin it anew)
     const side = go < 0.25 && k.parts.face < 0.65 && b.parts.face > k.parts.face + 0.15;
     this.worse = more > (lost || side ? 0.5 : 1.1) ? this.worse + dt : Math.max(0, this.worse - dt);
+    // (a leaf across its face, or one that has rolled onto its back since, as after a dive: this view was chosen for something else, and is mended soon)
+    const veiled = (k.parts.veil ?? 0) > 0.18 && (b.parts.veil ?? 0) < 0.08, rolled = lieOf(s.r) > this.lay + 0.5 && !this.W()?.water?.under;
+    if ((veiled || rolled && !talking) && more > 0.3) { this.amiss += talking ? dt / 2 : dt; if (this.amiss > 1.5) { this.change(b, veiled ? 'leaf' : 'rolled'); return; } } else this.amiss = 0;
     const off = lost && go > 0.25;   // (one that has turned about on its way: not followed by its back to the end)
-    if (!talking && this.worse > (off ? 2.5 : 4.5) && this.age > (off ? HOLD * 0.5 : lost || side ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
+    if (!talking && this.worse > (off || lost ? 2.5 : 4.5) && this.age > (lost ? HOLD * (off ? 0.5 : 0.62) : side ? HOLD * 0.7 : HOLD * 1.4)) this.change(b, lost ? 'face' : 'better');
   }
   private change(b: Found, why: string) { this.take(b, Math.abs(turn(b.a, this.now!.a)) > NARROW || !this.clear(b), why); }
   /** Whether nothing stands on the way of a glide to b. */

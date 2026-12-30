@@ -570,6 +570,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   const bits = l2 && native ? new GroundBits(group, { kinds: TIDE_KINDS(), f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
     shrubs, extra: (k) => { const a = yard?.extra.get(k), b = tide?.extra.get(k); return a && b ? [...a, ...b] : a ?? b; } }) : null;
   const woods = l2 && native && MODELS2 ? new Woods2(group, { f: T.drawn, can, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), trunks: (x, z, r, f) => forest.trunks(x, z, r, f), felled: () => forest.clearings.length, faint: () => ghosts.thin() }) : null;   // (the forest's floor close to)
+  if (woods) T.lowPlants = (x: number, z: number, r: number) => [...forest.clumps(x, z, r), ...woods.low(x, z, r)];
   const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); tide?.lay(); bits?.anew(); } if (items) yard?.mind(items); } } : null;
   return {
     bits, open, yard, crown2, woods, tide,

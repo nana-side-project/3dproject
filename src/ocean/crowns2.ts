@@ -30,9 +30,10 @@ const TINT = [[0.185, 0.30, 0.155], [0.255, 0.35, 0.18], [0.22, 0.335, 0.175], [
 
 const VS = /* glsl */ `
 attribute vec4 aP; attribute vec4 aQ; attribute vec4 aK; uniform float uM2Zoom; uniform vec4 uCrownD; uniform vec3 uCrownK[4]; uniform vec3 uCrownC[4];
-varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec4 vK; varying vec2 vQ;   // (vK: how high on its crown, how deep between its lumps, what it is, a number of its own)
+varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec4 vK; varying vec2 vQ; varying float vFar;   // (vK: how high on its crown, how deep between its lumps, what it is, a number of its own)
 void main(){
   float d = distance(uCamPos, aP.xyz) * uM2Zoom, own = aQ.w;
+  vec2 h = fract(sin(vec2(dot(aP.xz, vec2(12.71, 31.17)), dot(aP.xz, vec2(26.95, 18.33)))) * 437.585);   // (as models2-mat.ts M_PLANT: the same tree the same green, near and far)
   // (grown in its tree by a distance of its own; a shape gives way to the next by shrinking under it as that grows)
   float s = smoothstep(0.0, 1.0, (d - uCrownD.x * (uCrownD.w > 0.5 ? 1.0 + own * 0.18 : 1.0)) / uCrownD.y);
   if (uCrownD.z > 0.0) s *= 1.0 - 0.75 * smoothstep(0.35, 1.0, (d / uCrownD.z - 1.0) / ${(OVER - 1).toFixed(2)});
@@ -40,20 +41,24 @@ void main(){
   if (d < uCrownD.x || (uCrownD.z > 0.0 && d > uCrownD.z * ${OVER.toFixed(2)})) s = 0.0;
   { float cw = min(uCut.w, 9.0); s *= smoothstep(cw * 0.8, cw * 1.3 + 0.01, distance(aP.xz, uCut.xz)); }   // (opened over a resident watched from above)
   int k = int(aQ.z + 0.5); vec3 K = uCrownK[k];
+  // (from afar one carpet, all of a height and a green: as they fall back some rise over the rest, some are low, and here and there one is
+  //  a gap or a pale one. Grown over a hundred metres, so nothing is seen to change)
+  float fr = smoothstep(72.0, 170.0, d), h3 = fract(own * 31.7 + h.x * 3.1), h4 = fract(own * 17.3 + h.y * 5.7), gap = fr * step(h4, 0.045);
+  float H = aP.w * (1.0 + fr * (0.20 * (h3 - 0.45) + 0.24 * smoothstep(0.90, 0.97, h3)) - 0.45 * gap); s *= 1.0 - 0.45 * gap;
   float c = cos(aQ.y), sn = sin(aQ.y); mat2 r = mat2(c, sn, -sn, c); vec3 p = position, w;
-  if (aK.y > 0.5) { float wd = 0.62 + 0.5 * fract(own * 7.3); w = vec3(r * p.xz * aP.w * wd + (vec2(own, fract(own * 13.7)) - 0.5) * p.y * abs(p.y) * 0.30 * aP.w, p.y * K.y * aP.w).xzy; }   // (none as straight and as thick as the next, or a wood's edge is a fence)
-  else { p.xz *= 1.0 + 0.10 * sin(aQ.y * 3.0 + p.zx * 2.4); w = vec3(r * p.xz * K.x * aQ.x * s, (K.y + p.y * K.z * s) * aP.w).xzy; }
+  if (aK.y > 0.5) { float wd = 0.62 + 0.5 * fract(own * 7.3); w = vec3(r * p.xz * aP.w * wd + (vec2(own, fract(own * 13.7)) - 0.5) * p.y * abs(p.y) * 0.30 * aP.w, p.y * K.y * H).xzy; }   // (none as straight and as thick as the next, or a wood's edge is a fence)
+  else { p.xz *= 1.0 + 0.10 * sin(aQ.y * 3.0 + p.zx * 2.4); w = vec3(r * p.xz * K.x * aQ.x * s, (K.y + p.y * K.z * s) * H).xzy; }
   w += aP.xyz;
   float ph = aP.x * 0.37 + aP.z * 0.23, wk = clamp(uWind.z / 10.0, 0.0, 1.8), up = clamp((w.y - aP.y) / 6.0, 0.0, 1.2);
   w.xz += up * (vec2(sin(uTime * 0.9 + ph), cos(uTime * 0.7 + ph * 1.7)) * 0.05 * (0.6 + 0.8 * wk) + uWind.xy * wk * wk * 0.10 * (0.75 + 0.25 * sin(uTime * 1.3 + ph)));
   vWp = w; vN = normalize(vec3(r * (normal.xz / (K.x * aQ.x)), normal.y / (K.z * aP.w)).xzy); vK = vec4(p.y, aK.x, aK.y, own); vQ = aK.zw * aQ.x / 6.0;
-  vec2 h = fract(sin(vec2(dot(aP.xz, vec2(12.71, 31.17)), dot(aP.xz, vec2(26.95, 18.33)))) * 437.585);   // (as models2-mat.ts M_PLANT: the same tree the same green, near and far)
   vCol = uCrownC[k] * mix(vec3(0.80, 0.90, 0.93), vec3(1.12, 1.02, 0.88), h.x) * (0.86 + 0.24 * h.y);
+  vCol *= mix(vec3(1.0), mix(vec3(0.70, 0.80, 0.92), vec3(1.22, 1.13, 0.82), h.y) * (0.84 + 0.32 * h3), fr); vCol = mix(vCol, vec3(0.34, 0.40, 0.29), 0.75 * fr * step(0.955, h4)); vFar = fr;
   gl_Position = s <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const FS = /* glsl */ `
 ${G2_TWICE}
-varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec4 vK; varying vec2 vQ;
+varying vec3 vWp; varying vec3 vN; varying vec3 vCol; varying vec4 vK; varying vec2 vQ; varying float vFar;
 void main(){
   vec3 V = normalize(uCamPos - vWp), n = normalize(vN); vec3 c;
   // (the picture of heaped leaves, on each tuft its own piece of it; its own slopes, so that nothing twinkles)
@@ -71,6 +76,7 @@ void main(){
     float leafy = smoothstep(0.18, 0.62, t.r);
     n = normalize(n - vec3(sl.x, 0.0, sl.y) * 0.9 + vec3(0.0, 0.12, 0.0)); { float s = dot(n, V); n = normalize(n + V * max(0.30 - s, 0.0)); }   // (a tuft seen from its edge is still leaves with light on them, no bright rim)
     vec3 A = vCol * mix(vec3(1.0), vec3(1.14, 1.10, 0.88), smoothstep(0.6, 0.95, t.g) * 0.5) * (0.22 + 1.8 * t.r * t.r + 0.3 * t.r) * L2_LEAF; A += vec3(0.085, 0.10, 0.055) * smoothstep(0.62, 0.88, t.r) * smoothstep(0.35, 0.8, lump);
+    A *= 1.0 + vec3(0.9, 1.0, 1.7) * vFar * uNight * 1.1 * smoothstep(0.45, 1.0, top) * lump;   // (the moon lies on the tops: at night the wood was one black slab)
     float deep = mix(0.30, 1.0, lump) * mix(0.28, 1.0, top);
     float g = l2Gold();   // (the sun low: it comes through the upper leaves of each crown as through the made trees', and the hollows between stay cool and dark, or the forest is one brown lawn)
     c = airLit2(A * mix(vec3(1.0), mix(vec3(0.72, 0.86, 0.98), vec3(0.96, 1.16, 0.94), smoothstep(0.15, 0.75, deep)), g), n, vWp, 0.5 + 1.5 * g * smoothstep(0.25, 0.8, deep), veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
@@ -129,7 +135,7 @@ export class Crowns2 {
   fill(trees: Iterable<CrownTree>) {
     const by = new Map<number, number[]>(), C = 40; let n = 0;
     for (const t of trees) { const k = Math.floor(t.x / C) * 4096 + Math.floor(t.z / C); let l = by.get(k); if (!l) by.set(k, l = []); l.push(t.x, t.y, t.z, t.h, t.w, hash(t.x * 3.1, t.z * 2.7) * 6.28, t.g >> 1, hash(t.x * 7.3 + 1, t.z * 1.9)); n++; }
-    this.cells = [...by.values()].map((l) => { const box = new THREE.Box3(), a = new Float32Array(l), v = new THREE.Vector3(); for (let i = 0; i < l.length; i += 8) { const r = l[i + 4] * 0.7 + 1; box.expandByPoint(v.set(l[i] - r, l[i + 1], l[i + 2] - r)); box.expandByPoint(v.set(l[i] + r, l[i + 1] + l[i + 3] + 1, l[i + 2] + r)); } let over = 0; for (let i = 0; i < l.length; i += 8) over += (l[i + 1] + l[i + 3] * 0.8) * 8 / l.length; const c = box.getCenter(v); return { box, x: c.x, z: c.z, over, a, n: l.length / 8, d: 0 }; });
+    this.cells = [...by.values()].map((l) => { const box = new THREE.Box3(), a = new Float32Array(l), v = new THREE.Vector3(); for (let i = 0; i < l.length; i += 8) { const r = l[i + 4] * 0.7 + 1; box.expandByPoint(v.set(l[i] - r, l[i + 1], l[i + 2] - r)); box.expandByPoint(v.set(l[i] + r, l[i + 1] + l[i + 3] * 1.35 + 1, l[i + 2] + r)); } let over = 0; for (let i = 0; i < l.length; i += 8) over += (l[i + 1] + l[i + 3] * 0.8) * 8 / l.length; const c = box.getCenter(v); return { box, x: c.x, z: c.z, over, a, n: l.length / 8, d: 0 }; });
     this.stats.trees = n; this.stale = true;
   }
   /** What this camera sees, laid out again once it has gone a few metres or turned a few degrees since. */
@@ -157,7 +163,7 @@ export class Crowns2 {
       const wide = _b.copy(c.box).expandByScalar(near * 0.035); if (!inView(this.f, wide)) continue;
       for (let i = 0; i < c.n; i++) {
         const o = i * 8, A = c.a, d = Math.sqrt((A[o] - eye.x) ** 2 + (A[o + 1] - eye.y) ** 2 + (A[o + 2] - eye.z) ** 2);
-        if (d > 45 && A[o + 1] + A[o + 3] > eye.y - 4) { const az = Math.atan2(A[o + 2] - eye.z, A[o] - eye.x) * 57.2958 + 720, up = (A[o + 1] + A[o + 3] * 1.05 - eye.y) / d, w = A[o + 4] * 0.6 / d * 57.2958; if (DEEP[(Math.floor(az) % 360) * 5] > up && DEEP[(Math.floor(az - w) % 360) * 5] > up && DEEP[(Math.floor(az + w) % 360) * 5] > up) continue; }
+        if (d > 45 && A[o + 1] + A[o + 3] > eye.y - 4) { const az = Math.atan2(A[o + 2] - eye.z, A[o] - eye.x) * 57.2958 + 720, up = (A[o + 1] + A[o + 3] * 1.35 - eye.y) / d, w = A[o + 4] * 0.6 / d * 57.2958; if (DEEP[(Math.floor(az) % 360) * 5] > up && DEEP[(Math.floor(az - w) % 360) * 5] > up && DEEP[(Math.floor(az + w) % 360) * 5] > up) continue; }
         for (let l = 0; l < 3; l++) if ((d + SL) * zoom > this.from[l] && (d - SL) * zoom < this.to[l]) {
           if (this.arr[l].count <= n[l]) { const old = this.arr[l].array; this.room(l, n[l] * 2); this.arr[l].array.set(old); }
           this.arr[l].array.set(A.subarray(o, o + 8), n[l]++ * 8);

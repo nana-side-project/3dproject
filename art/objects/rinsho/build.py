@@ -1,5 +1,5 @@
 # What lies on the forest's floor. Everything is low, and dark and mossy where it has lain long.
-#   ne-a ne-b  the roots round a tree's foot: they leave the trunk as ridges, run out along the ground, dive and come up again, and fork
+#   ne-a ne-b  the roots round a tree's foot: they come up out of the soil under the trunk as ridges, run out along the ground, fork, and go thin and under it at their ends
 #   eda        a bough that came down some years ago: crooked, forked, its bark gone in places, the ends torn
 #   marota     a length of dead trunk, soft with rot, moss along its back, shelves of fungus on one side
 #   kuzu       twigs and plates of bark under an old tree
@@ -22,19 +22,19 @@ def roots(o,st,seed,n,turn):
     for i in range(n):
         a=turn+i/n*2*math.pi+rng.normal(0,.16); big=rng.uniform(.75,1.2); reach=rng.uniform(1.0,2.1)*big; w=rng.normal(0,.25); K=8; P=[]; r=[]; x=V(math.cos(a),math.sin(a),0)*.10; h0=rng.uniform(.26,.40)*big*.8; dive=rng.uniform(.45,.8)
         for k in range(K+1):
-            t=k/K; r0=.066*big*(1-t)**.75+.012; y=h0*math.exp(-t*9)+.020*big*(1-t)-.060*max(0,math.sin((t-dive+.12)/.24*math.pi) if abs(t-dive)<.12 else 0)-.055*S01(np.array(t),.86,1.); P.append(V(x[0],x[1],y)); r.append(r0*(1.15 if k==0 else 1)); w+=rng.normal(0,.22)-w*.2; x=x+V(math.cos(a+w),math.sin(a+w),0)*reach/K
-        d=V(math.cos(a),math.sin(a),0); P=[V(0,0,-.10)]+P; r=[.03]+r; r[1]*=.86   # (it comes up out of the soil under the trunk: where the trunk leans or parts at the ground, on the beach, a cut end stood out of it)
+            t=k/K; r0=.074*big*(1-t)**.80+.003; y=h0*math.exp(-t*9)+.020*big*(1-t)-.012*max(0,math.sin((t-dive+.12)/.24*math.pi) if abs(t-dive)<.12 else 0)-.26*S01(np.array(t),.70,1.06); P.append(V(x[0],x[1],y)); r.append(r0*(1.15 if k==0 else 1)); w+=rng.normal(0,.22)-w*.2; x=x+V(math.cos(a+w),math.sin(a+w),0)*reach/K
+        d=V(math.cos(a),math.sin(a),0); P=[V(0,0,-.55)-d*.02,V(0,0,-.30)+d*.03]+P; r=[.04,.055]+r; r[2]*=.86   # (from well under the soil: the island lays them as flat as a fifth under trees whose trunks part at the ground, and on a beach that falls away the cut end stood out of it)
         L.append((np.array(P),np.array(r),i))
         if rng.random()<.75:
-            j=rng.integers(3,5); b2=a+w+rng.choice([-1,1])*rng.uniform(.5,.9); Q=[P[j+1]]; q=[r[j+1]*.8]; x=P[j+1].copy()
-            for k in range(4): b2+=rng.normal(0,.2); x=x+V(math.cos(b2),math.sin(b2),0)*reach*.13; Q.append(V(x[0],x[1],.016*(1-k/3)-.03*(k==3))); q.append(r[j+1]*(.62-.13*k))
+            j=rng.integers(4,6); b2=a+w+rng.choice([-1,1])*rng.uniform(.5,.9); Q=[P[j+1]]; q=[r[j+1]*.8]; x=P[j+1].copy()
+            for k in range(4): b2+=rng.normal(0,.2); x=x+V(math.cos(b2),math.sin(b2),0)*reach*.13; Q.append(V(x[0],x[1],.016*(1-k/3)-.05*(k==2)-.24*(k==3))); q.append(max(.003,r[j+1]*(.62-.20*k)))
             L.append((np.array(Q),np.array(q),i+.5))
-    for l,(k,seg) in dict(near=(14,7),mid=(8,5)).items():
+    for l,(k,seg) in dict(near=(14,7),mid=(6,4)).items():
         o.shape(st,l); b=Bag()
         for P,r,i in L:
             side=i%1>0
             if side and l!='near': continue
-            wood(b,P,r,(7 if side else k),5 if side else seg,disp=l=='near',moss=.75 if (int(i)+seed)%3 else .2,seed=int(i*2)+seed,low=.07,tone=.95)
+            wood(b,P,r,(8 if side else k+2),5 if side else seg,disp=l=='near',moss=.75 if (int(i)+seed)%3 else .2,seed=int(i*2)+seed,low=.07,tone=.95)
         b.out(st+'_'+l,'bark',smooth=180)
 def bough(o):
     M=[V(-1.05,.10,.05),V(-.70,.02,.075),V(-.30,-.06,.06),V(.12,.03,.085),V(.52,.0,.10),V(.86,.14,.075),V(1.16,.20,.05)]; R=[.052,.050,.046,.041,.034,.024,.012]

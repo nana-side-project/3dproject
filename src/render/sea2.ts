@@ -29,6 +29,7 @@ const S2: Record<string, { value: any }> = {
   // world's own figures, which step: cloud, rain, the wind's waves, how murky; and how much more or less light the bottom
   // is to have than it is drawn with)
   uS2Sea: { value: new THREE.Vector4(0, 0, 1, 0) }, uS2Bed: { value: 1 },
+  uS2Who: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },   // (the residents in the water: their middles, and how far each reaches; 0: none)
 };
 // the sky about the sea, laid out by bearing across and by height up, finer toward the horizon
 const PUV = 'vec2 skyUv(vec3 d){ return vec2(atan(d.z, d.x) * 0.15915494 + 0.5, sqrt(clamp(d.y, 0.0, 1.0))); }';
@@ -45,7 +46,7 @@ const VS_SHORE = /* glsl */ `varying vec3 vWp; void main(){ vWp = position; gl_P
 export const SEA2_FS = SWELL + AIRLIT2 + PUV + /* glsl */ `
 varying vec3 vWp;
 uniform float uPxA; uniform sampler2D tRefr; uniform float uRefrOn; uniform vec2 uRes; uniform mat4 uProj;
-uniform highp sampler2D tBed; uniform highp sampler2D tBedF; uniform vec4 uBedN; uniform vec4 uBedF; uniform sampler2D tRip; uniform sampler2D tSky; uniform vec4 uS2Sea; uniform float uS2Bed;
+uniform highp sampler2D tBed; uniform highp sampler2D tBedF; uniform vec4 uBedN; uniform vec4 uBedF; uniform sampler2D tRip; uniform sampler2D tSky; uniform vec4 uS2Sea; uniform float uS2Bed; uniform vec4 uS2Who[4];
 // a small wave: ph its phase, k its waves a metre, a its height: its slope along its way (x) and its height (y); crests sharper than troughs
 vec2 wv(float ph, float k, float a){ float s = sin(ph), e = exp(s - 1.0) * 1.55; return vec2(a * k * cos(ph) * e, a * (e - 0.72)); }
 void main(){
@@ -130,12 +131,16 @@ void main(){
   vec4 b2 = mix(b0, texture2D(tRefr, u2), uRefrOn); b2 = mix(b2, b0, step(b2.a * 1000.0, zs + 0.05));   // (something in front of the water: the straight view)
   float dv = max(vWp.y - (uCamPos.y + v.y * b2.a * 1000.0 / max(zs, 1e-3)), 0.0), deep = mix(dep, min(dv, 60.0), smoothstep(0.25, 0.8, dv));
   #endif
+  // (a resident near the surface is no floor: told from the ground by where it is, it keeps its own colours. As the floor it was a flat blue shape)
+  float who = 0.0; vec3 wq = uCamPos + v * (b2.a * 1000.0 / max(zs, 1e-3)); float under = max(vWp.y - wq.y, 0.0);
+  if (uS2Who[0].w > 0.0) { for (int i = 0; i < 4; i++) who = max(who, 1.0 - smoothstep(0.72, 1.0, distance(wq, uS2Who[i].xyz) / max(uS2Who[i].w, 1e-3))); who *= smoothstep(0.03, 0.12, wq.y - h); }
+  deep = mix(deep, min(deep, under), who);
   deep = mix(deep, 60.0, past * past);
   float low = (1.0 - smoothstep(0.08, 0.36, uAirSun.y)) * smoothstep(-0.22, -0.07, uAirSun.y) * (1.0 - 0.8 * smoothstep(0.45, 1.0, uS2Sea.x));   // (low: under a low sun the sky's colours lie on the water more than the water's own)
-  vec3 bed = l2Lin(b2.rgb) * mix(1.0, uS2Bed, 1.0 - exp(-dep * 2.0)); bed *= mix(vec3(1.0), vec3(1.2, 1.36, 1.48), smoothstep(0.02, 0.3, dep) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
+  vec3 bed = l2Lin(b2.rgb) * mix(1.0, uS2Bed, 1.0 - exp(-dep * 2.0)); bed *= mix(vec3(1.0), vec3(1.2, 1.36, 1.48), smoothstep(0.02, 0.3, dep) * (1.0 - who) * (1.0 - 0.7 * uNight) * smoothstep(0.12, 0.5, dot(bed, vec3(0.3, 0.55, 0.15)) / max(dot(E, vec3(0.3, 0.55, 0.15)), 1e-3)));   // (the pale floor's own light was made for the water's haze over it: ocean/build.ts)
   // (what grows down there is told from the sand by its colour. Through more than a knee's depth of water yellow and brown came out a hard, bright
   // green, like paint: less of the colour, a little less of the light)
-  { float bs = dot(bed, vec3(0.3, 0.55, 0.15)), grown = (1.0 - smoothstep(0.42, 0.72, bed.b / max(max(bed.r, bed.g), 1e-4))) * smoothstep(0.25, 1.1, dep) * (1.0 - uNight); bed = mix(bed, bs * vec3(1.06, 0.93, 0.80), 0.62 * grown) * (1.0 - 0.22 * grown); }
+  { float bs = dot(bed, vec3(0.3, 0.55, 0.15)), grown = (1.0 - smoothstep(0.42, 0.72, bed.b / max(max(bed.r, bed.g), 1e-4))) * smoothstep(0.25, 1.1, dep) * (1.0 - uNight) * (1.0 - who); bed = mix(bed, bs * vec3(1.06, 0.93, 0.80), 0.62 * grown) * (1.0 - 0.22 * grown); }
   // (corals seen from the beach: dark patches ever so sharp broke the calm of the lagoon. The further off, the more the light that
   // hangs in the water between lies over them)
   bed = mix(bed, max(bed, vec3(0.40, 0.375, 0.31) * E), 0.62 * smoothstep(8.0, 50.0, d) * smoothstep(0.15, 0.6, dep) * (1.0 - 0.5 * uNight));
@@ -144,20 +149,20 @@ void main(){
   // the water: red goes first; what is left is the blue-green it sends back itself
   float body2 = smoothstep(0.12, 0.45, dep - deep) * (1.0 - smoothstep(9.0, 26.0, d));   // (one who swims near by, and not the floor: Kamemaru is to be known by his shell)
   float tint = deep * (1.0 - 0.45 * body2) + 2.2 * (1.0 - 0.95 * body2) * smoothstep(0.02, 0.4, dep) * exp(-0.5 * deep) * (1.0 - uNight) * (1.0 - 0.6 * smoothstep(0.45, 1.0, uS2Sea.x));   // (the first water off the beach already has the lagoon's colour, as in the approved picture: as if a little deeper than it is)
-  float mk = 1.0 + 2.0 * uS2Sea.w + 0.9 * st; vec3 Tr = exp(-vec3(0.33, 0.112, 0.078) * mk * tint * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
+  tint = mix(tint, 0.55 * deep, who); float mk = 1.0 + 2.0 * uS2Sea.w + 0.9 * st; vec3 Tr = exp(-vec3(0.33, 0.112, 0.078) * mk * tint * (1.5 + 1.0 / max(L.y * 0.6 + 0.4, 0.3)));
   vec3 body = mix(vec3(0.062, 0.108, 0.128), vec3(0.014, 0.062, 0.114), smoothstep(3.0, 22.0, deep)); body = mix(body, vec3(0.075, 0.11, 0.075), uS2Sea.w * 0.6); body *= mix(vec3(1.0), vec3(0.40, 1.12, 1.20), low); body = mix(body, vec3(0.052, 0.105, 0.112), st * 0.6);   // (and stirred up, in a gale)
   // nets of light on a shallow floor
   float net = pow(clamp(1.0 - abs(r1.a - r2.b * 0.35 - r3.a * 0.45 + 0.1) * 3.6, 0.0, 1.0), 3.0) * exp(-deep * 1.0) * smoothstep(0.05, 0.3, deep) * fine;
   vec3 kd = key / max(E, vec3(1e-4));
   vec3 c = sand * Tr * (1.0 + kd * net * 1.1) + body * (1.0 - exp(-vec3(0.3, 0.34, 0.42) * mk * tint)) * E * mix(mix(1.35, 3.0, low), mix(2.0, 1.5, min(uMoonI, 1.0)), uNight);
   // (by night, and under a sky all cloud, the eye finds little of the lagoon's colour)
-  c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * mix(vec3(0.86, 1.03, 1.12), vec3(0.30, 0.95, 1.50), uNight), max(uNight * 0.72, smoothstep(0.45, 1.0, uS2Sea.x) * 0.46) * smoothstep(0.05, 0.6, dep));
+  c = mix(c, dot(c, vec3(0.3, 0.55, 0.15)) * mix(vec3(0.86, 1.03, 1.12), vec3(0.30, 0.95, 1.50), uNight), max(uNight * 0.72, smoothstep(0.45, 1.0, uS2Sea.x) * 0.46) * smoothstep(0.05, 0.6, dep) * (1.0 - 0.6 * who));
   // a face turned to the eye lets more of the lit water through; its back is the sky's
   float face = dot(g, normalize(V.xz + 1e-5)) * smoothstep(0.02, 0.3, dep); c *= 1.0 + clamp(face * mix(3.2, 8.0, near), -0.4, 0.7);
 
   /* the sky in it */
   float nv = max(dot(n, V), 0.0), F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0);
-  c *= mix(vec3(1.0), vec3(0.56, 1.16, 1.22), smoothstep(0.05, 0.9, dep) * smoothstep(0.20, 0.42, uAirSun.y) * (1.0 - 0.75 * smoothstep(0.45, 1.0, uS2Sea.x)));   // (the soft film takes colour from what is bright: under a high sun the water is given its turquoise back)
+  c *= mix(vec3(1.0), vec3(0.56, 1.16, 1.22), smoothstep(0.05, 0.9, dep) * (1.0 - 0.85 * who) * smoothstep(0.20, 0.42, uAirSun.y) * (1.0 - 0.75 * smoothstep(0.45, 1.0, uS2Sea.x)));   // (the soft film takes colour from what is bright: under a high sun the water is given its turquoise back)
   F = min(F * mix(0.8 + 0.2 * low, 0.32 + 0.44 * low, smoothstep(4.0, 34.0, d)), 0.46 + 0.24 * low);
   vec3 R = reflect(dir, n); R.y = abs(R.y) + 0.04 + 0.1 * smoothstep(5.0, 60.0, d) * (1.0 - 0.6 * low); R = normalize(R);
   vec3 refl = l2Lin(textureLod(tSky, skyUv(R), 1.0 + 1.6 * smoothstep(2.0, 24.0, d) + 1.5 * uS2Sea.y).rgb);
@@ -322,8 +327,9 @@ export function sea2Things(oc: any): THREE.Object3D[] { const s = LOOK2 ? shoreO
   return [one(seaTop.geometry, mSea!), one(s.chunks[0].m.geometry, mShore!), one((sky!.scene.children[0] as THREE.Mesh).geometry, (sky!.scene.children[0] as any).material), one(spray.geometry, drops!, true)];
 }
 /** Once a frame, before the picture: the sky it mirrors (every few frames: clouds are slow), and which beaches may be wet. */
-export function sea2Frame(r: THREE.WebGLRenderer, air: boolean, seen: boolean) {   // (air: the camera is in the air; seen: or at the waterline)
+export function sea2Frame(r: THREE.WebGLRenderer, air: boolean, seen: boolean, swim: readonly { wet?: unknown; pos: THREE.Vector3Like }[] = []) {   // (air: the camera is in the air; seen: or at the waterline)
   if (!on || !sky) return;
+  { const W = S2.uS2Who.value as THREE.Vector4[]; let n = 0; for (const q of swim) if (q.wet && n < 4) W[n++].set(q.pos.x, q.pos.y + 0.15, q.pos.z, 0.88); while (n < 4) W[n++].w = 0; }
   S2.uS2Sea.value.set(S2WX.cloud, S2WX.rain, S2WX.wave, S2WX.murk); S2.uS2Bed.value = S2WX.bed;
   on.group.visible = seaTop.visible; if (age++ % 20 === 0) look(); lift(air); if (!seen) return;
   const s = seaHeight(), lo = s - 0.35 - U.uSwell.value * 1.8, hi = Math.max(s, U.uWetH.value) + 0.3 + 0.12 * Math.max(U.uWave.value, S2WX.wave) + U.uSwell.value * 0.8;

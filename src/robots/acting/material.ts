@@ -241,7 +241,7 @@ void main(){
   // through the surface draws the edge of its back)
   { float inW = uNight * (1.0 - step(uSeaH, uCamPos.y)), e = 1.0 - nv; sea *= 1.0 + 0.95 * inW;
     #ifdef FUR
-    sea *= 1.0 + 0.5 * (1.0 - uNight) * (1.0 - step(uSeaH, uCamPos.y));   // (and his brown coat by day: beside the white sand it was near black)
+    sea *= 1.0 + 1.1 * (1.0 - uNight) * (1.0 - step(uSeaH, uCamPos.y));   // (and his brown coat by day: beside the white sand it was near black)
     #endif
     sea += inW * exp(-0.12 * length(uCamPos - vWp)) * e * e * smoothstep(-0.5, 0.5, n0.y) * mix(0.35, 1.0, occ) * vec3(0.045, 0.105, 0.135); }
   #else

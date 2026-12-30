@@ -37,7 +37,7 @@ The resident stands a sixth of the picture away from the middle, with the room o
 
 **At a bench** (`act: 'work'`): just across it (`OVER`: 2.05 m off, 1.2 m up, 50°), past the boards heaped before it, so that body and legs show beside the stump (what the bench hides, `hid`, and a heap across the foot of the picture, `heap`, count against a place). Else nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
 
-**Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Not while a line is being said, unless it has gone on for 8 s. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
+**Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Not while a line is being said, unless it has gone on for 8 s. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. Its back turned to the lens: 2.5 s, once the view has stood 9 s. A leaf across its face, or one that has rolled onto its back since the cut (as after a dive), is mended after 1.5 s at any age of the view (`amiss`; a leaf after 3 s even while a line is said): the first view of the page may be chosen before the plants' models are there. The head turning at work does not move the camera.
 
 **Moving.** Along with a walker the camera keeps its side of the face, going round at 20° a second at most. It is eased past trunks and posts, and is never inside one.
 
@@ -62,7 +62,7 @@ A real band of sea shows about the house only from some 6 m up, looking to +z. A
 A resident is in the water about a tenth of the day. Today's camera stays over the surface then, and all it shows is a dark back. The rig goes in with it (`cam2Sea` in main.ts, `Wet2` and the `water` world in cam2.ts):
 
 - **Which side.** Under the water when its body is deep enough and the water leaves room for a lens (0.4 m off the floor, 0.52 m and the swell off the surface). Else just over the water. A dive is seen to begin and a rise to end (1.4 s, 2.4 s), then it is a **cut**: the lens never goes through the surface, and never comes within half a metre of it, where the whole picture would be drawn twice (`render/split.ts`).
-- **Where.** Under: 2.5 to 3.8 m off at its own height, 46 to 50°, the horizon level. Afloat: 3 to 4.2 m off, 0.6 to 1 m over the water. The face first; then a reef behind it, none before the lens, open water; for one afloat the shore behind. Not over a bank of sand that hides the swimmer (measured on the floor as drawn, whose triangles stand up to a hand over the smooth ground). One on its back is seen from beside it: straight over its feet there is only its throat.
+- **Where.** Under: 2.5 to 3.8 m off at its own height, 46 to 50°, the horizon level. Afloat: 3 to 4.2 m off, 0.6 to 1 m over the water. The face first; then a reef behind it, none before the lens, open water; for one afloat the shore behind. Not over a bank of sand that hides the swimmer (measured on the floor as drawn, whose triangles stand up to a hand over the smooth ground). One on its back is seen from beside it: straight over its feet there is only its throat. In water too thin for a lens it is seen from over the surface, and `sea2.ts` is told where the swimmers are (`uS2Who`): what the sea does to its floor's colours (`grown`, the turquoise, the nets of light) would make a flat blue shape of them, without a face.
 - **Corals and rocks** are solids for the rig alone: upright cylinders read once a cell from the drawn instances (`cam2Reef`).
 - **What follows the lens under water**: exposure (at once, at the cut), haze, the water's sound, the bubbles' sound, the resident's lamp, which reef cells are drawn. **What keeps to today's camera**, because the life or its chance hangs on it: birds, meteors, idle chat, the crabs' fear of the lamp (`airToday`, `camToday()`). If you read the camera's height anywhere, choose which of the two you mean.
 - One on the pier or the raft is filmed as on land.
@@ -75,6 +75,8 @@ Blades of the screw pines hang to a resident's chest: the beach's own trees, and
 ## Camera 07 (the raft)
 
 A pose of its own too (`placing2(…, low)`): 4.6 to 6.4 m off, 1.15 to 2 m up, the sea behind it or beside it, nothing before it. The small plants near it are known only while a camera is near, so it is searched once more then. The pose kept in the browser stays today's. For a dawn or a sunset that today's camera has in its picture and the low one has not, today's is used.
+
+The place is chosen knowing the ferns and broad leaves of the forest's edge (`T.lowPlants`), which are drawn only near a camera and are in no list of plants: chosen before they were there, one stood before the raft. Whatever still hides the raft's length is left out of the picture (`ghostAsk`).
 
 ## The shore from the sea: tried, and left out
 

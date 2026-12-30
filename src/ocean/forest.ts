@@ -398,6 +398,8 @@ export function buildForest(AIRLIT: string, group: THREE.Group, f: (x: number, z
     *all() { const n = Math.ceil(E / CELL); for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) for (const t of cells.get(i + ',' + j)?.trees ?? treesAt(i, j)) if (standing(t)) yield { x: t.x, y: t.y, z: t.z, h: t.h, w: Math.hypot(t.m[0], t.m[1], t.m[2]), g: t.g }; },
     /** How many times a tree has gone (or come) or is drawn as another shape: for what is kept of them elsewhere (the shadows far off). */
     get changes() { return felledN + modelN; },
+    /** The clumps on the forest's floor within r of a place, drawn now or not, as upright cylinders. */
+    clumps(x: number, z: number, r: number) { const out: { x: number; z: number; y0: number; y1: number; r: number }[] = []; for (let j = Math.floor((z - r) / CELL); j <= (z + r) / CELL; j++) for (let i = Math.floor((x - r) / CELL); i <= (x + r) / CELL; i++) for (const t of cellAt(i, j).under) if ((t.x - x) ** 2 + (t.z - z) ** 2 < r * r && !cleared(t.x, t.z)) out.push({ x: t.x, z: t.z, y0: t.y, y1: t.y + t.h, r: 0.5 * Math.hypot(t.m[0], t.m[1], t.m[2]) }); return out; },
     /** What a tree of a kind casts its shadow with far off now: the made model's own, once that is what is drawn. */
     casting(kind: number, variant: number) { return casting(kind * 2 + (variant ? 1 : 0)); },
     /** The made model that is drawn for a kind's grown tree, as render/models2.ts names it. */

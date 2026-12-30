@@ -319,7 +319,7 @@ function cam2Put() {
   if (p) put(cam2!.house, 'house', `${islandEpoch()} ${cam2Built.n} ${p.x} ${p.z}`, (w) => { const m = cam2Aim({ x: p.lx, z: p.lz }); return placing2(m.t, w, m.tall, m.aims, m.work); });
   // (the small plants stand only about where the camera is or goes: looked for once more when they are there, on the way through the sky or while it is on the air, for the next time)
   const go = fleet.bridge?.dest ?? drone.pos, H7 = cam2!.raft; if (b && hyp(go.x - b.lx, go.z - b.lz) < 40) { if (!H7.near) { H7.near = true; H7.key = ''; } } else if (b && hyp(go.x - b.lx, go.z - b.lz) > 80) H7.near = false;
-  if (b) put(H7, 'beach', `${islandEpoch()} ${b.lx.toFixed(1)} ${b.lz.toFixed(1)}`, (w) => placing2({ x: b.lx, y: cur!.T.h(b.lx, b.lz), z: b.lz, r: 0.9 }, w, 0.9, [], null, undefined, true));
+  if (b) put(H7, 'beach', `${islandEpoch()} ${b.lx.toFixed(1)} ${b.lz.toFixed(1)}`, (w) => { const low = cur!.T.lowPlants?.(b.lx, b.lz, 11) ?? []; return placing2({ x: b.lx, y: cur!.T.h(b.lx, b.lz), z: b.lz, r: 0.9 }, { ...w, plants: () => [...(w.plants?.() ?? []), low] }, 0.9, [], null, undefined, true); });   // (low: the ferns and broad leaves of the forest's edge, which are drawn only near a camera: one stood before the raft)
 }
 const CUT_IN = 6, PAUSE = 12, cam2Sway = (s: Shot2, t: number): Shot2 => ({ ...s, yaw: s.yaw + Math.sin(t * 0.45) * 0.0025, pitch: s.pitch + Math.sin(t * 0.6) * 0.003 });   // (s a place is seen whole; a hand's unrest)
 /** Who works with its hands at the place that p shows (once arrived, and near it): the one the programme has in mind first. */
@@ -505,6 +505,7 @@ function ghostAsk(r: any): (() => THREE.Vector3[]) | null {
   if (watch.sky) return null;   // (from the sky, nothing is seen through)
   if (cam2?.scene) { const l = cam2.scene.who; return () => l.flatMap((o) => { const e = o.pos; return [...drawnAt(o).slice(0, 1), new THREE.Vector3(e.x, e.y + 0.3, e.z), new THREE.Vector3(e.x, e.y + (o.sp?.living ? 0.5 : 0.95), e.z)]; }); }   // (look 2, several at once: all of their faces)
   if (watch.place && cam2?.into.on) r = cam2.into.who;   // (look 2, gone in from the whole to the one at work there)
+  else if (cam2 && watch.place === 'beach' && cam2.raft.now && !cam2.raft.sun) { const p = cam2.raft.now, y = cur!.T.h(p.lx, p.lz), l = hyp(p.lx - p.x, p.lz - p.z) || 1, ux = (p.lz - p.z) / l, uz = -(p.lx - p.x) / l; return () => [-0.75, 0, 0.75].map((u) => new THREE.Vector3(p.lx + ux * u, y + 0.2, p.lz + uz * u)); }   // (look 2, the raft from close by: all along it)
   else if (watch.place) { const p = fixedCams.at[watch.place]; return p ? () => [new THREE.Vector3(p.lx, p.ly - 0.6, p.lz), new THREE.Vector3(p.lx, p.ly, p.lz), new THREE.Vector3(p.lx, p.ly + 1.2, p.lz)] : null; }   // (a place: the thing itself)
   if (!r || watch.pov || !cur?.residents) return null;
   return () => { const f = r.pos, e = cur!.residents!.sense(r).eye; return [...drawnAt(r), new THREE.Vector3(f.x, f.y + 0.15, f.z), new THREE.Vector3((f.x + e.x) / 2, (f.y + e.y) / 2, (f.z + e.z) / 2), e]; };
@@ -4171,7 +4172,7 @@ function frameBody(ts: number) {
     islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
     if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.next = cam2 && fleet.bridge ? fleet.bridge.dest ?? fleet.bridge.to?.pos ?? null : null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { open2Thin(cur.T.ghosts?.thin() ?? []); openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now(), (cur.residents as any)?.acting?.drawnAt); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff(), (cur.residents as any).items.list); } } else if (on && lvl > -30 && (cur as any).reef2) { landShadow.next = null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); }   // (under the water the reef and the residents throw their shade too: render/reef-lit.ts)
       else { if (on) land2Sky(); landShadow.off(renderer); } }
-    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND);
+    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND, cur.residents?.list);
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)
     if (usePost() && Math.abs(lvl) < SPLIT_BAND && !watch.pov) {
