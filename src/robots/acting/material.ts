@@ -176,9 +176,12 @@ void main(){
   vec4 opn = open2At(vWp + n0 * 0.25); float all = open2Face(opn, n0), rn = s2Wet() * smoothstep(0.25, 0.7, all) * smoothstep(-0.55, 0.3, n0.y);   // (rn: in the rain, what of it lies open to the sky)
   float wet = max(max(uSkinWet, 0.85 * rn), 1.0 - smoothstep(uSkinWetY - 0.03, uSkinWetY + 0.03, vWp.y));
   #if defined(A_UV) && !defined(FUR)
-  // (and drops standing on it, a few running)
-  { vec2 q = vUv * 95.0, id = floor(q); float h = hash2(id), r = 0.16 + 0.26 * hash2(id + 31.0), l = length(q - id - 0.5 - 0.12 * (vec2(hash2(id + 7.0), hash2(id + 13.0)) - 0.5)), b = step(h, 0.55) * smoothstep(r, r * 0.2, l) * rn * (1.0 - smoothstep(4.0, 9.0, distance(uCamPos, vWp)));
-    vec3 e0 = dFdx(vWp), e1 = dFdy(vWp), g0 = cross(e1, n0), g1 = cross(n0, e0); float dt = dot(e0, g0); n = normalize(n - (g0 * dFdx(b) + g1 * dFdy(b)) * 0.0035 * sign(dt) / max(abs(dt), 1e-9)); }
+  // (and drops standing on it: each a small dome that leans the light outward from its middle, large enough to be seen as one; further off,
+  // where one would be a pixel or two and a face covered with them a screen full of static, none)
+  { vec2 q = vUv * 40.0, id = floor(q), s0 = dFdx(vUv), s1 = dFdy(vUv); float px = 40.0 * max(length(s0), length(s1)), r = 0.17 + 0.20 * hash2(id + 31.0); vec2 o = q - id - 0.5 - 0.24 * (vec2(hash2(id + 7.0), hash2(id + 13.0)) - 0.5); float l = length(o) / r;
+    float b = step(hash2(id), 0.34) * (1.0 - smoothstep(1.0 - min(0.6, 2.0 * px / r), 1.0, l)) * rn * (1.0 - smoothstep(0.07, 0.16, px));
+    vec3 e0 = dFdx(vWp), e1 = dFdy(vWp), a = cross(e1, n0), c = cross(n0, e0), T = a * s0.x + c * s1.x, B = a * s0.y + c * s1.y; float dt = max(dot(T, T), dot(B, B));
+    if (b > 0.0 && dt > 0.0) n = normalize(n + (T * o.x + B * o.y) * (0.55 * b * min(l, 1.0) / (r * max(l, 1e-3) * sqrt(dt)))); }
   #endif
   A *= mix(1.0, 0.72, wet * smoothstep(0.1, 0.6, rough)); rough = mix(rough, min(rough, 0.4), wet); coat = max(coat, mix(0.14, 0.7, rn) * wet);   // (a wet coat is darker, not black: more would only mirror the sky, blue on brown)
  
@@ -188,10 +191,12 @@ void main(){
   A *= 1.0 + vec3(1.9, 1.45, 0.95) * (1.0 - smoothstep(0.03, 0.22, dot(A, vec3(0.3, 0.55, 0.15)))) * (1.0 - 0.35 * wet);
   #endif
   #ifdef FUR
-  A += uFuzz * vec3(0.20, 0.13, 0.06) * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);   // (all of it is edge, tuft by tuft: at full strength the back went lilac under a blue sky)
+  float dark0 = 1.0 - smoothstep(0.25, 0.46, dot(A, vec3(0.3, 0.55, 0.15)));   // (before the light in the tips: with it the whole back, seen from ahead, counted as cream and was a pale ball)
+  A += uFuzz * vec3(0.13, 0.080, 0.035) * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);   // (all of it is edge, tuft by tuft: at full strength the back went lilac under a blue sky)
   // (and its hue: the hairs' grey tips under a blue sky made the whole back mauve. What is not the cream of face and breast is
   // brown through and through, a little deeper in blue than it should be, for the sky gives that back)
-  float furY = dot(A, vec3(0.3, 0.55, 0.15)), furDark = 1.0 - smoothstep(0.25, 0.46, furY); A = mix(A, furY * vec3(1.90, 1.02, 0.40), 0.85 * furDark);
+  float furY = dot(A, vec3(0.3, 0.55, 0.15)), furDark = dark0; A = mix(A, furY * vec3(1.90, 1.02, 0.40), 0.85 * furDark);
+  A *= 1.0 + 1.5 * uNight * furDark * (1.0 - lid);   // (by night the same brown was a hole in the picture: the eye, used to the dark, still finds it)
   #else
   A += uFuzz * pow(1.0 - nv, 3.0) * (1.0 - 0.8 * wet);
   #endif
@@ -200,7 +205,7 @@ void main(){
   float eye = (1.0 - smoothstep(0.19, 0.24, rough)) * (1.0 - smoothstep(0.02, 0.06, dot(A, vec3(0.333))));
   #ifdef PAWS
   // (its feet are of the same dark coat: brown, not the sky's blue)
-  A *= 1.0 + vec3(1.5, 1.3, 1.1) * (1.0 - eye) * (1.0 - smoothstep(0.03, 0.15, dot(A, vec3(0.3, 0.55, 0.15))));
+  A *= 1.0 + vec3(1.5, 1.3, 1.1) * (1.0 + 0.9 * uNight) * (1.0 - eye) * (1.0 - smoothstep(0.03, 0.15, dot(A, vec3(0.3, 0.55, 0.15))));
   { float y = dot(A, vec3(0.3, 0.55, 0.15)); A = mix(A, y * vec3(1.62, 0.90, 0.42), 0.7 * (1.0 - eye) * (1.0 - smoothstep(0.12, 0.3, y))); }
   #endif
   #endif
@@ -212,8 +217,10 @@ void main(){
   #endif
   vec3 col = actorLight(A * (1.0 - 0.6 * metal), n, vWp, vis, occ); am = l2Amb * dry;
   #ifdef FUR
-  col = l2Sheen(col, n, vWp, rough, (0.07 + 0.69 * wet) * (1.0 - 0.9 * lid), vis, occ);
-  col = l2Enc(l2Lin(col) * mix(vec3(1.0), vec3(1.14, 0.96, 0.74), furDark * (1.0 - 0.6 * wet)));   // (the sky's light comes back out of a brown coat brown)
+  rough = max(rough, 0.8 * (1.0 - wet)); coat *= smoothstep(0.0, 0.3, wet);   // (dry, hair by hair: a soft light over the back, not the white glint of something varnished)
+  col = l2Sheen(col, normalize(mix(n0, n, 0.35 + 0.65 * wet)), vWp, rough, (0.055 + 0.705 * wet) * (1.0 - 0.9 * lid), vis, occ);
+  col = l2Enc(l2Lin(col) * mix(vec3(1.0), vec3(1.14, 0.96, 0.74), furDark * (1.0 - 0.6 * wet)) * (1.0 - 0.5 * furDark * (1.0 - lid) * pow(1.0 - nv, 1.5)));   // (the sky's light comes back out of a brown coat brown; and tufts seen end-on shade one another)
+  { float rim = pow(1.0 - clamp(dot(n0, V), 0.0, 1.0), 3.2) * uNight * all * (1.0 - lid) * smoothstep(-0.5, 0.6, n.y); col = l2Enc(l2Lin(col) + rim * (0.10 * uL2Moon * vis + 0.40 * uL2Fill) * vec3(1.15, 0.95, 0.72)); }   // (and the moon in the ends of the hairs draws his outline)
   #elif defined(PAWS)
   col = l2Sheen(col, n, vWp, rough, mix(0.35, 1.0, eye), vis, occ);
   #else

@@ -137,6 +137,9 @@ ${l2 ? '  return normalize(n - vec3(g2Slope.x, 0.0, g2Slope.y));' : `  float e =
 // the dry land's light, look 2: sun and shadow, the sky (less of it under the trees), the wet sand's sheen
 vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
   float vis = l2Vis(wp, n, 0.0, mix(1.0, 0.22 + 0.78 * dapple(wp, wp.y + 8.0), landCan));
+  // (the sun through the gaps of a crown: round, soft flecks that wander with the leaves; the shadow map's leaves, few and large, let hardly any by)
+  { vec2 q = wp.xz + uL2Dir.xz / max(uL2Dir.y, 0.3) * 4.5; q += vec2(sin(uTime * 0.7 + q.y * 0.7), cos(uTime * 0.6 + q.x * 0.7)) * 0.05; float f = vn2(q * 1.9) * 0.42 + vn2(q * 4.3 + 7.0) * 0.58;
+    vis = max(vis, smoothstep(0.60, 0.80, f) * 0.85 * smoothstep(0.1, 0.5, g2Crown) * smoothstep(0.25, 0.5, uL2Dir.y) * (1.0 - uL2Dir.w)); }
   vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
   // (wet by the sea, or with rain: a film on the grains, and still water in the hollows that mirrors the sky)
@@ -153,11 +156,12 @@ vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
     vec2 to = r.xz / max(length(r.xz), 1e-3); float up = r.y / max(length(r.xz), 1e-3), hid = 0.0;
     for (int i = 0; i < 3; i++) {
       float D = i == 0 ? 3.5 : i == 1 ? 8.0 : 17.0; vec2 q = wp.xz + to * D; float cr = textureLod(tCover, clamp(q / uLandHalf * 0.5 + 0.5, 0.0, 1.0), 1.0).r;
-      hid = max(hid, smoothstep(0.08, 0.4, cr) * smoothstep(1.15, 0.8, (wp.y + up * D) / (wp.y + 2.4 + 3.6 * vn2(q * 0.45) + 0.7 * vn2(q * 2.6))));
+      hid = max(hid, smoothstep(0.08, 0.4, cr) * smoothstep(1.35, 0.7, (wp.y + up * D) / (wp.y + 2.4 + 3.6 * vn2(q * 0.45) + 0.7 * vn2(q * 2.6))));
     }
     hid = max(hid, 1.0 - smoothstep(0.15, 0.75, op.w + dot(op.xyz, r) * 0.4));
     vec3 sky = mix(s2Air(r), l2Sky(vec3(0.0, 1.0, 0.0)) * vec3(0.075, 0.10, 0.06), hid * 0.93);
-    float fr = 0.06 + 0.94 * pow(1.0 - max(dot(V, nw), 0.0), 3.2); c = l2Enc(mix(l2Lin(c) * (1.0 - 0.25 * pd), sky, fr * smoothstep(0.0, 0.35, pd)));   // (a little more of a mirror than water is: seen from a man's height the sky in it is what tells a puddle from a stain)
+    sky *= mix(1.0, 0.45 + 1.0 * vn2(to * up * 1.3 + r.xz * 2.1 + wp.xz * 0.16 + vec2(uTime * 0.01, 3.0)), (1.0 - hid) * uS2Dir.w);   // (the cloud's own swags and hollows)
+    float fr = 0.05 + 0.95 * pow(1.0 - max(dot(V, nw), 0.0), 2.5); c = l2Enc(mix(l2Lin(c) * (1.0 - 0.40 * pd), sky, fr * smoothstep(0.0, 0.8, pd)));   // (a little more of a mirror than water is: seen from a man's height the sky in it is what tells a puddle from a stain)
   }
   return c;
 }` : ''}
@@ -431,6 +435,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     // (as made models, each with its own levels by distance: all of them in the near mesh from then on)
     const asMade = new Map<number, Many>();
     if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v) }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
+    for (const o of meshes) if (o.lo) asMade.get(o.kind * 2 + o.v)?.beside(o.mesh);
     const rays = new Map(meshes.filter((o) => l2 && !o.lo).map((o) => { const k = o.kind * 2 + o.v, sh = forest.shape(o.kind, o.v), R = new RayToday(sh.geo, sh.lo, sh.mat, () => !!asMade.get(k)?.shown); R.on(o.mesh); return [k, R] as const; }));
     { const plain = beachCast; beachCast = (kind, v) => asMade.get(kind * 2 + v)?.caster('ab'[v]) ?? plain(kind, v); }
     for (const R of rays.values()) { R.holds(0, () => [], true); R.holds(1, () => [], true); }
