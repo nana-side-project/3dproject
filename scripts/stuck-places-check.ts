@@ -17,6 +17,7 @@
 // 11 shut in where there is a way to nowhere: the ways given up on, it rests, not looking for one after another
 // 12 wedged beside a gap just wide enough: out by the gap, not through the posts
 // 13 the bench by the raft walled round, a log for the raft in hand: shaped at the hut's bench, not set down
+// 14 Rakko off to tell Dot, 200 m off, of a log: it is given the time the way takes; and told, not told of that log again
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -144,6 +145,13 @@ R.setBrain(null);
   const r = put('dot', 71, -96, 'wood'), open = wall(73, -88, 2.4), t0 = sim; let shore = false, s = 0;
   for (; s < 2400 && r.holding === 'wood'; s++) { step(r, 1); await Promise.resolve(); await Promise.resolve(); shore ||= r.task?.kind === 'craft' && !!r.task.data?.shore; }
   want("13 the bench by the raft walled round, a log in hand: shaped at the hut's, not set down", shore && r.holding === 'piece', `${shore ? 'off to the one by the raft first' : 'never off to it'}, then ${r.holding || lines(r, t0, /そこに置いた/) + ' set down'} after ${(s / 60).toFixed(0)} min`); open(); d.stats.built = was;
+}
+{
+  clock(11); const r = put('rakko', 0, 0), d = of('dot'), a = R.talkDev.agentOf(r), home = r.sp.home, far = Math.hypot(home[0] - d.pos.x, home[1] - d.pos.z);
+  r.pos.set(home[0], G(...(home as [number, number])), home[1]); r.wet = false; R.items.addAt('wood', home[0] + 1, home[1]); const it = R.items.list.at(-1), id = `wood#${it.id}`, opt = `tell:dot:${id}`;
+  const know = () => a.seen.set(id, { id, kind: 'driftwood', label: '流木', x: it.x, z: it.z, dist: 1, at: sim }), offered = () => { know(); return R.talkDev.optionsFor(r, a).some((o: any) => o.id === opt); };
+  const before = offered(), t = r.task = R.talkDev.taskFor(r, opt); let s = 0; while (s < 1500 && !t.arrived) { r.task = t; step(r, 0.5); s += 0.5; know(); } while (r.task === t) step(r, 0.5);   /* (stopped for something it noticed: on again) */ r.holding = '';
+  want('14 to tell one far off of a log: told, and that log not to be told again for now', far > 150 && before && !!t.arrived && !offered(), `${far.toFixed(0)} m off, ${t.arrived ? 'told' : 'not told'} after ${s.toFixed(0)} s, ${offered() ? 'offered again' : 'not offered again'}`);
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);
