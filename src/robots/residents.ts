@@ -2167,7 +2167,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (held && !r.wet && r.holding in PUT_JA && !o.some((x) => x.ready !== false && USES_HELD.has(x.action))) o.push({ id: 'putdown:here', action: 'putdown', label: `持っている${PUT_JA[r.holding]}をここに置く（運ぶ先へいまは行けない）` });
     return o;
   }
-  const PUT_JA: Record<string, string> = { wood: '流木', shell: '貝殻', stone: '石' }, USES_HELD = new Set(['pile', 'give', 'post', 'craft', 'nest', 'ledge', 'stonedrop', 'wall', 'reef']);
+  const PUT_JA: Record<string, string> = { wood: '流木', shell: '貝殻', stone: '石' }, USES_HELD = new Set(['pile', 'give', 'post', 'craft', 'shorebench', 'nest', 'ledge', 'stonedrop', 'wall']);   // (where it is on its way to. Not a reef: a wish of its mind's own, to be had wherever a log is in hand — counted, Dot was never let set down a log its bench could not be reached with)
   function optionsAll(r: Resident, a: Agent): Option[] {
     const o: Option[] = [], known = (id: string) => a.seen.has(id);
     const awake = (x: Resident) => x.act !== 'sleep' && !(x.task?.kind === 'sleep' && x.task.arrived);
@@ -3642,6 +3642,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const ANYWHERE = new Set(['wander', 'look', 'float', 'groom', 'nap', 'charge', 'survey', 'reef', 'replant', 'eat', 'seastone', 'cut', 'photo']);
   function shutStep(r: Resident, tk: Task) {
     if (!tk.opt || ANYWHERE.has(tk.opt.split(':')[0])) return;
+    // (to the bench by the raft, to shape a log or fit a piece: the step can be had without it — at the hut's bench, or lashed as it is)
+    if (tk.data?.shore && tk.kind !== 'shorebench') return;
     const till = asideTill(r, tk.x, tk.z); if (till > clockMs) ((r.mo as any).shut ??= {})[tk.opt] = till;
   }
   // Something else in the meantime, for one whose every wish leads there: a little way off, or where it is
