@@ -3675,6 +3675,14 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     return false;
   }
+  /** Out of where it is wedged: to the nearest clear footing it can get to without passing through anything, if there is one
+   *  within three metres; if not, straight to the nearest there is, between what holds it. */
+  function wayFree(r: Resident): [number, number][] | null {
+    const B = BODY[r.id], clear = (x: number, z: number) => isFinite(walkCost(x, z)) && !solids.hit(x, z, B, G(x, z)), spots: [number, number][] = [];
+    for (let d = 0.6; d <= 3; d += 0.4) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28, x = r.pos.x + Math.cos(a) * d, z = r.pos.z + Math.sin(a) * d; if (clear(x, z) && !(T.forest?.standingNear?.(x, z, B.r + 0.3)?.length)) spots.push([x, z]); }
+    for (const [x, z] of spots) { const way = findNear(r.pos.x, r.pos.z, x, z, (u, v) => (clear(u, v) ? 1 : Infinity), 0.1, 1); if (way) return way; }
+    return spots.length ? [spots[0]] : null;
+  }
   function move(r: Resident, tx: number, tz: number, dt: number, wetTask: boolean, fast = false) {
     // (in the house and through its door, a wide one draws itself in — Lantern folds its long legs — to pass a door 0.9 m wide)
     const B0 = bodyOf(r), B = !fast && inHouseWay(r.pos.x, r.pos.z) ? { ...B0, r: Math.min(B0.r, 0.3) } : B0, feet = feetAt(r);
@@ -4141,12 +4149,12 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     if (r.talk) { if (r.talk.a === r) stepTalk(r.talk, dt, fast); placeY(r); return; }
     // (working itself free of where it was wedged: a slow step at a time, seen to walk out, not put down beside it)
-    const fr = (r.mo as any).freeing as [number, number] | undefined;
+    const fr = (r.mo as any).freeing as [number, number][] | undefined;
     if (fr) {
-      const dx = fr[0] - r.pos.x, dz = fr[1] - r.pos.z, d = Math.hypot(dx, dz), s = Math.min(d, 0.25 * dt);
+      const dx = fr[0][0] - r.pos.x, dz = fr[0][1] - r.pos.z, d = Math.hypot(dx, dz), s = Math.min(d, 0.25 * dt);
       if (d > 0.02) { r.pos.x += dx / d * s; r.pos.z += dz / d * s; let a = Math.atan2(dx, dz) - r.head; a = Math.atan2(Math.sin(a), Math.cos(a)); r.head += a * Math.min(1, dt * 2.5); }
       r.act = r.wet ? 'swim' : r.holding ? 'carry' : 'walk'; r.walk = Math.min(1, 0.25 / Math.max(0.05, r.sp.speed));
-      if (d <= 0.25 * dt + 0.02) (r.mo as any).freeing = undefined;
+      if (d <= 0.25 * dt + 0.02) { fr.shift(); if (!fr.length) (r.mo as any).freeing = undefined; }
       placeY(r); return;
     }
     // (worn past moving: it stays where it is until it has dried — out on a crossing, the voyage's own rules)
@@ -4339,9 +4347,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           const w = (r.mo as any).wedged as { x: number; z: number; n: number } | undefined;
           const n = w && Math.hypot(w.x - r.pos.x, w.z - r.pos.z) < 1.5 ? w.n + 1 : 1; (r.mo as any).wedged = { x: r.pos.x, z: r.pos.z, n };
           if (n >= 3) {
-            const B = BODY[r.id]; let best: [number, number] | null = null;
-            for (let d = 0.6; d <= 3 && !best; d += 0.4) for (let k = 0; k < 16 && !best; k++) { const a = k / 16 * 6.28, x = r.pos.x + Math.cos(a) * d, z = r.pos.z + Math.sin(a) * d; if (isFinite(walkCost(x, z)) && !solids.hit(x, z, B, G(x, z)) && !(T.forest?.standingNear?.(x, z, B.r + 0.3)?.length)) best = [x, z]; }
-            if (best) { (r.mo as any).freeing = best; r.path = undefined; (r.mo as any).wedged = undefined; }   // (step by step: below)
+            const out = wayFree(r); if (out) { (r.mo as any).freeing = out; r.path = undefined; (r.mo as any).wedged = undefined; }   // (step by step: below)
           }
         }   // (a thing it could not get to: left be a while, not tried again straight away)
         items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; return;
