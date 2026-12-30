@@ -2850,7 +2850,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     };
     const lab4 = (r: Resident) => { const tk = r.task, d = tk?.data; return d && typeof d === 'object' && typeof d.runId === 'string' ? lab.runs[d.runId] : undefined; };
     return {
-      group, list, h: L.h, floor: G, drawnFloor: (x, z) => { const g = G(x, z), h = L.h(x, z); return g > h + 0.02 || !T.drawn ? g : Math.max(h, T.drawn(x, z)); }, water: (x, z) => waterTop(x, z),
+      // (drawnFloor: for the acting bodies' soles alone. Over a bulge of the beach the drawn triangles lie up to 12 cm under the smooth ground)
+      group, list, h: L.h, floor: G, drawnFloor: (x, z) => { const g = G(x, z), h = L.h(x, z); const d = T.drawn ? T.drawn(x, z) : h; return g > h + 0.02 || !T.drawn ? g : Math.max(d, Math.min(h, d + 0.02)); }, water: (x, z) => waterTop(x, z),
       clear: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }, s = solids.hit(x, z, b, G(x, z)); return (!s || (s.kind === 'bench' && id === 'dot' && !solids.hit(x, z, { ...b, r: 0.08 }, G(x, z)))) && Math.abs(G(x, z) - G(r.pos.x, r.pos.z)) < 0.3; },
       free: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }; const s = solids.hit(x, z, b, G(x, z)); if (s && !(s.kind === 'bench' && id === 'dot' && !solids.hit(x, z, { ...b, r: 0.08 }, G(x, z)))) return false;   /* (drawing only. At the bench it works at: its toes to the stump, the board over them) */ for (const o of list) if (o !== r && Math.hypot(o.pos.x - x, o.pos.z - z) < 0.35) return false; return true; },
       slot,

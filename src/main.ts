@@ -264,7 +264,7 @@ function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; con
  *  drawn of them, a cell at a time. */
 function cam2Sea(under: boolean): World2 | null {
   const w = cam2World(), own = w?.solids; if (!w) return null;
-  return { ...w, over: null, plants: undefined, solids: { each(x, z, rad, f) { own?.each(x, z, rad, f); if (!under) return; for (const c of cur!.cells as any[]) if (c.r2 && Math.abs(c.x - x) < rad + 60 && Math.abs(c.z - z) < rad + 60) for (const q of cam2Reef(c)) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } },
+  const T = cur!.T; return { ...w, over: null, plants: undefined, floor: (x, z) => Math.max(T.h(x, z), T.drawn?.(x, z) ?? -1e9), solids: { each(x, z, rad, f) { own?.each(x, z, rad, f); if (!under) return; for (const c of cur!.cells as any[]) if (c.r2 && Math.abs(c.x - x) < rad + 60 && Math.abs(c.z - z) < rad + 60) for (const q of cam2Reef(c)) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } },
     water: { under, top: waterTopAt, amp: (x, z) => 0.8 * swellAmp(x, z) } };
 }
 const cam2Cells = new WeakMap<object, { n: number; l: ReturnType<typeof houseSolids> }>();

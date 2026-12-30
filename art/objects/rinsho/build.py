@@ -23,13 +23,13 @@ def roots(o,st,seed,n,turn):
         a=turn+i/n*2*math.pi+rng.normal(0,.16); big=rng.uniform(.75,1.2); reach=rng.uniform(1.0,2.1)*big; w=rng.normal(0,.25); K=8; P=[]; r=[]; x=V(math.cos(a),math.sin(a),0)*.10; h0=rng.uniform(.26,.40)*big*.8; dive=rng.uniform(.45,.8)
         for k in range(K+1):
             t=k/K; r0=.066*big*(1-t)**.75+.012; y=h0*math.exp(-t*9)+.020*big*(1-t)-.060*max(0,math.sin((t-dive+.12)/.24*math.pi) if abs(t-dive)<.12 else 0)-.055*S01(np.array(t),.86,1.); P.append(V(x[0],x[1],y)); r.append(r0*(1.15 if k==0 else 1)); w+=rng.normal(0,.22)-w*.2; x=x+V(math.cos(a+w),math.sin(a+w),0)*reach/K
-        d=V(math.cos(a),math.sin(a),0); P=[d*-.02+V(0,0,P[0][2]*.62)]+P; r=[.012]+r; r[1]*=.86   # (it begins as a point within the trunk: on the beach, where the trunk leans or parts at the ground, a cut end stood out of it)
+        d=V(math.cos(a),math.sin(a),0); P=[V(0,0,-.10)]+P; r=[.03]+r; r[1]*=.86   # (it comes up out of the soil under the trunk: where the trunk leans or parts at the ground, on the beach, a cut end stood out of it)
         L.append((np.array(P),np.array(r),i))
         if rng.random()<.75:
             j=rng.integers(3,5); b2=a+w+rng.choice([-1,1])*rng.uniform(.5,.9); Q=[P[j+1]]; q=[r[j+1]*.8]; x=P[j+1].copy()
             for k in range(4): b2+=rng.normal(0,.2); x=x+V(math.cos(b2),math.sin(b2),0)*reach*.13; Q.append(V(x[0],x[1],.016*(1-k/3)-.03*(k==3))); q.append(r[j+1]*(.62-.13*k))
             L.append((np.array(Q),np.array(q),i+.5))
-    for l,(k,seg) in dict(near=(14,7),mid=(7,4)).items():
+    for l,(k,seg) in dict(near=(14,7),mid=(8,4)).items():
         o.shape(st,l); b=Bag()
         for P,r,i in L:
             side=i%1>0
