@@ -3656,8 +3656,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   // steps can lead between two trunks too close for the body; planned again from there, the same — Kamemaru at (360, 84) and
   // Lantern at (202, -599), a hundred times running; shore-edge.md, 12/26. So it looks about it: a way round of a few steps, on a
   // fine grid, to where the way it has goes on in the clear. A second and a half after it is held up, and three seconds apart.
-  function goRound(r: Resident, B: Body): boolean {
-    const P = r.path as any; if (!P || P.house || r.blocked < 1.5) return false;
+  // (Not where a step is longer than that grid can be followed with, an island lived half a second or a second at a time: it went
+  // to and fro there till its half hour was up. It gives up after twenty seconds, as ever, and leaves the place a while.)
+  function goRound(r: Resident, B: Body, dt: number): boolean {
+    const P = r.path as any; if (!P || P.house || r.blocked < 1.5 || r.sp.speed * dt > 0.2) return false;
     if (clockMs - ((r.mo as any).roundAt ?? -1e15) < 3000) return !!P.fine;
     (r.mo as any).roundAt = clockMs;
     const over = r.sp.swims ? swimCost : edgeCost, cost = (pad: number) => { const b = { ...B, r: B.r + pad }; return (x: number, z: number) => { const c = over(x, z); return isFinite(c) && solids.hit(x, z, b, G(x, z)) ? Infinity : c; }; };
@@ -3851,8 +3853,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           const gain = d0 - Math.hypot(tx - hx, tz - hz);
           if (best < 0 || gain > best) { best = Math.max(0, gain); bx = hx; bz = hz; }
         }
-        if (best >= 0) { nx = bx; nz = bz; r.blocked += dt * 0.25; goRound(r, B); }
-        else { r.walk = 0; r.blocked += dt; r.went = 'blocked'; if (!goRound(r, B) && r.path && clockMs - r.path.t > 2000) r.path = undefined; return false; }
+        if (best >= 0) { nx = bx; nz = bz; r.blocked += dt * 0.25; goRound(r, B, dt); }
+        else { r.walk = 0; r.blocked += dt; r.went = 'blocked'; if (!goRound(r, B, dt) && r.path && clockMs - r.path.t > 2000) r.path = undefined; return false; }
       }
     }
     if (r.sp.swims || G(nx, nz) > 0.2 || upOut(nx, nz)) {
@@ -3862,7 +3864,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // of the way again from here (and in the end, of something else to do)
         const bx = r.pos.x, bz = r.pos.z; T.pushTrees(r.pos);
         const back = Math.hypot(r.pos.x - bx, r.pos.z - bz);
-        if (back > step * 0.5) { moved = Math.max(0, step - back); r.blocked += dt; r.went = 'blocked'; if (!goRound(r, B) && r.path && clockMs - r.path.t > 2000) r.path = undefined; }
+        if (back > step * 0.5) { moved = Math.max(0, step - back); r.blocked += dt; r.went = 'blocked'; if (!goRound(r, B, dt) && r.path && clockMs - r.path.t > 2000) r.path = undefined; }
       }
     }
     else r.blocked += dt * 2;   // (the way ahead is water: it stops, rather than marching on the spot, and soon thinks again)
