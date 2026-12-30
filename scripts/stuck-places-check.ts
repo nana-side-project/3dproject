@@ -8,7 +8,7 @@
 //  4 the seat at the fire walled round as they gather: Kamemaru goes for it a few times, not every frame, and does something
 //    else; opened, it sets off for it again within ten minutes, and gets there
 //  5 shut in between four posts: its three tries over, it walks out between them a step at a time, not put down outside
-//  6 Rakko tells Dot where a log is only when Dot is near enough to be reached before it gives up
+//  6 Rakko in the sea, in sight, and Dot would go over to it: tried once, not again the next moment
 //  7 Dot's home walled round at bedtime: it sleeps where it is, a few goes at it, not one a frame
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
@@ -83,11 +83,11 @@ R.setBrain(null);
   for (const p of posts) p.y0 = p.y1 = -99;
 }
 {
-  clock(11); const r = put('rakko', -117, -290), dot = of('dot'), a = R.talkDev.agentOf(r), w = R.items.list.find((i: any) => i.kind === 'wood'); w.by = undefined;
-  a.seen.set(`wood#${w.id}`, { id: `wood#${w.id}`, kind: 'wood', label: '流木', x: w.x, z: w.z, dist: 5, at: sim }); dot.act = 'idle';
-  const tells = () => R.talkDev.optionsFor(r, a).filter((o: any) => o.action === 'tell').length, d = () => Math.hypot(dot.pos.x - r.pos.x, dot.pos.z - r.pos.z).toFixed(0);
-  const far = tells(), fd = d(); dot.pos.set(-90, G(-90, -270), -270); const near = tells();
-  want('6 to tell Dot where a log is: when Dot is near, not from across the island', far === 0 && near > 0, `at ${fd} m ${far}, at ${d()} m ${near}`);
+  clock(11); const r = put('dot', 134.7, -52.7), o = of('rakko'), rnd = Math.random; let n = 0, was: any = null;
+  o.pos.set(131.4, G(131.4, -46.7), -46.7); o.wet = true; o.head = 0; rest(o); r.stats.talkUse = 1; Math.random = () => 0.1; for (const b of Object.values(R.bonds) as any[]) b.last = 0;
+  for (let s = 0; s < 120; s++) { step(r, 1); if (r.task !== was) { was = r.task; if (was?.kind === 'approach') n++; } }
+  Math.random = rnd; r.stats.talkUse = 0;
+  want('6 one it would talk to, in the sea out of its reach: gone over to once, not again and again', n === 1, `${n} times in two minutes`);
 }
 {
   // (Dot, its home walled round)

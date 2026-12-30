@@ -84,7 +84,6 @@ const NO_WAY_MS = 10 * 60e3, SET_ASIDE_MS = 3.6e6, SET_ASIDE_N = 3;
 // (a place an errand came to nothing on the way to, how long it is left alone, by how many times running: something else in between,
 // not set off for again in the same moment. No way there, three times: SET_ASIDE_MS. Held up on the way, though there was one: less)
 const LEFT_MS = [0, 2 * 60e3, 5 * 60e3], HELD_UP_MS = 20 * 60e3;
-const TELL_S = 300;   // (as long as one goes after another to ask, tell or hand it something)
 
 /* ---------- materials: lit by the sea's own sky, sun and water ---------- */
 // pat: 0 plain, 1 a green turtle's carapace (its scutes, from the shell's own coordinates), 2 scaled
@@ -1969,9 +1968,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       for (const it of items.list) if (known(`${it.kind}#${it.id}`) && (!it.by || it.by === r.id) && !r.holding && (it.kind === 'shell' || it.kind === 'wood') && !((it.away?.[r.id] ?? 0) > clockMs))
         o.push({ id: `${it.kind === 'shell' ? 'collect' : 'gather'}:${it.kind}#${it.id}`, action: it.kind === 'shell' ? 'collect' : 'gather', label: `${it.kind === 'shell' ? '貝殻' : '流木'}を拾う（${Math.round(Math.hypot(it.x - r.pos.x, it.z - r.pos.z))}m）`, targetId: `${it.kind}#${it.id}` });
       o.push({ id: 'give:dot', action: 'give', label: 'ドットに流木を手渡す', targetId: 'dot', ...(r.holding === 'wood' && !dot.holding && awake(dot) ? {} : { ready: false, needs: '流木を持っていて、ドットが起きていて手があいていること' }) });
-      // (near enough to be reached: it gives up after TELL_S, and on foot at its pace that is a hundred metres of level going — from its
-      // own beach, Dot 230 m off, it set out, missed Dot and set out again: 647 of 731 tries; notice-once.md, 12/27)
-      if (!r.holding && awake(dot) && Math.hypot(dot.pos.x - r.pos.x, dot.pos.z - r.pos.z) < r.sp.speed * TELL_S * 0.7) for (const it of items.list) if (it.kind === 'wood' && known(`wood#${it.id}`) && !it.by) o.push({ id: `tell:dot:wood#${it.id}`, action: 'tell', label: `ドットに流木の場所を教える`, targetId: `wood#${it.id}` });
+      if (!r.holding && awake(dot)) for (const it of items.list) if (it.kind === 'wood' && known(`wood#${it.id}`) && !it.by) o.push({ id: `tell:dot:wood#${it.id}`, action: 'tell', label: `ドットに流木の場所を教える`, targetId: `wood#${it.id}` });
       o.push({ id: 'pile:beach', action: 'pile', label: '貝殻を浜の山に並べる', ...(r.holding === 'shell' ? {} : { ready: false, needs: '貝殻を持っていること' }) });
       // (no 'show it to someone': a shell is not shown off — ADR 0004, addendum 2026-10-04)
       if (pierWork() && village.posts < village.bases) o.push({ id: 'post:pier', action: 'post', label: '桟橋の柱を立てる', ...(r.holding === 'wood' ? {} : { ready: false, needs: '流木を持っていること' }) });
@@ -4012,7 +4009,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // up to the one it means, close enough to speak or hand it over (they may be on the move); asleep, in the
       // water where it cannot follow, or too long: it could not
       const o = byId[tk.data.to], d = o ? Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) : 0;
-      if (!o || o.act === 'sleep' || (o.wet && !r.sp.swims) || (!tk.arrived && tk.t > TELL_S)) { report(r, tk, 'unavailable', o?.act === 'sleep' ? `${o.v.name}は眠っていた` : '会えなかった'); r.task = null; return; }
+      if (!o || o.act === 'sleep' || (o.wet && !r.sp.swims) || (!tk.arrived && tk.t > 300)) { report(r, tk, 'unavailable', o?.act === 'sleep' ? `${o.v.name}は眠っていた` : '会えなかった'); r.task = null; return; }
       if (!tk.arrived) { tk.x = o.pos.x + (r.pos.x - o.pos.x) / Math.max(d, 0.01) * 1.2; tk.z = o.pos.z + (r.pos.z - o.pos.z) / Math.max(d, 0.01) * 1.2; }
       else { let a = Math.atan2(o.pos.x - r.pos.x, o.pos.z - r.pos.z) - r.head; a = Math.atan2(Math.sin(a), Math.cos(a)); r.head += a * Math.min(1, dt * 2); }
     }
@@ -4068,6 +4065,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         const looked = !!r.goal && !!noWayAt(r, r.goal.x, r.goal.z);
         if ((went === 'no way' && !late && looked) || stuck) noteNoWay(r, tk.x, tk.z, true); else if (!timedOut) noteHeldUp(r, tk.x, tk.z);
         shutStep(r, tk);
+        // (one it saw and would go over to, out of its reach in the water: not gone over to again the next moment, a dozen times running)
+        if (tk.kind === 'approach') bonds[pair(r.id, tk.data)].last = clockMs;
         report(r, tk, timedOut ? 'timeout' : went === 'no way' || went === 'nowhere to stand' ? went : 'blocked', went === 'no way' ? '道がなかった' : went === 'nowhere to stand' ? '立てる場所がなかった' : '進めなかった');
         if (tk.data && typeof tk.data.id === 'number' && tk.data.kind) (tk.data.away ??= {})[r.id] = clockMs + 6 * 3.6e6;
         // (wedged where it could not get on: Lantern keeps the spot among the places it goes round, so the next way it plans
