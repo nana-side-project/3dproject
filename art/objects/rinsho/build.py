@@ -29,7 +29,7 @@ def roots(o,st,seed,n,turn):
             j=rng.integers(3,5); b2=a+w+rng.choice([-1,1])*rng.uniform(.5,.9); Q=[P[j+1]]; q=[r[j+1]*.8]; x=P[j+1].copy()
             for k in range(4): b2+=rng.normal(0,.2); x=x+V(math.cos(b2),math.sin(b2),0)*reach*.13; Q.append(V(x[0],x[1],.016*(1-k/3)-.03*(k==3))); q.append(r[j+1]*(.62-.13*k))
             L.append((np.array(Q),np.array(q),i+.5))
-    for l,(k,seg) in dict(near=(14,7),mid=(8,4)).items():
+    for l,(k,seg) in dict(near=(14,7),mid=(8,5)).items():
         o.shape(st,l); b=Bag()
         for P,r,i in L:
             side=i%1>0
