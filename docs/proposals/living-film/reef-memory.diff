@@ -1,0 +1,22 @@
+1634c1634,1646
+<     return ks.sort((x, y) => Math.hypot(x.x - r.pos.x, x.z - r.pos.z) - Math.hypot(y.x - r.pos.x, y.z - r.pos.z))[0];
+---
+>     const M = process.env.REEF ?? '', near = (l: Patch[]) => l.slice().sort((x, y) => Math.hypot(x.x - r.pos.x, x.z - r.pos.z) - Math.hypot(y.x - r.pos.x, y.z - r.pos.z))[0];
+>     if (!M) return near(ks);
+>     const E: Record<string, number> = ((b as any).empty ??= {}), out = (p: Patch) => clockMs - (E[p.id] ?? -1e15) < Number(process.env.REST ?? 100) * 60e3;
+>     const ok = ks.filter((p) => !out(p)); if (ok.length) return near(ok);
+>     if (M === 'B') { const un = patches.filter((p) => !b.known.includes(p.id) && !out(p)); if (un.length) return near(un); }
+>     return ks.sort((x, y) => (E[x.id] ?? 0) - (E[y.id] ?? 0))[0];
+>   }
+>   // (critic's trial, REEF=C: the offers by habit in the same order as bestPatch: reefs not lately emptied, nearest first; then the one left longest)
+>   function reefOrder(r: Resident, ids: string[]): string[] {
+>     if (process.env.REEF !== 'C') return ids;
+>     const E: Record<string, number> = ((r.body as any).empty ??= {}), d = (id: string) => { const p = patchById(id); return p ? Math.hypot(p.x - r.pos.x, p.z - r.pos.z) : 1e9; };
+>     const out = (id: string) => clockMs - (E[id] ?? -1e15) < Number(process.env.REST ?? 100) * 60e3;
+>     return ids.slice().sort((x, y) => Number(out(x)) - Number(out(y)) || (out(x) ? (E[x] ?? 0) - (E[y] ?? 0) : d(x) - d(y)));
+1688a1701
+>     if (r.body && b.patch) { const E = ((r.body as any).empty ??= {}); if (b.tries - b.got >= 4) E[b.patch] = clockMs; else delete E[b.patch]; }
+1970c1983
+<       if (!r.holding) for (const id of (r.body?.known.length ? r.body.known : (bestPatch(r), r.body?.known ?? []))) { const p = patchById(id); if (p) o.push({ id: `eat:${p.id}`, action: 'eat', label: `${patchName(p.id)}に潜って食べる（${Math.round(Math.hypot(p.x - r.pos.x, p.z - r.pos.z))}m）`, targetId: p.id, ...(full(r) > 85 ? { ready: false, needs: 'おなかがすいていること（いまはいっぱいで食べる気にならない）' } : {}) }); }
+---
+>       if (!r.holding) for (const id of reefOrder(r, r.body?.known.length ? r.body.known : (bestPatch(r), r.body?.known ?? []))) { const p = patchById(id); if (p) o.push({ id: `eat:${p.id}`, action: 'eat', label: `${patchName(p.id)}に潜って食べる（${Math.round(Math.hypot(p.x - r.pos.x, p.z - r.pos.z))}m）`, targetId: p.id, ...(full(r) > 85 ? { ready: false, needs: 'おなかがすいていること（いまはいっぱいで食べる気にならない）' } : {}) }); }
