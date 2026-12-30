@@ -3,7 +3,7 @@
 // its planned way, walked at the wall, into the doorway, was sent out again, and so on until its time was up: Dot with the
 // grass for the roof, 2026-12-30. Now it keeps its way, or goes out to where one can be planned.
 //  from before the house, in the doorway and inside, to its sides and back: Dot by day, empty-handed and with grass; Lantern by night
-//  and in at the door, as before
+//  in at the door, as before; and to just before it, from the sides
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/house-door-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -48,9 +48,11 @@ want('the house stands whole', H.n === HOUSE_N && houseG.children.every((p: any)
   };
   for (const f of [...far, ...near]) for (const [k, b] of back.entries()) if (k < 2 || f === far[k]) await go(dot, f, b, k % 2 ? 'grass' : '');
   for (const f of far.slice(0, 3)) await go(dot, f, [0.5, 0.5]);   // (and in at it, as before)
+  const front = [[0.1, 2.0], [-0.3, 2.2]];   // (just before the door: walked straight to, not sent out again; science on #221, 12/30)
+  for (const f of [[-4, 3], [4, 3], [3, 7], [2.6, -1]]) for (const b of front) await go(dot, f, b);
   at('13:00');   // (22:00: Lantern is up)
   for (const f of [far[0], far[2], ...near]) await go(lantern, f, back[0]);
-  want('past the door from the front to the back, and in at it', !stuck.length, `${n - stuck.length}/${n} ${stuck.join('; ')}`);
+  want('past the door from the front to the back, in at it, and to just before it', !stuck.length, `${n - stuck.length}/${n} ${stuck.join('; ')}`);
 }
 console.log(bad ? `FAIL (${bad})` : 'PASS');
 process.exit(bad ? 1 : 0);

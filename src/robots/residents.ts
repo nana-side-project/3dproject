@@ -1067,8 +1067,9 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // it walked back in past the jamb, and to the doorway again, until the time ran out; house-check 2026-10-10)
     if (inDoorway) return Math.abs(t.x) < 0.4 && Math.abs(t.z - HD) < 1.8 ? null : tin ? go(0, HD - 1.4) : go(0, HD + 1.6);   // (going to the doorway itself, or just by it: straight there)
     // (before the door with no way planned, and off to beside the house or behind it: out to where a way can be planned from,
-    // not straight at the wall. As near as 0.6 m counts as there: past the 2.3 m where that begins)
-    if (!pin && !tin && t.z < HD + 0.5 && inHouseWay(r.pos.x, r.pos.z) && !passesDoor(r, tx, tz)) return go(0, HD + 3);
+    // not straight at the wall. As near as 0.6 m counts as there: past the 2.3 m where that begins. Not one going to just before
+    // the door: sent out from there, it came back and was sent out again; science on #221, 12/30)
+    if (!pin && !tin && t.z < HD + 0.5 && !inHouseWay(tx, tz) && inHouseWay(r.pos.x, r.pos.z) && !passesDoor(r, tx, tz)) return go(0, HD + 3);
     if (pin === tin) return null;
     if (!pin) return Math.hypot(p.x - ox, p.z - oz) < 0.7 ? go(ix, iz) : go(ox, oz);
     return Math.hypot(p.x - ix, p.z - iz) < 0.7 ? go(ox, oz) : go(ix, iz);
