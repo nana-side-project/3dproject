@@ -212,7 +212,7 @@ export const LOCATIONS: Sea[] = [
       { id: 'umeiro', ja: 'ウメイロモドキ', sci: 'Caesio teres', note: '青い体に黄色い背中と尾びれのタカサゴの仲間。昼は中層で何百匹もの大群をつくってプランクトンを食べ、夜はリーフの近くで休む。',
         diel: 'day', diet: 'plankton', pat: 13, c1: [0.16, 0.36, 0.92], c2: [0.98, 0.84, 0.1], c3: [0.82, 0.9, 0.96], shape: 'fusilier', size: [0.24, 0.34], habitat: 'shoal', schools: 3, n: 320, alt: [4, 9], speed: 1.1, freq: [7, 10] },
       { id: 'sergeant', ja: 'ロクセンスズメダイ', sci: 'Abudefduf sexfasciatus', note: '銀白色の体に黒い横帯。中層を群れで泳ぎ、ダイバーにも寄ってくる。',
-        diel: 'day', diet: 'plankton', pat: 6, c1: [0.86, 0.90, 0.88], c2: [0.86, 0.84, 0.52], c3: [0.05, 0.05, 0.06], shape: 'oval', size: [0.12, 0.16], habitat: 'reef', schools: 5, n: 14, spread: [2.6, 1.3, 2.6], alt: [1.5, 4], speed: 1.0 },
+        diel: 'day', diet: 'plankton', pat: 25, edge: 1, c1: [0.88, 0.92, 0.92], c2: [0.66, 0.78, 0.70], c3: [0.05, 0.05, 0.06], shape: 'oval', size: [0.12, 0.16], habitat: 'reef', schools: 5, n: 14, spread: [2.6, 1.3, 2.6], alt: [1.5, 4], speed: 1.0 },
       { id: 'idol', ja: 'ツノダシ', sci: 'Zanclus cornutus', note: '長く伸びた背びれと突き出た口。白・黄・黒の帯模様。',
         diel: 'day', diet: 'invert', pat: 3, c1: [0.97, 0.95, 0.88], c2: [0.98, 0.86, 0.22], c3: [0.03, 0.03, 0.03], shape: 'idol', size: [0.15, 0.2], habitat: 'reef', schools: 5, n: 2, spread: [0.8, 0.4, 0.8], alt: [0.8, 2.5], speed: 0.8 },
       { id: 'nokogiri', ja: 'ノコギリダイ', sci: 'Gnathodentex aureolineatus', note: '銀色の体に金色の縦線。昼は根のまわりに群れて漂う。',
@@ -242,7 +242,7 @@ export const LOCATIONS: Sea[] = [
       { id: 'tatejima', ja: 'タテジマキンチャクダイ', sci: 'Pomacanthus imperator', note: '青地に黄色い線が走る大型のキンチャクダイ。目の上を黒い帯が隠す。幼魚は白い渦巻き模様で、成長するとまるで別の魚のように変わる。',
         diel: 'day', diet: 'invert', pat: 16, c1: [0.12, 0.22, 0.72], c2: [0.98, 0.84, 0.14], c3: [0.03, 0.04, 0.1], bands: 7, shape: 'angel', size: [0.25, 0.35], habitat: 'reef', schools: 4, n: 1, spread: [0.5, 0.3, 0.5], alt: [0.5, 2], speed: 0.7 },
       { id: 'gomamongara', ja: 'ゴマモンガラ', sci: 'Balistoides viridescens', note: '大型のモンガラカワハギ。強い歯でサンゴやウニを噛み砕く。産卵期は巣のまわりのなわばりを守り、ダイバーにも向かってくる。',
-        diel: 'day', diet: 'invert', pat: 10, c1: [0.62, 0.6, 0.38], c2: [0.18, 0.2, 0.16], shape: 'trigger', model: 'trigger', wig: 0.35, size: [0.5, 0.7], habitat: 'roam', count: 2, alt: [0.6, 2.5], speed: 0.7, big: true },
+        diel: 'day', diet: 'invert', pat: 10, c1: [0.62, 0.6, 0.38], c2: [0.16, 0.2, 0.16], c3: [0.82, 0.62, 0.14], shape: 'trigger', model: 'trigger', wig: 0.35, size: [0.5, 0.7], habitat: 'roam', count: 2, alt: [0.6, 2.5], speed: 0.7, big: true },
       { id: 'akashumoku', ja: 'アカシュモクザメ', sci: 'Sphyrna lewini', note: 'ハンマー形の頭の両端に目がある。頭で電気や匂いを広く捉え、砂に隠れた獲物も探し当てる。昼は数十〜数百匹の群れで回遊し、夜に散らばって狩りをする。沖縄では冬に群れが現れる。',
         diel: 'always', diet: 'fish', pat: 8, c1: [0.45, 0.45, 0.43], c2: [0.9, 0.9, 0.88], c3: [0.3, 0.3, 0.3], shape: 'hammer', size: [2.2, 3.0], habitat: 'roam', count: 2, alt: [5, 12], speed: 1.0, big: true, eye: 0.01 },
       { id: 'gingameaji', ja: 'ギンガメアジ', sci: 'Caranx sexfasciatus', note: '大きな目の銀色のアジ。昼は数百匹が渦を巻くように群れ（トルネード）、夜になると散らばって小魚を狩る。',
@@ -317,7 +317,7 @@ export const LOCATIONS: Sea[] = [
       { id: 'tatejima', ja: 'タテジマキンチャクダイ', sci: 'Pomacanthus imperator', note: '青地に黄色い線が走る大型のキンチャクダイ。目の上を黒い帯が隠す。幼魚は白い渦巻き模様で、成長するとまるで別の魚のように変わる。',
         diel: 'day', diet: 'invert', pat: 16, c1: [0.12, 0.22, 0.72], c2: [0.98, 0.84, 0.14], c3: [0.03, 0.04, 0.1], bands: 7, shape: 'angel', size: [0.25, 0.35], habitat: 'reef', schools: 4, n: 1, spread: [0.5, 0.3, 0.5], alt: [0.5, 2], speed: 0.7 },
       { id: 'gomamongara', ja: 'ゴマモンガラ', sci: 'Balistoides viridescens', note: '大型のモンガラカワハギ。強い歯でサンゴやウニを噛み砕く。産卵期は巣のまわりのなわばりを守り、ダイバーにも向かってくる。',
-        diel: 'day', diet: 'invert', pat: 10, c1: [0.62, 0.6, 0.38], c2: [0.18, 0.2, 0.16], shape: 'trigger', model: 'trigger', wig: 0.35, size: [0.5, 0.7], habitat: 'roam', count: 2, alt: [0.6, 2.5], speed: 0.7, big: true },
+        diel: 'day', diet: 'invert', pat: 10, c1: [0.62, 0.6, 0.38], c2: [0.16, 0.2, 0.16], c3: [0.82, 0.62, 0.14], shape: 'trigger', model: 'trigger', wig: 0.35, size: [0.5, 0.7], habitat: 'roam', count: 2, alt: [0.6, 2.5], speed: 0.7, big: true },
       { id: 'rouninaji', ja: 'ロウニンアジ', sci: 'Caranx ignobilis', note: '通称GT（ジャイアント・トレバリー）。最大1.7mになるアジ科最大の魚。群れで小魚を追い込み、ときにはリーフの浅瀬で海鳥の雛まで襲う。',
         diel: 'crep', diet: 'fish', pat: 11, c1: [0.38, 0.4, 0.42], c2: [0.72, 0.74, 0.74], c3: [0.12, 0.13, 0.14], shape: 'jack', model: 'jack', silver: true, size: [0.9, 1.4], habitat: 'roam', count: 2, alt: [1.5, 6], speed: 1.4, big: true },
       { id: 'kosyoudai', ja: 'アジアコショウダイ', sci: 'Plectorhinchus vittatus', note: '白地に黒い縦縞、黄色いひれと分厚い唇。昼はテーブルサンゴの下で群れて休み、夜に砂地へ出て餌をあさる。',
@@ -791,14 +791,14 @@ export const LOCATIONS: Sea[] = [
   const fueyakko: Species = { id: 'fueyakko', ja: 'フエヤッコダイ', sci: 'Forcipiger flavissimus', note: '鮮やかな黄色の体に、ピンセットのような細長い口。上半分が黒い頭。サンゴのすき間の奥から小さな生き物をつまみ出して食べる。',
     diel: 'day', diet: 'invert', pat: 23, c1: [0.99, 0.84, 0.1], c2: [0.98, 0.8, 0.08], c3: [0.05, 0.05, 0.06], shape: 'forceps', size: [0.14, 0.2], habitat: 'reef', schools: 4, n: 2, spread: [0.8, 0.3, 0.8], alt: [0.5, 1.8], speed: 0.8 };
   const oyabiccha: Species = { id: 'oyabiccha', ja: 'オヤビッチャ', sci: 'Abudefduf vaigiensis', note: '黄色みのある背と黒い横帯5本。浅いリーフの中層を群れで泳ぐ、いちばん身近なスズメダイのひとつ。産卵期のオスは岩に産みつけた卵を守る。',
-    diel: 'day', diet: 'plankton', pat: 6, c1: [0.84, 0.9, 0.9], c2: [0.95, 0.86, 0.38], c3: [0.05, 0.05, 0.06], shape: 'oval', size: [0.13, 0.18], habitat: 'reef', schools: 5, n: 16, spread: [2.6, 1.3, 2.6], alt: [1.2, 3.5], speed: 1.0 };
+    diel: 'day', diet: 'plankton', pat: 25, edge: 0, bands: 3, c1: [0.84, 0.9, 0.9], c2: [0.95, 0.82, 0.12], c3: [0.05, 0.05, 0.06], shape: 'oval', size: [0.13, 0.18], habitat: 'reef', schools: 5, n: 16, spread: [2.6, 1.3, 2.6], alt: [1.2, 3.5], speed: 1.0 };
   const hanatakasago: Species = { id: 'hanatakasago', ja: 'ハナタカサゴ', sci: 'Caesio lunaris', note: '全身が青く、尾びれの先が黒いタカサゴの仲間。昼は根のまわりの中層を大群で回り、流れてくるプランクトンを食べる。',
     diel: 'day', diet: 'plankton', pat: 13, c1: [0.2, 0.42, 0.9], c2: [0.3, 0.55, 0.95], c3: [0.8, 0.88, 0.96], shape: 'fusilier', size: [0.25, 0.35], habitat: 'shoal', schools: 2, n: 220, alt: [4, 10], speed: 1.1, freq: [7, 10] };
   const minamihatanpo: Species = { id: 'minamihatanpo', ja: 'ミナミハタンポ', sci: 'Parapriacanthus ransonneti', note: '体が半透明で金色に光る小魚。昼は岩のくぼみやオーバーハングの下に雲のような群れで集まり、夜になると散らばってプランクトンを食べる。',
     diel: 'night', diet: 'plankton', pat: 0, c1: [0.95, 0.75, 0.4], c2: [0.98, 0.88, 0.62], shape: 'slender', size: [0.06, 0.09], habitat: 'reef', schools: 5, n: 60, spread: [1.4, 0.7, 1.4], alt: [0.4, 1.2], speed: 0.6, shine: 2, eye: 1.6 };
   // eastern Pacific (Galápagos)
   const panamic: Species = { id: 'panamicsergeant', ja: 'パナミックサージェントメジャー', sci: 'Abudefduf troschelii', note: '黄色い背に黒い横帯5本の、東太平洋のスズメダイ。溶岩の岩の上の中層に大きな群れで浮かぶ。オスは岩に産みつけた紫色の卵を守る。',
-    diel: 'day', diet: 'plankton', pat: 6, c1: [0.82, 0.88, 0.86], c2: [0.95, 0.85, 0.3], c3: [0.05, 0.05, 0.06], shape: 'oval', size: [0.14, 0.2], habitat: 'reef', schools: 6, n: 24, spread: [3, 1.4, 3], alt: [1, 3.5], speed: 1.0 };
+    diel: 'day', diet: 'plankton', pat: 25, edge: 0, bands: 5, c1: [0.82, 0.88, 0.86], c2: [0.95, 0.85, 0.3], c3: [0.05, 0.05, 0.06], shape: 'oval', size: [0.14, 0.2], habitat: 'reef', schools: 6, n: 24, spread: [3, 1.4, 3], alt: [1, 3.5], speed: 1.0 };
   const bluegold: Species = { id: 'bluegoldsnapper', ja: 'ブルーアンドゴールド・スナッパー', sci: 'Lutjanus viridis', note: '黄色い体に、黒く縁取られた水色の縦線が5本。ガラパゴスの岩場に何十匹もの群れで漂い、夜に散らばって狩りをする。',
     diel: 'night', diet: 'fish', pat: 5, c1: [0.98, 0.8, 0.14], c2: [0.45, 0.72, 0.98], bands: 13, shape: 'slender', size: [0.25, 0.35], habitat: 'reef', schools: 3, n: 30, spread: [3, 1.2, 3], alt: [0.8, 2.5], speed: 0.8 };
   const scissortail: Species = { id: 'scissortail', ja: 'シザーテール・ダムゼルフィッシュ', sci: 'Chromis atrilobata', note: '灰褐色の小さなスズメダイ。背びれの付け根に白い点。岩の上の中層に何百匹も群れて、流れてくるプランクトンをついばむ。',
