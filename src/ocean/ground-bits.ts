@@ -136,7 +136,7 @@ function vine(seed: number, rows = 5) {
     tube(S, P, P.map((_, i) => 0.0065 * (1 - 0.6 * i / n)), [0.50, 0.29, 0.17], 4);
     for (let i = 1; i < n; i++) for (const s of r() < 0.9 ? [-1, 1] : [r() < 0.5 ? -1 : 1]) {
       const p = P[i], h = 0.035 + r() * 0.07, an = Math.atan2(P[i][2] - P[i - 1][2], P[i][0] - P[i - 1][0]) + s * (0.7 + r() * 0.7), d = 0.03 + r() * 0.05, t: V = [p[0] + Math.cos(an) * d, h, p[2] + Math.sin(an) * d];
-      const L = (0.078 + r() * 0.042) * (i > n - 3 ? 0.62 : 1), young = i > n - 3 || r() < 0.18, col: V = young ? [0.46, 0.60, 0.24] : r() < 0.07 ? [0.62, 0.56, 0.24] : [0.24 + r() * 0.06, 0.44 + r() * 0.07, 0.17];
+      const L = (0.078 + r() * 0.042) * (i > n - 3 ? 0.62 : 1), young = i > n - 3 || r() < 0.18, col: V = young ? [0.46, 0.60, 0.24] : r() < 0.07 ? [0.62, 0.56, 0.24] : [0.20 + r() * 0.06, 0.37 + r() * 0.08, 0.16];
       { const w = 0.0028, k0 = S.v([p[0] - w, p[1], p[2]], [0, 1, 0], [0.42, 0.42, 0.2], 1, 0), k1 = S.v([p[0] + w, p[1], p[2]], [0, 1, 0], [0.42, 0.42, 0.2], 1, 0), k2 = S.v(t, [0, 1, 0], [0.42, 0.46, 0.2], 1, 0.3); S.tri(k0, k2, k1); }
       leaf(t, an - Math.PI / 2, L, col);
     }
@@ -171,7 +171,8 @@ const bitMat = () => mat(
      float vis = l2Vis(vWp, n, 0.012, 1.0); vec4 op = open2At(vWp + vec3(0.0, 0.05, 0.0));
      float wt = s2Wet() * smoothstep(0.25, 0.75, op.w); alb *= mix(vec3(1.0), vec3(0.62, 0.66, 0.60), wt * (1.0 - 0.3 * leaf));   // (rain: as the ground they lie on)
      vec3 c = airLit2(alb, n, vWp, 0.6 * leaf, vis, op.w * mix(0.8, 1.0, smoothstep(-0.4, 0.7, n.y))); float am = l2Amb;
-     c = l2Sheen(c, n, vWp, mix(0.6, 0.45, wt), mix(0.35, 0.14, wt), vis, op.w); l2Amb = am;
+     c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.72, 0.82, 0.80), 0.5 * uNight * leaf);   // (green is not seen by the moon: the same as in the leaves of the trees)
+     c = l2Sheen(c, n, vWp, mix(0.6, 0.45, wt), mix(0.35, 0.14 - 0.09 * leaf, wt), vis, op.w); l2Amb = am;
      gl_FragColor = vec4(fogIt(c, vWp), l2Alpha()); }`, { opts: { side: THREE.DoubleSide } });
 
 /* ---------- where they are ---------- */

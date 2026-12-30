@@ -108,7 +108,7 @@ Tones that belong to the whole and not to one file (thatch, rock) are in TONE, s
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
-A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether, dissolved pixel by pixel. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether: its leaves one by one, then in a moment its wood; it comes back only once it has been out of the way for four seconds. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 
@@ -136,7 +136,21 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **Rain.** What lies open to the sky is darker and shines. A puddle shows the sky or the dark trees over it by how steeply it is seen, with the rings of the drops; it has no colour of its own.
 - **A low sun.** The fine shadow square is widened and moved ahead of the camera (`uL2Deep`), so that posts and people throw their long shadows; what lies in the shade gets no orange from its neighbours.
 - **The ground's map** (`ground2.ts`) is sent layer by layer only once the whole has been sent: before that a layer alone left the rest black.
-- **A bed just sown** shows nothing until the crop has grown a little: the heaped earth is higher than the old slab.
+
+## 光・空・天気・顔 / Light, sky, weather and faces (look 2)
+
+- **Noon.** The sun is pale gold and strong, the shade a light, cool grey: `land2Sky`: the share of the sky (`sk`, light2.ts). Under a crown landLit (shore.ts) lets round, soft flecks of sun by (`g2Crown`), which the shadow map is too coarse for. Past 15 to 34 m the shade of clouds goes slowly over the woods (`l2Vis`). A little haze lies between near and far on the island too (`s2Haze`).
+- **Low sun.** The table `KEYS` (sky2.ts) runs from gold at the sun to a peach away from it, and only a breath of rose overhead. After a change run `tools/lab/sky-steps.ts` (no step may be seen as the sun goes down) and `sky-light.ts` (an overcast is never brighter than a clear sky).
+- **Rain.** `uS2Fin` opens the picture under a full overcast; wet sand is darker without turning brown. A puddle has a soaked margin and gives little of the sky back where it is looked at from above.
+- **Rain on made things** (models2-mat.ts). Thatch, boards, posts and walls darken to about a third of their light and lose some of their yellow; it runs down upright faces too.
+- **A lamp's haze** (`beamMat`, acting/soles.ts) takes the way its cone faces from the place on it, not from the cone's points: those gave it rays and a hard edge.
+- **The sea.** Beyond some 10 m single points of sun come and go in the water below the sun or moon (sea2.ts), by the picture's own grid and the island's clock.
+- **Dot at the bench** (`overBench`, acting/dot.ts): when his chin would come down to the work he lifts his head and looks with his eyes; hands and body stay as the job set them.
+- **Kamemaru's lids** are turned to hang to the outside while half shut (`lidTurn.kind`). Rakko's brown is lifted by night only. Rakko eats, grooms and shivers upright on dry ground; on its back only where there is water.
+- **Words on the live page** carry their own shade with look 2, round the letters and stronger the brighter or busier it is behind them (`--sh`: `sample`, src/live/live.ts; `#live.look2`, live.css). The haze behind them only softens and is never black: a black oval, however soft, shows on a plain sky and on sand.
+- **Drops on a wet body** (acting/material.ts) are some ten pixels wide or not there: they fade by their size in the picture. At one or two pixels they were static on Dot's face.
+- **No shadows under a full overcast**: `land-shadow.ts` leaves them out while the sun's light is under 0.008 in all. Whoever makes the sun (`sk`, light2.ts) stronger looks at that limit too: a little over it costs 60 to 90 draws in the rain, for nothing seen.
+- **Where a body stands at its work** (acting/stance.ts): a place it can walk to straight from where the island stopped it, found again if it stopped elsewhere than was foreseen or cannot get on; round a post by the side that gives. It is drawn only, the island's place stays.
 
 ## Chance in the published page
 
@@ -145,3 +159,17 @@ The build's minifier throws out a call whose value nobody uses, and `Math.random
 ```
 BUILT=1 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run check:look:app -- TWICE
 ```
+
+## 畑のハマササゲ / The field's crop (look 2)
+
+- `dressPlot` (src/robots/things2-table.ts) hangs a model of `hamasasage` (art/objects/hamasasage) on each of a plot's four places. The state comes from the plot's own growth (`CROP`), read only; the model is never scaled. A later state is the earlier one with more leaves, runners, flowers and pods. Its foot follows the earth as it is heaped (`earthAt`).
+- After a storm the withered plant stands on the tilled plot till it is sown again. That is kept in `withered` (residents.ts), for the look only, not in the save: after a reload the plot is bare.
+- LAB: `seaglass.cur.residents.fieldDev` sets the plots so far on for a picture: `for (const pl of F.PLOTS) { pl.s = 2; pl.at = seaglass.clock.ms - 0.6 * F.GROW; } F.draw()`.
+
+## 葉の縁 / The edge of a leaf (look 2)
+
+- Every leaf is a piece of its own, bent along and hollow across; its outline is not in its points but cut in the fragment shader (`src/render/leaf-edge.ts`, shared with the kit's stage). `held()` in `art/kit/leaf.py` makes such leaves of 12, 8, 4, 2 or 1 triangles; the numbers of the outlines stand in both files: change both.
+- The picture's coordinates carry it: `1 - v` = kind + how far along the leaf. Kinds 1 to 7 are the plants' own leaves, 8 one triangle far off with its corners taken off, 9 a fern's frond as one band whose leaflets the shader cuts. 0: not cut (stalks, flowers, all older files). Only stuffs that let light through (`trans`) are looked at: bark tiles its picture over many units.
+- What the round edge saves in triangles goes into more and smaller leaves. A plant's inside is filled with large dark leaves (`inside`, kusatobera), never with a closed lump: that shines like one.
+- No two plants of a kind are quite the same green: by where each stands (`M_PLANT` in models2-mat.ts, no dice).
+- While a plant's model is on its way nothing stands in its place, and then its leaves come out one by one. Today's shapes, dark lumps from afar, are drawn only if the model will not come (`Many`, models2.ts; `beside`: their far meshes).

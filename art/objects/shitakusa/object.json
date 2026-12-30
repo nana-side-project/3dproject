@@ -8,7 +8,7 @@
   "c": { "frozen": { "min": [null, 0, null], "max": [null, 0.616, null], "tol": 0.02 }, "without": ["far", "shadow"] }
  },
  "old": { "a": { "from": "src/ocean/forest.ts", "get": "shrubGeo()" } },
- "triangles": { "near": 300, "mid": 80, "far": 0, "shadow": 0 }, "upto": { "near": 12, "mid": 35 },
+ "triangles": { "near": 800, "mid": 110, "far": 0, "shadow": 0 }, "upto": { "near": 6, "mid": 35 },
  "materials": 2, "bytes": 300000, "sway": "plant",
  "stage": { "scale": 1.0, "sample": "Scaevola", "cam": { "fill": 0.7 }, "close": { "fill": 1.35, "tilt": 20 } },
  "sources": [ "leaf pictures: the kit's own (art/kit/tex.py)", "shape: own" ]

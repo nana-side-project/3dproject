@@ -167,6 +167,12 @@ void main(){
   vec3 Ls = Lc * 3.14159 * mix(1.0, 7.5, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));
   float thin = 1.0 - smoothstep(0.03, 0.30, dep);   // (on the last film the small ripples are too low to break the sun up: it lies there as a sheen, not as a white patch)
   c += Ls * min(spec * 0.9 * (1.0 - 0.75 * thin) + gl * (0.25 + F), mix(7.0, 1.1, thin)) * aw * smoothstep(0.0, 0.1, film);
+  // (and the sparkle further off, where a ripple is less than a pixel: now one and now another of them throws the sun at the eye, the more the
+  // nearer they lie under it; each a point for a third of a second or so)
+  { float px = max(uRes.y / 240.0, 2.0); vec2 gc = gl_FragCoord.xy / px, gi = floor(gc); float h0 = hash2(gi + 17.0), tt = uTime * (1.0 + 1.4 * h0) + h0 * 37.0, ti = floor(tt), tf = tt - ti, h9 = hash2(gi * 1.31 + vec2(ti * 7.13, ti * 3.7));
+    vec2 tl = H.xz / max(H.y, 0.05), go = fract(gc) - 0.5 - (vec2(h9, h0) - 0.5) * 0.35; go.y *= 1.6; float pr = exp(-dot(tl, tl) / (0.11 + 0.05 * st)) * (0.35 + 0.9 * lane) * smoothstep(5.0, 16.0, d) * smoothstep(0.10, 0.5, dep) * (1.0 - uS2Sea.y) * (1.0 - smoothstep(0.35, 0.8, uS2Sea.x));
+    float on_ = smoothstep(1.0 - 0.13 * pr, 1.0 - 0.10 * pr, hash2(gi * 0.73 + vec2(ti * 5.31, 41.0)));
+    c += Lc / max(max(Lc.r, Lc.g), max(Lc.b, 0.05)) * min(max(Lc.r, 0.0) * 1.4 + uL2Dir.w * 0.10, 1.6) * 2.4 * on_ * step(0.001, pr) * smoothstep(0.42, 0.05, length(go)) * sin(3.1416 * tf) * vis * aw; }
   // (wet sand mirrors the sky while the film has only just drained away)
   float gloss = (1.0 - aw) * wet * exp(-max(h - edge, 0.0) / (0.02 + run * 0.3)) * smoothstep(0.02, 0.1, run);
   float Fs = 0.02 + 0.98 * pow(clamp(1.0 - V.y, 0.0, 1.0), 5.0); c = mix(c, l2Lin(textureLod(tSky, skyUv(normalize(vec3(dir.x, abs(dir.y) + 0.05, dir.z))), 2.0).rgb), min(Fs, 0.5) * (gloss * 0.95 + mix(0.22, 0.6, low) * wet * (1.0 - aw)));
