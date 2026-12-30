@@ -18,6 +18,12 @@
 // 12 wedged beside a gap just wide enough: out by the gap, not through the posts
 // 13 the bench by the raft walled round, a log for the raft in hand: shaped at the hut's bench, not set down
 // 14 Rakko off to tell Dot, 200 m off, of a log: it is given the time the way takes; and told, not told of that log again
+// 15 the bench walled round for a minute, a log in hand: kept, taken there at the next try; and handed to Dot, walled round as long
+// 16 walled round for half an hour: three tries, each a way looked for afresh, a while apart; set down; while it is shut no log is
+//    fetched; and once it is opened the work goes on, that log taken up again too
+// 17 three logs walled round, looked for from one spot in the open, and one that is not: that one in hand within minutes, not
+//    taken for being shut in
+// 18 an island lived a second at a time: held up, given up on in half a minute, not to and fro on a way round finer than its steps
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -43,7 +49,7 @@ const rest = (q: any) => { q.talk = q.resume = undefined; q.task = { kind: 'wand
 const put = (who: string, x: number, z: number, holding = '') => {
   const r = of(who); for (const q of R.list) if (q !== r) { q.pos.set(q.sp.home[0], G(...(q.sp.home as [number, number])), q.sp.home[1]); q.path = q.goal = undefined; rest(q); }
   r.talk = r.resume = r.path = r.goal = r.went = undefined; r.task = null; r.pos.set(x, G(x, z), z); r.blocked = r.under = r.head = 0; r.wet = G(x, z) < 0.05; r.holding = holding;
-  for (const k of ['noWay', 'heldUp', 'shut', 'lastPlan', 'search', 'wedged', 'freeing', 'roundAt']) r.mo[k] = undefined; r.mo.bad = []; return r;
+  for (const k of ['noWay', 'heldUp', 'shut', 'lastPlan', 'search', 'wedged', 'freeing', 'roundAt', 'tries', 'sought', 'seeing', 'inside', 'noFetch']) r.mo[k] = undefined; r.mo.bad = []; return r;
 };
 let longest = 0;
 const step = (r: any, dt: number) => { const x = r.pos.x, z = r.pos.z; sim += dt * 1000; for (const q of R.list) { q.battery = 1; q.hunger = q.sleepy = 0.1; } R.update(dt, sim, cam); longest = Math.max(longest, Math.hypot(r.pos.x - x, r.pos.z - z) / dt); };
@@ -152,6 +158,39 @@ R.setBrain(null);
   const know = () => a.seen.set(id, { id, kind: 'driftwood', label: '流木', x: it.x, z: it.z, dist: 1, at: sim }), offered = () => { know(); return R.talkDev.optionsFor(r, a).some((o: any) => o.id === opt); };
   const before = offered(), t = r.task = R.talkDev.taskFor(r, opt); let s = 0; while (s < 1500 && !t.arrived) { r.task = t; step(r, 0.5); s += 0.5; know(); } while (r.task === t) step(r, 0.5);   /* (stopped for something it noticed: on again) */ r.holding = '';
   want('14 to tell one far off of a log: told, and that log not to be told again for now', far > 150 && before && !!t.arrived && !offered(), `${far.toFixed(0)} m off, ${t.arrived ? 'told' : 'not told'} after ${s.toFixed(0)} s, ${offered() ? 'offered again' : 'not offered again'}`);
+}
+const lone = () => { for (const it of [...R.items.list]) if (it.kind === 'wood') R.items.take(it); }, seen = (r: any, it: any) => R.talkDev.agentOf(r).seen.set(`wood#${it.id}`, { id: `wood#${it.id}`, kind: 'driftwood', label: '流木', x: it.x, z: it.z, dist: 1, at: sim });
+{
+  clock(10); lone(); const r = put('dot', 60, -150, 'wood'), open = wall(63.3, -144.3, 3); let s = 0;
+  for (; s < 1200 && r.holding === 'wood'; s++) { if (s === 60) open(); step(r, 1); await Promise.resolve(); await Promise.resolve(); }
+  want('15 the bench walled round for a minute: the log kept, and shaped', r.holding === 'piece' && s < 600, `${r.holding || 'set down'} after ${(s / 60).toFixed(1)} min`);
+  clock(10); lone(); const k = put('rakko', 60, -120, 'wood'), d = of('dot'); d.pos.set(60, G(60, -160), -160); rest(d); d.holding = ''; const out = wall(60, -160, 2.5);
+  for (s = 0; s < 2400 && k.holding === 'wood'; s++) { if (s === 60) out(); step(k, 1); await Promise.resolve(); await Promise.resolve(); }
+  want('15 Dot walled round for a minute, Rakko with a log for it: handed over', d.holding === 'wood', `${d.holding ? 'handed over' : 'not'} after ${(s / 60).toFixed(1)} min`); d.holding = '';
+}
+{
+  clock(10); lone(); const r = put('dot', 60, -150, 'wood'), built = r.stats.built, open = wall(63.3, -144.3, 3), from = sim; r.stats.built = 3; for (const [x, z] of [[62, -112], [58, -106], [66, -108]]) R.items.addAt('wood', x, z);
+  let down = 0, mine: any = null, fetched = 0, up = 0, first = 0; const looks = new Set<number>();
+  for (let s = 1; s < 5400 && !up; s++) {
+    if (s === 1800) open(); for (const it of R.items.list) if (it.kind === 'wood') seen(r, it); step(r, 1); await Promise.resolve(); await Promise.resolve();
+    if (s < 1800) { for (const w of r.mo.noWay ?? []) if (w.n && Math.hypot(w.x - 63.3, w.z + 144.3) < 3) looks.add(w.t); if (down && r.task?.kind === 'gather') fetched = s; }
+    if (s > 1800 && !first && r.holding === 'piece') first = s;
+    if (!r.holding && !down) { down = s; mine = R.items.list.filter((q: any) => q.kind === 'wood').at(-1); } if (down && r.holding === 'piece' && !R.items.list.includes(mine)) up = s;
+  }
+  const at = [...looks].map((t) => (t - from) / 60e3);
+  want('16 the bench walled round: three tries, a way looked for in each, over minutes, before the log is set down', at.length === 3 && at[2] - at[0] > 6 && down > 360 && down < 1200, `looked for at ${at.map((t) => t.toFixed(1)).join(', ')} min, ${down ? `set down after ${(down / 60).toFixed(1)}` : 'not set down'}`);
+  want('16 while it is shut, no log fetched for it', !fetched, fetched ? `off for one, ${(fetched / 60).toFixed(0)} min` : 'none');
+  want('16 opened after half an hour: a log shaped within a quarter hour, and the one set down taken up again within half an hour', first > 1800 && first < 2700 && up > 1800 && up < 3600, `${first ? ((first - 1800) / 60).toFixed(1) : 'none'} and ${up ? ((up - 1800) / 60).toFixed(1) : 'not'} min after`); r.stats.built = built;
+}
+{
+  clock(10); lone(); const r = put('dot', 60, -120), built = r.stats.built, open: (() => void)[] = []; r.stats.built = 5; for (const [x, z] of [[66, -120], [60, -112], [54, -122]]) { R.items.addAt('wood', x, z); open.push(wall(x, z, 2)); } R.items.addAt('wood', 60, -85); let s = 0;
+  for (; s < 1200 && !r.holding; s++) { for (const it of R.items.list) if (it.kind === 'wood') seen(r, it); step(r, 1); await Promise.resolve(); await Promise.resolve(); }
+  want('17 three logs walled round, a fourth in the open: that one in hand within five minutes', r.holding === 'wood' && s < 300, `${r.holding ? 'in hand' : 'none'} after ${(s / 60).toFixed(1)} min`); for (const f of open) f(); r.stats.built = built;
+}
+{
+  clock(22); const r = put('lantern', 202.1, -598.8), [tx, tz] = seat('lantern'), t = r.task = { kind: 'wander', x: tx, z: tz, act: 'look', dur: 50, t: 0, arrived: false } as any; let s = 0;
+  while (s < 600 && r.task === t && Math.hypot(r.pos.x - 202.1, r.pos.z + 598.8) < 12) { step(r, 1); s++; }
+  want('18 a second at a time, held up between two trunks: past them, or given up on, within a minute', s <= 60, `${r.task === t ? (s < 600 ? 'past' : 'to and fro') : 'given up'} after ${s} s`);
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);

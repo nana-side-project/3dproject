@@ -57,11 +57,11 @@ const ring = (R: any, x: number, z: number, rad: number) => { for (let a = 0; a 
   const { R, dot } = island(); dot.holding = '';
   const h = dot.sp.home, tx = h[0] + 30, tz = h[1];
   ring(R, tx, tz, 3);
-  const go = () => { if (!dot.task || dot.task.kind !== 'survey') dot.task = { kind: 'survey', x: tx, z: tz, act: 'look', dur: 5, t: 0, arrived: false }; };
+  let tries = 0; const go = () => { if (!dot.task || dot.task.kind !== 'survey') tries++, dot.task = { kind: 'survey', x: tx, z: tz, act: 'look', dur: 5, t: 0, arrived: false }; };
   go(); const r = run(R, 120, go);
   const w = R.noWayHost.at(dot, tx, tz);
-  want('2 a place walled round: no way to it', dot.went === 'no way' && !!w, `went ${dot.went}, tried ${w?.n ?? 0} times`);
-  want('2 not looked for again for a while: one slow frame in two minutes of tries, not one every five seconds', r.slow <= 1 && w && w.n >= 3, `${r.slow} frames over 150 ms, worst ${r.worst.toFixed(0)} ms, mean ${r.mean.toFixed(1)} ms`);
+  want('2 a place walled round: no way to it', dot.went === 'no way' && !!w, `went ${dot.went}, set off ${tries} times`);
+  want('2 not looked for again for a while: one slow frame in two minutes of tries, not one every five seconds', r.slow <= 1 && tries >= 3 && w?.n === 1, `looked for ${w?.n ?? 0} time(s); ${r.slow} frames over 150 ms, worst ${r.worst.toFixed(0)} ms, mean ${r.mean.toFixed(1)} ms`);
 }
 { // 3
   const { R, v, dot } = island(), P = R.pierHost;
