@@ -107,6 +107,9 @@ const opt = (i: BrainInput, pre: string) => i.options.find((o) => o.id.startsWit
   await run(R, 900, () => dm.seen.has(`wood#${log.id}`));
   const ob = dm.seen.get(`wood#${log.id}`);
   want('C Dot first knows of the log as told by Rakko', ob?.from === 'rakko' && dm.knowledge.some((k: any) => k.source === 'heard'), ob ? `from ${ob.from ?? 'its own eyes'}, ${Math.round(Math.hypot(ob.x - dot.pos.x, ob.z - dot.pos.z))} m off` : 'not known');
+  // (Rakko stays where it is from here: once told, it had gone for the log by its own habits and handed it to Dot, who then never
+  // fetched it. That shows since it no longer stands at the end of an old way beside Dot — told at 214 s, not at 550 s)
+  rakko.task = { kind: 'wander', x: rakko.pos.x, z: rakko.pos.z, act: 'idle', dur: 1e9, t: 0, arrived: true };
   await run(R, 600, () => dot.holding === 'wood' || dot.stats.built > 0);   // (the first time they meet, they identify each other first: the custom)
   want('C and fetches it', dm.results.some((r: any) => r.optionId === `gather:wood#${log.id}` && r.outcome === 'done'));
   want('C and learns that what it hears is of use (talking pays)', (dot.stats.talkUse ?? 0) > 0 && dot.diary.some((e: any) => /ラッコから聞いた情報で/.test(e.text)), `talkUse ${dot.stats.talkUse ?? 0}`);
