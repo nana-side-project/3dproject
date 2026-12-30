@@ -1,0 +1,16 @@
+1 Kamemaru, (268, 42) to (268.8, 38.7): there after 59 s at 268.3, 38.4, its way taken up 1 time(s), lowest ground -0.11 m ok
+1 Kamemaru, (267.9, 41.7) to (301.5, 22.4): there after 184 s at 301.4, 23.0, its way taken up 1 time(s), lowest ground -0.23 m ok
+1 Kamemaru, (264.8, 40.5) to (282.1, 0.7): there after 336 s at 280.8, 0.8, its way taken up 1 time(s), lowest ground -0.19 m ok
+1 Kamemaru, (264.3, 39.1) to (252.6, 37.4): there after 37 s at 252.1, 37.7, its way taken up 1 time(s), lowest ground -0.23 m ok
+1 Kamemaru, (282.8, 47.3) to (281.5, 38.1): there after 119 s at 282.1, 38.3, its way taken up 1 time(s), lowest ground -0.16 m ok
+2 low water, Kamemaru, (264.7, 41.2) to (254.8, 30.5): there after 267 s at 255.7, 30.5, its way taken up 1 time(s), lowest ground -0.21 m ok
+2 low water, Kamemaru, (267.5, 42.7) to (325.1, 51.2): there after 267 s at 324.5, 51.1, its way taken up 1 time(s), lowest ground -0.16 m ok
+2 low water, Kamemaru, an errand that may go by the sea, (278.6, 44.9) to (285.7, 35.5): there after 63 s at 285.4, 36.0, its way taken up 1 time(s), lowest ground 0.13 m ok
+3 Rakko with a log, (267.9, 42) to (274.8, 40.3): there after 22 s at 273.9, 40.7, its way taken up 1 time(s), lowest ground -0.19 m ok
+4 Kamemaru from the sea, (262, 60) to (270, 40): there after 51 s at 270.4, 40.4, its way taken up 1 time(s), lowest ground -0.51 m ok
+5 Rakko out into the sea, (52.6, -525) to (-100, -440): there after 218 s at -99.6, -440.4, its way taken up 1 time(s), lowest ground -0.81 m ok
+5 Kamemaru out into the sea, (52.6, -525) to (-100, -440): there after 328 s at -99.6, -440.4, its way taken up 1 time(s), lowest ground -0.81 m ok
+6 Dot, on land all the way, (269.5, 41.5) to (272, 40): there after 6 s at 271.6, 40.5, its way taken up 1 time(s), lowest ground 0.51 m ok
+6 Dot, on land all the way, (285, 45) to (300, 46): there after 25 s at 299.4, 45.9, its way taken up 1 time(s), lowest ground 0.50 m ok
+7 high water, Kamemaru, (267.9, 42) to (274.8, 40.3): gave up (no way) after 1 s at 268.2, 42.1, its way taken up 0 time(s), lowest ground 0.17 m ok
+PASS

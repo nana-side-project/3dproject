@@ -1,0 +1,23 @@
+1 the first stone: it stops: 1 times in 8 s ok
+1 and only once: 1 ok
+1 it goes on with the same errand: gather:wood#19 ok
+2 another stone: not stopped: 1 ok
+2 a shell, the stone still on its mind: once more: 2, on its mind: はじめて見るもの：石 ok
+1 the errand is done: wood, stopped 2 times in all ok
+2 a stone and a shell at once: one stop: 1 ok
+3 with driftwood in hand: once, and still in hand: 1, holding wood (craft:bench) ok
+3 Rakko, swimming, notices it for itself: once: 1, then 1 (Dot knows 9 things) ok
+4 seen at work: let be, and the next step not stopped for it: let be, noticed, then stopped 0 times, on gather:wood#19 ok
+4 seen in the ring: let be, and the next step not stopped for it: let be, noticed, then stopped 0 times, on gather:wood#19 ok
+4 seen asleep: let be, and the next step not stopped for it: let be, not seen, then stopped 0 times, on gather:wood#19 ok
+5 opened again: the same stone does not stop it: 0, on its errand at 24 of 24 looks ok
+5 nor with the stones it saw gone from what it remembers: 0, on its errand at 24 of 24 looks ok
+6 a save from before: it loads, what it remembers is no news: 0, on its errand at 24 of 24 looks ok
+6 a save from before that has forgotten it: once: 1, on its errand at 23 of 24 looks ok
+7 the strange thing: once, not again after a reload or forgotten; the next that washes up is another: true false false true false true ok
+7 told of it by another: no surprise on seeing it: false ok
+8 a mind that answers: stopped once, and asked about it: 1, はじめて見るもの：石 ok
+8 asked just before: it goes on meanwhile: 0, asked 0 ok
+8 a mind that answers, once it can be asked: stopped once, and asked about it: 1, はじめて見るもの：石 ok
+
+all ok

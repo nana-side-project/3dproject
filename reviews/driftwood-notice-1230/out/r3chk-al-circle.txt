@@ -1,0 +1,4 @@
+miyako: most turned one way in 40 s staying within 12 m 179° (スジアラ, at most 11.8 m from where it was) — PASS
+maldives: most turned one way in 40 s staying within 12 m 166° (ネムリブカ, at most 8.2 m from where it was) — PASS
+gbr: most turned one way in 40 s staying within 12 m 179° (スジアラ, at most 11.8 m from where it was) — PASS
+redsea: most turned one way in 40 s staying within 12 m 166° (ネムリブカ, at most 11.5 m from where it was) — PASS

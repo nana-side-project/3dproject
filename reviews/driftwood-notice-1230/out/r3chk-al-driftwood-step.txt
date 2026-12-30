@@ -1,0 +1,24 @@
+1 dot: of 1705 pieces of log, a wall all round 93, stepped over all round 1612, a wall from one side only 0 ok
+1 kame: of 1705 pieces of log, a wall all round 1020, stepped over all round 685, a wall from one side only 0 ok
+1 lantern: of 1705 pieces of log, a wall all round 228, stepped over all round 1477, a wall from one side only 0 ok
+1 rakko: of 1705 pieces of log, a wall all round 1262, stepped over all round 443, a wall from one side only 0 ok
+2 mean sea, Kamemaru, (268, 42) to (230, 10): there after 147 s at 229.9, 10.6, its way taken up 1 time(s) ok
+2 mean sea, Kamemaru, (265.5, 39.5) to (239.1, 23): there after 168 s at 239.7, 23.1, its way taken up 1 time(s) ok
+2 mean sea, Kamemaru, (263.8, 39.1) to (257.7, 31.2): there after 59 s at 258.3, 31.0, its way taken up 1 time(s) ok
+2 mean sea, Kamemaru, (264.1, 39.4) to (238.7, -10.3): there after 279 s at 238.5, -9.6, its way taken up 1 time(s) ok
+2 mean sea, Kamemaru, (257.7, 31.2) to (264.5, 39.2): there after 73 s at 264.5, 38.6, its way taken up 1 time(s) ok
+2 mean sea, Kamemaru, (282, 45.7) to (288.8, 37.6): there after 93 s at 289.2, 38.0, its way taken up 1 time(s) ok
+2 low water, Kamemaru, (265.5, 39.5) to (239.1, 23): there after 168 s at 239.7, 23.1, its way taken up 1 time(s) ok
+2 low water, Kamemaru, (263.8, 39.1) to (257.7, 31.2): there after 59 s at 258.3, 31.0, its way taken up 1 time(s) ok
+2 low water, Kamemaru, (264.1, 39.4) to (238.7, -10.3): there after 279 s at 238.5, -9.6, its way taken up 1 time(s) ok
+2 high water, Kamemaru, (265.5, 39.5) to (239.1, 23): there after 163 s at 239.7, 23.1, its way taken up 1 time(s) ok
+2 high water, Kamemaru, (263.8, 39.1) to (257.7, 31.2): there after 56 s at 258.3, 31.0, its way taken up 1 time(s) ok
+2 high water, Kamemaru, (264.1, 39.4) to (238.7, -10.3): there after 310 s at 239.3, -10.4, its way taken up 1 time(s) ok
+4 high water, Rakko afloat, (245.1, -623) to (237.9, -628.7): there after 11 s at 238.4, -628.4, its way taken up 0 time(s) ok
+4 high water, Rakko afloat, (244.9, -622.9) to (237.9, -628.7): there after 11 s at 238.4, -628.4, its way taken up 0 time(s) ok
+3 dot, (264.1, 39.4) to (238.7, -10.3): there after 103 s at 238.3, -9.9, its way taken up 1 time(s) ok
+3 dot with a log, (264.1, 39.4) to (238.7, -10.3): there after 103 s at 238.5, -9.7, its way taken up 1 time(s) ok
+3 lantern, (264.1, 39.4) to (238.7, -10.3): there after 77 s at 238.5, -9.8, its way taken up 1 time(s) ok
+3 rakko, (264.1, 39.4) to (238.7, -10.3): there after 179 s at 238.5, -9.7, its way taken up 1 time(s) ok
+3 rakko with a log, (264.1, 39.4) to (238.7, -10.3): there after 179 s at 238.5, -9.7, its way taken up 1 time(s) ok
+PASS
