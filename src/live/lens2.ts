@@ -102,8 +102,8 @@ const share = (l: readonly Ray[], is: (r: Ray) => boolean) => l.filter(is).lengt
 const leafy = (n: number) => 0.35 * n + 0.6 * smooth(0.45, 0.85, n);
 /** The best few that are not all from one side. */
 function few<T extends { a: number; score: number }>(l: T[], n: number, side = 0.3): T[] { l.sort((a, b) => b.score - a.score); const out: T[] = []; for (const c of l) if (out.length < n && out.filter((o) => Math.abs(turn(o.a, c.a)) < side).length < 2) out.push(c); return out; }
-/** Too like the picture on the air: nearly its size, and from within 30° of it. */
-const same = (f: FilmWorld, s: Shot, eye: V, q: V) => { const A = f.air?.(); return !!A && A.who === s.who && Math.abs(WIDE[A.size] - WIDE[s.size]) < 1.5 && apart(q, eye, A.eye) < 0.55; };
+/** Too like the picture on the air: nearly its size, and from within 30° of it (a little more where a place is looked for: heads sway). */
+const same = (f: FilmWorld, s: Shot, eye: V, q: V, by = 0.6) => { const A = f.air?.(); return !!A && A.who === s.who && Math.abs(WIDE[A.size] - WIDE[s.size]) < 1.5 && apart(q, eye, A.eye) < by; };
 /** Where in the picture it is held: with room on the side it looks to. d: the way it looks. */
 const room = (eye: V, q: V, d: V, most: number) => { const x = q.x - eye.x, z = q.z - eye.z, l = Math.hypot(x, z) || 1, k = (d.x * -z + d.z * x) / l; return -most * clamp(k * 1.6, -1, 1); };
 /** The world it is in: on land; in the sea, over the surface with it or under. */
@@ -147,7 +147,7 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
   else for (const da of goes ? [0.55, -0.55, 0.85, -0.85, 1.15, -1.15] : [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 0, 1.05, -1.05]) for (const d of [0.95, 1.2, 1.5]) for (const up of [0.03, -0.14, 0.2, -0.3, 0.42]) W0.push([to + da, d, up, d]);
   for (const [a, d, up] of W0) {
     yield; const wish = { x: e.at.x + Math.sin(a) * d, y: e.at.y + up, z: e.at.z + Math.cos(a) * d }, p = T.stand(wish, 0.18); if (!p || Math.abs(p.y - wish.y) > (W.water || r.wet ? 0.75 : 0.3) || same(f, s, p, e.at)) { no('no room'); continue; }
-    const k = dist(p, e.at), on = facing(p); if (on > (back ? 56 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
+    const k = dist(p, e.at), on = facing(p); if (on > (back ? 48 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
     // (right way up: what is up for the head is up in the picture. One afloat on its back is so only from the side of its feet)
     const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) { no('upside down'); continue; }
     // (nor is what it has in hand, a beam it lifts, to be all but before its eyes)
@@ -166,7 +166,7 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
   const middle = () => { const n = f.eye(r.id); return n ? { x: n.at.x - n.dir.x * H * 0.3, y: n.at.y - n.dir.y * H * 0.3, z: n.at.z - n.dir.z * H * 0.3 } : null; }; B.aim = middle;
   if (goes) along(B, f, r, W, off);
   B.ok = () => { const n = f.eye(r.id), w = f.who(r.id); if (!n || !w || !!w.wet !== wet || (wet && (f.sea(n.at.x, n.at.z) - n.at.y > 0.3) !== sunk)) return false; T.see(); if (goes) { if (w.task?.arrived || w.talk || !w.task) return dist(n.at, B.eye) < 2 && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.35; } else if (dist(n.at, was) > sit) return false;
-    return (back ? (n.dir.x * (B.eye.x - n.at.x) + n.dir.y * (B.eye.y - n.at.y) + n.dir.z * (B.eye.z - n.at.z)) / dist(B.eye, n.at) > 0.25 : Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), goes ? way(B.eye, n.at) : a0)) > 0.3) && T.hid(B.eye, n.at, 0.12) <= 1 && (!goes || !!T.stand(B.eye, 0.1)) && (shut = T.self(B.eye, n.at, isHead, 0.1) ? shut + 1 : 0) < 2; };
+    return (back ? (n.dir.x * (B.eye.x - n.at.x) + n.dir.y * (B.eye.y - n.at.y) + n.dir.z * (B.eye.z - n.at.z)) / dist(B.eye, n.at) > 0.5 : Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), goes ? way(B.eye, n.at) : a0)) > 0.3) && T.hid(B.eye, n.at, 0.12) <= 1 && (!goes || !!T.stand(B.eye, 0.1)) && (shut = T.self(B.eye, n.at, isHead, 0.1) ? shut + 1 : 0) < 2; };
   return B;
 } };
 const plus = (a: V, b: V): V => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }), less = (a: V, b: V): V => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -242,13 +242,13 @@ const seen: Maker = { sizes: ['seen'], *find(s, f) {
   // (at work: what it works on, by its hands; they may be in the picture)
   const work = !!r.task?.arrived && T.own.some((k) => k.what === 'thing'); if (work && !s.about) { let far0 = 1.3; for (const k of T.own) { const d = dist(k.c, e.at); if (k.what === 'thing' && d < far0 && ((k.c.x - e.at.x) * e.dir.x + (k.c.y - e.at.y) * e.dir.y + (k.c.z - e.at.z) * e.dir.z) / d > 0.15) { far0 = d; g = { ...k.c }; } } }
   const mine = (v: Ray) => v.what === 'own' && !(work && /^J(Hand|Fore)|^thing/.test(v.part ?? '')), floor = W.floor ?? W.h; if (!g) for (let t = 0.4; t < 60; t += t < 8 ? 0.2 : 1) { const p = { x: e.at.x + e.dir.x * t, y: e.at.y + e.dir.y * t, z: e.at.z + e.dir.z * t }; if (p.y < Math.max(floor(p.x, p.z), W.water?.under ? -1e9 : f.sea(p.x, p.z)) || T.near.some((k) => p.y > k.y0 && p.y < k.y1 && Math.hypot(k.x - p.x, k.z - p.z) < k.r)) { g = p; break; } }
-  if (!g) return null; const q = g, L = dist(e.at, q); if (L < 0.25 || L > 90) return null; const thing = !!s.about || work || (!!r.task && far(q, r.task) < 1.5 && !/^(wander|look|explore|watch|visit)$/.test(r.task.kind)) || f.list().some((o) => o.id !== r.id && far(o.pos, q) < 1); yield;
+  if (!g) return null; const q = g, L = dist(e.at, q); if (L < 0.25 || L > 90) return null; const thing = !!s.about || f.list().some((o) => o.id !== r.id && far(o.pos, q) < 1); yield;
   const l = far(q, e.at) || 1e-3, ux = l < 0.05 ? Math.sin(r.head ?? 0) : (q.x - e.at.x) / l, uz = l < 0.05 ? Math.cos(r.head ?? 0) : (q.z - e.at.z) / l, near = L < 2.5; let best: Stand | null = null;
   for (const k of [0.34, -0.34, 0.55, -0.55, 0.85, -0.85]) for (const up of near ? [0.12, 0.35, 0.55] : [0.08, 0.3, 0.6]) {
     yield; const p = T.stand({ x: e.at.x - uz * k + ux * (near ? 0.08 : 0.24), y: e.at.y + up, z: e.at.z + ux * k + uz * (near ? 0.08 : 0.24) }, 0.25, 0.4); if (!p || Math.abs(p.y - e.at.y - up) > 0.5 || T.hid(p, q, near ? 0.2 : 0.8) > 0.5) { no(p ? 'hid' : 'no room'); continue; }
     const D = dist(p, q), b: Stand = { eye: p, fov: near ? clamp(lensFor(0.9, D, 1), 26, 46) : D > 25 ? 22 : D > 10 ? 28 : 36, at: [0, near ? 0 : 0.05], score: 0, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q); const own = share(V2, mine);
-    // (bare ground is nothing to look at, but for the thing it goes to there)
-    if (own > 0.12) { no('itself in it'); continue; } if (!thing && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
+    // (bare ground is nothing to look at, but for the thing it is said to look at, or has in hand)
+    if (own > 0.12) { no('itself in it'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
   }
   // (one on its way would walk into it: it is gone along with)
   if (!best) return null; const B = best, p = B.eye, goes = going(r); if (goes && !steady(r, e.dir)) return null; if (goes) { const off = less(p, p0); Object.assign(p, plus(r.pos, off)); along(B, f, r, W, off, false); }
@@ -300,7 +300,7 @@ export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Le
   const f: FilmWorld = Object.create(world, { air: { value: () => (air ? { size: air.shot.size, who: air.shot.who, eye: world.lens() } : null) } });
   const begin = (h: Held) => { const m = makers.find((q) => q.sizes.includes(h.shot.size)); h.work = m ? m.find(h.shot, f) : null; h.stand = null; h.asked = t; };
   /** Found while another picture was on the air, and now too like the one that is. */
-  const like = (h: Held) => !!h.stand && !h.stand.rig && !!air && air.shot.id !== h.shot.id && (h.shot.size === 'place' || h.shot.size === 'figure' || h.shot.size === 'face' || h.shot.size === 'hands') && (() => { const q = h.stand!.aim(); return !!q && same(f, h.shot, h.stand!.eye, q); })();
+  const like = (h: Held) => !!h.stand && !h.stand.rig && !!air && air.shot.id !== h.shot.id && (h.shot.size === 'place' || h.shot.size === 'figure' || h.shot.size === 'face' || h.shot.size === 'hands') && (() => { const q = h.stand!.aim(); return !!q && same(f, h.shot, h.stand!.eye, q, 0.52); })();
   return {
     stats, held, cost, stand: () => air?.stand ?? null, on: (): OnAir | null => air,
     want(shots) {
