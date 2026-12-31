@@ -3652,13 +3652,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   }
   /** Shut in: from where it stands no way to three places, looked for in the last ten minutes, and not to anywhere a dozen metres off
    *  either (three logs walled round are not that). It rests there and looks about it again each time, not trying the island's
-   *  places one after another; and once out, what it found no way to from in there is forgotten. */
+   *  places one after another (once an hour it does); and once out, what it found no way to from in there is forgotten. */
   function shutIn(r: Resident): boolean {
-    const ws = (r.mo as any).noWay as NoWay[] | undefined ?? [], near = (w: NoWay) => !!w.at && Math.hypot(w.at[0] - r.pos.x, w.at[1] - r.pos.z) < 2;
-    if (!(r.mo as any).inside && ws.filter((w) => near(w) && clockMs - w.t < NO_WAY_MS).length < 3) return false;
-    const over = r.sp.swims ? swimCost : edgeCost, was = (r.mo as any).inside, into = (r.mo as any).inside = enclosed(r.pos.x, r.pos.z, (x, z) => { const c = over(x, z); return isFinite(c) && solids.hit(x, z, BODY[r.id], G(x, z)) ? Infinity : c; });
-    if (was && !into) { (r.mo as any).noWay = []; (r.mo as any).shut = (r.mo as any).tries = undefined; }
-    return into;
+    const mo = r.mo as any, since = mo.inside as number | undefined, near = (w: NoWay) => !!w.at && Math.hypot(w.at[0] - r.pos.x, w.at[1] - r.pos.z) < 2 && clockMs - w.t < NO_WAY_MS;
+    if (since ? clockMs - since > SET_ASIDE_MS : (mo.noWay as NoWay[] | undefined ?? []).filter(near).length < 3) { mo.inside = undefined; return false; }
+    const over = r.sp.swims ? swimCost : edgeCost, into = enclosed(r.pos.x, r.pos.z, (x, z) => { const c = over(x, z); return isFinite(c) && solids.hit(x, z, BODY[r.id], G(x, z)) ? Infinity : c; });
+    if (since && !into) { mo.noWay = []; mo.shut = mo.tries = undefined; }
+    mo.inside = into ? since ?? clockMs : undefined; return into;
   }
   // The steps of its own that lead to a place set aside: not to be chosen till then — neither by its habits nor by its mind — but
   // shown, with why. (Not those whose place is another each time: a walk, a look at the sea.)
