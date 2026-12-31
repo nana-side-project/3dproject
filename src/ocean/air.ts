@@ -76,6 +76,8 @@ export function tideReach(x: number, z: number): number { return tideK(x, z); }
 export function waterTopAt(x: number, z: number): number { return seaH && seaH * tideReach(x, z); }   // (at mean sea level: no map read, for the many that ask each frame)
 /** Whether a point is under the water now (its still top: the waves aside). */
 export function underWater(x: number, z: number, y: number): boolean { return y < waterTopAt(x, z); }
+/** How far the swell can lift or lower the water at (x, z) (m). */
+export function swellAmp(x: number, z: number): number { return U.uSwell.value * seaK(x, z) * SW.reduce((n, w) => n + w[1], 0); }
 export function swellAt(x: number, z: number): number {
   const cu = U.uCurrent.value, t = U.uTime.value, S = U.uSwell.value * seaK(x, z);
   let h = 0;

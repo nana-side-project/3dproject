@@ -316,9 +316,10 @@ function loopBubbles() {
   clearTimeout(timers.bubbles);
   timers.bubbles = window.setTimeout(() => {
     if (!audio.on || !ac) return;
-    const n = inAir ? 0 : Math.random() < 0.25 ? 3 + Math.floor(Math.random() * 4) : 1;
-    let w = ac.currentTime + 0.02;
-    for (let i = 0; i < n; i++) { bubble(w); w += rnd(0.06, 0.18); }
+    const blow = () => { const n = inAir ? 0 : Math.random() < 0.25 ? 3 + Math.floor(Math.random() * 4) : 1;
+      let w = ac!.currentTime + 0.02;
+      for (let i = 0; i < n; i++) { bubble(w); w += rnd(0.06, 0.18); } };
+    if (inAir || !airToday) blow(); else { const keep = Math.random; Math.random = ownRnd; try { blow(); } finally { Math.random = keep; } }   // (only the picture's lens is under the water: bubbles without the world's chance)
     loopBubbles();
   }, rnd(2500, 8000));
 }
@@ -571,7 +572,7 @@ export async function renderLeap(big: number, d: number, under: boolean, rise: b
 // ---------- above the water ----------
 // Out in the air the underwater bed, bubbles and reef crackle give way to wind and the slap and wash
 // of waves around the drone.
-let inAir = false, airGain: GainNode | null = null, seaGain: GainNode | null = null, shoreK = 1;
+let inAir = false, airToday = false, ownSeed = 7, airGain: GainNode | null = null, seaGain: GainNode | null = null, shoreK = 1;
 // the weather heard: the wind's strength and gusts, the waves' size (applySky); 1 is an ordinary day
 let windK = 1, gustK = 1, seaK = 1, windNode: GainNode | null = null, windBand: BiquadFilterNode | null = null, gustDepth: GainNode | null = null;
 export function setWind(ms: number, gust = ms * 1.5) {
@@ -592,8 +593,10 @@ export function setShore(k: number) {
   shoreK = k;
   if (seaGain && ac) seaGain.gain.setTargetAtTime(0.35 * k * seaK, ac.currentTime, ambTau);
 }
-export function setAir(on: boolean) {
-  if (!ac || on === inAir) return;
+const ownRnd = () => { ownSeed = (ownSeed * 1664525 + 1013904223) >>> 0; return ownSeed / 4294967296; };
+export function setAir(on: boolean, today = on) {   // (today: the air as today's camera has it: the noise of it, which is chance, is made then in either look)
+  if (!ac || (on === inAir && (on === today || airGain))) { airToday = today; return; }
+  airToday = today;
   inAir = on;
   if (!airGain) {
     const a = ac, len = a.sampleRate * 6, b = a.createBuffer(2, len, a.sampleRate);

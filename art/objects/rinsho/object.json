@@ -1,0 +1,15 @@
+{
+ "id": "rinsho", "lane": "A", "name": "林床の木: roots round a trunk, a fallen bough, a mossy length of dead wood, a litter of twigs and bark",
+ "builder": "src/ocean/woods2.ts (nothing of this kind stood here before: the look only, no resident knows of it)",
+ "note": "In metres. ne-a, ne-b: the roots of a tree 6.5 m tall, its foot at the origin (the island scales them by the tree's height and lays them on the slope). eda: a bough of a finger's to a wrist's width, low enough to step over. marota: lies only between two trunks nobody can pass between. kuzu: twigs and bark plates. All stand on y = 0 and go a little into the ground.",
+ "states": {
+  "ne-a": { "frozen": { "min": [null, null, null], "max": [null, null, null], "tol": 0.02 }, "without": ["far", "shadow"] },
+  "ne-b": { "frozen": { "min": [null, null, null], "max": [null, null, null], "tol": 0.02 }, "without": ["far", "shadow"] },
+  "eda": { "frozen": { "min": [null, null, null], "max": [null, null, null], "tol": 0.02 }, "without": ["far"] },
+  "marota": { "frozen": { "min": [null, null, null], "max": [null, null, null], "tol": 0.02 }, "without": ["far"] },
+  "kuzu": { "frozen": { "min": [null, null, null], "max": [null, null, null], "tol": 0.02 }, "without": ["far", "shadow"] } },
+ "triangles": { "near": 1700, "mid": 420, "far": 0, "shadow": 120 }, "upto": { "near": 7, "mid": 34 },
+ "materials": 3, "bytes": 600000,
+ "stage": { "scale": 1.0, "sample": "Scaevola" },
+ "sources": [ "bark: Japanese Camphor Bark, Charlotte Baglioni, Poly Haven, CC0, https://polyhaven.com/a/japanese_camphor_bark", "cut face: own (art/kit/tex.py)", "shape: own" ]
+}
