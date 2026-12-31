@@ -24,7 +24,7 @@ const AGAIN_MS = 10 * 60e3;
 
 export function makeFilmLife(on: { reef: boolean; after: boolean; reefFrom: number }) {
   // (kept beside the residents, never in the save)
-  const emptied = new WeakMap<Resident, Record<string, number>>(), failed = new WeakMap<Resident, { key: string; at: number }>(), rnd = mulberry32(0x66696c6d), of = (r: Resident) => { let e = emptied.get(r); if (!e) emptied.set(r, e = {}); return e; };
+  const emptied = new WeakMap<Resident, Record<string, number>>(), failed = new WeakMap<Resident, { key: string; at: number }>(), rnds = new Map<string, () => number>(), rnd = (r: Resident) => { let f = rnds.get(r.id); if (!f) rnds.set(r.id, f = mulberry32(0x66696c6d ^ Math.imul(r.id.charCodeAt(0), 7919))); return f(); }, of = (r: Resident) => { let e = emptied.get(r); if (!e) emptied.set(r, e = {}); return e; };
   const order = <T extends At>(r: Resident, l: T[], now: number): T[] => {
     const e = of(r), out = (p: At) => now - (e[p.id] ?? -Infinity) < REST_MS, d = (p: At) => Math.hypot(p.x - r.pos.x, p.z - r.pos.z);
     return l.slice().sort((a, b) => Number(out(a)) - Number(out(b)) || (out(a) ? e[a.id] - e[b.id] : d(a) - d(b)));
@@ -46,7 +46,7 @@ export function makeFilmLife(on: { reef: boolean; after: boolean; reefFrom: numb
       const sx = Math.sin(r.head), sz = Math.cos(r.head), before = (d: number, y: number): P3 => ({ x: r.pos.x + sx * d, y: r.pos.y + y, z: r.pos.z + sz * d });
       const to = Math.hypot(tk.x - r.pos.x, tk.z - r.pos.z);
       const at = !fail && made ? made : tk.arrived && HANDS.has(tk.kind) ? before(0.35, r.wet ? 0.15 : 0.65) : to > 1 ? { x: tk.x, y: r.pos.y + 0.3, z: tk.z } : before(0.7, 0.15);
-      return { dur: 5 + 7 * rnd(), at, of: tk.kind, ok: !fail, patch: tk.data?.patch };
+      return { dur: 5 + 7 * rnd(r), at, of: tk.kind, ok: !fail, patch: tk.data?.patch };
     },
   };
 }
@@ -54,8 +54,8 @@ export const filmLife = FILM_TRIALS.reef || FILM_TRIALS.after ? makeFilmLife(FIL
 
 /** The life's own chance: one source for each resident's own steps, one for what is between them, and one for what is only
  *  drawn of them (posed when near the drone). Fish, leaves and lenses draw from the page's as ever. So the same island from the
- *  same start lives the same day whatever is on the air — but for a fish near the drone that Kamemaru looks up at, which is
- *  in his own source and reaches the others only through him. */
+ *  same start lives the same day whatever is on the air — but for a fish near the drone that Kamemaru looks up at, which
+ *  reaches the others only through him. */
 export function makeFilmChance() {
   let of: Record<string, () => number> = {}, base = 0, page: (() => number) | null = null;
   const source = (who: string) => (of[who] ??= mulberry32([...who].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), base ^ 0x811c9dc5) >>> 0));

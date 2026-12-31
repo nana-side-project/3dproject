@@ -5,32 +5,32 @@
 //   node tools/lab/film/record.cjs movie <out.mp4> <dir> [dir …]         the frames of one piece after another, the hour small for 4 s as each begins
 //   node tools/lab/film/record.cjs days  <out dir> <seed> [seed …]       the life alone over a day (AT … TO, START), who begins what: to look for pieces in
 // A piece: { id, start: new|mature, at (ISO, the new island's first moment), seed, from (ISO: the life alone until then), warm (s of frames
-//   before the first), secs, wx?, q? }. Several spans of one piece may be painted side by side: each runs the piece from its beginning.
+//   before the first: 20 or more, or the clouds may still be coming), secs, wx?, q? }. Several spans of one piece may be painted side by side: each runs the piece from its beginning.
 // env: DIST (dist), SIZE 960x540, LEAD 6 (frames painted and not kept before a span), QUALITY 90, TEXT 1, CHROMIUM
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), E = process.env, [, , what, ...a] = process.argv, size = (E.SIZE || '960x540').split('x').map(Number), FPS = 12;
 const secs = (t0) => ((Date.now() - t0) / 1000).toFixed(0), n5 = (n) => String(n).padStart(5, '0'), jst = (iso) => (/(Z|[+-]\d\d:\d\d)$/.test(iso) ? iso : iso + '+09:00');
 const piece = (file, id) => { const l = JSON.parse(fs.readFileSync(file, 'utf8')), P = (l.pieces ?? l).find((x) => x.id === id); if (!P) throw Error(`no piece ${id} in ${file}`); return P; };
-async function begin(P, o = {}) {
+async function begin(P, maps, sky = false, o = {}) {
   const { open } = require('./page.cjs'), g = await open({ dist: E.DIST, start: P.start, at: P.at && jst(P.at), seed: P.seed, wx: P.wx, q: P.q, size, text: E.TEXT !== '0', ...o });
-  if (P.from) await g.p.evaluate((t) => __film.ahead(t), Date.parse(jst(P.from)));
-  await g.p.evaluate(async (n) => { for (let k = 0; k < n; k++) await __film.frame(false); }, Math.round((P.warm ?? 0) * FPS)); return g;
+  await g.p.evaluate((m) => { __guard.maps = m; }, maps); if (P.from) await g.p.evaluate((t) => __film.ahead(t), Date.parse(jst(P.from)));
+  if (sky) await g.p.evaluate('__guard.maps = 2'); await g.p.evaluate(async (n) => { for (let k = 0; k < n; k++) await __film.frame(false); }, Math.round((P.warm ?? 0) * FPS)); return g;
 }
 const end = async (g) => { const e = await g.errors(); console.log(e.length ? 'ERRORS: ' + e.join(' | ').slice(0, 2000) : 'no errors'); await g.close(); process.exit(e.length ? 1 : 0); };
 
 const todo = {
   async plan(file, id, out = path.join('check-results/film', id)) {
-    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS); fs.mkdirSync(out, { recursive: true }); const g = await begin(P); console.log(`begun ${secs(t0)} s`); const rows = [];
+    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS); fs.mkdirSync(out, { recursive: true }); const g = await begin(P, 0); console.log(`begun ${secs(t0)} s`); const rows = [];
     for (let n = 0; n < N; n += 60) rows.push(...await g.p.evaluate(async (m) => { const l = []; for (let k = 0; k < m; k++) l.push(await __film.frame(false)); return l; }, Math.min(60, N - n)));
     fs.writeFileSync(path.join(out, 'plan.jsonl'), rows.map((r, n) => JSON.stringify({ n, ...r })).join('\n') + '\n'); const life = await g.p.evaluate('__film.life()'), told = await g.p.evaluate('__film.told'); fs.writeFileSync(path.join(out, 'end.json'), JSON.stringify({ life, told: told.slice(-300) }, null, 1));
     rows.forEach((r, n) => { if (r.cut) console.log(`${(n / FPS).toFixed(1).padStart(6)} s ${r.clock.slice(11, 19)} ${r.size.padEnd(6)} ${r.of.padEnd(7)} ${r.thread} ${r.phase} | ${r.cut.why ?? ''} ${r.cut.join ?? ''}`); }); console.log(`${N} frames, ${secs(t0)} s`); await end(g);
   },
   async paint(file, id, out = path.join('check-results/film', id), span, every = 1) {
-    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS), [a0, b0] = span ? span.split('-').map(Number) : [0, N], LEAD = +(E.LEAD ?? 6), name = (n) => path.join(out, `${n5(n)}.jpg`); fs.mkdirSync(out, { recursive: true });
+    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS), [a0, b0] = span ? span.split('-').map(Number) : [0, N], LEAD = +(E.LEAD ?? 6), SKY = 20 * FPS, name = (n) => path.join(out, `${n5(n)}.jpg`); fs.mkdirSync(out, { recursive: true });
     const want = []; for (let n = a0; n < Math.min(N, b0); n++) if (n % every === 0 && !fs.existsSync(name(n))) want.push(n); if (!want.length) return console.log('all there');
-    const plan = fs.existsSync(path.join(out, 'plan.jsonl')) ? fs.readFileSync(path.join(out, 'plan.jsonl'), 'utf8').trim().split('\n') : null, off = []; const g = await begin(P); console.log(`begun ${secs(t0)} s; ${want.length} to paint, from ${want[0]}`);
+    const plan = fs.existsSync(path.join(out, 'plan.jsonl')) ? fs.readFileSync(path.join(out, 'plan.jsonl'), 'utf8').trim().split('\n') : null, off = []; const g = await begin(P, 1, want[0] <= SKY); console.log(`begun ${secs(t0)} s; ${want.length} to paint, from ${want[0]}`);
     const todo = new Set(want), warm = new Set(want.flatMap((n) => Array.from({ length: LEAD }, (_, k) => n - 1 - k))), last = want.at(-1); let done = 0, t1 = 0;
     for (let n = 0; n <= last; n++) {
-      if (!todo.has(n) && !warm.has(n)) { let m = n; while (m <= last && !todo.has(m) && !warm.has(m) && m - n < 60) m++; await g.p.evaluate(async (k) => { while (k--) await __film.frame(false); }, m - n); n = m - 1; continue; }
+      if (!todo.has(n) && !warm.has(n)) { let m = n; while (m <= last && !todo.has(m) && !warm.has(m) && m - n < 60) m++; await g.p.evaluate(async ([k, sky]) => { __guard.maps = sky ? 2 : 1; while (k--) await __film.frame(false); }, [m - n, want.some((w) => w >= n && w - m <= SKY)]); n = m - 1; continue; }
       t1 ||= Date.now(); const row = JSON.stringify({ n, ...await g.p.evaluate(() => __film.frame(true)) }); if (plan && plan[n] !== row) off.push(n);
       if (todo.has(n)) { await g.p.screenshot({ path: name(n) + '.part', type: 'jpeg', quality: +(E.QUALITY || 90) }); fs.renameSync(name(n) + '.part', name(n)); if (++done % 20 === 0) console.log(`${done} of ${want.length}, ${((Date.now() - t1) / 1000 / done).toFixed(2)} s each`); }
     }

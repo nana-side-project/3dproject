@@ -23,26 +23,40 @@ async function open(o) {
   const quiet = async () => { for (let k = 0; k < 2;) { await p.evaluate('__guard.settle()'); k = on ? 0 : k + 1; if (on) await new Promise((ok) => setTimeout(ok, 20)); } };
   // (scale=1: the picture's size does not go down with the frame rate, which here is the tool's own)
   await p.goto(`${origin}/?debug&film=1&tier=high&scale=1${o.wx ? `&wx=${o.wx}` : ''}${o.q || ''}#planet`, { waitUntil: 'load' }); await quiet();
+  for (let k = 0; !(await p.evaluate('!!window.seaglass?.renderer')); k++) { if (k > 400) throw Error('no page: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); } await p.evaluate(mapsToo);
   for (let k = 0; !(await p.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))")); k++) { if (k > 2000) throw Error('no island: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); }
-  await p.evaluate(inPage, { seed: o.seed ?? 1, text: o.text !== false });
+  await p.evaluate(inPage, { seed: o.seed ?? 1, text: o.text !== false, plain: !!process.env.PLAIN });
   // (files, shaders and the ground come in over some frames: until all of it is there)
   for (let k = 0, n = 0; k < 600 && n < 5; k++) { n = (await p.evaluate(async () => { const s = window.seaglass; for (let k = 0; k < 4; k++) await __guard.step(50); const m = s.models2?.(), A = s.cur.residents.acting; return !m?.files.length || (!m.waiting && (!A || A.settled) && (!s.groundReady || s.groundReady() > 6)); })) ? n + 1 : 0; await quiet(); }
   await p.evaluate(() => document.fonts.ready);
+  // (however many frames that took, the piece is begun at the same moment of the island's: OPEN_S after the first)
+  await p.evaluate(async ([to, seed]) => { const s = window.seaglass; while (s.clock.ms < to - 1) await __guard.step(Math.min(50, to - s.clock.ms)); s.cur.residents.filmChance?.seed(seed); }, [start.sim + OPEN_S * 1000, o.seed ?? 1]); await quiet();
   return { p, errs, quiet, close, errors: async () => { for (const e of await p.evaluate(() => __guard.errors)) errs.add(e); return [...errs]; } };
 }
 
+/** Runs in the page before the island's first frame. Some of a picture is made over many frames, or once and kept until something
+ *  changes, and has to be painted on frames that are not themselves. __guard.maps: 0 none of it (nothing is to be painted at all) ·
+ *  1 what is kept: the shadows further off, how open the sky is over each place · 2 also the clouds and what the sea mirrors of
+ *  the sky, made anew every few seconds. */
+function mapsToo() {
+  const s = window.seaglass, G = window.__guard, r3 = s.renderer, own = r3.render.bind(r3); G.maps = 2;
+  const wrap = (o, n, from) => { const u = o[n]; o[n] = function (...a) { const q = G.paint; G.paint = q || G.maps >= from; try { return u.apply(this, a); } finally { G.paint = q; } }; };
+  if (s.openSky) { s.openSky.perFrame = 4; wrap(s.openSky, 'update', 1); } if (s.sky2) wrap(s.sky2, 'frame', 2);
+  r3.render = (sc, cam) => { const pt = G.paint, t = r3.getRenderTarget(); if (t && !pt && ((G.maps && t.width === 3 * t.height && t.viewport.x > 0) || (G.maps === 2 && s.sea2Mats?.()[0]?.uniforms.tSky.value === t.texture))) G.paint = true; try { own(sc, cam); } finally { G.paint = pt; } };
+}
+const OPEN_S = 120;   // (s of the island's between the page's first moment and the piece's own chance)
 /** Runs in the page: window.__film. */
-function inPage({ seed, text }) {
+function inPage({ seed, text, plain }) {
   const s = window.seaglass, G = window.__guard, R = () => s.cur.residents;
-  // (the sky and what the sea mirrors of it are made over many frames: painted all along)
-  const wrap = (o, n) => { const u = o[n]; o[n] = function (...a) { const q = G.paint; G.paint = true; try { return u.apply(this, a); } finally { G.paint = q; } }; }; if (s.openSky) { s.openSky.perFrame = 4; wrap(s.openSky, 'update'); } if (s.sky2) wrap(s.sky2, 'frame');
-  const r3 = s.renderer, own = r3.render.bind(r3); r3.render = (sc, cam) => { const pt = G.paint, sky = s.sea2Mats?.()[0]?.uniforms.tSky.value; if (sky && r3.getRenderTarget()?.texture === sky) G.paint = true; try { own(sc, cam); } finally { G.paint = pt; } };
   R().filmChance?.seed(seed); if (!text) { const st = document.createElement('style'); st.textContent = '#live { display: none; }'; document.head.appendChild(st); }
   const jst = (ms) => new Date(ms + 9 * 3.6e6).toISOString().slice(0, 23), r2 = (v) => Math.round(v * 1000) / 1000;
   // --- the page's fades by the same clock
   const from = new WeakMap(); const fades = () => { const now = performance.now(); for (const a of document.getAnimations()) { if (!from.has(a)) { from.set(a, now); a.pause(); } const end = a.effect.getComputedTiming().endTime, t = now - from.get(a); if (t >= end) a.finish(); else a.currentTime = t; } };
   let nowMs = 0; const told = []; { const was = R().onEvent; R().onEvent = (kind, words, r, meta) => { told.push([jst(nowMs || s.clock.ms), kind, r?.id ?? '', words]); if (told.length > 4000) told.shift(); was(kind, words, r, meta); }; }
   const doing = (r) => ({ id: r.id, kind: r.task?.kind ?? '', at: r.task?.arrived ? 1 : 0, t: r.task ? r2(r.task.t) : 0, dur: r.task ? Math.min(1e6, r2(r.task.dur)) : 0, act: r.act, holds: r.holding, p: [r2(r.pos.x), r2(r.pos.y), r2(r.pos.z)], ...(r.saying ? { says: r.saying } : {}) });
+  // (seven tenths of a painted frame are the ground's own shader. Drawn after all else that is solid, and not before, it is not
+  //  worked out where something stands before it: the same picture to the byte, a seventh sooner)
+  if (!plain) s.cur.group.traverse((o) => { if ([o.material].flat().some((m) => m?.defines && 'LAND_ONLY' in m.defines)) o.renderOrder = 0.4; });
   let done = 0;
   const F = (window.__film = {
     told, jst, clock: () => s.clock.ms,
@@ -59,4 +73,4 @@ function inPage({ seed, text }) {
     life: () => JSON.stringify(R().list.map((r) => [doing(r), r.hunger, r.sleepy, r.battery, r.head, r.stats])),
   });
 }
-module.exports = { open };
+module.exports = { open, mapsToo };

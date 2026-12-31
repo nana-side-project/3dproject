@@ -4873,7 +4873,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           U.uLightC.value[i].set(((Lt.c >> 16) & 255) / 255, ((Lt.c >> 8) & 255) / 255, (Lt.c & 255) / 255);
           r.beam.visible = r.lightK > 0.02; (r.beam.material as THREE.MeshBasicMaterial).opacity = 0.07 * r.lightK; r.beam.rotation.y = sway * 0.6;
         }); }
-      animateWork(dt);
+      filmChance?.as('drawn'); animateWork(dt); filmChance?.as('');   // (chips and sparks: only where the drone is)
       if ((meetT -= dt) < 0) { meetT = 1; checkMeetings(false); }
       filmChance?.as('drawn');   // (from here on, what is drawn of them)
       for (const r of list) {
