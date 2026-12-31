@@ -26,7 +26,7 @@ import { chapter1 } from '../world/chapter1';
 import { chapter2 } from '../world/chapter2';
 import { chapterView, startCard, endCard, goneCard, chapter2View, startCard2, endCard2, chapterShown, stagesDone } from './chapter-line';
 import { makeCues, trialCue, gatherCue, type Cue } from './cues';
-import { B, bubbleLines, placeBubble, tipOnScreen, makeTalk, overlaps, type Place, type Rect } from './bubble';
+import { B, readMs, bubbleLines, placeBubble, tipOnScreen, makeTalk, overlaps, type Place, type Rect } from './bubble';
 import { PLACES, HERE_M, placeWords, type PlaceId } from './fixed';
 import type { Pose } from './fleet';
 import { SIGHTS, nextSight, nextWords, todayLines, calmOf, dayKey, dayStart, emptyDay, TODAY_S, type DayRec, type SightId } from './sights';
@@ -221,7 +221,7 @@ export function makeLive(ctx: LiveCtx) {
     if (drawBub(b, 0, others) || (b.place = null, drawBub(b, 0, []))) { b.el.classList.remove('off'); b.tail.classList.remove('off'); ctx.sayLog?.('bubble', sp.id, ''); return 'bubble'; }
     b.key = ''; b.who = null; return sub('置き場所がない');
   }
-  let speakerNow: any = null, talking = false, capKey = '';
+  let speakerNow: any = null, talking = false, capKey = '', saidKey = '', saidAt = 0;
   const talk = makeTalk((line) => decide(speakerNow, line.key));
   // (look 2: how long a line keeps the director waiting — longer as a bubble than as a subtitle — goes by whether today's
   // camera would have had the head in its picture, so that whom the fleet follows, and when, is the same with either look)
@@ -233,8 +233,11 @@ export function makeLive(ctx: LiveCtx) {
       if (cap) captions.send(`${nameIn(sp, capEn)}: ${cap}`, ctx.clockMs());
     }
     speakerNow = sp;
-    const { cur, prev } = talk.tick(performance.now(), sp ? { key, who: sp.id, ja: [...sp.saying].length } : null);
-    talking = pace ? !!pace.tick(performance.now(), sp ? { key, who: sp.id, ja: [...sp.saying].length } : null).cur : !!cur;
+    // (?film=1: a line leaves once it has been read, though the speaker keeps it on its lips; and none lies over the whole island, seen from offshore)
+    if (key !== saidKey) { saidKey = key; saidAt = performance.now(); }
+    const n = sp ? [...sp.saying].length : 0, line = sp && !(story && (performance.now() - saidAt > readMs(n) + 800 || ctx.film!.lens.on()?.shot.size === 'island')) ? { key, who: sp.id, ja: n } : null;
+    const { cur, prev } = talk.tick(performance.now(), line);
+    talking = pace && !story ? !!pace.tick(performance.now(), line).cur : !!cur;
     subtitle(cur?.mode === 'sub' ? sp : null, cur?.mode === 'sub' ? cur.key : '', r);
     const cb = cur?.mode === 'bubble' ? bubOf(cur.key) : null, pb = prev ? bubOf(prev.key) : null;
     for (const b of bubs) if (b.key && b !== cb && b !== pb && !b.el.classList.contains('off')) letGo(b);
@@ -259,15 +262,16 @@ export function makeLive(ctx: LiveCtx) {
     if (!R) return;
     director.tick(dt);   // (whom the drone follows: director.ts)
     const r = ctx.watched();
-    if (story) root.classList.toggle('named', story.nameOn());   // (?film=1: a name for a few seconds as a matter is taken up, and no more of the band: live.css)
+    if (story) filmName(R);
     talkTick(R, r, dt);   // (every frame: a line begins and ends with the voice; a bubble follows its head)
     // (the sky between two places: no band on it; the next one's band comes in after it, as for another one followed)
-    if (ctx.bridging?.()) { band.classList.add('off'); shownFor = ''; }
+    if (!story && ctx.bridging?.()) { band.classList.add('off'); shownFor = ''; }
     if ((tick -= dt) > 0) return; tick = 1;   // (the words read once a second)
     $('.when .date').textContent = dateOf(ctx.clockMs());
     $('.when .time').textContent = localTimeString(ctx.clockMs(), ctx.tz());
     chapterLine(R);
     sightTick(R);   // (the day's timed sights: the bell as one begins, the day's card at 19:00, the top right's "このあと")
+    if (story) return;   // (?film=1: no more of the band than the name)
     if (!r || ctx.bridging?.()) { band.classList.add('off'); return; }
     if (r.place) hereLine(R, r); else trialLine(r);
     // (a timed sight on a camera of its own: its word on the band — 夜明け, 島めぐり, 夕日: MULTICAM.md §3-1; the sky's camera
@@ -281,6 +285,13 @@ export function makeLive(ctx: LiveCtx) {
       shownText = text; status.classList.add('off');
       setTimeout(() => { show(r, text); status.classList.remove('off'); }, 600);
     }
+  }
+  /** ?film=1: whose matter it is, for a few seconds as it is taken up (story.ts nameOn), small and alone; never on the island's own
+   *  pictures nor in the sky between two places (live.css: .named). */
+  function filmName(R: any) {
+    const id = story!.nameOn() && !ctx.bridging?.() ? story!.lead()?.who[0] : undefined, r = id ? R.list.find((x: any) => x.id === id) : null;
+    if (r && r.id !== shownFor) { shownFor = r.id; show(r, ''); }
+    if (r && !subKey) band.classList.remove('off'); root.classList.toggle('named', !!r);
   }
   // The trial line under the status (PROGRAM.md §1-2, R-030): what the one followed is trying, in its own words, while a
   // goal of its own lasts (never its habits); for 12 s after a result, how its last try came out, in the words that try
@@ -319,7 +330,7 @@ export function makeLive(ctx: LiveCtx) {
   // and the block fades over to it as the card is on (chapterShown); it has no load's line. It ends with the first lamp:
   // its end card a minute after the first lamp's own, the block two minutes more, then gone until chapter 3 has its words.
   // An island whose first lamp was lit before has no chapter 2: chapter 1's block goes two minutes after its end.
-  let chapShown = 0, chapSwapAt = 0, start2Waiting = false;
+  let chapShown = 0, chapSwapAt = 0, start2Waiting = false, chapAt = '', chapTill = 0; const CHAP_MS = 12e3;
   const chap = $('.chap'), shownPart: Record<string, string> = {}, sep = `<span class="sep">${en ? '·' : '・'}</span>`;
   const once = (k: string) => { try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, '1'); } catch { /* the card all the same */ } return true; };
   const swap = (sel: string, html: string) => {
@@ -352,6 +363,10 @@ export function makeLive(ctx: LiveCtx) {
     $('.chap .no').textContent = v.no; $('.chap .nm').textContent = v.name; $('.chap .dy').textContent = v.day;
     swap('.chap .way', v.way.map((x) => `<span class="${x.k}">${esc(x.w)}</span>`).join(sep));
     swap('.chap .cargo', v.cargo ? `${esc(v.cargo.label)}${v.cargo.items.map((x) => `<span class="lv${x.low ? ' low' : ''}">${esc(x.w)}</span>`).join(sep)}` : '');
+    if (story) {   // (?film=1: the chapter and its way for a while as one of them moves on, not as the page is opened)
+      const at = [n, ...v.way.map((x) => x.k + x.w)].join('|'), had = chapAt; chapAt = at; if (had && had !== at) chapTill = performance.now() + CHAP_MS;
+      chap.classList.toggle('off', performance.now() >= chapTill); return;
+    }
     chap.classList.remove('off');
   }
   // The day's timed sights (PROGRAM.md §3, TRIAL6.md §1; src/live/sights.ts): the bell's one note as one begins on air
@@ -400,7 +415,7 @@ export function makeLive(ctx: LiveCtx) {
     try { sctx.drawImage(canvas, 0, 0, SW, SH); } catch (e) { return; }
     const px = sctx.getImageData(0, 0, SW, SH).data, sx = SW / innerWidth, sy = SH / innerHeight;
     for (const g of groups) {
-      const r = g.el.getBoundingClientRect(), shown = r.width > 0 && !g.el.classList.contains('off');
+      const r = g.el.getBoundingClientRect(), shown = r.width > 0 && !g.el.classList.contains('off') && !(story && g.el === band && !root.classList.contains('named'));
       const pad = innerHeight / 1080 * (LOOK2 ? 46 : 28), x0 = Math.max(r.left - pad * 1.5, r.left - (innerWidth - r.right)), y0 = r.top - pad, w = Math.min(r.width + pad * 3, innerWidth - x0), hh = r.height + pad * 2;   // (never past the screen's edge)
       Object.assign(g.haze.style, { left: `${x0}px`, top: `${y0}px`, width: `${w}px`, height: `${hh}px` });
       const lum: number[] = [];

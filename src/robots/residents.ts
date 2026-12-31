@@ -70,7 +70,7 @@ import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA
 import { MODELS2 } from '../render/models2';
 import { makeBuilt2OnIsland } from './built2-island';
 import { makeActing, type OnIsland } from './acting';
-import { filmLife } from './film-life';   // (?film=1 alone: else null)
+import { filmLife, filmChance } from './film-life';   // (?film=1 alone: else null)
 import type { Host, V3 } from './acting/types';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
 const findPath = profed('道探し', findPathRaw), stepSearch = profed('道探し', (s: Search, cells: number) => s.step(cells)), enclosed = profed('道探し', enclosedRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
@@ -1876,13 +1876,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       troubled(r, 'doze', `ねむくて、そのままうとうと寝てしまった（ねむけ ${about(awake100(r))}）`, 'うとうと', `ねむけ ${about(awake100(r))}で起きていたら、寝てしまった`);
       r.task = task('doze', [r.pos.x, r.pos.z], 'sleep', rr(900, 1800), { arrived: true, wet: r.wet, data: { doze: true } }); return;
     }
-    const held = r.holding;
+    const held = r.holding, tk0 = r.task;
     if ((held === 'shell' || held === 'wood' || held === 'stone') && r.walk > 0.1 && r.sleepy > NEEDS.fumbleAt && Math.random() < dt / 240) {
       r.holding = ''; if (!r.wet) items.addAt(held, r.pos.x, r.pos.z);
       const name = ({ shell: '貝殻', wood: '流木', stone: '石' } as Record<string, string>)[held];
       report(r, r.task, 'blocked', `ねむくて${name}を落とした`); items.release(r.id);
       troubled(r, 'fumble', `ねむくて、持っていた${name}を${r.wet ? '海に落としてしまった' : '落としてしまった'}（ねむけ ${about(awake100(r))}）`, '落とした', `ねむけ ${about(awake100(r))}で運んでいたら落とした`);
-      r.task = null; return;
+      r.task = null; if (tk0) lookAfter(r, tk0, false, 'blocked'); return;
     }
     if (r.id === 'rakko' && r.hunger > NEEDS.coldAt && k !== 'forage' && k !== 'eat' && clockMs - (r.mo.coldAt ?? -1e12) > 40 * 60e3) {
       r.mo.coldAt = clockMs; report(r, r.task, 'interrupted', '体が冷えた'); items.release(r.id);
@@ -3041,6 +3041,28 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (!t) { act(r, 'got', `${label}：できなかった（世界がそれを受け付けなかった）`); a.result(step, step.split(':')[0], 'unavailable', clockMs, '世界がそれを受け付けなかった'); flushMind(r, a); return task('ponder', [r.pos.x, r.pos.z], 'look', 1, { arrived: true }); }
     t.label = label; act(r, 'do', label);
     return t;
+  }
+  /** (?film=1 alone, film-life.ts) What came of tk is there: with nothing else begun, a moment to look at it. gone: how far it had got. */
+  function lookAfter(r: Resident, tk: Task, fast: boolean, fail: string | null, gone?: number) {
+    const q = filmLife?.after(r, tk, fast, clockMs, fail, fail ? null : madeBy(r, tk), gone); if (!q) return;
+    r.task = task('after', [r.pos.x, r.pos.z], r.wet ? 'float' : 'look', q.dur, { arrived: true, wet: r.wet, data: { ...q.at, of: q.of, ok: q.ok, patch: q.patch } });
+  }
+  const from0 = (r: Resident): number => (r.mo as any).taskFrom?.far ?? 0;
+  /** Where the thing tk has just put up or laid down is. */
+  function madeBy(r: Resident, tk: Task): { x: number; y: number; z: number } | null {
+    const mesh = (m?: THREE.Object3D) => { if (!m) return null; m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements; return { x: e[12], y: e[13], z: e[14] }; }, on = (x: number, z: number, up = 0.1) => ({ x, y: L.h(x, z) + up, z });
+    switch (tk.kind) {
+      case 'place': return mesh(HUT[r.stats.built - 1]);
+      case 'house': return mesh(houseLook.parts[village.house.n - 1]);
+      case 'base': return mesh(bases[village.bases - 1]);
+      case 'post': return mesh(posts[village.posts - 1]);
+      case 'deck': return mesh(planks[village.deck - 1]);
+      case 'lash': return mesh(raftLogs[village.raft.parts - 1]);
+      case 'pile': { const [x, z] = pileAt(Math.max(0, r.stats.shells - 1)); return on(x, z); }
+      case 'stack': return tk.data?.length === 3 ? on(tk.data[0], tk.data[1], 0.22 * tk.data[2]) : null;
+      case 'give': { const o = byId[tk.data?.to]; return o ? on(o.pos.x, o.pos.z, 0.6) : null; }
+    }
+    return null;
   }
   // how a step of its own went: told to its mind once
   function report(r: Resident, tk: Task | null | undefined, outcome: Outcome, detail?: string) {
@@ -4285,29 +4307,29 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (tk.kind === 'husk-beat' && tk.arrived && !tk.data?.engaged && !tk.failed) {
       if (fast) { r.task = null; return; }   // (no hand work in the hours it is caught up on by habit)
       const b = husk.beginBeating(r.id, r.pos, clockMs);
-      if (b.ok === false) { report(r, tk, 'blocked', b.felt ?? undefined); r.task = null; return; }
+      if (b.ok === false) { report(r, tk, 'blocked', b.felt ?? undefined); r.task = null; lookAfter(r, tk, fast, 'blocked'); return; }
       tk.data = { ...tk.data, engaged: true };
     }
     if (tk.kind === 'cord-work' && tk.arrived && !tk.data?.engaged && !tk.failed) {
       if (fast) { r.task = null; return; }   // (no hand work in the hours it is caught up on by habit)
       const b = cord.beginWork(r.id, tk.data.op, tk.data.use, r.pos, clockMs);
-      if (b.ok === false) { report(r, tk, 'blocked', b.felt ?? undefined); r.task = null; return; }
+      if (b.ok === false) { report(r, tk, 'blocked', b.felt ?? undefined); r.task = null; lookAfter(r, tk, fast, 'blocked'); return; }
       tk.data = { ...tk.data, engaged: true };
     }
     if (tk.kind === 'sail-work' && tk.arrived && !tk.data?.engaged && !tk.failed) {
       if (fast) { r.task = null; return; }   // (no hand work in the hours it is caught up on by habit)
       const b = sail.beginWork(r.id, tk.data.op, tk.data.place, r.pos, clockMs);
-      if (b.ok === false) { report(r, tk, 'blocked', b.felt ?? undefined); r.task = null; return; }
+      if (b.ok === false) { report(r, tk, 'blocked', b.felt ?? undefined); r.task = null; lookAfter(r, tk, fast, 'blocked'); return; }
       tk.data = { ...tk.data, engaged: true };
     }
     if (tk.kind === 'sail-rig' && tk.arrived && !tk.data?.engaged && !tk.failed) {
       if (fast) { r.task = null; return; }   // (no hand work in the hours it is caught up on by habit)
-      if (!sailSea.beginRig(r.id, r.pos, clockMs)) { report(r, tk, 'blocked'); r.task = null; return; }
+      if (!sailSea.beginRig(r.id, r.pos, clockMs)) { report(r, tk, 'blocked'); r.task = null; lookAfter(r, tk, fast, 'blocked'); return; }
       tk.data = { ...tk.data, engaged: true };
     }
     if (tk.kind === 'voyage' && tk.arrived && !tk.data.started) {
       const j = voyageJudge(r, tk.data.isle), w = village.map.seen[tk.data.isle]?.word ?? '';
-      if (!j.go) { r.voyageNoAt = clockMs; report(r, tk, 'blocked', j.why); r.task = null; return; }
+      if (!j.go) { r.voyageNoAt = clockMs; report(r, tk, 'blocked', j.why); r.task = null; lookAfter(r, tk, fast, 'blocked'); return; }
       tk.data.started = true; tk.t = 0; tk.dur = voyageMs(j.km) / 1000;   // (on the island's clock: voyageJudge)
       // (chapter 1: the crossings to the south island set out on until its load came — "the second crossing brought it")
       if (tk.data.isle === 'south-near' && firstsOf()['south-load'] === undefined) village.southSetOut = (village.southSetOut ?? 0) + 1;
@@ -4332,7 +4354,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // water where it cannot follow, or too long: it could not (to tell, as long as the way there is: Rakko on land goes some
       // hundred metres in five minutes, and Dot is mostly further off; science on #221, 12/30)
       const o = byId[tk.data.to], d = o ? Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) : 0;
-      if (!o || o.act === 'sleep' || (o.wet && !r.sp.swims) || (!tk.arrived && tk.t > (tk.data.wait ?? 300))) { report(r, tk, 'unavailable', o?.act === 'sleep' ? `${o.v.name}は眠っていた` : '会えなかった'); r.task = null; return; }
+      if (!o || o.act === 'sleep' || (o.wet && !r.sp.swims) || (!tk.arrived && tk.t > (tk.data.wait ?? 300))) { report(r, tk, 'unavailable', o?.act === 'sleep' ? `${o.v.name}は眠っていた` : '会えなかった'); r.task = null; lookAfter(r, tk, fast, 'unavailable', from0(r)); return; }
       if (!tk.arrived) { tk.x = o.pos.x + (r.pos.x - o.pos.x) / Math.max(d, 0.01) * 1.2; tk.z = o.pos.z + (r.pos.z - o.pos.z) / Math.max(d, 0.01) * 1.2; }
       else { let a = Math.atan2(o.pos.x - r.pos.x, o.pos.z - r.pos.z) - r.head; a = Math.atan2(Math.sin(a), Math.cos(a)); r.head += a * Math.min(1, dt * 2); }
     }
@@ -4407,7 +4429,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
             const out = wayFree(r); if (out) { (r.mo as any).freeing = out; r.path = undefined; (r.mo as any).wedged = undefined; }   // (step by step: below)
           }
         }   // (a thing it could not get to: left be a while, not tried again straight away)
-        items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; return;
+        items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; if (!(r.mo as any).freeing) lookAfter(r, tk, fast, went || 'blocked', from0(r)); return;
       }   // could not get there: think again
       if (tk.arrived) { tk.t = 0; if (tk.opt) delete (r.mo as any).tries?.[tk.opt]; if ((r.mo as any).heldUp) (r.mo as any).heldUp = (r.mo as any).heldUp.filter((w: NoWay) => Math.hypot(w.x - tk.x, w.z - tk.z) >= 1); }
       if (r.id === 'lantern') visited.add(cellOf(r.pos.x, r.pos.z));
@@ -4466,7 +4488,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           }
         }
       }
-      if (tk.t > tk.dur) { acting?.before(r, tk); done(r, tk, fast); report(r, tk, tk.failed ?? 'done', tk.data?.detail); const q = filmLife?.after(r, tk, fast); if (q) r.task = task('after', [r.pos.x, r.pos.z], r.wet ? 'float' : 'look', q.dur, { arrived: true, wet: r.wet, data: { ...q.at, of: q.of, patch: q.patch } }); }
+      if (tk.t > tk.dur) { acting?.before(r, tk); done(r, tk, fast); report(r, tk, tk.failed ?? 'done', tk.data?.detail); lookAfter(r, tk, fast, tk.failed ?? null); }
     }
     placeY(r);
   }
@@ -4615,7 +4637,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       forage: k01 < 0.12 ? '頭から潜っていく' : k01 > 0.86 ? (prey ? `${prey}をかかえて浮かんでくる` : '手ぶらで浮かんでくる') : hungry ? 'おなかがすいて、岩場に潜っている' : '海の底で、前足で岩の下を探っている',
       eat: tk?.data === 'clam' ? 'お腹の上の石で貝を割って食べている' : `仰向けに浮かんで、${prey}を食べている`,
       groom: '水面で転がりながら毛づくろいしている',
-      review: placeLine, after: '出来ばえを見ている',
+      review: placeLine, after: tk?.data?.ok === false ? 'うまくいかなかった所を見ている' : '出来ばえを見ている',
       show: `拾った貝殻を${byId[tk?.data]?.v.name ?? '仲間'}に見せている`,
       graze: r.act === 'breathe' ? '息つぎに浮かんできた' : hungry ? 'おなかがすいて、藻場で海草を食べている' : '海の底で海草を食べている',
       bask: tk?.data?.why === 'sleepy' ? '眠気がさして、浜で体を休めている' : '浜で甲羅干しをしている',
@@ -4827,7 +4849,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         { const seen = cord.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `縄の作業場を見た：${seen}`); }
         if (village.raft.parts >= RAFT_N) { const seen = sail.look(r.id, r.pos, clockMs); if (seen) act(r, 'got', `帆の作業場を見た：${seen}`); } if (r.task && !r.task.arrived && r.task.opt && a.stops(Date.now())) { report(r, r.task, 'interrupted', '気になるものが見えた'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; } } }
       for (const r of list) dayStart(r);
-      if (!still) for (const r of list) step(r, dt, false);   // (still: posed for a photograph, nobody moves on)
+      if (!still) for (const r of list) { filmChance?.as(r.id); step(r, dt, false); } filmChance?.as('');   // (still: posed for a photograph, nobody moves on)
       for (const r of list) if (r.sayUntil && clockMs >= r.sayUntil) { r.sayUntil = 0; if (!r.talk) r.saying = ''; }
       for (let i = 0; i < utterQ.length; i++) {
         const u = utterQ[i]; if (u.at > clockMs) continue;
@@ -4853,6 +4875,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         }); }
       animateWork(dt);
       if ((meetT -= dt) < 0) { meetT = 1; checkMeetings(false); }
+      filmChance?.as('drawn');   // (from here on, what is drawn of them)
       for (const r of list) {
         const near = Math.hypot(r.pos.x - cam.x, r.pos.z - cam.z) < 160;
         r.model.root.visible = near && res.hide !== r.id && !(r.task?.kind === 'voyage' && r.task.data?.started);   // (out on the crossing: not on the island)
@@ -5499,6 +5522,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   firstLoad();
   for (const r of list) placeY(r);
   if (LOOK2 && typeof window !== 'undefined') res.acting = acting = makeActing(landOf());
+  if (filmChance) { const go = res.update; res.update = (...x) => filmChance.within(() => go.apply(res, x)); (res as any).filmChance = filmChance; }
   return res;
   // The first load from the island to the south (案 A: the owner, 2026-10-27; the amounts the science team's,
   // specs/early-science-bootstrap.md, cc6862d): they came over with 25 kg of clay — the pit's lining and a batch to

@@ -3,7 +3,7 @@
 // the check says so, and only when nothing real (a file, a picture being decoded) is still on its way.
 (() => {
   const real = { setTimeout: window.setTimeout.bind(window), now: performance.now.bind(performance), Date };
-  const G = (window.__guard = { pending: 0, started: false, errors: [] });
+  const G = (window.__guard = { pending: 0, started: false, errors: [], real: real.now });   // (real: the true time, for the lab to measure by)
   // --- chance (mulberry32, as core/math.ts), every draw counted and hashed
   let a = 11, draws = 0, h = 2166136261;
   Math.random = () => {
@@ -39,6 +39,8 @@
   // --- a storage of its own, begun from the saved island
   localStorage.clear(); for (const [k, v] of start.store) localStorage.setItem(k, v);
   G.settle = async () => { let still = 0; while (still < 3) { await new Promise((ok) => real.setTimeout(ok, 0)); still = G.pending ? 0 : still + 1; } };
+  /** Time passes with no frame of the app: what is due is called at the next one (film/page.cjs, hours of life run ahead). */
+  G.pass = (ms) => { el += ms; };
   /** One frame of the app, ms later. */
   G.step = async (ms) => {
     el += ms;

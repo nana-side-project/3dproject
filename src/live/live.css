@@ -145,3 +145,5 @@ body.live #diaryBook, body.live #newMark, body.live #hoverTag, body.live #tapRin
 /* ?film=1: what goes on is told by the picture. A name alone, for a few seconds as a matter is taken up; no doing, no try, no "next" */
 #live.film .next, #live.film .band .status, #live.film .band .trial, #live.film .band .doron { display: none; }
 #live.film:not(.named) .band { opacity: 0; }
+#live.film .band { transition: opacity 0.6s ease; border-left-color: transparent; padding-left: 0; }
+#live.film .band .who { margin-top: 0; } #live.film .band .who .name { font-size: var(--s2); } #live.film .isl-name .isl { height: calc(var(--u) * 22); }

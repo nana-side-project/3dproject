@@ -113,7 +113,7 @@ const EXACT: Record<string, string> = {
   'ドットに渡す流木を、拾いに行っている': 'going for driftwood to give Dot', '流木を拾いに行っている': 'going to pick up driftwood', '貝殻を拾いに行っている': 'going to pick up shells',
   '油をとるヤシの実を、拾いに行っている': 'going for a coconut to press for oil', 'たくわえるヤシの実を、拾いに行っている': 'going for a coconut to keep on the shelf', '石を拾いに行っている': 'going for a stone', '見つけた貝殻を見せに行っている': 'going to show a shell it found',
   '水平線の見える浜へ向かっている': 'heading for a beach with a view of the horizon', '部材を筏へ運んでいる': 'carrying a part to the raft', '筏へ向かっている': 'heading for the raft',
-  '棚へ向かっている': 'heading for the shelf', '雨風をよけに、屋根の下へ向かっている': 'heading under the roof, out of the wind and rain', '小屋に部材を取りつけている': 'fitting a part to the hut',
+  '棚へ向かっている': 'heading for the shelf', '雨風をよけに、屋根の下へ向かっている': 'heading under the roof, out of the wind and rain', '小屋に部材を取りつけている': 'fitting a part to the hut', '出来ばえを見ている': 'looking at how it came out', 'うまくいかなかった所を見ている': 'looking at where it did not come out',
   'おなかがすいて、岩場に潜っている': 'hungry, diving among the rocks', 'おなかがすいて、藻場で海草を食べている': 'hungry, eating seagrass in the meadow', '眠気がさして、浜で体を休めている': 'sleepy, resting on the beach',
   '傷みがひどく、屋根の下で乾かしている': 'badly worn, drying out under the roof', '濡れた体を、屋根の下で乾かしている': 'drying off under the roof', '台風のあいだ、身を低くしている': 'keeping low through the typhoon',
   '台風がすぎるまで、屋根の下で待っている': 'waiting under the roof for the typhoon to pass', '水平線の島を、地図に記している': 'mapping the islands on the horizon', '海を渡る筏に、部材を組んでいる': 'fitting a part to the raft for the crossing',
