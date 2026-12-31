@@ -25,7 +25,7 @@ void main(){
     float y = 1.2 + 34.0 * (1.0 - exp(-a * 2.1)) * mix(1.0, 0.62, k), run = (6.0 + 46.0 * k) * a * a + 1.5 * sin(a * 7.0 + aWhat.z * 2.0 + uT * 0.11) * a;
     vec3 c = uSmokeAt.xyz + vec3(wd.x * run, y, wd.y * run) + vec3(cos(aWhat.z * 6.28), 0.0, sin(aWhat.z * 6.28)) * 1.5 * a; vec3 to = uCamPos - c; float d = max(length(to), 1.0); vec3 v = to / d, r = normalize(vec3(v.z, 0.0, -v.x)), u = cross(v, r);
     float an = aWhat.w * 6.28 + a * 2.0, s = mix(0.7, 6.5, sqrt(a)); vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * position.xy; w = c + (r * q.x + u * q.y) * s; vP = position.xy;
-    vC = vec4(uSmokeC, uSmokeAt.w * smoothstep(0.0, 0.06, a) * pow(1.0 - a, 1.25) * 0.20 * smoothstep(${FROM}.0, ${FULL}.0, d));
+    vC = vec4(uSmokeC, uSmokeAt.w * smoothstep(0.0, 0.06, a) * pow(1.0 - a, 1.1) * 0.42 * smoothstep(45.0, 110.0, d));
   }
   gl_Position = vC.a > 0.001 ? projectionMatrix * viewMatrix * vec4(w, 1.0) : vec4(0.0, 0.0, 2.0, 1.0);
 }`;

@@ -60,6 +60,8 @@ export function makeSky(f: FilmWorld): Sky {
       let ways: Way[] = front ? ['ridge', 'isle'] : colour ? dusk(y, down) : night ? ['isle', 'ridge'] : [DAY[turnOf % 4], DAY[(turnOf + 1) % 4]];
       const was = prev; if (!owed && ways.length > 1) ways = [...ways.filter((w) => w !== was), ...ways.filter((w) => w === was)];
       if (owed && was !== 'isle') ways = ['isle', ...ways.filter((w) => w !== 'isle')];
+      // (in real rain the whole island is a grey shape in a grey sea: seen from the shore and the crowns then)
+      if (air.rain > 0.8) ways = [...new Set<Way>([...ways.filter((w) => w !== 'isle' && w !== 'low'), 'ridge', 'beach'])];
       // (under a sky all cloud the going down of the light is a quiet thing: seen, but no reason to leave anything)
       const w0 = colour ? 0.95 - 0.35 * smooth(0.7, 0.98, air.cloud) : front ? 0.8 : night ? 0.35 : 0.45, isle = colour ? f.isle?.() : null;
       return ways.slice(0, 2).map((w, i): Wish => ({ id: `sky:${what}-${w}#${n}`, size: w === 'isle' ? 'island' : 'place', weight: clamp(w0 + (owed && w === 'isle' ? 0.15 : 0) - 0.1 * i, 0, 1),
