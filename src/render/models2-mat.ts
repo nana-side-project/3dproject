@@ -172,14 +172,19 @@ void main(){
   // (leaves come and go one by one, each as a whole: a screen of dots over a bush close by was a net drawn over the picture)
   scr = fract(vLv.z * 61.0 + 0.137) * 0.94 + scr * 0.06;
   #endif
-  bool gone = scr >= vLv.x || scr < vLv.y;
+  bool gone = scr >= vLv.x || scr < vLv.y; float cov = 1.0;
+  #if defined(M_PLANT) && !defined(M_LEAF)
+  // (a plant's wood, where the picture's edges are smoothed: no dots. The new shape comes over the old one, which stays whole until it has;
+  // then the old one goes. They lie all but in one place, so only what one has and the other has not is ever half there)
+  if (uA2C > 0.5) { cov = min(clamp(vLv.x * 2.0, 0.0, 1.0), clamp(2.0 - vLv.y * 2.0, 0.0, 1.0)); gone = cov < 0.02; }
+  #endif
   #ifdef M_PLANT
   // (one that steps out of the lens's way: its leaves first, one by one, and then in a moment its wood. Both at once left
   // leaves hanging in the air about branches of dots)
   #ifdef M_LEAF
   gone = gone || (vGh > 0.0 && 1.0 - vGh * 1.5 <= scr);
   #else
-  gone = gone || (vGh > 0.0 && 1.0 - (vGh - 0.68) * 5.5 <= scr);
+  { float k = clamp(1.0 - (vGh - 0.68) * 5.5, 0.0, 1.0); if (uA2C > 0.5) { cov *= k; gone = gone || cov < 0.02; } else gone = gone || (vGh > 0.0 && k <= scr); }
   #endif
   #endif
   vec3 ng = normalize(vN); float face = 1.0;
@@ -208,6 +213,13 @@ void main(){
   A *= t.rgb;
   #endif
   #ifdef M_FOOT
+  // (bark, as one walks by it: its cracks darker than the photograph has them and its plates paler, the whole of it in broad patches; grey
+  // crusts of lichen, and moss on the side away from the sun, thick at the foot. nearB: further off only the patches are left)
+  float nearB = 1.0 - smoothstep(8.0, 24.0, length(vEye));
+  { float big = texture2D(tM2, vUv * vec2(0.27, 0.21) + 0.37).g - 0.53; A *= clamp(1.0 + (t.g - 0.53) * 2.6 * nearB + big * 1.7, 0.4, 1.8) * 1.12;
+    vec2 q = vec2(vWp.x * 0.8 + vWp.z * 0.6, vWp.y * 0.8); float fine = (t.g - 0.53) * 1.2, wide = vn2(q * 2.3 + 3.0), up = 1.0 - smoothstep(0.3, 2.6, vFoot);
+    A = mix(A, vec3(0.30, 0.31, 0.25) * (1.0 + fine), 0.55 * smoothstep(0.60, 0.72, wide * 0.6 + vn2(q * 8.0) * 0.4 + fine * 0.4));
+    A = mix(A, vec3(0.060, 0.082, 0.022) * (1.0 + fine * 1.5), 0.8 * smoothstep(0.52, 0.74, vn2(q * 1.7 + 11.0) * 0.45 + up * 0.32 + max(-ng.z, 0.0) * 0.16 + ng.y * 0.10 - fine * 0.3)); }
   // (earth thrown up on it by the rain, by an uneven line, deepest where it goes in)
   { float e = vFoot + 0.07 * sin(vWp.x * 17.0 + vWp.y * 5.0) * sin(vWp.z * 15.0 + 1.7) + 0.05 * sin(vWp.x * 41.0 - vWp.z * 37.0) - 0.4 * (0.85 - t.g);
     A = mix(A, vec3(0.034, 0.023, 0.014) + A * 0.12, 0.94 * (1.0 - smoothstep(0.03, 0.34, e)) + 0.45 * smoothstep(0.03, 0.34, e) * (1.0 - smoothstep(0.1, 0.9, e))); }
@@ -218,6 +230,9 @@ void main(){
   #endif
   #ifdef M_NRM
   { vec3 m = texture2D(tM2n, vUv, -0.7).xyz * 2.0 - 1.0; m.xy *= uM2.w;
+    #ifdef M_FOOT
+    m.xy *= 1.0 + 0.9 * nearB;
+    #endif
     vec3 q0 = dFdx(vEye), q1 = dFdy(vEye); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv); vec3 q1p = cross(q1, ng), q0p = cross(ng, q0);
     vec3 T = q1p * s0.x + q0p * s1.x, B = q1p * s0.y + q0p * s1.y; float det = max(dot(T, T), dot(B, B)), sc = det > 0.0 ? inversesqrt(det) : 0.0;
     n = normalize((T * m.x + B * m.y) * sc * face + ng * m.z); }
@@ -262,6 +277,11 @@ void main(){
   #ifndef M_GLASS
   { bool lf = uM2.z > 0.001; float bare = lf ? 1.0 : smoothstep(0.15, 0.55, uM2.x);
     wt = s2Wet() * (lf ? smoothstep(0.2, 0.65, all) * smoothstep(-0.5, 0.35, ng.y) * smoothstep(0.08, 0.4, V) : smoothstep(0.08, 0.42, all) * smoothstep(-0.8, 0.0, ng.y) * smoothstep(0.03, 0.26, V));   // (it runs down posts and walls too, and the eaves drip)
+  #ifdef M_TIDE
+    // (rock of the beach: wet as far up as the sea stood and splashed a little while ago, and a dark film where it comes every day)
+    { float r1 = vn2(vWp.xz * 3.1 + vWp.y * 2.3) - 0.5, h = vWp.y - 0.16 * r1; wt = max(wt, 0.92 * (1.0 - smoothstep(0.14, 0.34, h - max(uWetH, uSeaH) - uSwell * 0.5)));
+      A *= mix(vec3(1.0), vec3(0.44, 0.45, 0.40), (1.0 - smoothstep(0.66, 0.92, h)) * (0.85 + 0.3 * r1)); }
+  #endif
     if (!lf) A = mix(A, vec3(dot(A, vec3(0.3, 0.55, 0.15))), 0.22 * wt * bare);
     A *= mix(vec3(1.0), lf ? vec3(0.60, 0.70, 0.56) : vec3(0.36), wt * bare); rough = mix(rough, min(rough, 0.24), wt); n = normalize(mix(n, ng, 0.65 * wt)); }
   #endif
@@ -269,7 +289,10 @@ void main(){
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), S = mix(uL2Sun, uL2Moon, uL2Dir.w), up = l2Sky(vec3(0.0, 1.0, 0.0));
   float nl = dot(n, L);
   float gold = smoothstep(-0.06, 0.04, uAirSun.y) * (1.0 - smoothstep(0.16, 0.42, uAirSun.y));   // (a low sun's own colour in the leaves: olive and amber, no lemon)
-  vec3 through = mix(vec3(1.9, 1.75, 0.6), vec3(1.75, 1.22, 0.42), gold);
+  vec3 through = mix(vec3(1.9, 1.75, 0.6), vec3(1.42, 1.32, 0.45), gold);
+  #ifdef M_LEAF
+  S = l2LeafSun(S);
+  #endif
   vec3 dirL = S * vis * (max(nl, 0.0) * (1.0 - tr) + max(-nl, 0.0) * tr * through);
   #ifdef M_LEAF
   // (a leaf under other leaves is not in the dark: what sun falls through those above it reaches it, green, and goes on through
@@ -288,7 +311,7 @@ void main(){
   // (with the sun high the inside of a crown is deep: what the sky gives it there is little beside the leaves in the sun, and
   // that is what a tree's shape is seen by. A low sun reaches in under the leaves: then it is left as it is)
   #ifdef M_LEAF
-  E *= mix(vec3(1.0), vec3(0.88, 0.72, 0.72), gold * sunny);
+  E *= mix(vec3(1.0), 0.80 * l2LeafSky(), gold * sunny);
   E *= mix(1.0, mix(0.26, 0.56, smoothstep(0.15, 0.8, V)), sunny * smoothstep(0.22, 0.6, uAirSun.y));
   #endif
   vec3 amb = A * E + (A + 0.02) * uL2Fill * (0.75 + 0.25 * n.y) * mix(0.45, 1.0, occ);
@@ -313,7 +336,7 @@ void main(){
   #ifdef M_GLASS
   gl_FragColor = vec4(col, 0.06 + 0.5 * pow(1.0 - abs(dot(ng, normalize(vEye))), 3.0));
   #elif defined(M_PLANT) || defined(M_CUT) || defined(M_EDGE)
-  gl_FragColor = vec4(ghostCol(col), ghostA(alpha));
+  gl_FragColor = vec4(ghostCol(col), ghostA(alpha * cov));
   #else
   gl_FragColor = vec4(col, l2Alpha());
   #endif
@@ -332,7 +355,7 @@ export function stuffMat(s: Stuff, use: Use = {}): THREE.ShaderMaterial {
   m = quietIds(() => {
     const defines: Record<string, number> = {}, on = (k: string, v: unknown) => { if (v) defines[k] = 1; };
     on('M_MAP', s.map && s.name !== 'face'); on('M_NRM', s.nrm); on('M_RMAP', s.pbr && s.rmap); on('M_TRI', s.tri); on('M_BOTH', s.both); on('M_CUT', s.cut); on('M_NB', s.nb); on('M_SWAY', s.sway); on('M_PBR', s.pbr); on('M_EDGE', s.edge);
-    on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_PLANT', use.plant && !use.raw); on('M_FOOT', use.plant && !use.raw && s.name === 'bark' && s.map && !s.tri); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
+    on('M_LEAF', s.trans > 0 && s.nb); on('M_WATER', use.water); on('M_TIDE', !use.water && !use.raw && s.name === 'rock'); on('M_PLANT', use.plant && !use.raw); on('M_FOOT', use.plant && !use.raw && s.name === 'bark' && s.map && !s.tri); on('M_RAW', use.raw); on('M_GLOW', s.name === 'glow'); on('M_WARM', s.name === 'warm'); on('M_GLASS', s.name === 'glass');
     const uniforms = { tM2: { value: s.map }, tM2n: { value: s.nrm }, tM2r: { value: s.rmap }, tM2e: { value: s.emap }, uM2: { value: new THREE.Vector4(s.rough, s.name === 'glow' ? 1.7 : s.spec, s.trans, s.ns) }, uM2b: { value: new THREE.Vector4(s.tri, s.cut, 0, 0) }, uM2Zoom: M2ZOOM, uM2Tint: { value: use.tint?.clone() ?? new THREE.Color(...(TONE[s.name] ?? [1, 1, 1])) }, ...(use.uniforms ?? {}) };
     const glass = s.name === 'glass', a2c = !glass && (!!s.cut || !!use.plant || !!s.edge);
     const o = look2Mat(mat(VS.replace('/*HEAD*/', use.head ?? '').replace('/*MOTION*/', use.motion ?? ''), AIRLIT + AIRLIT2 + OPEN2 + (use.water ? REEF_LIT2 : '') + FS, { defines, uniforms, opts: { side: s.both ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: a2c, transparent: glass, depthWrite: !glass, name: 'm2 ' + s.name } }));

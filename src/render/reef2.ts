@@ -10,13 +10,13 @@
 //  - Seen from the air through the sea a colony is some pixels of colour: the light level from close by.
 //  - No random draws of the world's (quietly), and no shader reads a picture inside a branch (ANGLE/D3D11).
 import * as THREE from 'three';
-import { mat } from './common';
-import { look2Mat, look2Own } from './light2';
+import { mat, U } from './common';
+import { look2Before, look2Level, look2Mat, look2Own } from './light2';
 import { REEF_LIT2 } from './reef-lit';
 import { quietly } from './model-file';
 import { bank, type Model } from './models2';
 import { eye2, Eye2, Pool, SCREEN2, type Part } from './pool2';
-import { type Stuff } from './models2-mat';
+import { castStuff, type Stuff } from './models2-mat';
 
 /* ---------- which file, which state ---------- */
 type RGB = number[];
@@ -31,7 +31,7 @@ const CORAL: Record<string, (Spec | Spec[])[]> = {
     { file: 'sango-eda', state: 'corymbose', foot: [0.58, 0.45, 0.17], tip: [0.44, 0.54, 1.0], from: [7, 26] },
     { file: 'sango-eda', state: 'thicket', foot: [0.80, 0.50, 0.16], tip: [0.96, 0.84, 0.56], gain: 1.4, from: [7, 26] }],
   table: [{ file: 'sango-taku', state: 'table', foot: [0.31, 0.24, 0.14], tip: [0.50, 0.41, 0.30], calm: 0.55, avg: [0.306, 0.299, 0.286], from: [9, 34] }],
-  brain: [{ file: 'sango-katamari', state: 'brain', foot: [0.43, 0.40, 0.22], tip: [0.43, 0.40, 0.22], one: 1, from: [8, 28] }, { file: 'sango-katamari', state: 'porites', foot: [0.57, 0.47, 0.28], tip: [0.57, 0.47, 0.28], one: 1, from: [8, 24] }],
+  brain: [{ file: 'sango-katamari', state: 'brain', foot: [0.43, 0.40, 0.22], tip: [0.43, 0.40, 0.22], one: 1, calm: 0.45, avg: [0.389, 0.382, 0.294], from: [8, 28] }, { file: 'sango-katamari', state: 'porites', foot: [0.57, 0.47, 0.28], tip: [0.57, 0.47, 0.28], one: 1, from: [8, 24] }],
   fan: [{ file: 'sango-yawaraka', state: 'fan-a', sway: 3, foot: [0.70, 0.21, 0.13], tip: [0.70, 0.21, 0.13], one: 1, from: [8, 26] }, { file: 'sango-yawaraka', state: 'fan-b', sway: 3, foot: [0.72, 0.46, 0.14], tip: [0.72, 0.46, 0.14], one: 1, from: [8, 26] }],
   mushroom: [{ file: 'sango-yawaraka', state: 'leather', sway: 4, foot: [0.43, 0.38, 0.26], tip: [0.48, 0.40, 0.23], one: 2, from: [8, 24] }, { file: 'sango-yawaraka', state: 'finger', sway: 4, foot: [0.32, 0.29, 0.16], tip: [0.46, 0.42, 0.27], one: 2, from: [8, 24] }, { file: 'sango-yawaraka', state: 'tree', sway: 4, foot: [0.93, 0.63, 0.63], tip: [0.45, 0.17, 0.19], one: 2, from: [8, 24] }],
   // (their colours stand ready as states, in the order of the palette: today's tint only says which)
@@ -125,7 +125,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
        #ifdef TWO
        if (!gl_FrontFacing) n = -n;
        #endif
-       vec3 alb = vCol;
+       vec3 alb = vCol, dFdxN = vec3(0.0), dFdyN = vec3(0.0);
        #ifdef MAP
        {
          vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv);
@@ -133,22 +133,35 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
          float d = max(dot(T, T), dot(B, B)), k = d > 0.0 ? inversesqrt(d) : 0.0;
          vec3 mp = texture2D(tNor, vUv, -0.7).xyz * 2.0 - 1.0;
          alb *= mix(texture2D(tMap, vUv, -0.6).rgb, uAvg, uToned.z);
-         n = normalize(T * (mp.x * k) + B * (mp.y * k) + n * mp.z);
+         n = normalize(T * (mp.x * k) + B * (mp.y * k) + n * mp.z); dFdxN = B * k; dFdyN = T * k;   // (the picture turned a quarter: x along its y)
        }
+       #endif
+       #ifdef BARE
+       // (a boulder's picture is drawn out over two metres of it: right before the lens its pits and crusts once more, four times as fine)
+       { vec2 q = vUv.yx * 4.3 + 0.31; float k = 1.0 - smoothstep(0.004, 0.016, max(length(dFdx(vUv)), length(dFdy(vUv)))); vec3 t = texture2D(tMap, q, -0.5).rgb, b = texture2D(tNor, q, -0.5).xyz * 2.0 - 1.0;
+         float l = dot(t, vec3(0.3, 0.6, 0.1)) / 0.36; alb *= mix(1.0, clamp(l, 0.35, 1.8), 0.62 * k); n = normalize(n + (dFdxN * b.x + dFdyN * b.y) * 0.75 * k); }
        #endif
        if (gone) discard;
        // how open the place is to the light, and what comes off its neighbours where it is not (made with the shape)
        float op = vAO.w, open = op / max(1.0 - 0.75 * dot(vNB, vec3(0.3, 0.6, 0.1)) * (1.0 - op), 0.05);
        // (the files are painted as light, the reef is lit in the colours it is shown in: reef-lit.ts)
        alb = pow(max(alb, 0.0), vec3(0.78)) * uToned.x; alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), uToned.y);
+       #ifndef BARE
+       // (sand lies about the foot of whatever grows on it)
+       alb = mix(alb, vec3(0.60, 0.545, 0.46), 0.5 * (1.0 - smoothstep(0.015, 0.11, vLy)) * smoothstep(-0.35, 0.6, vN.y));
+       #endif
        #ifdef BARE
        // (where the tide never reaches, a reef rock wears no crust of growth: weathered limestone, as the shore's rocks are)
        alb = mix(alb, dot(alb, vec3(0.3, 0.6, 0.1)) * vec3(0.70, 0.675, 0.62), 0.9 * smoothstep(-0.04, 0.22, vWp.y - uSeaH * tideReach(vWp.xz)));
        #endif
        // (right under the surface, seen from in the water: the full sun there burnt every coral out to a pinkish white)
        if (uCamPos.y < uSeaH) alb *= mix(0.72, 1.0, smoothstep(0.0, 4.5, uSeaH - vWp.y));
+       // (and from over it: a colony's pale rim a hand under the surface was cut out of white paper)
+       else { float y = dot(alb, vec3(0.3, 0.6, 0.1)); alb *= mix(1.0, 0.52 / max(y, 0.52), 0.85 * step(vWp.y, uSeaH)); }
        vec3 shut = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3), 0.35 * (1.0 - op));
-       vec3 lit = alb * mix(1.0, open, 0.8) * shut;
+       // (a table's underside is lit by the pale sand below it: shut in as it is, it was a black sheet in the water)
+       float under = max(-vN.y, 0.0) * step(vWp.y, uSeaH);
+       vec3 lit = alb * mix(vec3(mix(1.0, open, 0.8)) * shut, vec3(1.9, 1.8, 1.55), 0.75 * under);
        // soft tissue lets the light through
        lit += alb * pow(max(dot(-V, SUN), 0.0), 2.0) * uTr * 1.4 * uSunI;
        gl_FragColor = vec4(reefLit(lit, vWp, normalize(mix(n, vAO.xyz, 0.15 * (1.0 - op))), 0.85), 1.0);
@@ -161,7 +174,7 @@ function reefMat(m0: Stuff, sway: number, tint: boolean, s: Spec) {
 
 /* ---------- the files ---------- */
 /** One state's levels: near, mid, far (the last there is stands in for the rest), each one or two parts. */
-interface Shape { levels: Part[][]; tris: number[] }
+interface Shape { levels: Part[][]; tris: number[]; shade: Part[] }
 export const REEF2_FILES = ['sango-eda', 'sango-taku', 'sango-katamari', 'sango-yawaraka', 'shako', 'isoginchaku', 'umi-iwa', 'umi-kakera', 'namako-hitode'];
 const specsOf = (file: string) => [...Object.values(CORAL).flat(2), ...ROCK, ...LITTER].filter((s) => s.file === file);
 const made = new WeakMap<Model, Map<Spec, Shape>>();
@@ -174,13 +187,14 @@ function shapesOf(file: string, model: Model) {
       const k = [p.stuff.name, s.sway ?? 0, tint, s.gain, s.grey, s.calm, liftOf(s)].join(); let m = mats.get(k); if (!m) mats.set(k, m = reefMat(p.stuff, s.sway ?? 0, tint, s));
       return { geo: p.geo, mat: m };
     }));
-    out.set(s, { levels, tris: levels.map((l) => l.reduce((n, q) => n + (q.geo.index?.count ?? q.geo.attributes.position.count) / 3, 0)) });
+    out.set(s, { levels, tris: levels.map((l) => l.reduce((n, q) => n + (q.geo.index?.count ?? q.geo.attributes.position.count) / 3, 0)),
+      shade: (st.shadow.reduce((n, p) => n + p.geo.index!.count / 3, 0) < 60 ? st.mid : st.shadow).map((p) => ({ geo: p.at ? p.geo.clone().applyMatrix4(p.at) : p.geo, mat: castStuff(false) })) });
   }
   return out;
 }
 
 /* ---------- what is drawn ---------- */
-interface Kind { spec: Spec; pools: Pool[]; tris: number[]; R: number; top: number }
+interface Kind { spec: Spec; pools: Pool[]; tris: number[]; R: number; /** half its width, seen from above */ wide: number; top: number; shade: Pool | null }
 /** A cell's things of one kind: the cell's own matrices, their colours as this look wants them, how big each is. */
 interface Part2 { id: number; kind: Kind; M: Float32Array; T: Float32Array | null; ids: Int32Array; size: Float32Array }
 
@@ -200,27 +214,44 @@ export const reef2Tag = {
 };
 
 let ids = 1;
-const SUB = 10, PAD = 0.6;
+const SUB = 10, PAD = 0.6, FEW = 14, NONE = 1e6;   // (FEW: the picture's points, of 1080 lines, a colony under the sea must cover for a camera in the air to draw it; NONE: past all levels)
+const AHEAD = 11, REACH = 15, STEP = 2, HIGH = 24;   // (the shadows' near square is a ball 19 m wide before the lens; from higher up than HIGH a colony's shadow is nothing)
 export interface Reef2View { planes: THREE.Plane[]; eye: THREE.Vector3; zoom: number; air: boolean; sea: number; subShows: (k: string) => boolean }
 
+let last: Reef2 | null = null, asked = false;   // (the island's reef: there is one)
 export class Reef2 {
   /** LAB / a way back: off, today's shapes are drawn; k: every distance stretched. */
-  on = true; k = 1; loaded = false; private kinds = new Map<Spec, Kind>(); private shown: THREE.Object3D[] = []; stats = { n: [0, 0, 0], tris: 0, draws: 0 };
-  constructor(private group: THREE.Object3D, private paletteOf: (kind: string) => number[][][]) {}
+  on = true; k = 1; few = FEW; loaded = false; private kinds = new Map<Spec, Kind>(); private shown: THREE.Object3D[] = []; stats = { n: [0, 0, 0], tris: 0, draws: 0 };
+  constructor(private group: THREE.Object3D, private paletteOf: (kind: string) => number[][][]) { last = this; if (!asked) { asked = true; look2Before.push(() => { if (last?.group.parent) last.shade(); }); } }
   /** Ask the bank for the files; each kind is drawn anew from when its file is in and `ready` has made it ready. */
   load(ready: (o: THREE.Object3D[]) => Promise<unknown>) {
     let left = REEF2_FILES.length;
     for (const f of REEF2_FILES) bank(f, (model) => void (async () => {
       const got = quietly(() => shapesOf(f, model)), made: [Spec, Kind][] = [];
       quietly(() => { for (const spec of specsOf(f)) {
-        const sh = got.get(spec)!, tint = !!sh.levels[0][0].mat.defines.TINT; let R = 0, top = 0;
-        for (const l of sh.levels) for (const q of l) { const b = q.geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); top = Math.max(top, b.max.y); }
-        made.push([spec, { spec, pools: sh.levels.map((l) => new Pool(l, tint ? [['aLv', 3], ['aFoot', 3], ['aEnd', 3]] : [['aLv', 3]], this.group, 'reef2')), tris: sh.tris, R, top }]);
+        const sh = got.get(spec)!, tint = !!sh.levels[0][0].mat.defines.TINT; let R = 0, wide = 0, top = 0;
+        for (const l of sh.levels) for (const q of l) { const b = q.geo.boundingBox!; R = Math.max(R, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y), Math.max(-b.min.z, b.max.z))); wide = Math.max(wide, 0.25 * (b.max.x - b.min.x + b.max.z - b.min.z)); top = Math.max(top, b.max.y); }
+        made.push([spec, { spec, pools: sh.levels.map((l) => new Pool(l, tint ? [['aLv', 3], ['aFoot', 3], ['aEnd', 3]] : [['aLv', 3]], this.group, 'reef2')), tris: sh.tris, R, wide, top, shade: sh.shade.length ? new Pool(sh.shade, [], this.group, 'reef2 shade') : null }]);
       } });
       await ready(made.flatMap(([, k]) => k.pools.flatMap((p) => p.meshes))).catch(() => {});
       for (const [s, k] of made) this.kinds.set(s, k);
       if (!--left) this.loaded = true;
     })().catch((e) => console.warn(`[look 2] ${f}: today's drawing stays`, e)));
+  }
+  /** What throws a shadow about the camera (render/land-shadow.ts, its near square): each colony and rock in its shadow shape, under
+   *  meshes no camera draws. Gathered again when the camera has gone, or turned, a step. */
+  private cx = 1e9; private cz = 1e9; private cn = -1; private cast = false; cells: () => any[] = () => [];
+  shade() {
+    const c = U.uCamPos.value, f = U.uCamFwd.value, l = Math.hypot(f.x, f.z) || 1, x = c.x + f.x / l * AHEAD, z = c.z + f.z / l * AHEAD, on = this.on && look2Level() > 0 && c.y < HIGH;
+    if (!on) { if (this.cast) { this.cast = false; this.cn = -1; for (const k of this.kinds.values()) for (const m of k.shade?.meshes ?? []) m.visible = false; } return; }
+    const cells = this.cells(), n = cells.length * 64 + this.kinds.size; if (n === this.cn && Math.hypot(x - this.cx, z - this.cz) < STEP) return;
+    this.cx = x; this.cz = z; this.cn = n; this.cast = true; const R = REACH + STEP, all = [...this.kinds.values()]; for (const k of all) k.shade?.begin();
+    for (const c of cells) {
+      if (!c.r2 || Math.hypot(c.x - x, c.z - z) > R + 64 || !this.has(c)) continue;
+      for (const p of c.r2.parts as Part2[]) { const q = p.kind.shade; if (!q) continue;
+        for (const i of p.ids) { const o = i * 16, r = p.kind.R * p.size[i]; if (r > 0.12 && Math.hypot(p.M[o + 12] - x, p.M[o + 14] - z) < R + r) q.put(p.M, i, p.id * 1013 + i); } }
+    }
+    for (const k of all) if (k.shade) { k.shade.end([]); for (const m of k.shade.meshes) { m.visible = m.count > 0; m.layers.mask = 0; m.userData.l2Near = true; } }
   }
   /** Which of these cells is drawn here (its file is in), and so not as today. */
   has(c: Reef2Cell): boolean {
@@ -257,15 +288,18 @@ export class Reef2 {
   put(c: Reef2Cell, v: Reef2View) {
     const { planes, eye, zoom, air, sea } = v, ex = eye.x, ey = eye.y, ez = eye.z; let last = '', lastOk = true;
     for (const p of c.r2!.parts!) {
-      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], endsAir = [...ends.slice(0, L), ends[L] / 0.3], S = this.eye.levels(p, size.length);
+      const { kind, M, ids: I, size } = p, from = kind.spec.from!, L = kind.pools.length - 1, ends = [...from.slice(0, L), kind.spec.end ?? 1e8], endsAir = [...ends.slice(0, L), Math.min(NONE, ends[L] / 0.3)], S = this.eye.levels(p, size.length);
       next: for (let q = 0; q < I.length; q++) {
         const i = I[q], o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = size[i], r = kind.R * s + PAD * (kind.spec.sway ? 1 : 0) + 0.02;
         for (let k = 0; k < 6; k++) { const n = planes[k].normal; if (n.x * x + n.y * y + n.z * z + planes[k].constant < -r) continue next; }
         const key = Math.floor(x / SUB) + ',' + Math.floor(z / SUB); if (key !== last) { last = key; lastOk = v.subShows(key); } if (!lastOk) continue;
         const d = Math.hypot(x - ex, y - ey, z - ez) * zoom;
-        // (from the air what lies under the sea is seen through its ripples: the light level from ever so near)
-        const under = air && y + kind.top * s < sea, w = this.k * Math.min(1.5, Math.max(0.55, s)) * (under ? 0.3 : 1);
-        this.eye.each(S, i, d / w, under ? endsAir : ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
+        // (from the air what lies under the sea is seen through its ripples: the light level from near by, though not right before the lens)
+        const under = air && y + kind.top * s < sea, w = this.k * Math.min(1.5, Math.max(0.55, s)) * (under ? 0.85 - 0.55 * Math.min(1, Math.max(0, (d - 5) / 9)) : 1);
+        // (and seen flat from far off it is a line with the sky lying on it: once it covers no more than some points of the picture it goes, each
+        // colony for itself as it comes to that, a dot at a time. A camera on land drew half a million triangles of reef it could not show)
+        let dv = d / w; if (under && d > 25) { const q = 1870 * kind.R * s / d, few = q * q * 0.7 * Math.max(0.004, (ey - sea) * zoom / d) / this.few; if (few < 1.6) dv = Math.max(dv, NONE * Math.pow(few, -1 / 3)); }
+        this.eye.each(S, i, dv, under ? endsAir : ends, (l, into, out) => put(kind.pools[l], p, i, into, out));
       }
     }
   }

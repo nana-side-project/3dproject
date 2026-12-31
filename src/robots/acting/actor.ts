@@ -4,6 +4,7 @@
 //
 //   1 stance  2 feet  3 task or rest  4 load  (help of hips and chest in a reach)  5 gaze  6 face  7 talk, reaction  8 tint
 //   9 springs  character.apply  10 legs, arms, held things
+import { swellAt, waterTopAt } from '../../ocean/air';
 import * as THREE from 'three';
 import { BASE, CH, type Chan, type Character, type Ev, type Ground, type HandGoal, type Host, type Limit, type Parts, type Snap, type Tint, type V3, type Work } from './types';
 import type { Body, Limb } from './rig';
@@ -121,7 +122,8 @@ export class Actor {
     const { body, shown, planter, stance, ch } = this, root = body.root, A = Actor, top = body.top, sc = body.scale;
     // the body runs ahead and behind within a step (Kamemaru's heave), nothing on the whole
     const hv = ch.gait.heave ?? 0; this.heave = hv ? Math.sin((planter.phase - 0.05) * Math.PI * 2) * hv * planter.k : 0;
-    root.position.set(stance.x + Math.sin(stance.head) * this.heave, this.rootY, stance.z + Math.cos(stance.head) * this.heave); root.quaternion.setFromAxisAngle(UP, stance.head);
+    const ride = this.swam ? (swellAt(stance.x, stance.z) - waterTopAt(stance.x, stance.z)) * (1 - clamp(s.under)) * (1 - clamp((s.depth ? waterTopAt(stance.x, stance.z) - this.rootY - 0.3 : 0) / 0.8)) : 0;   // (afloat it rides the swell: near by, the still water's height had it now under, now over the drawn surface)
+    root.position.set(stance.x + Math.sin(stance.head) * this.heave, this.rootY + ride, stance.z + Math.cos(stance.head) * this.heave); root.quaternion.setFromAxisAngle(UP, stance.head);
     ch.apply(shown, body);
     const on = clamp(shown[CH.feet]), tilt = TILT[ch.id] * on; A.q.setFromEuler(Actor.e.set(-planter.pitch.x * tilt, 0, planter.roll.x * tilt, 'YXZ')); top.quaternion.premultiply(A.q);
     top.position.y -= planter.dip(this.loaded) / sc * on;

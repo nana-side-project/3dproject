@@ -15,7 +15,7 @@ What follows from it:
 - The director's pause after a line follows today's camera, as with look off. Whether a bubble is shown, and where, follows the rig: that is the head the viewer sees.
 - The programme decides *whom* to show, as before. The rig decides only from where.
 
-The rig steps aside, and today's camera is on the air, for: the bridge and the sky camera, a resident's own eyes, the opening, a resident in the water, the crab's close-up, and when there is nowhere good to stand. The crab's close-up only while today's lens is within 3 m of a crab that is out, in the open and looking at it, for ten seconds, and then not for 45 s: before, a night with crabs about was mostly today's lens on its way, in a wall or a bush.
+The rig steps aside, and today's camera is on the air, for: the bridge and the sky camera, a resident's own eyes, the opening, a resident off on a crossing, the crab's close-up, and when there is nowhere good to stand. The crab's close-up only while today's lens is within 3 m of a crab that is out, in the open and looking at it, for ten seconds, and then not for 45 s: before, a night with crabs about was mostly today's lens on its way, in a wall or a bush.
 
 ## Where it stands
 
@@ -37,7 +37,7 @@ The resident stands a sixth of the picture away from the middle, with the room o
 
 **At a bench** (`act: 'work'`): just across it (`OVER`: 2.05 m off, 1.2 m up, 50°), past the boards heaped before it, so that body and legs show beside the stump (what the bench hides, `hid`, and a heap across the foot of the picture, `heap`, count against a place). Else nearer (3.5 m, or 2.6 m where a post stands behind that), from 1.45 m up rather than 0.95, and from the working hand's side, so that the hands show over the plank's edge. Not over a roof lower than the lens, and a post that would stand right before the lens counts against a place (0.3 each, 0.9 within 2 m of the lens).
 
-**Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Not while a line is being said, unless it has gone on for 8 s. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. The head turning at work does not move the camera.
+**Changing.** A view is held for 14 s at least, and only a clearly better one takes its place. Not while a line is being said, unless it has gone on for 8 s. Up to 34° round it glides (3.4 s), if nothing is in the way; further round it is a cut (the 30° rule). When the resident is hidden it changes sooner. Its back turned to the lens: 2.5 s, once the view has stood 9 s. A leaf across its face, or one that has rolled onto its back since the cut (as after a dive), is mended after 1.5 s at any age of the view (`amiss`; a leaf after 3 s even while a line is said): the first view of the page may be chosen before the plants' models are there. The head turning at work does not move the camera.
 
 **Moving.** Along with a walker the camera keeps its side of the face, going round at 20° a second at most. It is eased past trunks and posts, and is never inside one.
 
@@ -57,6 +57,33 @@ A real band of sea shows about the house only from some 6 m up, looking to +z. A
 
 **Posts and walls.** A post taller than the lens counts against a place anywhere in the picture as it is held (to 1.3 times the resident's distance), one within 2 m of the lens the most. One that stands only at the very edge is turned out of it: the lens goes up to a fifth of half the picture further round (`slip`). A stone wall across the foot of the picture counts up to 1.5. Between walls (the door) a place 2.5 m off is tried too.
 
+## In the sea
+
+A resident is in the water about a tenth of the day. Today's camera stays over the surface then, and all it shows is a dark back. The rig goes in with it (`cam2Sea` in main.ts, `Wet2` and the `water` world in cam2.ts):
+
+- **Which side.** Under the water when its body is deep enough and the water leaves room for a lens (0.4 m off the floor, 0.52 m and the swell off the surface). Else just over the water. A dive is seen to begin and a rise to end (1.4 s, 2.4 s), then it is a **cut**: the lens never goes through the surface, and never comes within half a metre of it, where the whole picture would be drawn twice (`render/split.ts`).
+- **Where.** Under: 2.5 to 3.8 m off at its own height, 46 to 50°, the horizon level. Afloat: 3 to 4.2 m off, 0.6 to 1 m over the water. The face first; then a reef behind it, none before the lens, open water; for one afloat the shore behind. Not over a bank of sand that hides the swimmer (measured on the floor as drawn, whose triangles stand up to a hand over the smooth ground). One on its back is seen from beside it: straight over its feet there is only its throat. In water too thin for a lens it is seen from over the surface, and `sea2.ts` is told where the swimmers are (`uS2Who`: round the body and round the head of each): what the sea does to its floor's colours (`grown`, the turquoise, the nets of light) would make a flat blue shape of them, without a face.
+- **Corals and rocks** are solids for the rig alone: upright cylinders read once a cell from the drawn instances (`cam2Reef`).
+- **What follows the lens under water**: exposure (at once, at the cut), haze, the water's sound, the bubbles' sound, the resident's lamp, which reef cells are drawn. **What keeps to today's camera**, because the life or its chance hangs on it: birds, meteors, idle chat, the crabs' fear of the lamp (`airToday`, `camToday()`). If you read the camera's height anywhere, choose which of the two you mean.
+- One on the pier or the raft is filmed as on land.
+- One afloat is now drawn riding the swell (`robots/acting/actor.ts`; only the drawing): from near by it was now under, now over the surface.
+
+## Hanging leaves
+
+Blades of the screw pines hang to a resident's chest: the beach's own trees, and the two whose leaves Dot cuts for the sail (`robots/coir-look.ts`: these were the ones across its face; they are in no list of plants, and Dot stands right among them). The blades reach past the cylinder by which a plant is left out of the picture, so one could hang across a face. The rig asks for each good place how much of the face they cover (`src/ocean/hanging.ts`, from the model's own points) and goes round them.
+
+## Camera 07 (the raft)
+
+A pose of its own too (`placing2(…, low)`): 4.6 to 6.4 m off, 1.15 to 2 m up, the sea behind it or beside it, nothing before it. The small plants near it are known only while a camera is near, so it is searched once more then. The pose kept in the browser stays today's. For a dawn or a sunset that today's camera has in its picture and the low one has not, today's is used.
+
+The place is chosen knowing the ferns and broad leaves of the forest's edge (`T.lowPlants`), which are drawn only near a camera and are in no list of plants: chosen before they were there, one stood before the raft. Whatever still hides the raft's length is left out of the picture (`ghostAsk`).
+
+**Dot's bench beside the raft** (residents.ts, `beachBench`) comes when the raft is begun, 4 to 12 m off it. Chosen without it, the lens stood 1.2 and 1.9 m from where Dot works at it, at two of five places tried. So the place is searched again when it stands (`placingRaft2`): the bench and the raft in one picture, Dot's face to the lens, if that is nearly as good a picture as the raft alone; else the raft alone, the lens at least 2.6 m from whoever works at the bench, and neither bench nor worker before the raft. Dot at work there is then in his own camera's picture. By night nobody works there.
+
+## The shore from the sea: tried, and left out
+
+A short look at the shore from the water makes one of the best pictures of the island. As the beginning of a scene it does not serve: from 12 to 27 m out, the search found a view with the scene's own person in it at only 2 of 53 places round the shore (trees, corals, shallow water), so it would hardly ever come; from further off the picture names somebody who is not in it. It wants a camera of its own in the programme (05, the sea: MULTICAM.md), not the rig.
+
 ## Several at once (`scene2.ts`)
 
 Two of today's pictures showed several and none well: the gathering, small, from the house's camera, with backs in it; and the house with nobody to be seen. Both are now looked for as pictures of all who are there. The programme still decides that it is the gathering, or the house, and for how long.
@@ -73,7 +100,7 @@ A far cut through the sky took the whole far shadow square in one frame. Now it 
 
 ## Camera 06 (the house)
 
-With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
+With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 08 and 09 stand as before.
 
 **In to the one at work.** When someone works with its hands near the house, the whole is shown for 6 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. A rest of its hands of up to 12 s, or a step aside, is no end. The programme, the number and the length of the shot stay as they are. The way in is to the best place for it as it works now. So it is whenever a resident's camera comes on the air: not where it stood while it only went by.
 

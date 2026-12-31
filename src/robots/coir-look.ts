@@ -20,6 +20,7 @@ import { draw } from '../science/rng';
 import { WORKSITE_LOOK_FIXTURES, type WorksiteLook } from '../world/worksite-look';
 import { leavesGeo, stripsGeo, scrapGeo, matGeo, mastGeo, SAIL_SIZE } from './sail-look';
 import { pandanusCutGeo } from '../ocean/shore';
+import { leafCells, leafVeil } from '../ocean/hanging';
 
 const SEED = 0x6c6f6f6b;   // 'look'
 const u = (id: string, ...k: string[]) => draw(SEED, id, 'look', ...k);
@@ -308,7 +309,7 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
   const built = quiet('coir-look', () => {
     const group = new THREE.Group(); group.name = 'coir-look'; parent.add(group);
     const mk = (g: THREE.BufferGeometry, t: Tone, far: number) => { const n = g.getAttribute('position').count; if (!g.getAttribute('aTw')) g.setAttribute('aTw', new THREE.Float32BufferAttribute(new Array(n).fill(0), 1)); if (!g.getAttribute('aWv')) g.setAttribute('aWv', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0), 2)); const m = new THREE.InstancedMesh(g, thingMat(t, far), CAP); m.count = 0; m.frustumCulled = false; group.add(m); return m; };
-    const sets: Record<string, THREE.InstancedMesh[]> = {};
+    const sets: Record<string, THREE.InstancedMesh[]> = {}, trees: { m: THREE.InstancedMesh; points: () => { wood: Float32Array; leaf: Float32Array } | null; cells?: ReturnType<typeof leafCells> }[] = [];
     for (const look of ['wet', 'dry']) {
       const dry = look === 'dry';
       sets[`fiber-bundle/${look}`] = [mk(bundleGeo(dry), TONES[`fiber-bundle/${look}`], 0), mk(bundleGeo(dry, true), TONES[`fiber-bundle/${look}`], 1)];
@@ -331,14 +332,17 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
     for (const look of ['cut', 'broken'] as const) sets[`bamboo-mast/${look}`] = [mk(mastGeo(look), TONES[`bamboo-mast/${look}`], -1)];
     // the sail's pandanus: the beach's own shape and light (ocean/shore.ts), one tree cut by stages (the same tree each
     // look: the cut leaves leave their stubs)
-    if (plantMat) for (const look of ['full', 'thinned', 'stripped'] as const) { const m = new THREE.InstancedMesh(pandanusCutGeo(look, 0x61646e), plantMat, 4); m.count = 0; m.frustumCulled = false; group.add(m); sets[`fixture/pandanus-tree/${look}`] = [m]; many(m, { id: 'adan', state: look }); }
+    if (plantMat) for (const look of ['full', 'thinned', 'stripped'] as const) { const m = new THREE.InstancedMesh(pandanusCutGeo(look, 0x61646e), plantMat, 4); m.count = 0; m.frustumCulled = false; group.add(m); sets[`fixture/pandanus-tree/${look}`] = [m]; const M = many(m, { id: 'adan', state: look }); trees.push({ m, points: () => M.points(look) }); }
     sets['fixture/raft'] = [];   // (main draws the raft itself: nothing of the fixture's own here)
     { const logs = mergeGeometries(Array.from({ length: 6 }, (_, k) => { const c = new THREE.CylinderGeometry(0.07, 0.08, 1.4, 7); c.deleteAttribute('uv'); c.rotateZ(Math.PI / 2); c.translate(0, 0.08, -0.35 + k * 0.14); return c; }))!;
       const n = logs.getAttribute('position').count; logs.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3)); logs.setAttribute('aIn', new THREE.Float32BufferAttribute(new Array(n).fill(1), 1));
       sets['lab/raft-logs'] = [mk(logs, TONES['lab/raft-logs'], -1)]; }   // (LAB: a stand-in for main's raft under a test site's)
-    return { group, sets };
+    return { group, sets, trees };
   });
-  const { group, sets } = built;
+  const { group, sets, trees } = built;
+  /** How much of a face at q the sail's trees cover (blades and trunk) for a lens at p: whoever cuts their leaves stands right among them (look 2's camera: ocean/hanging.ts). */
+  const veil = (p: THREE.Vector3Like, q: THREE.Vector3Like) => { let v = 0; for (const t of trees) if (t.m.count) { if (!t.cells) { const s = t.points(); if (!s) continue; const a = new Float32Array(s.wood.length + s.leaf.length); a.set(s.wood); a.set(s.leaf, s.wood.length); t.cells = leafCells(a); }
+    const A = t.m.instanceMatrix.array, l = Array.from({ length: t.m.count }, (_, k) => ({ m: A.slice(k * 16, k * 16 + 16), x: A[k * 16 + 12], y: A[k * 16 + 13], z: A[k * 16 + 14] })); v = Math.max(v, leafVeil(t.cells, l, p, q)); } return v; };
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
   /** Lay out what each worksite has. `where` gives a worksite's spot on the ground ([x, z] and which way it faces);
    *  sites it does not know are not drawn. Drawn: fibre bundles, soaked and beaten husks (each wet or dry), yarn
@@ -434,7 +438,7 @@ export function makeCoirLook(parent: THREE.Group, groundAt: (x: number, z: numbe
       const S = spots(); set(L, (id) => (S[id] ? { x: S[id].x, z: S[id].z, face: S[id].face ?? face, wall: S[id].face !== undefined } : null));   // (a site's own facing: at a wall)
     };
   }
-  return { group, set, follow, counts, sets, tick: () => tick.now() };   // (sets, tick: for look 2, which draws other shapes in these places — robots/things2-table.ts)
+  return { group, set, follow, counts, sets, veil, tick: () => tick.now() };   // (sets, tick: for look 2, which draws other shapes in these places — robots/things2-table.ts)
 }
 
 /** LAB: the test knob's worksite by Dot's home: ?coirlook=wet|dry|bare — main's test data (WORKSITE_LOOK_FIXTURES 'fiber-wet':

@@ -201,43 +201,48 @@ export class Levels {
 }
 export interface Eye { t: number; at: THREE.Vector3; zoom: number; cut: boolean }
 const eyes = new WeakMap<THREE.Camera, Eye>();
-/** One state of a model, in one use, at all its levels. */
+/** One state of a model, in one use, at all its levels. A plant's leaves are in lists apart (crown): a tree close by, whose trunk
+ *  is in the picture and whose crown is all above it, has none of its leaves drawn, and they are nine tenths of it. */
 class Draw {
-  lists: List[] = []; from: number[] = []; to: number[] = []; ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = []; live = false; shade: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }[]; r = 0; c = new THREE.Vector3(); box: THREE.Box3;
+  lists: List[] = []; crown: (List | null)[] = []; cc = new THREE.Vector3(); cr = 0; from: number[] = []; to: number[] = []; ps: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = []; live = false; shade: { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial }[]; r = 0; c = new THREE.Vector3(); box: THREE.Box3;
   constructor(public model: Model, state: string, use: Use, reach: Reach, label: string) {
     const s = model.states[state] ?? (() => { throw Error(`${model.id} has no state ${state}: ${Object.keys(model.states)}`); })();
-    const at = [0, reach.near ?? model.upto.near, reach.mid ?? model.upto.mid], box = this.box = new THREE.Box3();
+    const at = [0, reach.near ?? model.upto.near, reach.mid ?? model.upto.mid], box = this.box = new THREE.Box3(), cb = new THREE.Box3(), leafy = (p: { stuff: Stuff }) => p.stuff.trans > 0, apart = (ps: { stuff: Stuff }[]) => !!use.plant && model.sway && ps.some(leafy) && !ps.every(leafy);
     (['near', 'mid', 'far'] as Lod[]).forEach((l, i) => {
-      if (!s[l].length) return; const q = new List(true); if (this.from.length) this.to[this.to.length - 1] = at[i];
-      for (const p of s[l]) { const mat = stuffMat(p.stuff, use), geo = placed(p); q.add(geo, mat, root!, `${label} ${l}`).userData.decor = true; this.ps.push({ geo, mat }); box.union(geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!)); }
-      this.lists.push(q); this.from.push(this.from.length ? at[i] : 0); this.to.push(reach.end ?? 0);
+      if (!s[l].length) return; const q = new List(true), cw = apart(s[l]) ? new List(true) : null; if (this.from.length) this.to[this.to.length - 1] = at[i];
+      for (const p of s[l]) { const mat = stuffMat(p.stuff, use), geo = placed(p); (cw && leafy(p) ? cw : q).add(geo, mat, root!, `${label} ${l}`).userData.decor = true; this.ps.push({ geo, mat }); const bb = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!); box.union(bb); if (cw && leafy(p)) cb.union(bb); }
+      this.lists.push(q); this.crown.push(cw); this.from.push(this.from.length ? at[i] : 0); this.to.push(reach.end ?? 0);
     });
     const off = model.sway && s.far.length && this.lists.length > 1 ? further(s.far) : null;
     if (off) {
-      const q = new List(true), d = at[2] * OFF; this.to[this.to.length - 1] = d;
-      for (const p of off) { const mat = stuffMat(p.stuff, use); q.add(p.geo, mat, root!, `${label} off`).userData.decor = true; this.ps.push({ geo: p.geo, mat }); }
-      this.lists.push(q); this.from.push(d); this.to.push(reach.end ?? 0);
+      const q = new List(true), cw = apart(off) ? new List(true) : null, d = at[2] * OFF; this.to[this.to.length - 1] = d;
+      for (const p of off) { const mat = stuffMat(p.stuff, use); (cw && leafy(p) ? cw : q).add(p.geo, mat, root!, `${label} off`).userData.decor = true; this.ps.push({ geo: p.geo, mat }); }
+      this.lists.push(q); this.crown.push(cw); this.from.push(d); this.to.push(reach.end ?? 0);
     }
+    if (!cb.isEmpty()) { cb.getCenter(this.cc); this.cr = cb.getSize(new THREE.Vector3()).length() / 2 + 0.05; }
     box.getCenter(this.c); this.r = box.getSize(new THREE.Vector3()).length() / 2 + (model.sway ? 0.05 : 0);
     this.shade = s.shadow.map((p) => ({ geo: placed(p), mat: castStuff(model.sway) }));
     void ready(this.ps).then(() => { this.live = true; });
   }
-  begin() { for (const l of this.lists) l.begin(); }
-  end() { for (const l of this.lists) l.end(); }
+  begin() { for (const l of this.lists) l.begin(); for (const l of this.crown) l?.begin(); }
+  end() { for (const l of this.lists) l.end(); for (const l of this.crown) l?.end(); }
   /** The level for a thing d metres off (through the lens); -1: past where it is drawn. */
   private at(d: number) { const n = this.lists.length - 1; if (this.to[n] && d > this.to[n]) return -1; let l = 0; while (l < n && d >= this.from[l + 1]) l++; return l; }
   /** The same with some slack: what it is drawn at now stays until it is a good way past the border. */
   level(d: number, now: number) { return levelOf(d, now, (q) => this.at(q)); }
   /** At its level; and for the moment it takes, going out at the one before (f: how much of that has passed). */
-  put(l: number, was: number, f: number, M: ArrayLike<number>, o: number, ghost: number) {
-    if (f >= 1) { if (l >= 0) this.lists[l].put(M, o, ghost, 1, 0); return; }
-    if (l >= 0) this.lists[l].put(M, o, ghost, f, 0); if (was >= 0) this.lists[was].put(M, o, ghost, 1, f);
+  put(l: number, was: number, f: number, M: ArrayLike<number>, o: number, ghost: number, leaves = true) {
+    if (f >= 1) { if (l >= 0) this.into(l, M, o, ghost, 1, 0, leaves); return; }
+    if (l >= 0) this.into(l, M, o, ghost, f, 0, leaves); if (was >= 0) this.into(was, M, o, ghost, 1, f, leaves);
   }
-  free() { for (const l of this.lists) l.free(); }
+  private into(l: number, M: ArrayLike<number>, o: number, ghost: number, a: number, b: number, leaves: boolean) { this.lists[l].put(M, o, ghost, a, b); if (leaves) this.crown[l]?.put(M, o, ghost, a, b); }
+  free() { for (const l of this.lists) l.free(); for (const l of this.crown) l?.free(); }
 }
 // (a crown's shadow does not tell its leaves one by one: every second leaf is left out and those that stay are as much
 // larger. A leaf is a small piece joined to nothing else; stems and branches stay whole)
-function fewer(P: Float32Array, I: number[], widest = 0.4) {
+// (one: one in so many is left out)
+function fewer(P: Float32Array, I: number[], widest = 0.4, one = 2) {
+  const larger = one === 2 ? 1.38 : Math.sqrt(one / (one - 1));
   const n = P.length / 3, up = new Int32Array(n).map((_, i) => i), top = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   const spot = new Map<string, number>(); for (let i = 0; i < n; i++) { const k = `${P[i * 3].toFixed(4)},${P[i * 3 + 1].toFixed(4)},${P[i * 3 + 2].toFixed(4)}`, o = spot.get(k); if (o === undefined) spot.set(k, i); else up[top(i)] = top(o); }
   for (let t = 0; t < I.length; t += 3) { const a = top(I[t]); up[top(I[t + 1])] = a; up[top(I[t + 2])] = top(a); }
@@ -245,8 +250,8 @@ function fewer(P: Float32Array, I: number[], widest = 0.4) {
   const wide = (l: number[]) => { let w = 0; for (let j = 0; j < 3; j++) { let a = Infinity, b = -Infinity; for (const i of l) { a = Math.min(a, P[i * 3 + j]); b = Math.max(b, P[i * 3 + j]); } w = Math.max(w, b - a); } return w; };
   const small = [...by].filter(([, l]) => l.length <= 40 && wide(l) < widest); if (small.length < 60) return false;
   const gone = new Set<number>(); small.forEach(([r, l], q) => {
-    if (q & 1) { gone.add(r); return; }
-    for (let j = 0; j < 3; j++) { let m = 0; for (const i of l) m += P[i * 3 + j]; m /= l.length; for (const i of l) P[i * 3 + j] = m + (P[i * 3 + j] - m) * 1.38; }
+    if (q % one === 1) { gone.add(r); return; }
+    for (let j = 0; j < 3; j++) { let m = 0; for (const i of l) m += P[i * 3 + j]; m /= l.length; for (const i of l) P[i * 3 + j] = m + (P[i * 3 + j] - m) * larger; }
   });
   let k = 0; for (let t = 0; t < I.length; t += 3) if (!gone.has(top(I[t]))) { I[k++] = I[t]; I[k++] = I[t + 1]; I[k++] = I[t + 2]; } I.length = k; return true;
 }
@@ -270,9 +275,11 @@ function further(ps: Piece[]): { geo: THREE.BufferGeometry; stuff: Stuff }[] | n
 const leafG = new Map<string, THREE.BufferGeometry>();
 function leafShade(m: Model, state: string): THREE.BufferGeometry | null {
   const key = m.id + '/' + state, had = leafG.get(key); if (had) return had; const ps = m.states[state].mid; if (!ps.length) return null;
-  const gs = ps.map(placed), sway = gs.every((g) => g.getAttribute('_sway')), n = gs.reduce((k, g) => k + g.getAttribute('position').count, 0), P = new Float32Array(n * 3), W = new Uint8Array(n * 4), I: number[] = []; let at = 0;
+  // (its wood from the far level: a trunk and boughs, which is what a shadow shows of it)
+  const wood = m.states[state].far.filter((p) => !(p.stuff.trans > 0)), own = wood.length && ps.some((p) => p.stuff.trans > 0) ? [...ps.filter((p) => p.stuff.trans > 0), ...wood] : ps;
+  const gs = own.map(placed), sway = gs.every((g) => g.getAttribute('_sway')), n = gs.reduce((k, g) => k + g.getAttribute('position').count, 0), P = new Float32Array(n * 3), W = new Uint8Array(n * 4), I: number[] = []; let at = 0;
   for (const g of gs) { const p = g.getAttribute('position'), w = g.getAttribute('_sway'); for (let i = 0; i < p.count; i++) for (let j = 0; j < 4; j++) { if (j < 3) P[(at + i) * 3 + j] = p.getComponent(i, j); if (sway && j < w.itemSize) W[(at + i) * 4 + j] = Math.round(w.getComponent(i, j) * 255); } for (const k of g.index!.array) I.push(at + k); at += p.count; }
-  fewer(P, I);
+  fewer(P, I); if (I.length > 3300) fewer(P, I, 0.6, 3);   // (a tree's: of what is left a third goes as well. Hundreds of them stand round the camera in the forest)
   const g = quietly(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (sway) g.setAttribute('_sway', new THREE.BufferAttribute(W, 4, true)); g.setIndex(I); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }); leafG.set(key, g); return g;
 }
 const placedG = new WeakMap<Piece, THREE.BufferGeometry>();
@@ -379,7 +386,7 @@ const drawFor = (m: Model, state: string, o: ManyOpts) => { const key = keyOf(m,
 const drawLeft = (d: Draw) => { for (const [k, q] of crowdDraws) if (q.draw === d) { if (--q.users > 0) stale.add(d); else { crowdDraws.delete(k); stale.delete(d); d.free(); } } };
 const CELL_P = 0.02, sampled = new WeakMap<Draw, { wood: Float32Array; leaf: Float32Array }>();
 function pointsOf(d: Draw) {
-  let o = sampled.get(d); if (o) return o; const out = [[], []] as number[][], had = [new Set<number>(), new Set<number>()], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), near = new Set(d.lists[0]?.meshes.map((m) => m.geometry) ?? []);
+  let o = sampled.get(d); if (o) return o; const out = [[], []] as number[][], had = [new Set<number>(), new Set<number>()], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), near = new Set([...(d.lists[0]?.meshes ?? []), ...(d.crown[0]?.meshes ?? [])].map((m) => m.geometry));
   for (const q of d.ps) { if (!near.has(q.geo)) continue; const P = q.geo.attributes.position, I = q.geo.index, leaf = (q.mat as THREE.ShaderMaterial).uniforms?.uM2?.value.z > 0 ? 1 : 0; if (!I) continue;
     const put = (x: number, y: number, z: number) => { const k = (Math.round(x / CELL_P) + 512) * 1048576 + (Math.round(y / CELL_P) + 512) * 1024 + Math.round(z / CELL_P) + 512; if (had[leaf].has(k)) return; had[leaf].add(k); out[leaf].push(x, y, z); };
     for (let i = 0; i < I.count; i += 3) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)); c.fromBufferAttribute(P, I.getX(i + 2)); const n = Math.min(24, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / CELL_P));
@@ -454,6 +461,8 @@ export class Many {
       for (const i of c.is) {
         _s.center.set(M[i * 3], M[i * 3 + 1], M[i * 3 + 2]); _s.radius = this.size[i]; if (!f.intersectsSphere(_s)) continue;
         const p = this.parts[this.of[i]], o = this.idx[i] * 16, x = p.mat[o + 12] - e.x, y = p.mat[o + 13] - e.y, z = p.mat[o + 14] - e.z; want[i] = lod.step(i, p.draw, Math.sqrt(x * x + y * y + z * z) * zoom, v) + 2;
+        // (its crown, by itself: is any of it in the picture?)
+        const d = p.draw; if (d.cr && want[i] > 1) { const W = p.mat; _s.center.copy(d.cc).applyMatrix4(_m.fromArray(W, o)); _s.radius = (this.size[i] - 0.4) / d.r * d.cr + 0.4; if (!f.intersectsSphere(_s)) want[i] |= 32; }
         if (v.t - this.born < FADE_MS && lod.t0[i] < this.born) { lod.was[i] = -1; lod.t0[i] = this.born; lod.busy = true; }
       }
     }
@@ -466,7 +475,7 @@ export class Many {
   /** @internal */
   lay(hot: Set<Draw>, v: Eye) {
     if (!this.shown || !this.lod) return; const lod = this.lod, want = this.code, stand = standFor(this.old);
-    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]], g = this.o.plant && stand ? stand.col[i] : 0; if (g < 1 && hot.has(p.draw)) p.draw.put(lod.lv[i], lod.was[i], lod.how(i, v), p.mat, this.idx[i] * 16, g); }   // (1: seen through altogether, ocean/ghost.ts)
+    for (let i = 0; i < this.n; i++) if (want[i]) { const p = this.parts[this.of[i]], g = this.o.plant && stand ? stand.col[i] : 0; if (g < 1 && hot.has(p.draw)) p.draw.put(lod.lv[i], lod.was[i], lod.how(i, v), p.mat, this.idx[i] * 16, g, !(want[i] & 32)); }   // (1: seen through altogether, ocean/ghost.ts)
   }
   /** What instance i casts its shadow with far off, for whoever keeps the far shadows' list (light2.ts look2Far); null: today's. */
   caster(name: string) { if (!this.shown) return null; const p = this.parts.find((q) => q.name === name); return p?.draw.shade[0] ?? null; }

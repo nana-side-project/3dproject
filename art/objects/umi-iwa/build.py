@@ -67,7 +67,7 @@ def laid(q,seed,k=.92):
 def build(o):
     for st in o.states:
         P,F,c=rock(st); o.shape(st,'near'); full=wear(add(st+'_full',P,F,'reefrock',uv=P[:,:2],col=c,smooth=180),edge=.35,dirt=.45,grain=.05,seed=3); lim=o.spec['states'][st]['triangles']
-        for l in('near','mid','far','shadow'): o.shape(st,l); laid(lighter(full,min(lim.get(l,o.spec["triangles"][l]),1240)-1,f'{st}_{l}',smooth=180),len(st)+ord(st[-1]))
+        for l in('near','mid','far','shadow'): o.shape(st,l); laid(lighter(full,min(lim.get(l,o.spec["triangles"][l]),3600)-1,f'{st}_{l}',smooth=180),len(st)+ord(st[-1]))
         bpy.data.objects.remove(full); F0=o.frozen(st)
         o.fit(st); tuck(o,st); v,f=old(st); r=[]
         for l in('near','mid','far'):
