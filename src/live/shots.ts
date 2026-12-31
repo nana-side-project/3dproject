@@ -51,8 +51,8 @@ export interface Stand {
   /** One that goes along with a body on its way: where the lens is now (each frame on the air, before `aim`). */ move?(dt: number): V;
 }
 export const GOOD = 0.3;
-/** Looks for the places of some sizes: one step at a time, each `yield` a moment to stop. Null: none. */
-export interface Maker { sizes: readonly Size[]; find(s: Shot, w: FilmWorld): Generator<undefined, Stand | null> }
+/** Looks for the places of some sizes: one step at a time, each `yield` a moment to stop ('wait': no more this frame). Null: none. */
+export interface Maker { sizes: readonly Size[]; find(s: Shot, w: FilmWorld): Generator<undefined | 'wait', Stand | null> }
 
 export type Answer = { state: 'looking' } | { state: 'none' } | { state: 'good'; score: number };
 export interface OnAir { shot: Shot; /** s on the air (the sky before it not counted) */ age: number; /** s since it was last good */ lost: number }

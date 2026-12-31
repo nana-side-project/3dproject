@@ -27,11 +27,13 @@ export function boxesOf(id: string, actor: any): Box[] {
   return out;
 }
 /** Whether the line a → b goes through it, but for its last `spare` m. */
-export function hits(k: Box, a: V, b: V, spare = 0): boolean {
+export const hits = (k: Box, a: V, b: V, spare = 0) => enters(k, a, b, spare) >= 0;
+/** How far along a → b (0..1) the line comes into it; −1: not at all. */
+export function enters(k: Box, a: V, b: V, spare = 0): number {
   const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); let t0 = 0, t1 = 1 - spare / Math.max(L, spare + 1e-3);
   for (const n of [k.x, k.y, k.z]) {
     const q = n.x * n.x + n.y * n.y + n.z * n.z || 1e-9, o = ((a.x - k.c.x) * n.x + (a.y - k.c.y) * n.y + (a.z - k.c.z) * n.z) / q, d = ((b.x - a.x) * n.x + (b.y - a.y) * n.y + (b.z - a.z) * n.z) / q;
-    if (Math.abs(d) < 1e-9) { if (Math.abs(o) > 1) return false; continue; } const p = (-1 - o) / d, r = (1 - o) / d; t0 = Math.max(t0, Math.min(p, r)); t1 = Math.min(t1, Math.max(p, r)); if (t0 >= t1) return false;
+    if (Math.abs(d) < 1e-9) { if (Math.abs(o) > 1) return -1; continue; } const p = (-1 - o) / d, r = (1 - o) / d; t0 = Math.max(t0, Math.min(p, r)); t1 = Math.min(t1, Math.max(p, r)); if (t0 >= t1) return -1;
   }
-  return true;
+  return t0;
 }
