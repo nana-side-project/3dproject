@@ -11,6 +11,7 @@
 //   rests      all at rest: not residents in turn by the clock, no picture over 2 minutes
 //   island     no island picture without a join; one wished for does come
 //   ponder     a moment's thought by habit starts no picture
+//   empty      a lens that has found nothing yet: it waits, and takes the first there is
 //   blind      nothing drawn ahead of its time (task.data.prey) and no chance (Math.random)
 // Usage: npx tsx scripts/story-check.ts
 import fs from 'node:fs'; import path from 'node:path';
@@ -80,6 +81,11 @@ const key = (s: Shot) => `${s.size} ${s.who ?? s.id}`, all: ReturnType<typeof pi
 { // ---- a dive: what it will bring is not known; and a lens with few good places
   const I = island({ good: (s) => s.size === 'figure' || s.size === 'place' }); I.rakko.wet = true; for (let i = 0; i < 6; i++) { I.task(I.rakko, 'forage', 60 + i % 2, 0, 40, { patch: 'p', prey: i === 5 ? 'crab' : null }); I.rakko.task.stays = true; I.run(60); }
   row(I.air.some((q) => q.s.who === 'rakko'), `blind: six dives, ${(I.air.filter((q) => q.s.who === 'rakko').length / 10).toFixed(0)} s with them`); all.push(pics(I.air));
+}
+{ // ---- a lens that finds nothing yet, though a deed is begun; and one that loses all its places for a while
+  let ok = true, now = () => 0; const I = island({ good: () => now() > 100 && !(now() > 160 && now() < 190) }); now = I.now; I.task(I.dot, 'craft', 10, 0, 30);
+  try { I.run(300, () => { if (I.now() > 140 && I.now() < 140.1) I.task(I.dot, 'craft', 20, 0, 20); }); } catch (e) { ok = false; console.log(String(e)); }
+  const first = I.air[0]?.t ?? 1e9; row(ok && first < 101.5, `empty: nothing found for 100 s, a deed gone by, then something after ${(first - 100).toFixed(1)} s`);
 }
 // ---- over all of it
 let same = 0, abab = 0, short = 0, n = 0; for (const p of all) p.forEach((q, i) => { n++; const k = (j: number) => p[j] && key(p[j].s); if (i && k(i) === k(i - 1)) same++; if (i > 2 && k(i) === k(i - 2) && k(i - 1) === k(i - 3)) abab++; if (i < p.length - 1 && q.b - q.a < 3.8) short++; });
