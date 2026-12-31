@@ -3,7 +3,7 @@
 //
 //  Four ways to stand, each looked for by what would be in the picture (`Eye`: the frame in squares — sky, sea, sand, crowns,
 //  how far off each lies, where the sun is and whether it is open):
-//    isle    from offshore, 45–110 m up: ALL of the island, sea before it, the horizon behind
+//    isle    from offshore, 25–75 m up: ALL of the island, sea before it, the horizon behind
 //    ridge   just over the crowns, 8–20 m over the ground: wood below, the shore, the sea to the horizon
 //    beach   at eye height on the sand: the trees at one side, the open sea at the other
 //    low     a man's height over the sea, off the beach: the shore and its trees against the sky
@@ -159,12 +159,12 @@ function* isle(id: string, W: World2, f: FilmWorld): Generator<undefined, Stand 
       for (const c of C) { const t = turn(b0, bearing(c.x - ex, c.z - ez)); if (Math.abs(t) > 1.3) { l = -9; r = 9; } l = Math.min(l, t); r = Math.max(r, t); near = Math.min(near, away(c, { x: ex, z: ez })); }
       yaw = b0 - (l + r) / 2; if (near > 130 && Math.tan((r - l) / 2) / hw < 0.8) hi = d; else lo = d; if (i === 8) d = hi; }
     const ex = cx + Math.sin(a) * d, ez = cz + Math.cos(a) * d; if (d > 2000 || W.h(ex, ez) > -0.5) continue;
-    for (const up of [48, 70, 95]) {
+    for (const up of low > 0.5 ? [24, 36, 52] : [34, 50, 72]) {   // (low enough for its wood to stand up as a wood: from high over it, it was a green mat)
       yield; const e = { x: ex, y: up, z: ez }, th = Math.tan(fov * rad / 2), v = low * (1 - 0.6 * +night) > 0.5 ? 0.04 : 0.24;
       // (the near shore's foot above the picture's, the island a band and not a line)
       const foot = v - Math.tan(Math.atan(up / Math.max(near, 60))) / th, back = v - up / (d + (d - near)) / th, deep = back - foot; if (foot < -0.86) continue;
       const mine = home ? smooth(-0.2, 0.9, Math.cos(turn(a, Math.atan2(home.x - cx, home.z - cz)))) : 0, sun = lit(f, yaw, fov, null);
-      const score = 0.3 + (0.34 + 0.1 * low) * sun * (night ? 0.7 : 1) + (0.12 + (night ? 0.5 : 0.12 * (1 - low))) * mine + 0.2 * within(deep, 0.16, 0.4, 0.2) + 0.1 * within(foot, -0.62, -0.3, 0.3) - 0.00008 * d, k = score * (0.55 + 0.45 * fresh('isle', e, yaw, 700));
+      const score = 0.3 + (0.34 + 0.1 * low) * sun * (night ? 0.7 : 1) + (0.12 + (night ? 0.5 : 0.12 * (1 - low))) * mine + 0.2 * within(deep, low > 0.5 ? 0.06 : 0.12, 0.3, 0.1) + 0.1 * within(foot, -0.62, -0.3, 0.3) - 0.00008 * d, k = score * (0.55 + 0.45 * fresh('isle', e, yaw, 700));
       if (!best || k > best.score) best = stand('isle', id, f, e, yaw, fov, v, k);
     }
   }

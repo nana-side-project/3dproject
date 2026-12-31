@@ -29,7 +29,7 @@ export interface Thread {
   stake: number; tries: number; /** another way than last time, after it had failed */ changed: boolean;
   seen: { place: boolean; face: boolean; object: boolean; deed: boolean; outcome: boolean; after: boolean };
 }
-export interface StoryCtx extends DirectorCtx { film: { lens: Lens; sky: Sky; world: Pick<FilmWorld, 'clockMs' | 'look'> & Partial<Pick<FilmWorld, 'eye'>> } }
+export interface StoryCtx extends DirectorCtx { film: { lens: Lens; sky: Sky; world: Pick<FilmWorld, 'clockMs' | 'look'> & Partial<Pick<FilmWorld, 'eye' | 'world'>> } }
 /** Each cut, for the checks and the log. */
 export interface Cut { at: number; thread: string; phase: Phase | 'sky'; size: string; who: string; due: number; join: string; why: string }
 /** Each deed taken up, and how that ended: whole; in vain (nobody came); broken off, by what; let go for a weightier one before its time. */
@@ -54,7 +54,7 @@ const HANGS: [RegExp, RegExp][] = [[/tide|sea|wave|swell|low|beach/, /^(find|foo
 
 interface T extends Thread {
   r: any; kind: string; /** the deed: a new one, a new key */ key: any; dur: number; site: string;
-  /** when it was last on the air, came to its answer, was let go */ on: number; came: number; off: number;
+  /** when it was last on the air, came to its answer, was let go */ on: number; came: number; off: number; /** when a deed of it was last seen whole */ whole: number;
   /** which pictures of this visit, of this way, have been shown */ had: Set<string>; way: Set<string>;
   /** when each of its pictures was last shown; what it was at before */ ago: Record<string, number>; sites: string[];
   failed: boolean; took: Deed | null; danger: boolean;
@@ -70,14 +70,14 @@ export function wayPoint(r: any, m: number): { x: number; z: number } | null {
   const k = r.task; if (!k || k.arrived) return null; let x = r.pos.x, z = r.pos.z; const P: [number, number][] = r.path?.pts?.length ? r.path.pts : [[k.x, k.z]];
   for (const [a, b] of P) { const l = Math.hypot(a - x, b - z); if (l >= m && l > 0) return { x: x + (a - x) * m / l, z: z + (b - z) * m / l }; m -= l; x = a; z = b; } return null;
 }
-/** The matter r is in the middle of, as it stands (null: away at sea). */
-export function threadOf(r: any): Omit<Thread, 'tries' | 'changed' | 'seen'> | null {
+/** The matter r is in the middle of, as it stands (null: away at sea). goes: how fast on the whole of its way (m/s; 0: not known). */
+export function threadOf(r: any, goes = 0): Omit<Thread, 'tries' | 'changed' | 'seen'> | null {
   const k = r.task, kind: string = k?.kind ?? '', up = awake(r); if (!up && kind === 'voyage') return null;
   const at = k ? { x: k.x, y: r.pos.y, z: k.z, r: 1.5 } : null, one = [r.id]; if (!up) return { id: `rest:${r.id}`, who: one, about: at, phase: 'rest', due: 1e9, to: 0, deed: false, stake: 0.05 };
   // (two talking: as long as there are lines left)
   if (r.talk) { const b = r.talk.a === r ? r.talk.b : r.talk.a, left = 4 * Math.max(1, (r.talk.lines?.length ?? 2) - (r.talk.i ?? 0)); return { id: `friend:${[r.id, b.id].sort().join('+')}`, who: [r.id, b.id], about: at, phase: 'try', due: left, to: 0, deed: true, stake: STAKE.friend }; }
   if (kind === 'fire' && k.arrived) return { id: 'fire:all', who: one, about: at, phase: 'rest', due: 1e9, to: 0, deed: false, stake: STAKE.fire };
-  const after = kind === 'after' || kind === 'review', of = OF[after ? k.data?.of ?? 'place' : kind] ?? (k ? 'work' : 'rest'), speed = Math.max(0.1, (r.wet && r.sp?.swimSpeed) || r.sp?.speed || 0.5);
+  const after = kind === 'after' || kind === 'review', of = OF[after ? k.data?.of ?? 'place' : kind] ?? (k ? 'work' : 'rest'), speed = goes || Math.max(0.1, (r.wet && r.sp?.swimSpeed) || r.sp?.speed || 0.5);
   const to = k && !k.arrived ? wayLeft(r) / speed : 0, left = k ? Math.max(0, k.dur - (k.arrived ? k.t : 0)) : 1e9, long = !!k && k.dur > LONG_S, deed = !!k && !after && of !== 'rest' && kind !== 'eat' && !long;
   // (what is eaten is what came of the dive)
   const phase: Phase = after || (kind === 'eat' && k.t < 14) ? 'after' : of === 'rest' || of === 'body' || kind === 'eat' ? 'rest' : !k.arrived ? 'go' : long ? 'rest' : left > 1.5 ? 'try' : 'outcome';
@@ -91,17 +91,24 @@ export function makeStory(ctx: StoryCtx) {
   const none = () => ({ place: false, face: false, object: false, deed: false, outcome: false, after: false }), dist = (a: V, b: V) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
   /* ---- what is going on ---- */
+  /** How fast it comes nearer on the whole of its way (m/s; 0: not known): some of it in the water and some of it on land, which one that swims well does at a third of that. */
+  const paces: Record<string, { k: any; at: number; v: number }> = {};
+  function pace(r: any): number {
+    const k = r.task, h = world.world?.()?.h, a = r.sp?.speed || 0.5, b = r.sp?.swimSpeed || a; if (!k || k.arrived || r.talk || !h || b === a) { delete paces[r.id]; return 0; } const was = paces[r.id]; if (was?.k === k && t - was.at < 4) return was.v;
+    let x = r.pos.x, z = r.pos.z, m = 0, s = 0; for (const [u, w] of (r.path?.pts?.length ? r.path.pts : [[k.x, k.z]]) as [number, number][]) { const l = Math.hypot(u - x, w - z), n = Math.max(1, Math.ceil(l / 3)); for (let i = 0; i < n; i++) { const c = (i + 0.5) / n; s += l / n / (h(x + (u - x) * c, z + (w - z) * c) > -0.15 ? a : b); } m += l; x = u; z = w; }
+    const v = s > 0 ? m / s : 0; paces[r.id] = { k, at: t, v }; return v;
+  }
   function read(R: any) {
     list = R.list; const live = new Set<string>();
     for (const r of list) {
       const k = r.task, had = now.get(r.id);
       // (a moment's thought between two things is part of neither: as it was)
       if (k?.kind === 'ponder' && had && !r.talk) { if (had.deed) end(had, r); had.phase = t - had.came < AFTER_S ? 'after' : 'rest'; had.deed = false; had.due = 1e9; had.key = null; live.add(had.id); continue; }
-      const n = threadOf(r); if (!n) { if (had) end(had, r); now.delete(r.id); continue; }
+      const n = threadOf(r, pace(r)); if (!n) { if (had) end(had, r); now.delete(r.id); continue; }
       // (a deed just done: what came of it is its own still, for a breath, whatever it turns to)
       if (had && n.id !== had.id && n.phase !== 'after' && had.kind !== 'talk' && !r.talk && !(n.deed && n.to < 4) && OF[k?.kind] !== 'body') { if (had.deed) end(had, r); if (t - had.came < AFTER_S) { had.phase = 'after'; had.deed = false; had.due = AFTER_S - (t - had.came); live.add(had.id); continue; } }
       const key = r.talk ?? (k?.kind === 'approach' ? `approach ${k.data}` : n.id === 'fire:all' ? 'fire' : k), old = all.get(n.id); if (had && (had.id !== n.id || had.key !== key)) end(had, r);
-      const q: T = old ?? { ...n, r, kind: '', key: null, dur: 0, site: '', tries: 0, changed: false, seen: none(), on: -1e9, came: -1e9, off: -1e9, had: new Set(), way: new Set(), ago: {}, sites: [], failed: false, took: null, danger: false, mid: null };
+      const q: T = old ?? { ...n, r, kind: '', key: null, dur: 0, site: '', tries: 0, changed: false, seen: none(), on: -1e9, came: -1e9, off: -1e9, whole: -1e9, had: new Set(), way: new Set(), ago: {}, sites: [], failed: false, took: null, danger: false, mid: null };
       if (n.id === 'fire:all' && live.has(n.id)) { if (!q.who.includes(r.id)) q.who.push(r.id); now.set(r.id, q); continue; }
       if (n.phase !== 'after' && key !== q.key) {   // (something new: the same again, or, after it had failed, another way)
         const site = k ? `${k.kind} ${k.data?.patch ?? ''}` : '', near = !!q.about && !!n.about && Math.hypot(q.about.x - n.about.x, q.about.z - n.about.z) < 12, chain = n.id[0] !== 'w' && q.sites.includes(site) && t - q.came < 200 && !!q.about && !!n.about && Math.hypot(q.about.x - n.about.x, q.about.z - n.about.z) < 40, again = site === q.site && near && t - q.came < 200 || chain;
@@ -137,13 +144,15 @@ export function makeStory(ctx: StoryCtx) {
   /* ---- what comes next ---- */
   const done = (id: string) => { const q = all.get(id); return !q || !active(q) || q.off > t - 60 || q.phase === 'rest' || q.to > 90; };
   const may = (q: T) => pair.includes(q.id) || pair.length < 2 || pair.some(done);
+  /** What it weighs against another deed at the same time: one taken up already, and the matter that has just been followed to an answer, which now goes on, before a new one. */
+  const goesOn = (q: T) => weight(q) * (q.took ? 1.5 : 1) * (t - q.whole < 240 ? (t - q.on < 90 ? 3 : 1.8) : 1);
   /** The deeds to come that can be seen whole: of two that clash the weightier one, two threads at most. The first of them. */
   function plan(): T | null {
-    const l = [...new Set(now.values())].filter((q) => q.deed && q.phase === 'go' && q.to < SOON_S && q.off < t - 60 && !stale(q) && may(q) && (q.kind !== 'tell' && q.kind !== 'approach' || q.to < 45)).sort((a, b) => weight(b) * (b.took ? 1.5 : 1) - weight(a) * (a.took ? 1.5 : 1)), keep: T[] = [];
+    const l = [...new Set(now.values())].filter((q) => q.deed && q.phase === 'go' && q.to < SOON_S && q.off < t - 60 && !stale(q) && may(q) && (q.kind !== 'tell' && q.kind !== 'approach' || q.to < 45)).sort((a, b) => goesOn(b) - goesOn(a)), keep: T[] = [];
     for (const q of l) { const a = q.to - LOCK_S, b = q.due + AFTER_S; if (keep.every((p) => b < p.to - LOCK_S + 4 || a > p.due + AFTER_S - 4)) keep.push(q); else if (q.took && !q.took.how) close(q, 'let go', keep[0].id); }
     return keep.sort((a, b) => a.to - b.to)[0] ?? null;
   }
-  function close(q: T, how: Deed['how'], by = '') { if (q.took && !q.took.how) { q.took.how = how; q.took.by = by; q.took.end = world.clockMs(); } }
+  function close(q: T, how: Deed['how'], by = '') { if (q.took && !q.took.how) { if (how === 'whole') q.whole = t; q.took.how = how; q.took.by = by; q.took.end = world.clockMs(); } }
   function take(q: T) { if (q.took || !q.deed || q.kind === 'talk') return; q.took = { who: q.r.id, kind: q.kind, x: q.about?.x ?? 0, z: q.about?.z ?? 0, at: world.clockMs(), to: Math.round(q.to), late: q.to < 1 }; deeds.push(q.took); if (deeds.length > 2000) deeds.shift(); }
   function turnTo(q: T) {
     if (q === lead) return; if (lead?.took && !lead.took.how && locked(lead)) close(lead, 'broken', q.id);
@@ -250,10 +259,11 @@ export function makeStory(ctx: StoryCtx) {
     if (L < 8) { if (S!.size === 'face' || S!.size === 'seen') go(['arrives', 'goes', 'hands'], 'for the answer'); return; }
     // (the face is kept for the answer from some while before it. The whole of it, its hands, its face, what it has under them; each the one not seen the longest, and the whole from another side when it comes round to it)
     const turned = moved(r), ago = (n: View) => q.ago[n] ?? -1, turns = (l: View[]) => l.filter((n) => n !== 'face' || L > 24).sort((a, b) => ago(a) - ago(b)); if (turned && age >= 4 && L > 12 && (S!.size === 'figure' || S!.size === 'face') && go(['sees'], 'its gaze')) return;
-    const most = S!.size === 'figure' || S!.size === 'place' ? (q.had.has('hands') && age < WORK_S ? WORK_S : 8) : S!.size === 'hands' ? S!.max - 3 : S!.size === 'face' ? 6 : 4; if (age < most && L > 11) return;
+    const most = S!.size === 'figure' || S!.size === 'place' ? (v.hands && ago('hands') < 0 && lens.answer(v.hands.id).state === 'good' ? 5 : q.had.has('hands') && age < WORK_S ? WORK_S : 8) : S!.size === 'hands' ? S!.max - 3 : S!.size === 'face' ? 6 : 4; if (age < most && L > 11) return;
     if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? ['hands'] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
     if (S!.size === 'hands') { go(turns(['face', 'goes']), 'at it'); return; } if (S!.size === 'face') { go(turns(['hands', 'target', 'goes']), 'at it'); return; }
-    if (S!.size === 'seen') { go(turns(['hands', 'goes', 'arrives']), 'at it'); return; } go(turns(['hands', 'face', 'target']), 'at it');
+    if (S!.size === 'seen') { go(turns(['hands', 'goes', 'arrives']), 'at it'); return; }
+    if (v.hands && age < WORK_S && turns(['hands', 'face'])[0] === 'hands' && lens.answer(v.hands.id).state === 'looking') return; go(turns(['hands', 'face', 'target']), 'at it');   // (hands move: they take a few seconds to find a place for)
   }
   /** Two talking: the one who speaks, the one who hears it. */
   function talk(q: T, ripe: boolean) {
