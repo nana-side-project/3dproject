@@ -21,6 +21,7 @@ import { LOOK2 } from '../render/look';
 import { statusEn, firstEn, asLine, FIXED_EN, NAMES_EN } from './en';
 import { captionSender } from './captions';
 import { makeDirector, awake } from './director';
+import { makeStory, type StoryCtx } from './story';
 import { chapter1 } from '../world/chapter1';
 import { chapter2 } from '../world/chapter2';
 import { chapterView, startCard, endCard, goneCard, chapter2View, startCard2, endCard2, chapterShown, stagesDone } from './chapter-line';
@@ -58,6 +59,8 @@ export interface LiveCtx {
   sun?(ms: number): { rise: number; set: number };
   /** A camera's timed sight in its time now, and the camera for it (main.ts: 07 the beach, or 13 above the island). */
   sight?(): { id: SightId; key: string; subj: any } | null;
+  /** ?film=1: the lens, the island's pictures and the world the storyteller asks (story.ts in the director's place). */
+  film?: StoryCtx['film'];
   /** How a timed sight ended — its time done, cut in on (by what), or never on air in its time (for the log: ?rehearsal). */
   sightEnd?(id: string, how: 'done' | 'cut' | 'missed', why: string): void;
 }
@@ -249,12 +252,14 @@ export function makeLive(ctx: LiveCtx) {
     band.classList.toggle('dim', [cb, pb].some((b) => b?.place && !b.el.classList.contains('off') && overlaps(b.place, bandR)));
   }
 
-  const director = makeDirector({ residents: ctx.residents, watched: ctx.watched, watch: ctx.watch, cam: ctx.cam, speaking: () => talking, visible: ctx.visible, skip: ctx.skip, places: ctx.places, sight: ctx.sight, sightEnd: ctx.sightEnd });
+  const seesTo = { residents: ctx.residents, watched: ctx.watched, watch: ctx.watch, cam: ctx.cam, speaking: () => talking, visible: ctx.visible, skip: ctx.skip, places: ctx.places, sight: ctx.sight, sightEnd: ctx.sightEnd };
+  const story = ctx.film ? makeStory({ ...seesTo, film: ctx.film }) : null, director = story ?? makeDirector(seesTo); if (story) root.classList.add('film');
   function update(dt: number) {
     const R = ctx.residents();
     if (!R) return;
     director.tick(dt);   // (whom the drone follows: director.ts)
     const r = ctx.watched();
+    if (story) root.classList.toggle('named', story.nameOn());   // (?film=1: a name for a few seconds as a matter is taken up, and no more of the band: live.css)
     talkTick(R, r, dt);   // (every frame: a line begins and ends with the voice; a bubble follows its head)
     // (the sky between two places: no band on it; the next one's band comes in after it, as for another one followed)
     if (ctx.bridging?.()) { band.classList.add('off'); shownFor = ''; }
@@ -463,5 +468,5 @@ export function makeLive(ctx: LiveCtx) {
 
   /** A try's result, for the trials' screen (PROGRAM.md §1): the drone goes to the one whose try it was (rank 1). */
   const trial = (r: any, outcome: string, text: string) => director.trial(r, outcome, text);
-  return { update: (dt: number) => { update(dt); cardTick(dt); cueTick(); }, sample, haze, event, trial, talking: () => talking };
+  return { update: (dt: number) => { update(dt); cardTick(dt); cueTick(); }, sample, haze, event, trial, talking: () => talking, story };
 }
