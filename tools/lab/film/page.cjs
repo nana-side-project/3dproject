@@ -64,7 +64,7 @@ function inPage({ seed, text, fast }) {
     told, jst, clock: () => s.clock.ms,
     /** The life alone, on to `ms`; watch(R): asked every half second, what it returns is kept. */
     async ahead(ms, log) { const cam = s.drone.pos; let out = []; let was = {}; while (s.clock.ms < ms - 1) { const n = Math.min(120, Math.round((ms - s.clock.ms) / 500)); if (n < 1) break; let t = s.clock.ms; for (let k = 0; k < n; k++) { nowMs = t += 500; R().update(0.5, t, cam); await null; await null; if (log) for (const r of R().list) { const key = [r.task?.kind, r.task?.arrived ? 1 : 0, r.holding, r.act === 'sleep'].join(); if (key !== was[r.id]) { was[r.id] = key; out.push([jst(t), r.id, r.task?.kind ?? '-', r.task?.arrived ? 1 : 0, r.holding || '', r2(r.pos.x), r2(r.pos.z), r.task?.data?.of ?? '', r.stats.built]); } } }
-      nowMs = 0; G.pass(n * 500 - 1); if (!s.clock.live) s.clock.ms += n * 500 - 1; await G.step(1); }
+      nowMs = 0; G.pass(n * 500 - 1); if (!s.clock.live) s.clock.ms += n * 500 - 1; await G.step(1); await s.film.weather(); }   // (the page asks for the weather by its own seconds, which here are few)
       s.sky2?.reset(); return out; },   // (its weather eased by the page's own seconds, of which there were few: taken as it is now)
     /** One frame of the film: its second half painted if asked. Returns what is on it. */
     async frame(paint) {
