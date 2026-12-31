@@ -25,7 +25,7 @@ interface World {
 const KINDS = ['ne-a', 'ne-b', 'eda', 'marota', 'kuzu', 'a', 'b', 'c'] as const; type Kind = (typeof KINDS)[number];
 const BARK = new THREE.Color(0.76, 0.76, 0.74);   // (as dark as the trunks' feet in the shade: render/models2-mat.ts M_FOOT)
 const opts = (k: Kind): ManyOpts => (k.length === 1 ? { id: 'shitakusa', state: k, plant: true, mid: 40, end: 40 } : { id: 'rinsho', state: k, tint: BARK, shadow: false, near: k === 'marota' ? 8 : 6.5, mid: 30, end: k[0] === 'n' ? 24 : 30 });   // (a, b, c: with the forest's own, ocean/forest.ts)
-const C = 16, R = 34, MAP = 72;   // (m: a square's side; how far off they are laid out; how far the camera may go from the map's middle)
+const C = 16, R = 53, MAP = 72;   // (m: a square's side; how far off they are laid out: as far as a fern is drawn through a lens of 40 degrees, 47, and the five the camera goes till they are laid out anew — nearer, and one stood there at once, whole; how far the camera may go from the map's middle)
 /** Where they come and go: the house, the hut in the west, the shell heap, the two far shores, the grove where they fell (as render/open2.ts and the residents' own days have it). */
 const HOUSE: P2 = [52, -152], WAYS: P2[][] = [[HOUSE, [-20, -196], [-117, -290]], [[-104, -300], [-88, -380], [-72, -430]], [HOUSE, [6, -260], [-36, -368], [-72, -428]], [[-36, -368], [20, -468], [66, -502]], [HOUSE, [150, -40], [333, 66]], [HOUSE, [220, -220], [405, -285]]];
 type P2 = [number, number];
