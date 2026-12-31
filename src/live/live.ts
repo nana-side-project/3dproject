@@ -22,6 +22,7 @@ import { statusEn, firstEn, asLine, FIXED_EN, NAMES_EN } from './en';
 import { captionSender } from './captions';
 import { makeDirector, awake } from './director';
 import { makeStory, type StoryCtx } from './story';
+import { skyShot } from './shots';
 import { chapter1 } from '../world/chapter1';
 import { chapter2 } from '../world/chapter2';
 import { chapterView, startCard, endCard, goneCard, chapter2View, startCard2, endCard2, chapterShown, stagesDone } from './chapter-line';
@@ -233,9 +234,9 @@ export function makeLive(ctx: LiveCtx) {
       if (cap) captions.send(`${nameIn(sp, capEn)}: ${cap}`, ctx.clockMs());
     }
     speakerNow = sp;
-    // (?film=1: a line leaves once it has been read, though the speaker keeps it on its lips; and none lies over the whole island, seen from offshore)
+    // (?film=1: a line leaves once it has been read, though the speaker keeps it on its lips; and none lies over the island's own pictures)
     if (key !== saidKey) { saidKey = key; saidAt = performance.now(); }
-    const n = sp ? [...sp.saying].length : 0, line = sp && !(story && (performance.now() - saidAt > readMs(n) + 800 || ctx.film!.lens.on()?.shot.size === 'island')) ? { key, who: sp.id, ja: n } : null;
+    const n = sp ? [...sp.saying].length : 0, line = sp && !(story && (performance.now() - saidAt > readMs(n) + 800 || skyShot(ctx.film!.lens.on()?.shot))) ? { key, who: sp.id, ja: n } : null;
     const { cur, prev } = talk.tick(performance.now(), line);
     talking = pace && !story ? !!pace.tick(performance.now(), line).cur : !!cur;
     subtitle(cur?.mode === 'sub' ? sp : null, cur?.mode === 'sub' ? cur.key : '', r);
@@ -291,6 +292,7 @@ export function makeLive(ctx: LiveCtx) {
   function filmName(R: any) {
     const id = story!.nameOn() && !ctx.bridging?.() ? story!.lead()?.who[0] : undefined, r = id ? R.list.find((x: any) => x.id === id) : null;
     if (r && r.id !== shownFor) { shownFor = r.id; show(r, ''); }
+    if (r) trialLine(r);   // (what it is trying, in its own words, as long as its name is up; how that came out, once)
     if (r && !subKey) band.classList.remove('off'); root.classList.toggle('named', !!r);
   }
   // The trial line under the status (PROGRAM.md §1-2, R-030): what the one followed is trying, in its own words, while a

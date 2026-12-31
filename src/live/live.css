@@ -142,8 +142,9 @@ body.live #diaryBook, body.live #newMark, body.live #hoverTag, body.live #tapRin
 #live .band.dim:not(.off) { opacity: 0.3; }
 /* (a place's band: who is here, each name after a short line of its colour — MULTICAM.md §3-1) */
 #live .band .trial .here::before { content: ''; display: inline-block; width: calc(var(--u) * 14); height: 2px; margin: 0 0.4em 0.2em 0; vertical-align: middle; background: var(--c); }
-/* ?film=1: what goes on is told by the picture. A name alone, for a few seconds as a matter is taken up; no doing, no try, no "next" */
-#live.film .next, #live.film .band .status, #live.film .band .trial, #live.film .band .doron { display: none; }
+/* ?film=1: what goes on is told by the picture. A name, and a try in its own words if there is one, for a few seconds as a matter is
+   taken up or comes out; no doing, no "next" */
+#live.film .next, #live.film .band .status, #live.film .band .doron { display: none; }
 #live.film:not(.named) .band { opacity: 0; }
 #live.film .band { transition: opacity 0.6s ease; border-left-color: transparent; padding-left: 0; }
 #live.film .band .who { margin-top: 0; } #live.film .band .who .name { font-size: var(--s2); } #live.film .isl-name .isl { height: calc(var(--u) * 22); }
