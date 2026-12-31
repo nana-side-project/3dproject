@@ -68,12 +68,13 @@ class About {
     for (const b of this.bushes) if (y > b.y0 - room && y < b.y1 + room && Math.hypot(b.x - p.x, b.z - p.z) < b.r + (this.ghosts ? -0.1 : room)) return null;
     return q;
   }
-  /** What lies between p and q: under 1 is in sight, a plant each a third; 9: not. spare: the last so many m not looked at. */
+  /** (wide: a picture of a place: its plants as they are drawn, which reach past their cylinders.)
+   *  What lies between p and q: under 1 is in sight, a plant each a third; 9: not. spare: the last so many m not looked at. */
   hid(p: V, q: V, spare = 0.1, wide = 0): number {
     for (const s of this.near) if (through(p.x, p.y, p.z, q.x, q.y, q.z, s, spare)) return 9;
     for (const s of this.others) if (through(p.x, p.y, p.z, q.x, q.y, q.z, s, spare)) return 9;
     cost.lines++; const l = dist(p, q), h = this.W.floor ?? this.W.h; let leaf = 0; for (let t = 0.3; t < l - spare; t += l < 8 ? 0.3 : l < 40 ? 0.8 : 1.6) { cost.points++; const k = lerp(p, q, t / l); if (k.y < h(k.x, k.z) + 0.02) return 9; if (this.lit.over && inLeaves(this.lit, k.x, k.y, k.z)) leaf += 0.3; }
-    let n = 0; for (const b of this.bushes) if (through(p.x, p.y, p.z, q.x, q.y, q.z, wide ? { ...b, r: b.r + wide, y1: b.y1 + wide } : b, 0.05)) { if (!this.ghosts) return 9; n++; } return leaf > (this.ghosts ? 1.5 : 0.3) ? 9 : n / 3 + leaf / 4;
+    let n = 0; for (const b of this.bushes) if (through(p.x, p.y, p.z, q.x, q.y, q.z, wide ? { ...b, r: b.r * 1.25 + wide, y1: b.y1 + 0.5 * (b.y1 - b.y0) + wide } : b, 0.05)) { if (!this.ghosts) return 9; n++; } return leaf > (this.ghosts ? 1.5 : 0.3) ? 9 : n / 3 + leaf / 4;
   }
   /** Whether its own body or what it holds is between. not: the boxes it is about; a thing right at the point does not hide it. */
   self(p: V, q: V, not: (k: Box) => boolean, spare = 0.04) { return this.own.some((k) => !not(k) && hits(k, p, q, k.what === 'thing' ? Math.max(spare, 0.09) : spare)); }
@@ -149,7 +150,7 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
     const k = dist(p, e.at), on = facing(p); if (on > (back ? 56 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
     // (right way up: what is up for the head is up in the picture. One afloat on its back is so only from the side of its feet)
     const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) { no('upside down'); continue; }
-    let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost) { no('face hid'); continue; }
+    let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost || (W.veil?.(p, e.at) ?? 0) > 0.2) { no('face hid'); continue; }
     if (ahead.some((v) => { const b = T.stand({ x: p.x + v.x, y: p.y + v.y, z: p.z + v.z }, 0.18); return !b || Math.abs(b.y - p.y - v.y) > 0.4 || T.hid(b, { x: e.at.x + v.x, y: e.at.y + v.y, z: e.at.z + v.z }) > 1; })) { no('way shut'); continue; }
     C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - (back ? 0 : 0.3) * Math.abs(p.y - e.at.y - 0.02) - 0.4 * Math.max(0, e.at.y - p.y - 0.1) - 0.1 * smooth(1.1, 1.7, k) - (back ? 0.1 : 0.15) * (1 - smooth(0.35, 0.8, right)) });
   }
@@ -223,8 +224,8 @@ const hands: Maker = { sizes: ['hands'], *find(s, f): Generator<undefined | 'wai
   }
   if (!best) return null; const B = best; let gone = 0, bare = 0; const held = stuff().some((k) => dist(k.c, m) < 0.6); B.aim = middle; if (goes) along(B, f, r, W, { x: B.eye.x - r.pos.x, y: B.eye.y - r.pos.y, z: B.eye.z - r.pos.z });
   B.ok = () => { const n = middle(); if (!n || (goes ? !!f.who(r.id)?.task?.arrived : dist(n, was) > 0.5)) return false; T.see(); gone = show(B.eye) ? 0 : gone + 1;
-    // (what they had is laid down or set: the hands alone are no picture; and one that goes is not seen from behind)
-    bare = held && !stuff().some((k) => dist(k.c, n) < 0.7) ? bare + 1 : 0; const h = goes && f.eye(r.id); return gone < 3 && bare < 4 && (!h || Math.cos(turn(Math.atan2(h.dir.x, h.dir.z), way(B.eye, n))) > 0.15); }; return B;
+    // (what they had is laid down or set: the hands alone are no picture; and it is not seen from behind)
+    bare = held && !stuff().some((k) => dist(k.c, n) < 0.7) ? bare + 1 : 0; const h = !back && f.eye(r.id); return gone < 3 && bare < 2 && (!h || Math.cos(turn(Math.atan2(h.dir.x, h.dir.z), way(B.eye, n))) > (goes ? 0.15 : -0.1)); }; return B;
 } };
 const HEADS = /^J(Head|Top|Eye|Dot|Antenna)/, BULK = /^J(Body|Chest|Head|Top|Hip|Waist|Neck|Thigh|Tail|Arm)/;
 
@@ -260,7 +261,7 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
     yield; const a = (n + (d % 4) / 4) / 24 * TAU, wish = { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, p = T.stand(wish, 1, 1.1); if (!p || p.y > y + 8 + d * 0.06) { no('no room'); continue; }
     if (d > 41 && !open(f, W, p)) { no('under trees'); continue; } if (T.hid(p, { ...q, y: y + tall }, 0.6, 0.45) > 0.5 || T.hid(p, { ...q, y: y + 0.2 }, 0.6, 0.45) > 0.5) { no('hid'); continue; }
     // (and a little to each side of it: it is not to stand at the edge of a bush)
-    if ([0.8, -0.8].some((e) => T.hid(p, { x: q.x + Math.cos(a) * e, y: q.y, z: q.z - Math.sin(a) * e }, 0.6, 0.1) > 0.5)) { no('hid'); continue; } const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, fov = clamp(lensFor(tall, d, part), 11, 44); if (same(f, s, p, q)) continue;
+    if ([0.8, -0.8].some((e) => T.hid(p, { x: q.x + Math.cos(a) * e, y: q.y, z: q.z - Math.sin(a) * e }, 0.6, 0.1) > 0.5)) { no('hid'); continue; } if ((W.veil?.(p, q) ?? 0) > 0.2) { no('leaves about it'); continue; } const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, fov = clamp(lensFor(tall, d, part), 11, 44); if (same(f, s, p, q)) continue;
     const side = from === null ? 0.5 : 1 - Math.abs(Math.abs(turn(a, from)) - 1.2) / 2; C.push({ ...p, a, d, fov, score: 0.25 + 0.2 * side + 0.16 * light(f, a) + (comes ? 0.1 : -0.12) - 0.012 * (p.y - y) - (d < 15 ? 0.12 : 0) });
   }
   let best: Stand | null = null;

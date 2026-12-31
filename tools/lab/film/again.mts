@@ -1,5 +1,5 @@
 // LAB: the makers of the lens (src/live/lens2.ts) on scenes kept by lens.cjs (SNAP=1), with no page: what each size finds, in how many tries, and why
-// not. Usage: npx tsx tools/lab/film/again.mts snap-*.json.gz [size=face,hands] [long]
+// not. Usage: npx tsx tools/lab/film/again.mts snap-*.json.gz [size=face,hands]
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { BODIES, cost, makeLens, tried } from '../../../src/live/lens2'; import type { FilmWorld, Shot, Size } from '../../../src/live/shots';
 const args = process.argv.slice(2), only = args.find((a) => a.startsWith('size='))?.slice(5).split(',');
 const field = (g: any) => { if (!g) return undefined; const one = (q: any, x: number, z: number) => { const i = (x - q.x) / q.by + q.half, j = (z - q.z) / q.by + q.half, n = q.half * 2 + 1, a = Math.floor(i), b = Math.floor(j); if (a < 0 || b < 0 || a >= n - 1 || b >= n - 1) return null; const u = i - a, v = j - b, l = q.l; return (l[b * n + a] * (1 - u) + l[b * n + a + 1] * u) * (1 - v) + (l[b * n + n + a] * (1 - u) + l[b * n + n + a + 1] * u) * v; }; return (x: number, z: number) => one(g[0], x, z) ?? one(g[1], x, z) ?? -99; };
