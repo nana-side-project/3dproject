@@ -48,7 +48,7 @@ export interface Stand {
   /** 0..1 and over; under GOOD it is none. */ score: number;
   /** Whether it is still good (asked twice a second, on the air and off). */ ok(): boolean;
   /** Going along with `who`: the picture is cam2.ts's own for it (on land, under the water, afloat, at the fire). */ rig?: true;
-  /** One that goes along with a body on its way: where the lens is now (each frame on the air, before `aim`). */ move?(dt: number): V;
+  /** One that goes along with a body on its way: where the lens is now (each frame, held or on the air, before `aim`). */ move?(dt: number): V;
 }
 export const GOOD = 0.3;
 /** Looks for the places of some sizes: one step at a time, each `yield` a moment to stop ('wait': no more this frame). Null: none. */

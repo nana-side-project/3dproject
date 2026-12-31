@@ -150,7 +150,8 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
     const k = dist(p, e.at), on = facing(p); if (on > (back ? 56 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
     // (right way up: what is up for the head is up in the picture. One afloat on its back is so only from the side of its feet)
     const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) { no('upside down'); continue; }
-    let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost || (W.veil?.(p, e.at) ?? 0) > 0.2) { no('face hid'); continue; }
+    // (nor is what it has in hand, a beam it lifts, to be all but before its eyes)
+    let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1) || [0.13, -0.13].some((o) => T.own.some((k) => k.what === 'thing' && hits(k, p, { ...g, y: g.y + o }, 0.1)))) lost++; else h = Math.max(h, v); } if (lost || (W.veil?.(p, e.at) ?? 0) > 0.2) { no('face hid'); continue; }
     if (ahead.some((v) => { const b = T.stand({ x: p.x + v.x, y: p.y + v.y, z: p.z + v.z }, 0.18); return !b || Math.abs(b.y - p.y - v.y) > 0.4 || T.hid(b, { x: e.at.x + v.x, y: e.at.y + v.y, z: e.at.z + v.z }) > 1; })) { no('way shut'); continue; }
     C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - (back ? 0 : 0.3) * Math.abs(p.y - e.at.y - 0.02) - 0.4 * Math.max(0, e.at.y - p.y - 0.1) - 0.1 * smooth(1.1, 1.7, k) - (back ? 0.1 : 0.15) * (1 - smooth(0.35, 0.8, right)) });
   }
@@ -309,7 +310,9 @@ export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Le
       if (go(h.shot.who, s.eye, h.shot.size === 'island' || was === 'island')) stats.bridges++; return true;
     },
     look(dt, budget = 0.5) {
-      t += dt; if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && h.stand !== air?.stand && (h.stand ? !h.stand.ok() || like(h) : t - h.asked > 3)) begin(h); if (air) air.lost = air.stand.ok() ? 0 : air.lost + 0.5; }
+      // (what is held of one on its way goes along with it, off the air as on it)
+      t += dt; for (const h of held.values()) if (h.stand && h.stand !== air?.stand) h.stand.move?.(dt);
+      if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && h.stand !== air?.stand && (h.stand ? !h.stand.ok() || like(h) : t - h.asked > 3)) begin(h); if (air) air.lost = air.stand.ok() ? 0 : air.lost + 0.5; }
       const end = performance.now() + budget; let n = STEPS;
       for (const h of held.values()) while (h.work) { const s = h.work.next(); if (!s.done && s.value) break; if (s.done) { h.work = null; h.stand = s.value; h.asked = t; stats.searches++; if (!s.value || s.value.score < GOOD) stats.none++; } if (--n <= 0 || performance.now() >= end) return; }
     },
