@@ -25,7 +25,7 @@ async function open(o) {
   await p.goto(`${origin}/?debug&film=1&tier=high&scale=1${o.wx ? `&wx=${o.wx}` : ''}${o.q || ''}#planet`, { waitUntil: 'load' }); await quiet();
   for (let k = 0; !(await p.evaluate('!!window.seaglass?.renderer')); k++) { if (k > 400) throw Error('no page: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); } await p.evaluate(mapsToo);
   for (let k = 0; !(await p.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))")); k++) { if (k > 2000) throw Error('no island: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); }
-  await p.evaluate(inPage, { seed: o.seed ?? 1, text: o.text !== false, plain: !!process.env.PLAIN });
+  await p.evaluate(inPage, { seed: o.seed ?? 1, text: o.text !== false, fast: process.env.FAST === '1' });
   // (files, shaders and the ground come in over some frames: until all of it is there)
   for (let k = 0, n = 0; k < 600 && n < 5; k++) { n = (await p.evaluate(async () => { const s = window.seaglass; for (let k = 0; k < 4; k++) await __guard.step(50); const m = s.models2?.(), A = s.cur.residents.acting; return !m?.files.length || (!m.waiting && (!A || A.settled) && (!s.groundReady || s.groundReady() > 6)); })) ? n + 1 : 0; await quiet(); }
   await p.evaluate(() => document.fonts.ready);
@@ -46,26 +46,29 @@ function mapsToo() {
 }
 const OPEN_S = 120;   // (s of the island's between the page's first moment and the piece's own chance)
 /** Runs in the page: window.__film. */
-function inPage({ seed, text, plain }) {
+function inPage({ seed, text, fast }) {
   const s = window.seaglass, G = window.__guard, R = () => s.cur.residents;
-  R().filmChance?.seed(seed); if (!text) { const st = document.createElement('style'); st.textContent = '#live { display: none; }'; document.head.appendChild(st); }
+  const r3 = s.renderer; R().filmChance?.seed(seed); if (!text) { const st = document.createElement('style'); st.textContent = '#live { display: none; }'; document.head.appendChild(st); }
   const jst = (ms) => new Date(ms + 9 * 3.6e6).toISOString().slice(0, 23), r2 = (v) => Math.round(v * 1000) / 1000;
   // --- the page's fades by the same clock
   const from = new WeakMap(); const fades = () => { const now = performance.now(); for (const a of document.getAnimations()) { if (!from.has(a)) { from.set(a, now); a.pause(); } const end = a.effect.getComputedTiming().endTime, t = now - from.get(a); if (t >= end) a.finish(); else a.currentTime = t; } };
   let nowMs = 0; const told = []; { const was = R().onEvent; R().onEvent = (kind, words, r, meta) => { told.push([jst(nowMs || s.clock.ms), kind, r?.id ?? '', words]); if (told.length > 4000) told.shift(); was(kind, words, r, meta); }; }
   const doing = (r) => ({ id: r.id, kind: r.task?.kind ?? '', at: r.task?.arrived ? 1 : 0, t: r.task ? r2(r.task.t) : 0, dur: r.task ? Math.min(1e6, r2(r.task.dur)) : 0, act: r.act, holds: r.holding, p: [r2(r.pos.x), r2(r.pos.y), r2(r.pos.z)], ...(r.saying ? { says: r.saying } : {}) });
-  // (seven tenths of a painted frame are the ground's own shader. Drawn after all else that is solid, and not before, it is not
-  //  worked out where something stands before it: the same picture to the byte, a seventh sooner)
-  if (!plain) s.cur.group.traverse((o) => { if ([o.material].flat().some((m) => m?.defines && 'LAND_ONLY' in m.defines)) o.renderOrder = 0.4; });
+  // (the words on the screen are lit by the picture behind them, looked at once a second: where it is looked at, it has to be painted)
+  let lookedAt = -1e9; { const own = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (c, ...a) { if (c === r3.domElement) lookedAt = performance.now(); return own.call(this, c, ...a); }; }
+  // (seven tenths of a painted frame are the ground's own shader. FAST=1: drawn after all else that is solid, so not worked out where
+  //  something stands before it: a seventh sooner, and a few hundred of the 518,400 pixels off by a shade or so. All spans of a piece alike)
+  if (fast) s.cur.group.traverse((o) => { if ([o.material].flat().some((m) => m?.defines && 'LAND_ONLY' in m.defines)) { o.renderOrder = 0.4; for (const m of [o.material].flat()) m.depthFunc = 2; } });
   let done = 0;
   const F = (window.__film = {
     told, jst, clock: () => s.clock.ms,
     /** The life alone, on to `ms`; watch(R): asked every half second, what it returns is kept. */
     async ahead(ms, log) { const cam = s.drone.pos; let out = []; let was = {}; while (s.clock.ms < ms - 1) { const n = Math.min(120, Math.round((ms - s.clock.ms) / 500)); if (n < 1) break; let t = s.clock.ms; for (let k = 0; k < n; k++) { nowMs = t += 500; R().update(0.5, t, cam); await null; await null; if (log) for (const r of R().list) { const key = [r.task?.kind, r.task?.arrived ? 1 : 0, r.holding, r.act === 'sleep'].join(); if (key !== was[r.id]) { was[r.id] = key; out.push([jst(t), r.id, r.task?.kind ?? '-', r.task?.arrived ? 1 : 0, r.holding || '', r2(r.pos.x), r2(r.pos.z), r.task?.data?.of ?? '', r.stats.built]); } } }
-      nowMs = 0; G.pass(n * 500 - 1); if (!s.clock.live) s.clock.ms += n * 500 - 1; await G.step(1); } return out; },
+      nowMs = 0; G.pass(n * 500 - 1); if (!s.clock.live) s.clock.ms += n * 500 - 1; await G.step(1); }
+      s.sky2?.reset(); return out; },   // (its weather eased by the page's own seconds, of which there were few: taken as it is now)
     /** One frame of the film: its second half painted if asked. Returns what is on it. */
     async frame(paint) {
-      for (let k = 0; k < 2; k++) { G.paint = !!paint && k === 1; await G.step(1000 / 24); G.paint = false; fades(); if (k === 0) await null; }
+      for (let k = 0; k < 2; k++) { G.paint = (!!paint && k === 1) || (G.words && performance.now() + 1000 / 24 - lookedAt >= 1000); await G.step(1000 / 24); G.paint = false; fades(); if (k === 0) await null; }
       const c = s.camera, L = s.film.lens, on = L.on(), st = s.film.story?.(), last = st?.log.at(-1), T = st?.lead?.(), cuts = L.stats.cuts, cut = cuts !== done; done = cuts;
       return { clock: jst(s.clock.ms), eye: c.position.toArray().map(r2), q: c.quaternion.toArray().map((v) => Math.round(v * 1e6) / 1e6), fov: r2(c.fov), shot: on?.shot.id ?? '', size: on?.shot.size ?? '', of: on?.shot.who ?? '', sky: !!s.fleet.bridge, thread: T?.id ?? '', phase: T?.phase ?? '', due: r2(Math.min(9999, T?.due ?? -1)), ...(cut ? { cut: last ?? 1 } : {}), who: R().list.map(doing) };
     },

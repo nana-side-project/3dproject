@@ -6,7 +6,7 @@
 //   node tools/lab/film/record.cjs days  <out dir> <seed> [seed …]       the life alone over a day (AT … TO, START), who begins what: to look for pieces in
 // A piece: { id, start: new|mature, at (ISO, the new island's first moment), seed, from (ISO: the life alone until then), warm (s of frames
 //   before the first: 20 or more, or the clouds may still be coming), secs, wx?, q? }. Several spans of one piece may be painted side by side: each runs the piece from its beginning.
-// env: DIST (dist), SIZE 960x540, LEAD 6 (frames painted and not kept before a span), QUALITY 90, TEXT 1, CHROMIUM
+// env: DIST (dist), SIZE 960x540, LEAD 0 (frames painted and not kept before a span), QUALITY 90, TEXT 1, FAST 0 (page.cjs), CHROMIUM
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), E = process.env, [, , what, ...a] = process.argv, size = (E.SIZE || '960x540').split('x').map(Number), FPS = 12;
 const secs = (t0) => ((Date.now() - t0) / 1000).toFixed(0), n5 = (n) => String(n).padStart(5, '0'), jst = (iso) => (/(Z|[+-]\d\d:\d\d)$/.test(iso) ? iso : iso + '+09:00');
 const piece = (file, id) => { const l = JSON.parse(fs.readFileSync(file, 'utf8')), P = (l.pieces ?? l).find((x) => x.id === id); if (!P) throw Error(`no piece ${id} in ${file}`); return P; };
@@ -25,12 +25,13 @@ const todo = {
     rows.forEach((r, n) => { if (r.cut) console.log(`${(n / FPS).toFixed(1).padStart(6)} s ${r.clock.slice(11, 19)} ${r.size.padEnd(6)} ${r.of.padEnd(7)} ${r.thread} ${r.phase} | ${r.cut.why ?? ''} ${r.cut.join ?? ''}`); }); console.log(`${N} frames, ${secs(t0)} s`); await end(g);
   },
   async paint(file, id, out = path.join('check-results/film', id), span, every = 1) {
-    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS), [a0, b0] = span ? span.split('-').map(Number) : [0, N], LEAD = +(E.LEAD ?? 6), SKY = 20 * FPS, name = (n) => path.join(out, `${n5(n)}.jpg`); fs.mkdirSync(out, { recursive: true });
+    const words = E.TEXT !== '0' && every === 1, WORDS = 3 * FPS;   // (stills: their words' shade may be a little off, for a third of the time)
+    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS), [a0, b0] = span ? span.split('-').map(Number) : [0, N], LEAD = +(E.LEAD ?? 0), SKY = 20 * FPS, name = (n) => path.join(out, `${n5(n)}.jpg`); fs.mkdirSync(out, { recursive: true });
     const want = []; for (let n = a0; n < Math.min(N, b0); n++) if (n % every === 0 && !fs.existsSync(name(n))) want.push(n); if (!want.length) return console.log('all there');
     const plan = fs.existsSync(path.join(out, 'plan.jsonl')) ? fs.readFileSync(path.join(out, 'plan.jsonl'), 'utf8').trim().split('\n') : null, off = []; const g = await begin(P, 1, want[0] <= SKY); console.log(`begun ${secs(t0)} s; ${want.length} to paint, from ${want[0]}`);
-    const todo = new Set(want), warm = new Set(want.flatMap((n) => Array.from({ length: LEAD }, (_, k) => n - 1 - k))), last = want.at(-1); let done = 0, t1 = 0;
+    const near = (n, m, d) => want.some((w) => w >= n && w - m <= d); await g.p.evaluate((w) => { __guard.words = w; }, words && want[0] <= WORDS); const todo = new Set(want), warm = new Set(want.flatMap((n) => Array.from({ length: LEAD }, (_, k) => n - 1 - k))), last = want.at(-1); let done = 0, t1 = 0;
     for (let n = 0; n <= last; n++) {
-      if (!todo.has(n) && !warm.has(n)) { let m = n; while (m <= last && !todo.has(m) && !warm.has(m) && m - n < 60) m++; await g.p.evaluate(async ([k, sky]) => { __guard.maps = sky ? 2 : 1; while (k--) await __film.frame(false); }, [m - n, want.some((w) => w >= n && w - m <= SKY)]); n = m - 1; continue; }
+      if (!todo.has(n) && !warm.has(n)) { let m = n; while (m <= last && !todo.has(m) && !warm.has(m) && m - n < 60) m++; await g.p.evaluate(async ([k, sky, words]) => { __guard.maps = sky ? 2 : 1; __guard.words = words; while (k--) await __film.frame(false); }, [m - n, near(n, m, SKY), words && near(n, m, WORDS)]); n = m - 1; continue; }
       t1 ||= Date.now(); const row = JSON.stringify({ n, ...await g.p.evaluate(() => __film.frame(true)) }); if (plan && plan[n] !== row) off.push(n);
       if (todo.has(n)) { await g.p.screenshot({ path: name(n) + '.part', type: 'jpeg', quality: +(E.QUALITY || 90) }); fs.renameSync(name(n) + '.part', name(n)); if (++done % 20 === 0) console.log(`${done} of ${want.length}, ${((Date.now() - t1) / 1000 / done).toFixed(2)} s each`); }
     }
@@ -38,7 +39,7 @@ const todo = {
   },
   still: (file, id, out, span) => todo.paint(file, id, out ?? path.join('check-results/film', id), span, Math.round((+E.EVERY || 2) * FPS)),
   async movie(out, ...dirs) {
-    const { open } = require('./page.cjs'); void open; const { chromium } = require((() => { try { return require.resolve('playwright', { paths: [__dirname] }); } catch { return E.PLAYWRIGHT_MODULE || '/opt/node22/lib/node_modules/playwright'; } })());
+    const { chromium } = require((() => { try { return require.resolve('playwright', { paths: [__dirname] }); } catch { return E.PLAYWRIGHT_MODULE || '/opt/node22/lib/node_modules/playwright'; } })());
     const b = await chromium.launch({ executablePath: E.CHROMIUM || undefined }), p = await (await b.newContext({ viewport: { width: size[0], height: size[1] } })).newPage(), parts = [], tmp = `${out}.parts`; fs.mkdirSync(tmp, { recursive: true });
     const font = path.join(__dirname, '../../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2'), face = fs.existsSync(font) ? `@font-face{font-family:M;src:url(data:font/woff2;base64,${fs.readFileSync(font).toString('base64')})}` : '';
     for (const [k, d] of dirs.entries()) {
