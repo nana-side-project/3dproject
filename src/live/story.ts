@@ -158,7 +158,7 @@ export function makeStory(ctx: StoryCtx) {
     const id = (b: string) => `${q.id}/${b}${q.who.length > 1 ? `:${r.id}` : ''}`, base = { who: r.id as string }, k = r.task, g = gaze(r), rest = q.phase === 'rest', p = q.about, slow = r.id === 'kame' ? 1.4 : r.id === 'rakko' ? 0.8 : 1, m = made[r.id];
     const ahead = k && p && !r.talk ? { x: k.x, z: k.z, head: typeof k.data?.face === 'number' ? k.data.face as number : null, kind: k.act as string } : undefined, full = q.deed && q.due < 100;
     return {
-      comes: ahead && !k.arrived ? { ...base, id: id('comes') + spot(q), size: 'place', ahead, min: 5, max: 40, until: 'enter' } as Shot : null,
+      comes: ahead && !k.arrived && q.deed && q.to < 150 ? { ...base, id: id('comes') + spot(q), size: 'place', ahead, min: 5, max: 40, until: 'enter' } as Shot : null,
       arrives: ahead && q.deed ? { ...base, id: id('arrives') + spot(q), size: 'figure', ahead, min: 5, max: Math.max(40, Math.min(END_S, q.due + 12)), until: 'outcome' } as Shot : null,
       // (what it goes to; what it has come of)
       target: p && !r.talk && (q.deed || after(q)) ? { ...base, id: id('target') + spot(q), size: 'seen', about: after(q) && k?.data?.of ? { x: k.data.x, y: k.data.y, z: k.data.z } : { x: p.x, y: p.y + 0.2, z: p.z }, min: 4, max: 8, until: 'time' } as Shot : null,
