@@ -166,7 +166,8 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
   if (goes) Object.assign(B.eye, plus(r.pos, off));
   const middle = () => { const n = f.eye(r.id); return n ? { x: n.at.x - n.dir.x * H * 0.3, y: n.at.y - n.dir.y * H * 0.3, z: n.at.z - n.dir.z * H * 0.3 } : null; }; B.aim = middle;
   if (goes) along(B, f, r, W, off);
-  B.ok = () => { const n = f.eye(r.id), w = f.who(r.id); if (!n || !w || !!w.wet !== wet || (wet && (f.sea(n.at.x, n.at.z) - n.at.y > 0.3) !== sunk)) return false; T.see(); if (goes) { if (w.task?.arrived || w.talk || !w.task) return dist(n.at, B.eye) < 2 && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.35; } else if (dist(n.at, was) > sit) return false;
+  B.ok = () => { const n = f.eye(r.id), w = f.who(r.id); if (!n || !w || !!w.wet !== wet || (wet && ((f.sea(n.at.x, n.at.z) - n.at.y > 0.3) !== sunk || (!!n.up && n.up.y < 0.35) !== back))) return false; T.see(); if (goes) {   // (rolled over: it would be upside down)
+    if (w.task?.arrived || w.talk || !w.task) return dist(n.at, B.eye) < 2 && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.35; } else if (dist(n.at, was) > sit) return false;
     return (back ? (n.dir.x * (B.eye.x - n.at.x) + n.dir.y * (B.eye.y - n.at.y) + n.dir.z * (B.eye.z - n.at.z)) / dist(B.eye, n.at) > 0.5 : Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), goes ? way(B.eye, n.at) : a0)) > 0.3) && T.hid(B.eye, n.at, 0.12) <= 1 && (!goes || !!T.stand(B.eye, 0.1)) && (shut = T.self(B.eye, n.at, isHead, 0.1) ? shut + 1 : 0) < 2; };
   return B;
 } };
@@ -251,7 +252,7 @@ const seen: Maker = { sizes: ['seen'], *find(s, f) {
     yield; const p = T.stand({ x: e.at.x - uz * k + ux * (near ? 0.08 : 0.24), y: e.at.y + up, z: e.at.z + ux * k + uz * (near ? 0.08 : 0.24) }, 0.25, 0.4); if (!p || Math.abs(p.y - e.at.y - up) > 0.5 || T.hid(p, q, near ? 0.2 : 0.8) > 0.5) { no(p ? 'hid' : 'no room'); continue; }
     const D = dist(p, q), b: Stand = { eye: p, fov: near ? clamp(lensFor(0.9, D, 1), 26, 46) : D > 25 ? 22 : D > 10 ? 28 : 36, at: [0, near ? 0 : 0.05], score: 0, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q); const own = share(V2, mine);
     // (bare ground is nothing to look at, but for the thing it is said to look at, is to pick up, or has in hand)
-    if (own > 0.12) { no('itself in it'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
+    if (own > 0.12) { no('itself in it'); continue; } if (share(V2, (v) => v.what === 'sky') > 0.93) { no('empty sky'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
   }
   // (one on its way would walk into it: it is gone along with)
   if (!best) return null; const B = best, p = B.eye, goes = going(r); if (goes && !steady(r, e.dir)) return null; if (goes) { const off = less(p, p0); Object.assign(p, plus(r.pos, off)); along(B, f, r, W, off, false); }
