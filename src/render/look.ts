@@ -4,14 +4,17 @@
 //   ?look=2all    the natural world's land as well (not yet judged there)
 //   ?look=1       the old look, whatever LOOK_DEFAULT is
 //   ?skylast=0/1  (LAB) the sky and the deep water drawn first as ever, or last (below)
+//   ?film=1       look 2 (live/film.ts)
 // Headless scripts have no address bar: they take LOOK=2 from the environment (the 60 s fingerprint with it on).
+import { FILM } from '../live/film';
+
 export const LOOK_DEFAULT = '1';
 
 const asked = (() => {
   if (typeof location !== 'undefined') return new URLSearchParams(location.search).get('look');
   return ((globalThis as any).process?.env?.LOOK as string | undefined) || null;
 })();
-const LOOK = asked === '1' || asked === '2' || asked === '2all' ? asked : LOOK_DEFAULT;
+const LOOK = FILM && asked !== '2all' ? '2' : asked === '1' || asked === '2' || asked === '2all' ? asked : LOOK_DEFAULT;
 
 /** The new look is asked for somewhere (so its uniforms, its shadow maps and its finish are made at all). */
 export const LOOK2 = LOOK !== '1';
