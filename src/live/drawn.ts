@@ -11,10 +11,17 @@ function box(m: THREE.Matrix4, at: readonly number[], size: readonly number[], w
   const e = m.elements, a = (i: number, h: number): V => ({ x: e[i] * h, y: e[i + 1] * h, z: e[i + 2] * h });
   return { c: v(_p.set(at[0], at[1], at[2]).applyMatrix4(m)), x: a(0, size[0] / 2), y: a(4, size[1] / 2), z: a(8, size[2] / 2), what };
 }
+/** A leg or an arm: from joint to joint, as thick as it is drawn, or nearly. */
+function limb(a: V, b: V, w: number, what: string): Box {
+  const d = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2, z: (b.z - a.z) / 2 }, l = Math.hypot(d.x, d.z), ex = l > 1e-4 ? { x: d.z / l * w, y: 0, z: -d.x / l * w } : { x: w, y: 0, z: 0 }, L = Math.hypot(l, d.y) || 1e-3;
+  return { c: { x: a.x + d.x, y: a.y + d.y, z: a.z + d.z }, x: ex, y: d, z: { x: (d.y * ex.z - d.z * ex.y) / L, y: (d.z * ex.x - d.x * ex.z) / L, z: (d.x * ex.y - d.y * ex.x) / L }, what };
+}
 /** (actor: acting's own, robots/acting/actor.ts) */
 export function boxesOf(id: string, actor: any): Box[] {
   const S = SPEC[id as keyof typeof SPEC], out: Box[] = [], J = actor?.body?.joints; if (!S || !J) return out;
   for (const b of S.blocks) { const n = J[b.on]?.node as THREE.Object3D | undefined; if (n) { n.updateWorldMatrix(true, false); out.push(box(n.matrixWorld, b.at, b.size, b.on)); } }
+  const at = (n: string) => { const o = J[n]?.node as THREE.Object3D | undefined; return o ? v(o.getWorldPosition(_p)) : null; }, limbs = new Set<string>();
+  for (const l of [...S.legs, ...S.arms]) { if (limbs.has(l.up)) continue; limbs.add(l.up); const a = at(l.up), b = l.lo ? at(l.lo) : null, c = l.end ? at(l.end) : null, w = id === 'dot' ? 0.05 : 0.06; if (a && b) out.push(limb(a, b, w, l.up)); if (b && c) out.push(limb(b, c, w, l.lo)); }
   actor.parts?.props?.each?.((t: any) => { const m = t.mesh as THREE.Object3D | null; if (!m || !t.node.visible) return; m.updateWorldMatrix(true, false);
     m.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (!g?.attributes?.position || (o !== m && !o.visible) || out.length > 40) return; if (!g.boundingBox) g.computeBoundingBox(); B.copy(g.boundingBox!); o.updateWorldMatrix(true, false); const c = B.getCenter(new THREE.Vector3()), s = B.getSize(new THREE.Vector3()); out.push(box(o.matrixWorld, c.toArray(), s.toArray(), 'thing')); }); });
   return out;

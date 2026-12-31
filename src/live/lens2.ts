@@ -33,6 +33,8 @@ const land = { of: null as World2['h'] | null, it: null as Land | null };
 function landAt(W: World2, x: number, z: number, now: number) { if (land.of !== W.h || !land.it?.has(x, z)) { land.of = W.h; land.it = new Land(W, x, z); } land.it.fresh(now); return land.it; }
 /** Sight lines asked, and points looked at along them: for the lab (what a frame costs). */
 export const cost = { lines: 0, points: 0 };
+/** Why places were not taken, counted: for the lab. */
+export const tried: Record<string, number> = {}; const no = (why: string) => { tried[why] = (tried[why] ?? 0) + 1; return true; };
 type What = 'sky' | 'sea' | 'land' | 'leaf' | 'thing' | 'body' | 'own';
 /** One line of a picture: where in it (−1..1), what it meets, and how far off. */
 export interface Ray { u: number; v: number; what: What; at: number }
@@ -42,7 +44,9 @@ const FAR: number[] = []; for (let t = 0.25; t < 260; t += t < 6 ? 0.35 : t < 24
 /** What stands about a place, read once for one search. */
 class About {
   readonly near: Solid[] = []; readonly bushes: Bush[]; readonly others: Solid[] = []; readonly L: Land; own: Box[] = []; private lit: Ground;
+  private wet: boolean;
   constructor(readonly f: FilmWorld, readonly W: World2, readonly c: V, readonly rad: number, readonly who?: string, readonly ghosts = true) {
+    this.wet = !!f.who(who)?.wet;
     this.L = landAt(W, c.x, c.z, f.clockMs() / 1000); W.solids?.each(c.x, c.z, rad, (s) => { if (s.kind !== 'fire') this.near.push(s); }); this.bushes = W.water ? [] : this.L.about(c.x, c.z, rad); this.lit = { h: (x, z) => this.L.h(x, z), over: W.over ? (x, z) => this.L.over(x, z) : null };
     for (const o of f.list()) if (o.id !== who && far(o.pos, c) < rad + 1) this.others.push({ x: o.pos.x, z: o.pos.z, r: o.id === 'kame' ? 0.5 : 0.34, y0: o.pos.y, y1: o.pos.y + headOf(o) + 0.15 }); this.see();
   }
@@ -52,7 +56,7 @@ class About {
   stand(p: V, up = 0.28, room = 0.3): V | null {
     const W = this.W; let y = p.y;
     if (W.water) { const k = waterY(W.water, Math.max(this.L.h(p.x, p.z), W.floor?.(p.x, p.z) ?? -1e9), p.x, p.z, y); if (k === null) return null; y = k; }
-    else { let g = -1e9; for (const [i, j] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) g = Math.max(g, W.h(p.x + i, p.z + j)); const sea = this.f.sea(p.x, p.z); y = Math.max(y, g + up, g < sea + 0.3 ? sea + 0.95 : -1e9); }
+    else { let g = -1e9; for (const [i, j] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) g = Math.max(g, W.h(p.x + i, p.z + j)); const sea = this.f.sea(p.x, p.z); y = Math.max(y, g + up, g < sea + 0.3 ? sea + (this.wet ? 0.62 : 0.95) : -1e9); }
     for (const s of this.near) if (y > s.y0 - 0.25 && y < s.y1 + 0.25 && Math.hypot(s.x - p.x, s.z - p.z) < s.r + CLEAR) return null;
     for (const s of this.others) if (y < s.y1 + 0.3 && Math.hypot(s.x - p.x, s.z - p.z) < s.r + 0.55) return null;
     const q = { x: p.x, y, z: p.z }; if (!W.water && (inLeaves(this.lit, q.x, q.y, q.z) || inLeaves(this.lit, q.x, q.y + 0.4, q.z))) return null;
@@ -124,19 +128,22 @@ const figure: Maker = { sizes: ['figure'], *find(s, f) {
 /** The face, three quarters from before it and a little to a side; one that goes is gone along with. */
 const face: Maker = { sizes: ['face'], *find(s, f) {
   const r = f.who(s.who), e = r && f.eye(r.id); if (!r || !e) return null; const W = worldOf(f, r, e.at.y); if (!W) return null;
-  const H = HEAD[r.id] ?? 0.4, goes = !!r.task && !r.task.arrived && !r.wet && !r.talk, up0 = e.up ?? { x: 0, y: 1, z: 0 }; if (goes && !steady(r, e.dir)) return null; const flat = Math.hypot(e.dir.x, e.dir.z), to = flat > 0.3 ? Math.atan2(e.dir.x, e.dir.z) : r.head ?? 0, side = { x: Math.cos(to) * H * 0.3, z: -Math.sin(to) * H * 0.3 };
+  const H = HEAD[r.id] ?? 0.4, goes = going(r), up0 = e.up ?? { x: 0, y: 1, z: 0 }, back = !!r.wet && up0.y < 0.35; if (goes && !steady(r, e.dir)) return null; const flat = Math.hypot(e.dir.x, e.dir.z), to = flat > 0.3 ? Math.atan2(e.dir.x, e.dir.z) : r.head ?? 0, side = { x: Math.cos(to) * H * 0.3, z: -Math.sin(to) * H * 0.3 };
   const T = new About(f, W, e.at, 9, r.id), was = { ...e.at }, q = { x: e.at.x - e.dir.x * H * 0.3, y: e.at.y - e.dir.y * H * 0.3, z: e.at.z - e.dir.z * H * 0.3 }, isHead = (k: Box) => /^J(Head|Top|Eye|Dot|Neck|Antenna|Lid)/.test(k.what), C: Lazy[] = [];
   const facing = (p: V) => { const x = p.x - e.at.x, y = p.y - e.at.y, z = p.z - e.at.z; return Math.acos(clamp((x * e.dir.x + y * e.dir.y + z * e.dir.z) / (Math.hypot(x, y, z) || 1), -1, 1)) * 180 / Math.PI; };
   // (one on its way: the points it comes by next)
   const ahead: V[] = goes ? pathAhead(r, [1.2, 2.6]).map((k) => ({ x: k.x - r.pos.x, y: W.h(k.x, k.z) - r.pos.y, z: k.z - r.pos.z })) : [];
-  for (const da of goes ? [0.55, -0.55, 0.85, -0.85, 1.15, -1.15] : [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 0, 1.05, -1.05]) for (const d of [0.95, 1.2, 1.5]) for (const up of [0.03, -0.14, 0.2, -0.3, 0.42]) {
-    yield; const a = to + da, wish = { x: e.at.x + Math.sin(a) * d, y: e.at.y + up, z: e.at.z + Math.cos(a) * d }, p = T.stand(wish, 0.18); if (!p || Math.abs(p.y - wish.y) > (W.water ? 0.75 : 0.3) || same(f, s, p, e.at)) continue;
-    const k = dist(p, e.at), on = facing(p); if (on > 62 || k > 1.75) continue; const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) continue;
+  // (one on its back in the sea: from over it, on the side of its feet, so that its crown is up in the picture)
+  const feet = Math.atan2(-up0.x, -up0.z), W0: [number, number, number, number][] = []; if (back) for (const da of [0, 0.35, -0.35, 0.8, -0.8]) for (const d of [1.15, 1.4, 1.65]) for (const el of [0.6, 0.9, 1.15, 1.4]) W0.push([feet + da, d * Math.cos(el), d * Math.sin(el), d]);
+  else for (const da of goes ? [0.55, -0.55, 0.85, -0.85, 1.15, -1.15] : [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 0, 1.05, -1.05]) for (const d of [0.95, 1.2, 1.5]) for (const up of [0.03, -0.14, 0.2, -0.3, 0.42]) W0.push([to + da, d, up, d]);
+  for (const [a, d, up] of W0) {
+    yield; const wish = { x: e.at.x + Math.sin(a) * d, y: e.at.y + up, z: e.at.z + Math.cos(a) * d }, p = T.stand(wish, 0.18); if (!p || Math.abs(p.y - wish.y) > (W.water || r.wet ? 0.75 : 0.3) || same(f, s, p, e.at)) { no('no room'); continue; }
+    const k = dist(p, e.at), on = facing(p); if (on > (back ? 66 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
     // (right way up: what is up for the head is up in the picture. One afloat on its back is so only from the side of its feet)
-    const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) continue;
-    let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost) continue;
-    if (ahead.some((v) => { const b = T.stand({ x: p.x + v.x, y: p.y + v.y, z: p.z + v.z }, 0.18); return !b || Math.abs(b.y - p.y - v.y) > 0.4 || T.hid(b, { x: e.at.x + v.x, y: e.at.y + v.y, z: e.at.z + v.z }) > 1; })) continue;
-    C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - 0.3 * Math.abs(p.y - e.at.y - 0.02) - 0.1 * smooth(1.1, 1.7, k) - 0.15 * (1 - smooth(0.35, 0.8, right)) });
+    const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) { no('upside down'); continue; }
+    let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost) { no('face hid'); continue; }
+    if (ahead.some((v) => { const b = T.stand({ x: p.x + v.x, y: p.y + v.y, z: p.z + v.z }, 0.18); return !b || Math.abs(b.y - p.y - v.y) > 0.4 || T.hid(b, { x: e.at.x + v.x, y: e.at.y + v.y, z: e.at.z + v.z }) > 1; })) { no('way shut'); continue; }
+    C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - (back ? 0 : 0.3) * Math.abs(p.y - e.at.y - 0.02) - 0.4 * Math.max(0, e.at.y - p.y - 0.1) - 0.1 * smooth(1.1, 1.7, k) - 0.15 * (1 - smooth(0.35, 0.8, right)) });
   }
   let best: Stand | null = null;
   for (const c of few(C, 7)) {
@@ -144,21 +151,23 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
     b.score += 0.16 * share(by, (v) => v.what === 'sky' || (v.what === 'sea' && v.at > 4)) - 0.45 * share(by, (v) => (v.what === 'thing' || v.what === 'leaf' || v.what === 'body') && v.at < 3.2) - 1.2 * share(V2, (v) => v.what !== 'own' && v.at < 0.75 * dist(eye, q)) - 0.3 * share(V2, (v) => v.what === 'thing' && v.at < 6);
     if (!best || b.score > best.score) best = b;
   }
-  if (!best) return null; const B = best, a0 = way(B.eye, e.at), sit = r.wet || goes ? 1.1 : 0.55, off = { x: B.eye.x - r.pos.x, y: B.eye.y - r.pos.y, z: B.eye.z - r.pos.z };
+  if (!best) return null; const B = best, a0 = way(B.eye, e.at), sit = r.wet || goes ? 1.1 : 0.55, wet = !!r.wet, sunk = !!W.water?.under, off = { x: B.eye.x - r.pos.x, y: B.eye.y - r.pos.y, z: B.eye.z - r.pos.z };
   const middle = () => { const n = f.eye(r.id); return n ? { x: n.at.x - n.dir.x * H * 0.3, y: n.at.y - n.dir.y * H * 0.3, z: n.at.z - n.dir.z * H * 0.3 } : null; }; B.aim = middle;
   if (goes) along(B, f, r, W, off);
-  B.ok = () => { const n = f.eye(r.id), w = f.who(r.id); if (!n || !w) return false; T.see(); if (goes) { if (w.task?.arrived || w.talk || !w.task) return dist(n.at, B.eye) < 2 && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.35; } else if (dist(n.at, was) > sit) return false;
-    return Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), goes ? way(B.eye, n.at) : a0)) > 0.3 && T.hid(B.eye, n.at, 0.12) <= 1; };
+  B.ok = () => { const n = f.eye(r.id), w = f.who(r.id); if (!n || !w || !!w.wet !== wet || (wet && (f.sea(n.at.x, n.at.z) - n.at.y > 0.3) !== sunk)) return false; T.see(); if (goes) { if (w.task?.arrived || w.talk || !w.task) return dist(n.at, B.eye) < 2 && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.35; } else if (dist(n.at, was) > sit) return false;
+    return (back ? (n.dir.x * (B.eye.x - n.at.x) + n.dir.y * (B.eye.y - n.at.y) + n.dir.z * (B.eye.z - n.at.z)) / dist(B.eye, n.at) > 0.25 : Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), goes ? way(B.eye, n.at) : a0)) > 0.3) && T.hid(B.eye, n.at, 0.12) <= 1; };
   return B;
 } };
+/** On its way: walking or swimming, and not stopped to talk. */
+const going = (r: any) => !!r.task && !r.task.arrived && !r.talk;
 /** Whether one on its way goes on so for the next few seconds: it has turned to where it goes, and is not all but there. */
 function steady(r: any, dir: V): boolean {
   const [p] = pathAhead(r, [1]); let l = 0, x = r.pos.x, z = r.pos.z; for (const [a, b] of (r.path?.pts?.length ? r.path.pts : [[r.task.x, r.task.z]]) as [number, number][]) { l += Math.hypot(a - x, b - z); x = a; z = b; }
-  return l > 3.5 * (r.sp?.speed || 0.5) && Math.cos(turn(way(p, r.pos), Math.atan2(dir.x, dir.z))) > 0.8;
+  return l > 3.5 * ((r.wet ? r.sp?.swimSpeed : r.sp?.speed) || 0.5) && Math.cos(turn(way(p, r.pos), Math.atan2(dir.x, dir.z))) > 0.8;
 }
 /** The points r comes by so many seconds on. */
 function pathAhead(r: any, at: readonly number[]): V[] {
-  const v = r.sp?.speed || 0.5, P: [number, number][] = [[r.pos.x, r.pos.z], ...((r.path?.pts?.length ? r.path.pts : [[r.task.x, r.task.z]]) as [number, number][])], out: V[] = [];
+  const v = (r.wet ? r.sp?.swimSpeed : r.sp?.speed) || 0.5, P: [number, number][] = [[r.pos.x, r.pos.z], ...((r.path?.pts?.length ? r.path.pts : [[r.task.x, r.task.z]]) as [number, number][])], out: V[] = [];
   for (const t of at) { let m = v * t, i = 0; for (; i < P.length - 2; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if (l > m) break; m -= l; } const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = Math.min(1, m / l); out.push({ x: a[0] + (b[0] - a[0]) * k, y: r.pos.y, z: a[1] + (b[1] - a[1]) * k }); }
   return out;
 }
@@ -167,7 +176,7 @@ function along(b: Stand, f: FilmWorld, r: any, W: World2, off: V, its = true) {
   let p = { ...r.pos } as V, v = { x: 0, z: 0 }, last = { ...r.pos } as V, y = p.y; const aim0 = b.aim; let rel: V | null = null;
   b.move = (dt) => {
     const n = f.who(r.id)?.pos ?? last; if (dt > 0) { const e = 1 - Math.exp(-dt / 0.8); v.x += ((n.x - last.x) / dt - v.x) * e; v.z += ((n.z - last.z) / dt - v.z) * e; const k = 1 - Math.exp(-dt / 0.9); p = { x: p.x + v.x * dt + (n.x - p.x) * k, y: 0, z: p.z + v.z * dt + (n.z - p.z) * k }; y += (n.y - y) * (1 - Math.exp(-dt / 0.7)); } last = { ...n };
-    const x = p.x + off.x, z = p.z + off.z; b.eye.x = x; b.eye.z = z; b.eye.y = Math.max(y + off.y, W.h(x, z) + 0.18);
+    const x = p.x + off.x, z = p.z + off.z; b.eye.x = x; b.eye.z = z; const low = W.floor?.(x, z) ?? W.h(x, z); b.eye.y = W.water ? waterY(W.water, low, x, z, y + off.y) ?? b.eye.y : Math.max(y + off.y, W.h(x, z) + 0.18, r.wet ? f.sea(x, z) + 0.62 : -1e9);
     const h = aim0(); if (h) { const q = { x: h.x - n.x, y: h.y - n.y, z: h.z - n.z }; rel = rel ? lerp(rel, q, 1 - Math.exp(-dt / 0.8)) : q; } return b.eye;
   };
   if (its) b.aim = () => (rel ? { x: p.x + rel.x, y: y + rel.y, z: p.z + rel.z } : aim0());
@@ -178,16 +187,16 @@ const hands: Maker = { sizes: ['hands'], *find(s, f) {
   const r = f.who(s.who); if (!r) return null; const one = (k: 'l' | 'r') => f.hand(r.id, k), l0 = one('l'), r0 = one('r'); if (!l0 && !r0) return null; const W = worldOf(f, r, (l0 ?? r0)!.y); if (!W) return null;
   // (at rest with nothing in them there is nothing to see)
   const work = !!r.task?.arrived && /work|dig|hammer|pick|eat|graze|tend|saw|cut/.test(r.act ?? ''), T = new About(f, W, l0 ?? r0!, 8, r.id), stuff = () => T.own.filter((k) => k.what === 'thing'); if (!work && !r.holding && !stuff().length) return null;
-  const goes = !!r.task && !r.task.arrived && !r.wet && !r.talk, e = f.eye(r.id); if (goes && !(e && steady(r, e.dir))) return null;
+  const goes = going(r), e = f.eye(r.id); if (goes && !(e && steady(r, e.dir))) return null;
   /** The middle of the work: between the hands; with one raised (a hammer), by the lower, where it comes down; and what of a thing is near. */
-  const middle = (): V | null => { const a = one('l'), b = one('r'); if (!a && !b) return null; const lo = !a || !b ? a ?? b! : a.y < b.y ? a : b, m = a && b ? lerp(mid(a, b), lo, smooth(0.08, 0.3, Math.abs(a.y - b.y)) * 0.7) : lo; const g = stuff().map((k) => k.c).filter((k) => dist(k, m) < 0.45); return g.length ? lerp(m, g.reduce((x, y) => (dist(x, m) < dist(y, m) ? x : y)), 0.35) : m; };
-  const m = middle(); if (!m) return null; const small = r.id === 'rakko' || r.id === 'kame', wide = small ? 0.4 : 0.62, was = { ...m }, C: (Lazy & { n: number })[] = [], h0 = f.boxes && T.own.length ? (e ? Math.atan2(e.dir.x, e.dir.z) : r.head ?? 0) : r.head ?? 0;
-  const notHand = (k: Box) => /^J(Hand|Paw|Foot[FLR]|Foot$)/.test(k.what) || (r.id === 'kame' && /Head|Eye/.test(k.what));
+  const middle = (): V | null => { const a = one('l'), b = one('r'); if (!a && !b) return null; const lo = !a || !b ? a ?? b! : a.y < b.y ? a : b, m = a && b ? lerp(mid(a, b), lo, smooth(0.08, 0.3, Math.abs(a.y - b.y)) * 0.8) : lo; const g = stuff().map((k) => k.c).filter((k) => dist(k, lo) < 0.45); return g.length ? lerp(m, g.reduce((x, y) => (dist(x, lo) < dist(y, lo) ? x : y)), 0.3) : m; };
+  const m = middle(); if (!m) return null; const small = r.id === 'rakko' || r.id === 'kame', wide = small ? 0.4 : 0.52, was = { ...m }, C: (Lazy & { n: number })[] = [], back = !!r.wet && !!e?.up && e.up.y < 0.35, h0 = back ? Math.atan2(-e!.up!.x, -e!.up!.z) : f.boxes && T.own.length ? (e ? Math.atan2(e.dir.x, e.dir.z) : r.head ?? 0) : r.head ?? 0;
+  const notHand = (k: Box) => /^J(Hand|Paw|Foot[FLR]|Foot$|Fore|ShinF|Elbow|Wrist)/.test(k.what) || (r.id === 'kame' && /Head|Eye/.test(k.what));
   const show = (p: V) => { let n = 0; for (const k of ['l', 'r'] as const) { const h = one(k); if (h && T.hid(p, h, 0.18) <= 0.7 && !T.self(p, h, notHand)) n++; } return n; };
-  for (const da of goes ? [0.5, -0.5, 0.9, -0.9] : [0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 0.1, 1.75, -1.75]) for (const d of [0.8, 1.05, 1.35]) for (const up of [0.3, 0.1, 0.55, 0.8]) {
-    yield; const a = h0 + da, wish = { x: m.x + Math.sin(a) * d * Math.cos(up), y: m.y + d * Math.sin(up), z: m.z + Math.cos(a) * d * Math.cos(up) }, p = T.stand(wish, 0.16); if (!p || Math.abs(p.y - wish.y) > (W.water ? 0.6 : 0.2) || same(f, s, p, m)) continue;
-    const n = show(p); if (!n || T.own.some((k) => k.what !== 'thing' && dist(k.c, p) < 0.45)) continue; const k = dist(p, m), fov = clamp(lensFor(wide, k, 1), 22, 40);
-    C.push({ ...p, a, fov, n, score: 0.2 + 0.2 * n + 0.14 * light(f, a) - 0.15 * Math.abs(up - 0.35) - 0.05 * Math.abs(da) });
+  for (const da of back ? [0, 0.4, -0.4, 0.9, -0.9] : goes ? [0.5, -0.5, 0.9, -0.9] : [0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 0.1, 1.75, -1.75]) for (const d of [0.8, 1.05, 1.35]) for (const up of back ? [0.7, 1, 1.25] : [0.3, 0.1, 0.55, 0.8]) {
+    yield; const a = h0 + da, wish = { x: m.x + Math.sin(a) * d * Math.cos(up), y: m.y + d * Math.sin(up), z: m.z + Math.cos(a) * d * Math.cos(up) }, p = T.stand(wish, 0.16); if (!p || Math.abs(p.y - wish.y) > (W.water || r.wet ? 0.6 : 0.2) || same(f, s, p, m)) { no('no room'); continue; }
+    const n = show(p); if (!n || T.own.some((k) => k.what !== 'thing' && dist(k.c, p) < 0.45)) { no(n ? 'at its body' : 'hands hid'); continue; } const k = dist(p, m), fov = clamp(lensFor(wide, k, 1), 22, 40);
+    C.push({ ...p, a, fov, n, score: 0.2 + 0.2 * n + 0.14 * light(f, a) - (back ? 0 : 0.15) * Math.abs(up - 0.35) - 0.05 * Math.abs(da) });
   }
   let best: Stand | null = null;
   for (const c of few(C, 9)) {
@@ -215,12 +224,12 @@ const seen: Maker = { sizes: ['seen'], *find(s, f) {
   if (!g) return null; const q = g, L = dist(e.at, q); if (L < 0.25 || L > 90) return null; yield;
   const l = far(q, e.at) || 1e-3, ux = l < 0.05 ? Math.sin(r.head ?? 0) : (q.x - e.at.x) / l, uz = l < 0.05 ? Math.cos(r.head ?? 0) : (q.z - e.at.z) / l, near = L < 2.5; let best: Stand | null = null;
   for (const k of [0.34, -0.34, 0.55, -0.55, 0.85, -0.85]) for (const up of near ? [0.12, 0.35, 0.55] : [0.08, 0.3, 0.6]) {
-    yield; const p = T.stand({ x: e.at.x - uz * k + ux * (near ? 0 : 0.1), y: e.at.y + up, z: e.at.z + ux * k + uz * (near ? 0 : 0.1) }, 0.25, 0.4); if (!p || Math.abs(p.y - e.at.y - up) > 0.5 || T.hid(p, q, near ? 0.2 : 0.8) > 0.5) continue;
+    yield; const p = T.stand({ x: e.at.x - uz * k + ux * (near ? 0.08 : 0.24), y: e.at.y + up, z: e.at.z + ux * k + uz * (near ? 0.08 : 0.24) }, 0.25, 0.4); if (!p || Math.abs(p.y - e.at.y - up) > 0.5 || T.hid(p, q, near ? 0.2 : 0.8) > 0.5) { no(p ? 'hid' : 'no room'); continue; }
     const D = dist(p, q), b: Stand = { eye: p, fov: near ? clamp(lensFor(0.9, D, 1), 26, 46) : D > 25 ? 22 : D > 10 ? 28 : 36, at: [0, near ? 0 : 0.05], score: 0, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q); const own = share(V2, (v) => v.what === 'own');
-    if (own > 0.12) continue; b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
+    if (own > 0.12) { no('itself in it'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
   }
   // (one on its way would walk into it: it is gone along with)
-  if (!best) return null; const B = best, p = B.eye, goes = !!r.task && !r.task.arrived && !r.wet; if (goes && !steady(r, e.dir)) return null; if (goes) along(B, f, r, W, { x: p.x - r.pos.x, y: p.y - r.pos.y, z: p.z - r.pos.z }, false);
+  if (!best) return null; const B = best, p = B.eye, goes = going(r); if (goes && !steady(r, e.dir)) return null; if (goes) along(B, f, r, W, { x: p.x - r.pos.x, y: p.y - r.pos.y, z: p.z - r.pos.z }, false);
   B.ok = () => { T.see(); const w = Math.atan2(q.x - p.x, q.z - p.z); return dist(p, q) > 0.4 && T.hid(p, q, near ? 0.2 : 0.8) <= 0.5 && !T.own.some((k) => { const d = dist(k.c, p); return d < 4 && d > 0.05 && Math.cos(turn(Math.atan2(k.c.x - p.x, k.c.z - p.z), w)) > Math.cos(B.fov * Math.PI / 360 * 1.5); }); }; return B;
 } };
 
@@ -232,26 +241,28 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
   const P: [number, number][] = r?.path?.pts?.length && s.ahead ? [[r.pos.x, r.pos.z], ...r.path.pts] : r ? [[r.pos.x, r.pos.z], [q.x, q.z]] : []; let m = 5, by: V | null = null; for (let i = P.length - 1; i > 0 && !by; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= m) { const k = m / l, x = P[i][0] + (P[i - 1][0] - P[i][0]) * k, z = P[i][1] + (P[i - 1][1] - P[i][1]) * k; by = { x, y: W.h(x, z) + tall * 0.55, z }; } m -= l; }
   const from = by ? way(by, q) : null, C: (Lazy & { d: number })[] = [], T = new About(f, W, q, 42, r?.id, false); yield;
   for (const [d, part] of [[16, 0.13], [22, 0.12], [30, 0.1], [40, 0.09], [58, 0.075], [80, 0.065]]) for (let n = 0; n < 24; n++) for (const up of d > 35 ? [1.6, 4] : [1.3, 2.6, 4.5]) {
-    yield; const a = (n + (d % 4) / 4) / 24 * TAU, wish = { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, p = T.stand(wish, 1, 1.1); if (!p || p.y > y + 8 + d * 0.06) continue;
-    if (d > 41 && !open(f, W, p)) continue; if (T.hid(p, { ...q, y: y + tall }, 0.6, 0.25) > 0.5 || T.hid(p, { ...q, y: y + 0.2 }, 0.6, 0.25) > 0.5) continue; const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, fov = clamp(lensFor(tall, d, part), 11, 44); if (same(f, s, p, q)) continue;
+    yield; const a = (n + (d % 4) / 4) / 24 * TAU, wish = { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, p = T.stand(wish, 1, 1.1); if (!p || p.y > y + 8 + d * 0.06) { no('no room'); continue; }
+    if (d > 41 && !open(f, W, p)) { no('under trees'); continue; } if (T.hid(p, { ...q, y: y + tall }, 0.6, 0.25) > 0.5 || T.hid(p, { ...q, y: y + 0.2 }, 0.6, 0.25) > 0.5) { no('hid'); continue; } const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, fov = clamp(lensFor(tall, d, part), 11, 44); if (same(f, s, p, q)) continue;
     const side = from === null ? 0.5 : 1 - Math.abs(Math.abs(turn(a, from)) - 1.2) / 2; C.push({ ...p, a, d, fov, score: 0.25 + 0.2 * side + 0.16 * light(f, a) + (comes ? 0.1 : -0.12) - 0.012 * (p.y - y) });
   }
   let best: Stand | null = null;
   for (const c of few(C, 10, 0.4)) {
     // (it comes in over the wider half)
     const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [by ? clamp(-3 * room(eye, q, { x: -(by.x - q.x) / 5, y: 0, z: -(by.z - q.z) / 5 }, 0.09), -0.27, 0.27) : 0, -0.12], score: c.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q), u0 = b.at![0], by2 = V2.filter((v) => Math.abs(v.u - u0) < 0.3 && Math.abs(v.v + 0.1) < 0.3);
-    if (share(by2, (v) => (v.what === 'leaf' || v.what === 'thing') && v.at < 0.9 * c.d) > 0.17) continue;
+    if (share(by2, (v) => (v.what === 'leaf' || v.what === 'thing') && v.at < 0.9 * c.d) > 0.17) { no('leaves about it'); continue; }
     const clean = share(V2, (v) => v.what !== 'land' && v.what !== 'sky' && v.what !== 'sea' && v.at < 0.6 * c.d), wall = share(V2, (v) => v.what === 'thing' && v.at < 1.1 * c.d), sky = share(V2, (v) => v.what === 'sky'), water = share(V2, (v) => v.what === 'sea');
     b.score += 0.3 * share(by2, (v) => v.what === 'land' || v.what === 'sea' || v.what === 'sky') + 0.1 * smooth(0, 0.12, water) + 0.08 * smooth(0.03, 0.2, sky) - 1.6 * clean - 0.8 * wall - (share(V2, (v) => v.what === 'land' && v.at < 0.25 * c.d) * 0.4);
+    (globalThis as any).trace?.push({ d: c.d, a: c.a, up: p2(c.y - y), s0: p2(c.score), s: p2(b.score), clean: p2(clean), wall: p2(wall), sky: p2(sky), water: p2(water), by: by2.map((v) => v.what[0]+v.at.toFixed(0)).join(' ') });
     if (!best || b.score > best.score) best = b;
   }
-  if (!best) return null; const B = best;
+  (globalThis as any).trace?.push({ C: C.length, best: best && p2(best.score) }); if (!best) return null; const B = best;
   // (the lens rests on the place; when it is there and goes on from it, it is followed as far as it is in sight)
   B.aim = () => { const w = r && f.who(r.id)?.pos, b = w && { x: w.x, y: w.y + tall * 0.55, z: w.z }; return b && far(b, q) < 6 ? b : q; };
   B.ok = () => T.hid(B.eye, q, 0.6, 0.15) <= 0.5; return B;
 } };
 /** Whether p is out in the open: no crown right over or beside the lens. */
 const open = (_f: FilmWorld, W: World2, p: V) => !W.over || [0, 1, 2, 3].every((k) => { const x = p.x + Math.sin(k * Math.PI / 2) * 3, z = p.z + Math.cos(k * Math.PI / 2) * 3; return W.over!(x, z) - 0.5 < W.h(x, z) + 1.5; });
+const p2 = (v: number) => +v.toFixed(2);
 export const BODIES: readonly Maker[] = [figure, face, hands, seen, place];
 
 interface Held { shot: Shot; work: ReturnType<Maker['find']> | null; stand: Stand | null; asked: number }
