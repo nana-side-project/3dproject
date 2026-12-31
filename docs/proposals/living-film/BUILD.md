@@ -189,3 +189,13 @@ Guard: pieces a day, food, sleep, battery stay in the calibrated bounds. Holds: 
 - Not looked at: motion of any new picture; real minds; storm, season change; sound; phones; English page; speed on a real machine; cost of the wider search; cause of the blue wedge; whether `reef:sea` is ever chosen with the reason known.
 - The hour in `design-ja.md` is an example composed of possible events. It is set on day 1 of a new island (island June, real mid-October, sunset 18:15 [calculated]): by habit the hut is done by noon of day 2, so day 2 could not have held it. Weather and tide were not checked.
 - Not mended here, for the builders: `eco/unseen.ts` and the rig; whether the after-hold and longer deeds break the calibrated days; whether seven beats become a habit of their own.
+
+
+## 8. The owner's decisions, 2026-12-31 (they bind every stage; where they differ from the text above, they win)
+1. Text: fine as long as it is not a nuisance. So text is NOT all taken away: quiet and brief, only when it changes. What a creature is about (the trial / matter line) may stand small for a few seconds when a new thread begins and its result once at the end; name with it; chapter and way on change. Nothing stands always but the AI notice and the small date. Never over a face, hands or the thing looked at; no camera number, no "thinking", no list of what comes next.
+2. Shots 4 s to 2 min, up to the face: yes.
+3. Sights by light, not by clock; no noon round: yes. (Photos the residents took are shown at the fire or in "today's island".)
+4. One AI budget of 15,000 yen a month shared by all four, hard cap: yes.
+5. Large changes within the first four public weeks: allowed.
+6. With the sail rigged, the far isle can be reached: yes. How far is for science to say.
+7. Night (built in stage 4; replaces D24, no small window): one picture only. The night island leads: stars, moonlit sea, the dark island from offshore, Lantern's small light moving in it. When Lantern takes something up (stars, tide marks, notebook) go to it and stay to the end. Now and then the sleepers' breath, the reef by night, Rakko if it wakes; at dawn the first one to rise. Quiet at base, slower changes than by day, about 2-3 high points a night, only from what truly happens (none is staged; a night without any is allowed). Nothing special asked for by the owner yet.
