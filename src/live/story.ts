@@ -173,7 +173,7 @@ export function makeStory(ctx: StoryCtx) {
       passes: q.mid && k && !k.arrived && q.phase === 'go' && !r.wet ? { ...base, id: id('passes') + `#${q.mid.n}`, size: 'place', ahead: { x: q.mid.x, z: q.mid.z, head: null, kind: 'walk' }, min: 6, max: 40, until: 'leave' } as Shot : null,
       arrives: ahead && q.deed ? { ...base, id: id('arrives') + spot(q), size: 'figure', ahead, min: 5, max: Math.max(40, Math.min(END_S, q.due + 12)), until: 'outcome' } as Shot : null,
       // (what it goes to; what it has come of)
-      target: p && !r.talk && (q.deed || after(q)) ? { ...base, id: id('target') + spot(q), size: 'seen', about: after(q) && k?.data?.of ? { x: k.data.x, y: k.data.y, z: k.data.z } : { x: p.x, y: p.y + 0.2, z: p.z }, min: 4, max: 8, until: 'time' } as Shot : null,
+      target: p && !r.talk && (q.deed || after(q)) ? { ...base, id: id('target') + spot(q), size: 'seen', about: after(q) && (k?.data?.of || (k?.kind === 'review' && k.data)) ? { x: k.data.x, y: k.data.y, z: k.data.z } : { x: p.x, y: p.y + 0.2, z: p.z }, min: 4, max: 8, until: 'time' } as Shot : null,
       peer: o ? { who: o.id, id: id(`peer:${o.id}`), size: 'face', min: 4, max: 9, until: 'time' } as Shot : null,
       sees: g ? { ...base, id: id(`sees#${g.n}`), size: 'seen', about: g.at, min: rest ? 6 : 4, max: rest ? 22 * slow : 8, until: 'time' } as Shot : null,
       face: { ...base, id: id('face'), size: 'face', min: rest ? 6 : 4, max: rest ? 20 * slow : 12, until: 'gaze' } as Shot,
@@ -193,6 +193,8 @@ export function makeStory(ctx: StoryCtx) {
   /** Whether s may follow what is on the air: another width (or another thing, another one), and never the third turn of two. */
   function follows(s: Shot, hard = false): boolean {
     const on = lens.on()?.shot, k = kindOf(s), n = keys.length; if (!on) return true; if (s.id === on.id) return false;
+    // (it has gone out of the picture that was waiting for it: what follows it is no second one of the same)
+    if (on.ahead && s.who === on.who && gone(lens.on())) return true;
     if (k !== keys[n - 1] && keys[n - 2] === k && keys[n - 3] === keys[n - 1]) return false;
     if (hard) return k !== keys[n - 1]; return on.who !== s.who || on.size === 'seen' && s.size !== 'seen' || s.size === 'seen' && on.size !== 'seen' || Math.abs(WIDE[on.size] - WIDE[s.size]) >= 1.5;
   }
@@ -226,7 +228,7 @@ export function makeStory(ctx: StoryCtx) {
       const left = q.phase === 'after' ? q.due : AFTER_S - (t - q.came); if (lost && left > 2.5) { go(['face', 'goes', 'target'], 'lost'); return; }
       if (b === 'face') { if (age >= 4 && left > 4 && r.task?.data?.of) go(['target'], 'what came of it'); return; }
       if (b === 'target') { if (age >= 4 && left > 4) go(age > S!.max ? ['face', 'goes', 'wide'] : ['face', 'goes'], 'its face'); return; }
-      if (age >= 2 && left > 3) go(['face'], 'the answer'); return;
+      if (age >= 2 && left > 3 && !go(['face'], 'the answer') && age > 5 && left > 4 && (b === 'goes' || b === 'arrives') && t - (q.ago.target ?? -1e9) > 30) go(['target'], 'what came of it'); return;
     }
     if (age >= 95 && (S!.size === 'figure' || S!.size === 'place') && (q.due > 8 || age > 112) && go(S!.size === 'figure' ? ['face', 'sees', 'wide'] : ['arrives', 'goes', 'face', 'sees'], 'seen enough')) return;
     if (q.phase === 'go') {

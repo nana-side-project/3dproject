@@ -128,7 +128,7 @@ const figure: Maker = { sizes: ['figure'], *find(s, f) {
     c.score = Math.min(1, 0.3 + b.score / 6) - 1.5 * share(V2, (q) => q.at < 0.6 * b.d && q.what !== 'own' && q.what !== 'land') - 0.8 * smooth(0.25, 0.55, share(V2, (q) => q.what === 'thing' && q.at < 6)) - (T.hid(p, { ...at, y: y + 0.12 }) > 1 ? 0.25 : 0); if (!best || c.score > best.score) best = c; }
   if (!best) return null; let age = 0, shut = 0, been = false; const p = best.eye, isHead = (k: Box) => HEADS.test(k.what);
   best.aim = () => { const q = f.who(r.id)?.pos; return q && far(q, will.pos) < 1.5 ? { x: q.x, y: q.y + up, z: q.z } : at; };
-  best.ok = () => { const o = f.who(r.id)?.pos, away = o ? far(o, will.pos) : 99; been ||= away < 1.5; if (been && away > 5) return false; const h = faces();   // (it has been there and gone)
+  best.ok = () => { const o = f.who(r.id)?.pos, away = o ? far(o, will.pos) : 99; been ||= away < 1.5; if (been && o && away > 1.5 && (away > 9 || apart(p, at, { x: o.x, y: at.y, z: o.z }) > Math.atan(Math.tan(best!.fov * Math.PI / 360) * 16 / 9) * 0.8)) return false; const h = faces();   // (it has been there and gone)
     age = h === null ? 0 : age + 0.5; if (h !== null && age > 4) { stood.set(key, h); if (stood.size > 80) stood.clear(); if (Math.cos(turn(h, way(p, at))) < -0.2) return false; } T.see();
     // (what it has set up before itself: a post, a board)
     const e = here() && f.eye(r.id); shut = e && T.self(p, e.at, isHead, 0.1) ? shut + 1 : 0; return shut < 4 && T.hid(p, { ...at, y: y + headOf(will) }) <= 1; };
