@@ -133,17 +133,17 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
   const facing = (p: V) => { const x = p.x - e.at.x, y = p.y - e.at.y, z = p.z - e.at.z; return Math.acos(clamp((x * e.dir.x + y * e.dir.y + z * e.dir.z) / (Math.hypot(x, y, z) || 1), -1, 1)) * 180 / Math.PI; };
   // (one on its way: the points it comes by next)
   const ahead: V[] = goes ? pathAhead(r, [1.2, 2.6]).map((k) => ({ x: k.x - r.pos.x, y: W.h(k.x, k.z) - r.pos.y, z: k.z - r.pos.z })) : [];
-  // (one on its back in the sea: from over it, on the side of its feet, so that its crown is up in the picture)
-  const feet = Math.atan2(-up0.x, -up0.z), W0: [number, number, number, number][] = []; if (back) for (const da of [0, 0.35, -0.35, 0.8, -0.8]) for (const d of [1.15, 1.4, 1.65]) for (const el of [0.6, 0.9, 1.15, 1.4]) W0.push([feet + da, d * Math.cos(el), d * Math.sin(el), d]);
+  // (one on its back in the sea: from over it, on the side of its feet, so that its crown is up in the picture, or from beside it as it lies)
+  const feet = Math.atan2(-up0.x, -up0.z), W0: [number, number, number, number][] = []; if (back) for (const da of [0, 0.4, -0.4, 0.85, -0.85, 1.25, -1.25, 1.65, -1.65]) for (const d of [1.2, 1.55]) for (const el of [0.6, 0.9, 1.15, 1.4]) W0.push([feet + da, d * Math.cos(el), d * Math.sin(el), d]);
   else for (const da of goes ? [0.55, -0.55, 0.85, -0.85, 1.15, -1.15] : [0.3, -0.3, 0.55, -0.55, 0.8, -0.8, 0, 1.05, -1.05]) for (const d of [0.95, 1.2, 1.5]) for (const up of [0.03, -0.14, 0.2, -0.3, 0.42]) W0.push([to + da, d, up, d]);
   for (const [a, d, up] of W0) {
     yield; const wish = { x: e.at.x + Math.sin(a) * d, y: e.at.y + up, z: e.at.z + Math.cos(a) * d }, p = T.stand(wish, 0.18); if (!p || Math.abs(p.y - wish.y) > (W.water || r.wet ? 0.75 : 0.3) || same(f, s, p, e.at)) { no('no room'); continue; }
-    const k = dist(p, e.at), on = facing(p); if (on > (back ? 66 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
+    const k = dist(p, e.at), on = facing(p); if (on > (back ? 56 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
     // (right way up: what is up for the head is up in the picture. One afloat on its back is so only from the side of its feet)
-    const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) { no('upside down'); continue; }
+    const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < (back ? -0.15 : 0.35)) { no('upside down'); continue; }
     let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost) { no('face hid'); continue; }
     if (ahead.some((v) => { const b = T.stand({ x: p.x + v.x, y: p.y + v.y, z: p.z + v.z }, 0.18); return !b || Math.abs(b.y - p.y - v.y) > 0.4 || T.hid(b, { x: e.at.x + v.x, y: e.at.y + v.y, z: e.at.z + v.z }) > 1; })) { no('way shut'); continue; }
-    C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - (back ? 0 : 0.3) * Math.abs(p.y - e.at.y - 0.02) - 0.4 * Math.max(0, e.at.y - p.y - 0.1) - 0.1 * smooth(1.1, 1.7, k) - 0.15 * (1 - smooth(0.35, 0.8, right)) });
+    C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - (back ? 0 : 0.3) * Math.abs(p.y - e.at.y - 0.02) - 0.4 * Math.max(0, e.at.y - p.y - 0.1) - 0.1 * smooth(1.1, 1.7, k) - (back ? 0.1 : 0.15) * (1 - smooth(0.35, 0.8, right)) });
   }
   let best: Stand | null = null;
   for (const c of few(C, 7)) {
@@ -240,10 +240,10 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
   // (where it comes in from: a few metres back along its way)
   const P: [number, number][] = r?.path?.pts?.length && s.ahead ? [[r.pos.x, r.pos.z], ...r.path.pts] : r ? [[r.pos.x, r.pos.z], [q.x, q.z]] : []; let m = 5, by: V | null = null; for (let i = P.length - 1; i > 0 && !by; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= m) { const k = m / l, x = P[i][0] + (P[i - 1][0] - P[i][0]) * k, z = P[i][1] + (P[i - 1][1] - P[i][1]) * k; by = { x, y: W.h(x, z) + tall * 0.55, z }; } m -= l; }
   const from = by ? way(by, q) : null, C: (Lazy & { d: number })[] = [], T = new About(f, W, q, 42, r?.id, false); yield;
-  for (const [d, part] of [[16, 0.13], [22, 0.12], [30, 0.1], [40, 0.09], [58, 0.075], [80, 0.065]]) for (let n = 0; n < 24; n++) for (const up of d > 35 ? [1.6, 4] : [1.3, 2.6, 4.5]) {
+  for (const [d, part] of [[10.5, 0.16], [13, 0.145], [16, 0.13], [22, 0.12], [30, 0.1], [40, 0.09], [58, 0.075], [80, 0.065]]) for (let n = 0; n < 24; n++) for (const up of d > 35 ? [1.6, 4] : d < 15 ? [0.9, 1.7, 2.8] : [1.3, 2.6, 4.5]) {
     yield; const a = (n + (d % 4) / 4) / 24 * TAU, wish = { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, p = T.stand(wish, 1, 1.1); if (!p || p.y > y + 8 + d * 0.06) { no('no room'); continue; }
     if (d > 41 && !open(f, W, p)) { no('under trees'); continue; } if (T.hid(p, { ...q, y: y + tall }, 0.6, 0.25) > 0.5 || T.hid(p, { ...q, y: y + 0.2 }, 0.6, 0.25) > 0.5) { no('hid'); continue; } const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, fov = clamp(lensFor(tall, d, part), 11, 44); if (same(f, s, p, q)) continue;
-    const side = from === null ? 0.5 : 1 - Math.abs(Math.abs(turn(a, from)) - 1.2) / 2; C.push({ ...p, a, d, fov, score: 0.25 + 0.2 * side + 0.16 * light(f, a) + (comes ? 0.1 : -0.12) - 0.012 * (p.y - y) });
+    const side = from === null ? 0.5 : 1 - Math.abs(Math.abs(turn(a, from)) - 1.2) / 2; C.push({ ...p, a, d, fov, score: 0.25 + 0.2 * side + 0.16 * light(f, a) + (comes ? 0.1 : -0.12) - 0.012 * (p.y - y) - (d < 15 ? 0.12 : 0) });
   }
   let best: Stand | null = null;
   for (const c of few(C, 10, 0.4)) {
