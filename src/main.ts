@@ -15,7 +15,7 @@ import { HW, HD, EAVE, stepsBefore } from './robots/house';
 import { Camera2, openView, placeFixed2, placing2, placingRaft2, type Placed2, houseSolids, hearthSolids, wallSolids, stackSolids, Wet2, type World2, type Shot2 } from './live/cam2';
 import { Stage2, type Ask as Ask2 } from './live/scene2';
 import { makeLens, BODIES } from './live/lens2';
-import { boxesOf } from './live/drawn';
+import { boxesOf, boxesIn } from './live/drawn';
 import { makeSky, SKY as SKY_MAKERS } from './live/sky2';
 import { FAR_M, poseOf as poseOf2, skyShot, type FilmWorld, type V as V2 } from './live/shots';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, HERE_M, type PlaceId } from './live/fixed';
@@ -395,10 +395,12 @@ let cam2Cuts = 0; const TAU2 = Math.PI * 2;
 // holds their places, and the drone goes along with whom they are of. The fleet, the places' cameras and the timed sights stay as they are
 // beneath and are not called. What the lens does not draw itself (`rig`) is cam2's own picture of the one followed, as with ?live&look=2.
 const _fe = new THREE.Vector3(), _fd = new THREE.Vector3(), v3 = (p: V2): V2 => ({ x: p.x, y: p.y, z: p.z });
+const filmBuilt = { of: null as unknown, n: -1, b: [] as ReturnType<typeof boxesIn> };
 const filmWorld: FilmWorld = {
   world: (under = false) => (under ? cam2Sea(true) : cam2World()), clockMs: () => clock.ms, list: () => cur?.residents?.list ?? [], who: (id) => cur?.residents?.list.find((r: any) => r.id === id) ?? null,
   eye(id) { const A = (cur?.residents as any)?.acting, k: THREE.Object3D | undefined = A?.drawnFace?.(id) != null ? A.actors?.get(id)?.body?.marks?.at_look?.node : undefined; return k ? { at: v3(k.getWorldPosition(_fe)), dir: v3(k.getWorldDirection(_fd)), up: v3(_fd.setFromMatrixColumn(k.matrixWorld, 1).normalize()) } : null; },
   boxes(id) { const A = (cur?.residents as any)?.acting; return A?.drawnFace?.(id) != null ? boxesOf(id, A.actors?.get(id)) : []; },
+  built() { const l: THREE.Object3D[] = (cur?.residents as any)?.builtOld?.house ?? [], n = l.reduce((k, m, i) => (m.visible ? (k * 31 + i + 1) % 1e9 : k), l.length); if (filmBuilt.of !== l || filmBuilt.n !== n) { filmBuilt.of = l; filmBuilt.n = n; filmBuilt.b = boxesIn(l); } return filmBuilt.b; },
   hand(id, side) { const A = (cur?.residents as any)?.acting, m = A?.drawnFace?.(id) != null ? A.actors?.get(id)?.body?.marks : null, k: THREE.Object3D | undefined = (m?.[`at_hand_${side}`] ?? m?.[`at_paw_${side}`] ?? m?.[`at_foot_f${side}`] ?? m?.at_nose)?.node; return k ? v3(k.getWorldPosition(_fe)) : null; },
   look: (id) => { const l = filmWorld.who(id)?.mo?.look; return l ? v3(l) : null; }, sees: (id) => { const r = filmWorld.who(id); return !!r && fleetSees(r); },
   air: () => { const w = liveWeather(); return { cloud: w.cloud, rain: w.rain, moon: U.uMoonI.value * Math.max(0, (U.uAirMoon.value as THREE.Vector3).y) }; }, epoch: islandEpoch,

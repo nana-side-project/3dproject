@@ -11,6 +11,11 @@ function box(m: THREE.Matrix4, at: readonly number[], size: readonly number[], w
   const e = m.elements, a = (i: number, h: number): V => ({ x: e[i] * h, y: e[i + 1] * h, z: e[i + 2] * h });
   return { c: v(_p.set(at[0], at[1], at[2]).applyMatrix4(m)), x: a(0, size[0] / 2), y: a(4, size[1] / 2), z: a(8, size[2] / 2), what };
 }
+/** What stands there built (posts, beams, boards as they are drawn; not cords and bindings), each a box. */
+export function boxesIn(l: readonly THREE.Object3D[]): Box[] {
+  const out: Box[] = []; for (const o of l) { let n: THREE.Object3D | null = o; while (n?.visible) n = n.parent; if (n) continue; o.updateWorldMatrix(true, true); o.traverse((q) => { const g = (q as THREE.Mesh).geometry; if (!q.visible || !g?.attributes?.position || (q as THREE.InstancedMesh).isInstancedMesh) return; if (!g.boundingBox) g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()), s = g.boundingBox!.getSize(new THREE.Vector3()), k = box(q.matrixWorld, c.toArray(), s.toArray(), 'built'), L = [k.x, k.y, k.z].map((e) => 2 * Math.hypot(e.x, e.y, e.z)).sort((a, b) => a - b); if (L[2] > 0.5 && L[1] > 0.04 && L[2] < 9 && !(L[0] > 1.2)) out.push(k); }); }
+  return out;
+}
 /** A leg or an arm: from joint to joint, as thick as it is drawn, or nearly. */
 function limb(a: V, b: V, w: number, what: string): Box {
   const d = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2, z: (b.z - a.z) / 2 }, l = Math.hypot(d.x, d.z), ex = l > 1e-4 ? { x: d.z / l * w, y: 0, z: -d.x / l * w } : { x: w, y: 0, z: 0 }, L = Math.hypot(l, d.y) || 1e-3;

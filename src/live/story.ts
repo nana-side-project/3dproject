@@ -208,7 +208,7 @@ export function makeStory(ctx: StoryCtx) {
     const on = lens.on()?.shot, k = kindOf(s), n = keys.length; if (!on) return true; if (s.id === on.id) return false;
     // (it has gone out of the picture that was waiting for it: what follows it is no second one of the same)
     if (on.ahead && s.who === on.who && gone(lens.on())) return true;
-    if (k !== keys[n - 1] && keys[n - 2] === k && keys[n - 3] === keys[n - 1] && lens.on()!.age < 30) return false;
+    if (k !== keys[n - 1] && keys[n - 2] === k && keys[n - 3] === keys[n - 1] && lens.on()!.age < 30 && !gone(lens.on())) return false;   // (but one that is no picture any more is left for whatever there is)
     if (hard) return k !== keys[n - 1]; return on.who !== s.who || on.size === 'seen' && s.size !== 'seen' || s.size === 'seen' && on.size !== 'seen' || Math.abs(WIDE[on.size] - WIDE[s.size]) >= 1.5;
   }
   /** The first of them that can be taken. */
@@ -240,12 +240,13 @@ export function makeStory(ctx: StoryCtx) {
       // (it has turned away and sets out: the picture goes with its first steps, and stays on no empty place)
       const off = r.task && !r.task.arrived && !r.talk; if (off && S!.ahead && age >= 2 && Math.hypot(r.pos.x - S!.ahead.x, r.pos.z - S!.ahead.z) > 0.5) { fill(planned, 1e3); return; }
       // (the answer is let be seen; then the face that sees it, and what it sees; and last it and what it has made, in one picture)
-      const left = q.phase === 'after' ? q.due : AFTER_S - (t - q.came); if (lost && left > 2.5) { go(['face', 'goes', 'target'], 'lost'); return; }
-      const big = r.task?.data?.of || r.task?.kind === 'review', since = (n: string) => (q.ago[n] ?? -1e9) < q.came - 0.6;   // (not shown yet, since it was done)
+      const left = q.phase === 'after' ? q.due : AFTER_S - (t - q.came);
+      const big = r.task?.data?.of || r.task?.kind === 'review', gone1 = !big && r.task?.kind === 'after' && !!r.task.data && !r.task.data.of, since = (n: string) => (q.ago[n] ?? -1e9) < q.came - 0.6;   // (not shown yet, since it was done)
+      if (lost && left > 2.5) { go(gone1 ? ['face', 'goes'] : ['face', 'goes', 'target'], 'lost'); return; }
       if (b === 'face') { if (age >= 4 && left > 4 && big && (since('target') ? go(['target', 'wide'], 'what came of it') : age >= 5 && go(['wide', 'goes'], 'it and its work'))) return; return; }
       if (b === 'target') { if (age >= 4 && left > 4) go(!since('face') ? ['wide', 'goes', 'face'] : age > S!.max ? ['face', 'goes', 'wide'] : ['face', 'goes'], since('face') ? 'its face' : 'it and its work'); return; }
       if (b === 'wide') return; if (b === 'goes' && !since('face')) return;
-      if (age >= 2 && left > 3 && !go(['face'], 'the answer') && age > 5 && left > 4 && (b === 'goes' || b === 'arrives') && since('target')) go(['target'], 'what came of it'); return;
+      if (age >= 2 && left > 3 && !go(['face'], 'the answer') && age > 5 && left > 4 && (b === 'goes' || b === 'arrives') && since('target') && !gone1) go(['target'], 'what came of it'); return;
     }
     if (age >= 95 && (S!.size === 'figure' || S!.size === 'place') && (q.due > 8 || age > 112) && go(S!.size === 'figure' ? ['face', 'sees', 'wide'] : ['arrives', 'goes', 'face', 'sees'], 'seen enough')) return;
     if (q.phase === 'go') {
@@ -292,12 +293,12 @@ export function makeStory(ctx: StoryCtx) {
     const on = lens.on(), S = on?.shot, age = on?.age ?? 0, lost = gone(on), W = sky.wishes(), one = S?.who ? list.find((x) => x.id === S.who) : null, glance = !!one && gaze(one) === glances[one.id] && moved(one) && age >= 4 && (S!.size === 'face' || S!.size === 'figure'); if (on && !lost && !glance && age < S!.min) return;
     const L = active(lead) ? lead : null, r = L?.r, own = !!L && !!S?.who && L.who.includes(S.who), away = own && !!S!.ahead && Math.hypot(r.pos.x - S!.ahead!.x, r.pos.z - S!.ahead!.z) > (L!.deed || t - L!.came > 8 ? 3 : 0.5) && (!L!.deed || (beat(S) !== 'passes' && !!L!.about && Math.hypot(L!.about.x - S!.ahead!.x, L!.about.z - S!.ahead!.z) > 3));
     if (L?.id === 'fire:all' && gap > 20) { company(L, W); return; }
-    const near = gap < 6, soon = gap < 30, turned = glance || own && moved(r) && (S!.size === 'face' || S!.size === 'figure') && age >= 6, over = !!L && !L.deed && t - L.came > AFTER_S && t - L.came < 30 && own && !L.had.has('made');
+    const near = gap < 6, soon = gap < 22, turned = glance || own && moved(r) && (S!.size === 'face' || S!.size === 'figure') && age >= 6, over = !!L && !L.deed && t - L.came > AFTER_S && t - L.came < 30 && own && !L.had.has('made');
     // (waited for on its way: till it has come by and gone on)
     const by = own && beat(S) === 'passes'; if (by && !lost && !soon && L!.phase === 'go' && L!.mid && !(L!.mid.near && Math.hypot(r.pos.x - L!.mid.x, r.pos.z - L!.mid.z) > 6) && age < S!.max) return;
     const back = !!P && !!L && P !== L && own && !L.danger && P.phase === 'go' && t - leadAt >= WHILE1_S && !(L.deed && L.to < 12), why = lost ? 'lost' : by ? 'it has gone by' : !on ? 'first' : near ? 'before an answer' : away ? 'it has gone' : turned ? 'its gaze' : over ? 'it is over' : age >= S!.max ? 'seen enough' : !L ? 'nothing more of it' : L.phase === 'go' && L.way.has('goes') && S!.size === 'figure' && age > 14 ? 'on its way' : back ? 'back to it' : ''; if (!why) return;
     // (it has just done with something: what it turns to next is worth a moment)
-    if (!lost && !P && lead && one && lead.who.includes(one.id) && t - lead.came < 13 && age < 14 && !away && awake(one) && (!one.task || ['ponder', 'after'].includes(one.task.kind) || (OF[one.task.kind] !== 'rest' && !one.task.arrived && !now.get(one.id)?.had.size))) { const c = now.get(one.id); if (c && c !== L && c.phase === 'go') { turnTo(c); if (age >= 6) cut([views(c).goes], c, 'it sets out'); } return; }
+    if (!lost && (!P || P.r === one) && lead && one && lead.who.includes(one.id) && t - lead.came < 13 && age < 14 && !away && awake(one) && (!one.task || ['ponder', 'after'].includes(one.task.kind) || (OF[one.task.kind] !== 'rest' && !one.task.arrived && !now.get(one.id)?.had.size))) { const c = now.get(one.id); if (c && c !== L && c.phase === 'go') { turnTo(c); if (age >= 6) cut([views(c).goes], c, 'it sets out'); } return; }
     if (glance && now.get(one.id) && gap > 7 && cut(looks(now.get(one.id)!, one), now.get(one.id)!, 'its gaze')) return;
     // (soon the next one's: there, and wait)
     if (soon && P) { turnTo(P); passage(P, 'before an answer'); return; }

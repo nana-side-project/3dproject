@@ -76,6 +76,7 @@ export interface FilmWorld {
   eye(id: string): { at: V; dir: V; /** the head's own upward */ up?: V } | null; hand(id: string, side: 'l' | 'r'): V | null;
   /** As drawn, in boxes: its body, and what it has in hand or works on ('thing'). */ boxes?(id: string): Box[];
   /** The picture on the air now, and of whom (lens2.ts puts it here for the makers: the next is to be another picture). */ airing?(): { size: Size; who?: string; eye: V } | null;
+  /** The parts of the house as they stand now, as boxes: posts and beams. */ built?(): Box[];
   /** Its last pictures, the newest last: how wide, and from which side (rad; lens2.ts keeps them): the next is to be from another. */ past?(who?: string): readonly { size: Size; a: number; age: number }[];
   /** What it looks at now (`mo.look`). */ look(id: string): V | null;
   /** Whether today's camera of it sees it (fleet.ts). */ sees(id: string): boolean;

@@ -35,6 +35,8 @@ function landAt(W: World2, x: number, z: number, now: number) { if (land.of !== 
 export const cost = { lines: 0, points: 0 };
 /** Why places were not taken, counted: for the lab. */
 export const tried: Record<string, number> = {}; const no = (why: string) => { tried[why] = (tried[why] ?? 0) + 1; return true; };
+/** Whether p is in the box, or nearer to it than `by`. */
+const within = (k: Box, p: V, by: number) => { const d = less(p, k.c); return [k.x, k.y, k.z].every((n) => { const l = Math.hypot(n.x, n.y, n.z) || 1e-6; return Math.abs(d.x * n.x + d.y * n.y + d.z * n.z) / l < l + by; }); };
 type What = 'sky' | 'sea' | 'land' | 'leaf' | 'thing' | 'body' | 'own';
 /** One line of a picture: where in it (−1..1), what it meets, and how far off; of its own body, which part. */
 export interface Ray { u: number; v: number; what: What; at: number; part?: string }
@@ -43,6 +45,8 @@ const FAR: number[] = []; for (let t = 0.25; t < 260; t += t < 6 ? 0.35 : t < 24
 
 /** What stands about a place, read once for one search. */
 class About {
+  /** Posts and beams of the house. */
+  beams: Box[] = [];
   near: Solid[] = []; bushes: Bush[] = []; others: Solid[] = []; readonly L: Land; own: Box[] = []; private lit: Ground;
   private wet: boolean;
   constructor(readonly f: FilmWorld, readonly W: World2, private c: V, readonly rad: number, readonly who?: string, readonly ghosts = true) {
@@ -51,7 +55,7 @@ class About {
     this.read(); this.see();
   }
   private read() {
-    const { W, c, rad, f } = this; this.near = []; this.others = []; W.solids?.each(c.x, c.z, rad, (s) => { if (s.kind !== 'fire') this.near.push(s); }); this.bushes = W.water ? [] : this.L.about(c.x, c.z, rad);
+    const { W, c, rad, f } = this; this.near = []; this.others = []; W.solids?.each(c.x, c.z, rad, (s) => { if (s.kind !== 'fire') this.near.push(s); }); this.beams = W.water ? [] : (f.built?.() ?? []).filter((k) => far(k.c, c) < rad + 3); this.bushes = W.water ? [] : this.L.about(c.x, c.z, rad);
     for (const o of f.list()) if (o.id !== this.who && far(o.pos, c) < rad + 1) this.others.push({ x: o.pos.x, z: o.pos.z, r: o.id === 'kame' ? 0.5 : 0.34, y0: o.pos.y, y1: o.pos.y + headOf(o) + 0.15 });
   }
   /** Its body as it is drawn now; and once it has gone on, what stands about there. */
@@ -63,7 +67,7 @@ class About {
     else { let g = -1e9; for (const [i, j] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) g = Math.max(g, W.h(p.x + i, p.z + j)); const sea = this.f.sea(p.x, p.z); y = Math.max(y, g + up, g < sea + 0.3 ? sea + (this.wet ? 0.62 : 0.95) : -1e9); }
     for (const s of this.near) if (y > s.y0 - 0.25 && y < s.y1 + 0.25 && Math.hypot(s.x - p.x, s.z - p.z) < s.r + CLEAR) return null;
     for (const s of this.others) if (y < s.y1 + 0.3 && Math.hypot(s.x - p.x, s.z - p.z) < s.r + 0.55) return null;
-    const q = { x: p.x, y, z: p.z }; if (!W.water && (inLeaves(this.lit, q.x, q.y, q.z) || inLeaves(this.lit, q.x, q.y + 0.4, q.z))) return null;
+    const q = { x: p.x, y, z: p.z }; if (this.beams.some((k) => within(k, q, 0.3))) return null; if (!W.water && (inLeaves(this.lit, q.x, q.y, q.z) || inLeaves(this.lit, q.x, q.y + 0.4, q.z))) return null;
     // (a small plant at the lens is left out of a picture of a body, ocean/ghost.ts, but nothing thick; of a picture of a place none is)
     for (const b of this.bushes) if (y > b.y0 - room && y < b.y1 + room && Math.hypot(b.x - p.x, b.z - p.z) < b.r + (this.ghosts ? -0.1 : room)) return null;
     return q;
@@ -73,6 +77,7 @@ class About {
   hid(p: V, q: V, spare = 0.1, wide = 0): number {
     for (const s of this.near) if (through(p.x, p.y, p.z, q.x, q.y, q.z, s, spare)) return 9;
     for (const s of this.others) if (through(p.x, p.y, p.z, q.x, q.y, q.z, s, spare)) return 9;
+    if (this.beams.some((k) => hits(k, p, q, spare))) return 9;
     cost.lines++; const l = dist(p, q), h = this.W.floor ?? this.W.h; let leaf = 0; for (let t = 0.3; t < l - spare; t += l < 8 ? 0.3 : l < 40 ? 0.8 : 1.6) { cost.points++; const k = lerp(p, q, t / l); if (k.y < h(k.x, k.z) + 0.02) return 9; if (this.lit.over && inLeaves(this.lit, k.x, k.y, k.z)) leaf += 0.3; }
     let n = 0; for (const b of this.bushes) if (through(p.x, p.y, p.z, q.x, q.y, q.z, wide ? { ...b, r: b.r * 1.25 + wide, y1: b.y1 + 0.5 * (b.y1 - b.y0) + wide } : b, 0.05)) { if (!this.ghosts) return 9; n++; } return leaf > (this.ghosts ? 1.5 : 0.3) ? 9 : n / 3 + leaf / 4;
   }
@@ -91,6 +96,7 @@ class About {
         if (this.others.some((k) => y > k.y0 && y < k.y1 && (k.x - x) ** 2 + (k.z - z) ** 2 < k.r * k.r)) { what = 'body'; at = t; break; }
         if (!W.water && (this.L.bush(x, y, z, [], true) || (t > 1 && inLeaves(this.lit, x, y, z)))) { what = 'leaf'; at = t; break; }
       }
+      if (this.beams.length) { const m = Math.min(at, 40), e = { x: p.x + dx * m, y: p.y + dy * m, z: p.z + dz * m }; let first = 1; for (const k of this.beams) { const n = enters(k, p, e); if (n >= 0 && n < first) first = n; } if (first < 1) { what = 'thing'; at = first * m; } }
       const e = { x: p.x + dx * Math.min(at, 6), y: p.y + dy * Math.min(at, 6), z: p.z + dz * Math.min(at, 6) }; let part: string | undefined; if (this.own.length && dist(p, this.own[0].c) < 5) { let first = 2; for (const k of this.own) { const n = enters(k, p, e); if (n >= 0 && n < first) { first = n; part = k.what; } } if (part) { what = 'own'; at = 0; } }
       out.push({ u, v, what, at, part });
     } }
@@ -158,18 +164,18 @@ function* standing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait',
 /** One on its way, from a lens that stands beside it: it comes, goes by and is looked after. Not where it goes over wood that lies about. */
 function* passing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait', Stand | null | 'none'> {
   const W = f.world(), e = f.eye(r.id); if (!W || !e || !steady(r, e.dir)) return null; const tall = headOf(r), P = pathAhead(r, [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5]).map((k) => ({ ...k, y: W.h(k.x, k.z) })), T = new About(f, W, { ...P[4], y: P[4].y + tall }, 16, r.id), C: (Lazy & { d: number })[] = []; yield;
-  if (overWood(T, W, pathAhead(r, Array.from({ length: 24 }, (_, i) => i * 0.5)))) return 'none'; const c = P[3], h = Math.atan2(P[4].x - P[2].x, P[4].z - P[2].z), head = (k: V) => ({ x: k.x, y: k.y + tall * 0.85, z: k.z }), low = (k: V) => ({ x: k.x, y: k.y + tall * 0.35, z: k.z });
+  if (overWood(T, W, pathAhead(r, Array.from({ length: 24 }, (_, i) => i * 0.5)))) return 'none'; const c = P[3], h = Math.atan2(P[4].x - P[2].x, P[4].z - P[2].z), all = pathAhead(r, Array.from({ length: 50 }, (_, i) => i * 0.8)), near = (p: V) => Math.min(...all.map((k) => far(k, p))), head = (k: V) => ({ x: k.x, y: k.y + tall * 0.85, z: k.z }), low = (k: V) => ({ x: k.x, y: k.y + tall * 0.35, z: k.z });
   for (const da of [0.6, -0.6, 0.95, -0.95, 1.35, -1.35]) for (const d of [3.4, 4.6, 6.2]) for (const up of [0.75, 1.15, 0.45, 1.6]) {
-    yield; const a = h + da, wish = { x: c.x + Math.sin(a) * d, y: c.y + up, z: c.z + Math.cos(a) * d }, p = T.stand(wish, 0.3, 0.6); if (!p || Math.abs(p.y - wish.y) > 0.6 || P.some((k) => far(k, p) < 2) || same(f, s, p, c)) { no('no room'); continue; }
+    yield; const a = h + da, wish = { x: c.x + Math.sin(a) * d, y: c.y + up, z: c.z + Math.cos(a) * d }, p = T.stand(wish, 0.3, 0.6); if (!p || Math.abs(p.y - wish.y) > 0.6 || P.some((k) => far(k, p) < 2) || near(p) < 0.62 * d || same(f, s, p, c)) { no('no room'); continue; }
     const see = P.map((k) => T.hid(p, head(k), 0.15) <= 0.1 && T.hid(p, low(k), 0.15) <= 0.4); if (see.slice(0, 6).filter(Boolean).length < 6) { no('way hid'); continue; }
-    C.push({ ...p, a, d, fov: clamp(lensFor(girth(r, tall), Math.max(0.9 * d, 0.7 * far(p, P[0])), 0.5), 13, 44), score: 0.5 + 0.03 * see.filter(Boolean).length + 0.16 * light(f, a) - 0.08 * Math.abs(up - 0.8) - 0.1 * Math.abs(Math.abs(da) - 0.8) - again(f, s, a) });
+    C.push({ ...p, a, d, fov: clamp(Math.max(lensFor(girth(r, tall), Math.max(0.9 * d, 0.7 * far(p, P[0])), 0.5), lensFor(girth(r, tall), near(p), 0.8)), 13, 44), score: 0.5 + 0.03 * see.filter(Boolean).length + 0.16 * light(f, a) - 0.08 * Math.abs(up - 0.8) - 0.1 * Math.abs(Math.abs(da) - 0.8) - again(f, s, a) });
   }
   let best: Stand | null = null; for (const k of few(C, 5)) {
     const eye = { x: k.x, y: k.y, z: k.z }, q = { ...c, y: c.y + tall * 0.55 }, b: Stand = { eye, fov: k.fov, at: [0, -0.04], score: k.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q, 60);
     b.score -= 1.2 * share(V2, (v) => v.what !== 'land' && v.what !== 'sky' && v.what !== 'sea' && v.what !== 'own' && v.at < 0.7 * k.d) + 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * k.d) + 1.2 * hung(W, b, q, 0.2).all; if ([P[0], c, P[5]].some((k) => (W.veil?.(eye, head(k)) ?? 0) > 0.1)) { no('leaves before it'); continue; } if (!best || b.score > best.score) best = b;
   }
   if (!best) return null; const B = best, start = { ...r.pos }; let lost = 0; calm(B, f, r, tall * 0.55, 0.35);
-  B.ok = () => { const w = f.who(r.id), n = w && f.eye(w.id), on = airs(f, B); if (!w || !n || w.wet || (!on && (!going(w) || far(w.pos, start) > 1.6))) return false; const D = far(w.pos, B.eye); T.see(); lost = T.hid(B.eye, n.at, 0.15) > 0.7 ? lost + 1 : 0; return lost < 2 && D > (girth(r, tall) > tall ? 2 : 1.5) && D < Math.max(9, 2.2 * far(c, B.eye)); };
+  B.ok = () => { const w = f.who(r.id), n = w && f.eye(w.id), on = airs(f, B); if (!w || !n || w.wet || (!on && (!going(w) || far(w.pos, start) > 1.6))) return false; const D = far(w.pos, B.eye); T.see(); lost = T.hid(B.eye, n.at, 0.15) > 0.3 ? lost + 1 : 0; return lost < 2 && girth(r, tall) / (2 * D * Math.tan(B.fov * Math.PI / 360)) < 0.95 && D < Math.max(9, 2.2 * far(c, B.eye)); };
   return B;
 }
 /** Makes b one that stands and turns with r on its way: with neither its steps nor its turns in the picture, a little room before it. up: what of it is in the middle; on: how far before it (m). */
@@ -347,7 +353,7 @@ const seen: Maker = { sizes: ['seen'], *find(s, f) {
     yield; const p = T.stand({ x: o0.x - uz * k + ux * (near ? 0.08 : 0.24), y: o0.y + up, z: o0.z + ux * k + uz * (near ? 0.08 : 0.24) }, 0.25, 0.4); if (!p || Math.abs(p.y - o0.y - up) > 0.5 || T.hid(p, q, near ? 0.2 : 0.8) > 0.5) { no(p ? 'hid' : 'no room'); continue; }
     const D = dist(p, q), b: Stand = { eye: p, fov: near ? clamp(lensFor(0.9, D, 1), 26, 46) : thing ? clamp(lensFor(1.5, D, 1), 13, 40) : D > 25 ? 22 : D > 10 ? 28 : 36, at: [0, near ? 0 : 0.05], score: 0, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q); const own = share(V2, mine);
     // (bare ground is nothing to look at, but for the thing it is said to look at, is to pick up, or has in hand)
-    if (own > 0.12) { no('itself in it'); continue; } if (share(V2, (v) => v.what === 'sky') > 0.93) { no('empty sky'); continue; } if (!thing && share(V2, (v) => v.what === 'sea') > 0.9) { no('bare water'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
+    if (own > 0.12) { no('itself in it'); continue; } if (thing && !work && share(V2, (v) => (v.what === 'thing' || v.what === 'leaf') && v.at < 0.75 * D) > 0.12) { no('something before it'); continue; } if (share(V2, (v) => v.what === 'sky') > 0.93) { no('empty sky'); continue; } if (!thing && share(V2, (v) => v.what === 'sea') > 0.9) { no('bare water'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
   }
   // (one on its way would walk into it: it is gone along with)
   if (!best) return null; const B = best, p = B.eye, goes = going(r) && r.wet; if (goes && !steady(r, e.dir)) return null; if (goes) { const off = less(p, p0); Object.assign(p, plus(r.pos, off)); along(B, f, r, W, off, false); }
@@ -361,7 +367,8 @@ function upTo(P: [number, number][], q: V): [number, number][] {
 /** The space it will enter: from a way off, so that a small figure comes into it and is read against sand, sea or sky. On open
  *  ground from further, with a long lens. */
 const place: Maker = { sizes: ['place'], *find(s, f) {
-  const W = f.world(), c = s.ahead ?? s.about; if (!W || !c) return null; const r = f.who(s.who), sea = f.sea(c.x, c.z), g = W.h(c.x, c.z), y = Math.max(g, r?.wet ? sea : g), small = r?.id === 'rakko' || r?.id === 'kame', tall = small ? 0.65 : 1.15, q = { x: c.x, y: y + tall * 0.55, z: c.z };
+  const W = f.world(), c = s.ahead ?? s.about; if (!W || !c) return null; const r = f.who(s.who); if (r?.wet && !s.ahead && f.sea(r.pos.x, r.pos.z) - (f.eye(r.id)?.at.y ?? r.pos.y) > 0.3) return null;   // (it is down there: bare water)
+  const sea = f.sea(c.x, c.z), g = W.h(c.x, c.z), y = Math.max(g, r?.wet ? sea : g), small = r?.id === 'rakko' || r?.id === 'kame', tall = small ? 0.65 : 1.15, q = { x: c.x, y: y + tall * 0.55, z: c.z };
   // (where it comes in from: a few metres back along its way)
   const P: [number, number][] = r?.path?.pts?.length && s.ahead ? upTo([[r.pos.x, r.pos.z], ...r.path.pts], q) : r ? [[r.pos.x, r.pos.z], [q.x, q.z]] : []; let m = 5, by: V | null = null; for (let i = P.length - 1; i > 0 && !by; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= m) { const k = m / l, x = P[i][0] + (P[i - 1][0] - P[i][0]) * k, z = P[i][1] + (P[i - 1][1] - P[i][1]) * k; by = { x, y: W.h(x, z) + tall * 0.55, z }; } m -= l; }
   const from = by ? way(by, q) : null, C: (Lazy & { d: number })[] = [], T = new About(f, W, q, 42, r?.id, false); yield;
