@@ -24,6 +24,7 @@
 // 17 three logs walled round, looked for from one spot in the open, and one that is not: that one in hand within minutes, not
 //    taken for being shut in
 // 18 an island lived a second at a time: held up, given up on in half a minute, not to and fro on a way round finer than its steps
+// 19 a log Rakko knows of, by habit: Dot off to be told of it while the hut is being built, never once it stands
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/stuck-places-check.ts
 import './node-land';
 import * as THREE from 'three';
@@ -191,6 +192,11 @@ const lone = () => { for (const it of [...R.items.list]) if (it.kind === 'wood')
   clock(22); const r = put('lantern', 202.1, -598.8), [tx, tz] = seat('lantern'), t = r.task = { kind: 'wander', x: tx, z: tz, act: 'look', dur: 50, t: 0, arrived: false } as any; let s = 0;
   while (s < 600 && r.task === t && Math.hypot(r.pos.x - 202.1, r.pos.z + 598.8) < 12) { step(r, 1); s++; }
   want('18 a second at a time, held up between two trunks: past them, or given up on, within a minute', s <= 60, `${r.task === t ? (s < 600 ? 'past' : 'to and fro') : 'given up'} after ${s} s`);
+}
+{
+  clock(11); lone(); const d = of('dot'), was = d.stats.built, r = put('rakko', -89, -186.5), a = R.talkDev.agentOf(r); R.items.addAt('wood', -86, -186); seen(r, R.items.list.at(-1));
+  const told = [5, 24].map((built) => { d.stats.built = built; const opts = R.talkDev.optionsFor(r, a); let n = 0; for (let k = 0; k < 200; k++) if (a.habit(opts, a)?.text === 'ドットに流木の場所を教える') n++; return { n, may: opts.some((o: any) => o.action === 'tell') }; });
+  d.stats.built = was; want('19 a log known of, two hundred times by habit: Dot told while it builds its hut, not after (its mind still may)', told[0].n > 20 && told[1].n === 0 && told[1].may, `${told[0].n} times while it builds, ${told[1].n} after`);
 }
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);
