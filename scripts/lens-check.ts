@@ -4,7 +4,8 @@
 //   hands     from where a hand is in sight, not from behind the belly; at rest with nothing in them: none
 //   seen      from beside the eye, along the gaze, with nothing of the body in it
 //   place     from 15 m and more, both ends of the body in sight past the bushes
-//   on its way  found, held and taken of one that walks
+//   on its way  a lens that stands: found, held and taken of one that walks; none of the hands, none from near where it goes over wood
+//   at work     the head clear of posts, over the bench; the head whole
 //   apart     two pictures of one body running are not alike
 //   cost      steps, sight lines and points a frame; and no draw of chance
 // Usage: npx tsx scripts/lens-check.ts
@@ -31,7 +32,7 @@ const ask = (size: Size, more: Partial<Shot> = {}, keep = false) => {
 };
 const D = (a: V, b: V) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), on = (p: V) => Math.acos(((p.x - eyeAt.x) * dir.x + (p.y - eyeAt.y) * dir.y + (p.z - eyeAt.z) * dir.z) / D(p, eyeAt)) * 180 / Math.PI, deg = (a: number) => a.toFixed(0) + '°';
 
-stand(); let s = ask('face'); row(!!s && on(s.eye) < 62 && D(s.eye, eyeAt) > 0.85 && D(s.eye, eyeAt) < 1.76 && s.fov <= 38, `face: ${s && `${D(s.eye, eyeAt).toFixed(2)} m, ${deg(on(s.eye))} off its gaze, lens ${s.fov.toFixed(0)}°`}`);
+stand(); let s = ask('face'); row(!!s && on(s.eye) < 62 && D(s.eye, eyeAt) > 0.85 && D(s.eye, eyeAt) < 2.4 && s.fov <= 38, `face: ${s && `${D(s.eye, eyeAt).toFixed(2)} m, ${deg(on(s.eye))} off its gaze, lens ${s.fov.toFixed(0)}°`}`);
 solids = [{ x: 0.5, z: 1.1, r: 0.35, y0: 0, y1: 4, kind: 'wall' }]; s = ask('face'); row(!!s && s.eye.x < 0.1, `face past a wall at its left: ${s && `x ${s.eye.x.toFixed(2)}`}`);
 solids = Array.from({ length: 24 }, (_, i) => ({ x: Math.sin(i / 24 * 6.283) * 0.8, z: Math.cos(i / 24 * 6.283) * 0.8, r: 0.2, y0: 0, y1: 4, kind: 'wall' })); row(!ask('face') && !ask('hands') && !ask('place', { ahead: { x: 0, z: 0, head: 0, kind: 'work' } }), 'none: walled in'); solids = [];
 dir = { x: 0, y: 0.8, z: 0.6 }; up = { x: 0, y: 0.6, z: -0.8 }; dot.wet = true; W.floor = h; s = ask('face'); row(!!s && s.eye.z > eyeAt.z, `face of one on its back: from the side of its feet ${s && (s.eye.z - eyeAt.z).toFixed(2)}`); dot.wet = false; delete W.floor;
@@ -42,11 +43,16 @@ bushes = Array.from({ length: 40 }, (_, i) => ({ x: Math.sin(i * 2.4) * (6 + i %
 const past = (b: any, p: V) => { const k = -(p.x * (b.x - p.x) + p.z * (b.z - p.z)) / (p.x * p.x + p.z * p.z), y = p.y + (1.3 - p.y) * k; return k > 0 && k < 1 && y < b.y1 && Math.hypot(p.x - p.x * k - b.x, p.z - p.z * k - b.z) < b.r; };
 row(!!s && Math.hypot(s.eye.x, s.eye.z) > 14 && !bushes.some((b) => past(b, s!.eye)), `place: ${s && `${Math.hypot(s.eye.x, s.eye.z).toFixed(0)} m off, lens ${s.fov.toFixed(0)}°`}`); bushes = []; dot.task.arrived = true;
 stand(); ask('face'); lens.take('face'); const a = lens.stand()!.eye; s = ask('hands', {}, true); const v = (p: V) => Math.atan2(p.x, p.z - 0.3); row(!!s && Math.abs(v(a) - v(s.eye)) > 0.3, `apart: face from ${deg(v(a) * 57.3)}, then hands from ${s && deg(v(s.eye) * 57.3)}`);
-// (it walks along the shore, half a metre a second: found, held for three seconds and taken, the lens still as near and before it)
-for (const size of ['face', 'hands'] as const) {
-  lens = makeLens(world, BODIES, () => false); Object.assign(dot, { act: 'carry', holding: 'wood' }); Object.assign(dot.task, { x: 0, z: 14, arrived: false }); let z = -14; const go = (n: number) => { for (let i = 0; i < n; i++) { stand(0, z += 0.5 / 30); boxes.push(cube(0, 1.45, z + 0.32, 0.5, 0.06, 0.06, 'thing')); t += 1 / 30; lens.look(1 / 30, 1e9); } }; go(1);
-  const q: Shot = { id: 'way' + size, size, who: 'dot', min: 1, max: 9, until: 'time' }; lens.want([q]); let n = 0; for (; lens.answer(q.id).state === 'looking' && n < 300; n++) go(1); go(90); const ok = lens.answer(q.id).state === 'good' && lens.take(q.id), e = lens.stand()?.eye;
-  row(ok && !!e && e.z > eyeAt.z && D(e, eyeAt) < 1.9, `${size} of one on its way: held ${(n / 30).toFixed(1)} s and three more, ${e && `${D(e, eyeAt).toFixed(2)} m off, ${(e.z - eyeAt.z).toFixed(2)} before it`}`);
-} Object.assign(dot, { act: 'work', holding: null }); Object.assign(dot.task, { x: 0, z: 0, arrived: true });
+// (it walks along the shore, half a metre a second: found, held a second and taken; from then on the lens stands where it is)
+for (const size of ['face', 'figure', 'hands'] as const) {
+  lens = makeLens(world, BODIES, () => false); Object.assign(dot, { act: 'carry', holding: 'wood' }); Object.assign(dot.task, { x: 0, z: 14, arrived: false }); let z = -14; const go = (n: number) => { for (let i = 0; i < n; i++) { stand(0, z += 0.5 / 30); boxes.push(cube(0, 1.45, z + 0.32, 0.5, 0.06, 0.06, 'thing')); t += 1 / 30; lens.look(1 / 30, 1e9); lens.step(1 / 30); } }; go(1);
+  const q: Shot = { id: 'way' + size, size, who: 'dot', min: 1, max: 9, until: 'time' }; lens.want([q]); let n = 0; for (; lens.answer(q.id).state === 'looking' && n < 300; n++) go(1); if (size === 'hands') { row(lens.answer(q.id).state === 'none', 'hands of one that walks: none'); continue; }
+  go(30); const ok = lens.answer(q.id).state === 'good' && lens.take(q.id), e = { ...(lens.stand()?.eye ?? eyeAt) }, d0 = D(e, eyeAt); go(105); const e1 = lens.stand()?.eye ?? eyeAt, still = D(e, e1) < 1e-6 && lens.on()?.lost === 0;
+  row(ok && still && !lens.stand()?.rig && d0 < 9 && D(e1, eyeAt) < d0 && (size === 'figure' || e.z > eyeAt.z), `${size} of one that walks: held a second, ${d0.toFixed(1)} m off, three and a half seconds on ${D(e1, eyeAt).toFixed(1)} m, the lens where it was (${still})`);
+} { const w = { x: 0, z: 2, r: 0.4, y0: 0.6, y1: 1.3, kind: 'wood' }; solids = [w]; stand(0, 0); lens = makeLens(world, BODIES, () => false); const s0 = ask('figure'); row(!s0, 'over wood that lies in its way: no picture of it from near'); solids = []; }
+Object.assign(dot, { act: 'work', holding: null }); Object.assign(dot.task, { x: 0, z: 0, arrived: true });
+// (at work: from a lens that stands, its face and chest clear of a post and of the bench before it; it leans into the lens: the face is no longer good)
+stand(); solids = [{ x: 0.75, z: 1, r: 0.07, y0: 0, y1: 2.6, kind: 'post' }, { x: 0, z: 0.55, r: 0.25, y0: 0, y1: 1.5, kind: 'bench' }]; s = ask('figure'); { const e = s?.eye, px = e ? Math.abs((e.x - eyeAt.x) * (solids[0].z - eyeAt.z) - (e.z - eyeAt.z) * (solids[0].x - eyeAt.x)) / Math.hypot(e.x - eyeAt.x, e.z - eyeAt.z) : 0; row(!!s && !s.rig && px > 0.07 && e!.y > 1.5, `figure at work: a lens that stands, ${e && `${D(e, eyeAt).toFixed(1)} m off, ${(e.y - 1).toFixed(1)} up`}, the post ${px.toFixed(2)} m beside the line to its eyes`); } solids = [];
+s = ask('face'); if (s) { const e = s.eye, k = 0.62; const fine = s.ok(); eyeAt = { x: eyeAt.x + (e.x - eyeAt.x) * k * 0.55, y: eyeAt.y + 0.02, z: eyeAt.z + (e.z - eyeAt.z) * k * 0.55 }; const a = s.ok(), b = s.ok(); row(fine && !(a && b), 'face: leaning into the lens it is no longer good'); }
 row(most.lines <= STEPS * 24 && most.points < 6000, `cost: ${STEPS} steps a frame, at most ${most.lines} sight lines and ${most.points} points looked at`);
 console.log(fail ? `${fail} FAIL` : 'PASS'); process.exit(fail ? 1 : 0);

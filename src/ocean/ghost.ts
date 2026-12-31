@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { paintStand } from './plant-cull';
 import { LOOK2 } from '../render/look';
+import { FILM } from '../live/film';
 
 /** In a plant's vertex shader: its amount, from its instance colour (0 when it has none). */
 export const GHOST_VS = /* glsl */ `
@@ -90,12 +91,14 @@ export function branchBefore(shape: { wood: Float32Array; leaf: Float32Array }, 
   return false;
 }
 
-/** The plants of a sea that may be seen through, and how much each is now. */
-export function makeGhosts() {
+/** The plants of a sea that may be seen through, and how much each is now.
+ *  hold (?film=1): from cut to cut as they are. Which are left out is settled at the cut, once; none goes or comes back in the
+ *  picture, whoever sways. (Those laid out anew in the first two frames, after a cut to another part of the island, are settled with them.) */
+export function makeGhosts(hold = FILM) {
   let fixed: GhostPlant[] = [];   // (the beach's, placed once)
   const moving = new Map<string, GhostPlant[]>();   // (those refilled as the camera goes: the forest's; Dot's world's beach trees)
   const live = new Set<GhostPlant>();   // (those not at rest at 0)
-  let since = EVERY, held: (() => THREE.Vector3[]) | null | undefined;   // (held: LAB, the points as set by hand)
+  let fresh = 0; let since = EVERY, held: (() => THREE.Vector3[]) | null | undefined;   // (held: LAB, the points as set by hand)
   const write = (p: GhostPlant) => { if (paintStand(p.mesh, p.i, p.g)) return; const c = p.mesh.instanceColor; if (c && p.i < c.count) { (c.array as Float32Array)[p.i * 3] = p.g; c.needsUpdate = true; } };
   return {
     /** The beach's plants (once, as built). */
@@ -113,6 +116,7 @@ export function makeGhosts() {
     update(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null, dt: number, now = false) {
       if (held !== undefined) ask = held;
       since += dt;
+      if (hold && held === undefined && !now) { if (fresh <= 0) return; fresh--; now = true; since = EVERY; }
       if (since >= EVERY || (!ask && live.size && since > 0)) {
         since = 0;
         const pts = ask ? ask() : null;
@@ -126,7 +130,7 @@ export function makeGhosts() {
         }
       }
       for (const p of live) {
-        p.g = p.t > p.g ? Math.min(p.t, p.g + dt / IN_S) : Math.max(p.t, p.g - dt / OUT_S);
+        if (hold && now) p.g = p.t; else p.g = p.t > p.g ? Math.min(p.t, p.g + dt / IN_S) : Math.max(p.t, p.g - dt / OUT_S);
         write(p);
         if (p.g === p.t && p.t === 0) live.delete(p);
       }
@@ -134,7 +138,7 @@ export function makeGhosts() {
     /** A cut (the drone fleet, ADR 0010): a new shot is not faded into — which plants are in the way is worked out again
      *  at once from where the camera now is, and each is at once as it should be (those in the old shot's way solid again). */
     cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null) {
-      since = EVERY; this.update(eye, ask, 0, true);
+      fresh = 2; since = EVERY; this.update(eye, ask, 0, true);
       for (const p of live) { p.g = p.t; write(p); if (p.t === 0) live.delete(p); }
     },
     /** Those seen through now, or on their way, the most first. */

@@ -11,6 +11,7 @@ import { BOTH as BOTH_HOLD, GIVEN, forkLength, passOn, type Thing } from './prop
 import { built, deedOf, itemNear, passer, sea } from './deeds';
 import { people } from './state';
 import { litter } from './litter';
+import { FILM } from '../../live/film';
 import { clamp, euler, exact, frameOf, hk, lerp, noise, sm, sm5, twoBone, wrap } from './math';
 
 /* ---------- channels ---------- */
@@ -487,7 +488,14 @@ const bench: Act = (s, c, h, props, w, m) => {
     if (on > 0.9 && B.hit) chips(props, s, 1000 * (1 + round_ * 4 + ci) + i * 4 + B.hit, stand.x, bed + top + 0.012, stand.z, -0.15, 0.75, 0.25, ci === 0 ? 4 : 2, SHAVE, 0xe6cfa2, 0.8);
   } else if (ci === 3 || ci === 2) for (let n = 0, all = Math.max(1, Math.round(PART[2] * T / 4.7)); n < Math.min(4, all); n++) if (away < 0.12) inWood(all > 4 ? all - 4 + n : n, STICKS[4] * (1 - away / 0.12));
   /* the wood itself: the crooked log, and once turned over the straight piece it has become; its whole length shows as he draws it off the bench */
-  if (away <= 0) { const len = lerp(0.84, 0.94, grown); if (straight && made && !made.flat) { const o = pose(); o.p.copy(log.p); o.q.copy(log.q).multiply(LIES); show(props, 'held', rideOf('piece').shape, o)?.mesh?.scale.multiply(_b.set(half / 0.045, len / made.len!, half / 0.045)); }
+  if (away <= 0 && FILM && made && !made.flat && !long) {
+    // (?film=1: it is worked from one end to the other, a hand's breadth with every few blows, and no log becomes a beam before the eye: at the
+    //  first look half of it is done, before the last one all of it)
+    const each_ = (B.hit + (B.hit ? sm(0, 0.25, B.since) - 1 : 0)) / 4, k = pegging ? clamp((i + each_) / N) : 1, g = ci === 0 ? 0.5 * k : ci === 1 ? 0.5 : ci === 2 ? 0.5 + 0.5 * k : 1, len = lerp(0.84, 0.94, grown), q = log.q.clone(), e = _b.set(1, 0, 0).applyQuaternion(q).clone();
+    if (ci > 1) q.multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), Math.PI));   // (as it was put back, turned over)
+    if (g > 0.01) { const o = pose(); o.p.copy(log.p).addScaledVector(e, len * (1 - g) / 2); o.q.copy(q).multiply(LIES); show(props, 'held', rideOf('piece').shape, o)?.mesh?.scale.multiply(_b.set(half / 0.045, len * g / made.len!, half / 0.045)); }
+    if (g < 0.99) { const o = pose(), l = Math.min(1, 1 - g + 0.03); o.p.copy(log.p).addScaledVector(e, -len * (1 - l) / 2); o.q.copy(q); show(props, g > 0.01 ? 'rough' : 'held', 'wood', o)?.mesh?.scale.set(len * l / 0.84, half / 0.038, half / 0.038); }
+  } else if (away <= 0) { const len = lerp(0.84, 0.94, grown); if (straight && made && !made.flat) { const o = pose(); o.p.copy(log.p); o.q.copy(log.q).multiply(LIES); show(props, 'held', rideOf('piece').shape, o)?.mesh?.scale.multiply(_b.set(half / 0.045, len / made.len!, half / 0.045)); }
     else show(props, 'held', 'wood', log)?.mesh?.scale.set(len / 0.84, half / 0.038, made?.flat ? lerp(1, 2.2, grown) : half / 0.038); }
   if (take > 0) { const ax = _A1.set(1, 0, 0).applyQuaternion(log.q).clone(); for (const q of BOTH) { palm(h, q, log.p.x + ax.x * 0.17 * q, log.p.y + ax.y * 0.17 * q - half * 0.4, log.p.z + ax.z * 0.17 * q - half * 0.85, -q * 0.25, 0.1, 1, 0, 0.5, 0.86, take, take >= 1); fingers(c, q, 'hook', take); elbow(c, q, 0.9, -0.6, -0.4, take); } if (up_ > 0.3) eyes(c, 1 - 0.3 * up_); }
   else if (!pegging) { const p = X(0.16, top); palm(h, 1, p.x, p.y, p.z, -0.35, -0.1, 0.95, 0, -1, 0, 1 - away, false); fingers(c, 1, 'hook'); elbow(c, 1, 0.9, -0.2, -0.5); }
