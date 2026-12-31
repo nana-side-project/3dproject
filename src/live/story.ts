@@ -303,7 +303,10 @@ export function makeStory(ctx: StoryCtx) {
     const ask: Shot[] = [], add = (q: T | null | undefined, names?: View[], r?: any) => { if (!q) return; const v = views(q, r); for (const n of names ?? (Object.keys(v) as View[])) if (v[n] && !ask.some((s) => s.id === v[n]!.id)) ask.push(v[n]!); };
     if (active(lead)) { if (lead.who.length > 1) for (const id of lead.who) add(lead, ['face', 'goes', 'sees', 'hands', 'wide'], list.find((x) => x.id === id)); else add(lead); } if (P && P !== lead && P.to < 60) add(P); // (of the others the three likeliest: the lens has so many steps a frame, and what is asked for in vain is waited for by the rest)
     for (const q of [...new Set(now.values())].filter((q) => q !== lead && q !== P).sort((a, b) => weight(b) - weight(a)).slice(0, 3)) add(q, q.phase === 'rest' ? ['goes', 'wide', 'face'] : q.phase === 'go' ? ['goes'] : ['goes', 'face']);
-    for (const w of W.slice(0, 2)) ask.push(wish(w, 1e3)); if (S && !ask.some((s) => s.id === S.id)) ask.push(S); lens.want(ask);
+    for (const w of W.slice(0, 2)) ask.push(wish(w, 1e3)); if (S && !ask.some((s) => s.id === S.id)) ask.push(S);
+    // (a glance is short: what it is at is looked for before all else not yet found)
+    const eyes = S?.who ? list.find((x) => x.id === S.who) : null, g = eyes && now.get(eyes.id) ? gaze(eyes) : null, it = g && g === glances[eyes.id] && t - g.t < 6 ? views(now.get(eyes.id)!, eyes).sees : null;
+    if (it && !ask.some((s) => s.id === it.id)) ask.push(it); lens.want(it && lens.answer(it.id).state === 'looking' ? ask.filter((s) => s.id === it.id || s.id === S!.id || lens.answer(s.id).state === 'good') : ask);
     // (a line is let finish: ten seconds at most, and not one that stands since long)
     if (on && ctx.speaking() && t - lineAt < LINE_S && S!.who && on.lost < 4 && S!.who === sp?.id) return;
     // only these break into a deed: a body in danger, a first of the island's
