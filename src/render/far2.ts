@@ -17,8 +17,9 @@ void main(){
   vP = position.xy; vS = aWhat.x; vec3 w; vC = vec4(0.0);
   if (aWhat.x < 0.5) {
     int i = int(aWhat.y + 0.5); vec4 A = uAt[i]; vec3 to = uCamPos - A.xyz; float d = max(length(to), 1.0); vec3 v = to / d, r = normalize(vec3(v.z, 0.0, -v.x)), u = cross(v, r);
-    float s = max(0.9, d * uPx * 3.2); w = A.xyz + v * min(5.0, d * 0.3) + (r * position.x + u * position.y) * s;
-    vC = vec4(uCol[i], A.w * smoothstep(${FROM}.0, ${FULL}.0, d));
+    float s = max(0.9, d * uPx * (i == 0 ? 11.0 : i == 1 ? 6.0 : 4.0)); w = A.xyz + v * min(45.0, d * 0.1) + (r * position.x + u * position.y) * s;
+    // (drawn before the crowns that stand between: a lamp among trees comes through their gaps, less of it and unsteady)
+    vC = vec4(uCol[i], A.w * (0.78 + 0.22 * sin(uT * (1.1 + 0.3 * aWhat.z) + aWhat.w * 6.28) * sin(uT * 0.47 + aWhat.z * 5.0)) * smoothstep(${FROM}.0, ${FULL}.0, d));
   } else {
     float a = fract(uT * 0.017 + aWhat.y / ${PUFFS}.0), k = clamp(uWind.z / 7.0, 0.05, 1.0); vec2 wd = uWind.xy / max(length(uWind.xy), 1e-3);
     float y = 1.2 + 34.0 * (1.0 - exp(-a * 2.1)) * mix(1.0, 0.62, k), run = (6.0 + 46.0 * k) * a * a + 1.5 * sin(a * 7.0 + aWhat.z * 2.0 + uT * 0.11) * a;
@@ -31,8 +32,8 @@ void main(){
 const FS = /* glsl */ `
 varying vec2 vP; varying vec4 vC; varying float vS;
 void main(){
-  float r = length(vP), g = max(1.0 - r, 0.0), core = smoothstep(0.42, 0.12, r);
-  vec4 lamp = vec4(vC.rgb * (core * 1.15 + g * g * g * 0.42) + vec3(0.35, 0.28, 0.16) * core, core * 0.85) * vC.a;
+  float r = length(vP), g = max(1.0 - r, 0.0), core = smoothstep(0.30, 0.08, r);
+  vec4 lamp = vec4(vC.rgb * (core * 1.15 + g * g * g * 0.55) + vec3(0.35, 0.28, 0.16) * core, core * 0.85) * vC.a;
   vec4 smoke = vec4(vC.rgb, 1.0) * (vC.a * smoothstep(1.0, 0.1, r));
   vec4 c = vS < 0.5 ? lamp : smoke; if (c.a + c.r < 0.002) discard; gl_FragColor = c;
 }`;

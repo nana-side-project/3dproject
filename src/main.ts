@@ -402,7 +402,7 @@ const filmWorld: FilmWorld = {
   air: () => { const w = liveWeather(); return { cloud: w.cloud, rain: w.rain, moon: U.uMoonI.value * Math.max(0, (U.uAirMoon.value as THREE.Vector3).y) }; }, epoch: islandEpoch,
   sun: () => U.uAirSun.value as THREE.Vector3, sea: (x, z) => waterTopAt(x, z), drone: () => drone.pos, lens: () => camera.position,
   home: () => { const h = (cur?.residents as any)?.places?.().hut; return h ? { x: h.x, y: cur!.T.h(h.x, h.z), z: h.z } : null; },
-  isle: () => { const l = cur?.loc.land; return l ? { x: l.center[0], z: l.center[1], r: l.half * 1.55 } : { x: 0, z: 0, r: 400 }; },
+  isle: () => { const l = cur?.loc.land; return l ? { x: l.center[0], z: l.center[1], r: l.half * 1.55, half: l.far } : { x: 0, z: 0, r: 400 }; },
 };
 const film = FILM && cam2 ? quietly(() => ({ lens: makeLens(filmWorld, [...SKY_MAKERS, ...BODIES], filmGo), sky: makeSky(filmWorld), world: filmWorld })) : null;
 const filmSeen = { x: 1e9, z: 1e9, fires: null as Far2 | null, of: null as object | null };

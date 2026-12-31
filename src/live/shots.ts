@@ -79,7 +79,7 @@ export interface FilmWorld {
   sun(): V; /** the still sea there */ sea(x: number, z: number): number;
   drone(): V; lens(): V;
   /** Where the people of the island live: the hut's place. */ home(): V | null;
-  /** The island: its middle, and how far it reaches from there. */ isle(): { x: number; z: number; r: number };
+  /** The island: its middle, and how far it reaches from there; half the width of what is surveyed (about 0, 0): past it there is only sea. */ isle(): { x: number; z: number; r: number; half?: number };
 }
 /** What the island, the sea and the sky have to show now (sky2.ts); the storyteller gives it its moment, a join. */
 export interface Wish { id: string; size: Size; about?: V; /** 0..1 */ weight: number; min: number; max: number }

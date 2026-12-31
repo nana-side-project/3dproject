@@ -139,7 +139,8 @@ const stand = (way: Way, id: string, f: FilmWorld, e: V, yaw: number, fov: numbe
 /** The coast of the island, once: what has to be in the picture for it to be whole. */
 let coast: V[] = [], coastOf = '';
 function* outline(W: World2, f: FilmWorld): Generator<undefined, V[]> {
-  const I = f.isle(), key = `${I.x} ${I.z} ${I.r}`; if (coastOf === key) return coast; const l: V[] = [], n = 48, st = I.r * 2.2 / n, on = (i: number, j: number) => W.h(I.x + (i - n / 2) * st, I.z + (j - n / 2) * st) > 0.35;
+  const I = f.isle(), key = `${I.x} ${I.z} ${I.r}`; if (coastOf === key) return coast; const l: V[] = [], n = 48, st = I.r * 2.2 / n, in_ = (I.half ?? 1e9) - 4;
+  const on = (i: number, j: number) => { const x = I.x + (i - n / 2) * st, z = I.z + (j - n / 2) * st; return Math.abs(x) < in_ && Math.abs(z) < in_ && W.h(x, z) > 0.35; };
   for (let i = 0; i <= n; i++) { yield; for (let j = 0; j <= n; j++) if (on(i, j) && !(on(i - 1, j) && on(i + 1, j) && on(i, j - 1) && on(i, j + 1))) l.push({ x: I.x + (i - n / 2) * st, y: 0.5, z: I.z + (j - n / 2) * st }); }
   coast = l; coastOf = key; return l;
 }
@@ -177,7 +178,9 @@ function free(W: World2, f: FilmWorld, p: V, up: number): boolean {
 }
 /** The plants right before the lens: how much of the width they take (the crowns are in `Eye`; these stand low). */
 function before(W: World2, p: V, yaw: number, fov: number, reach = 9) {
-  let k = 0; const hw = Math.tan(fov * rad / 2) * 16 / 9; for (const l of W.plants?.() ?? []) for (const b of l) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz); if (d > reach + b.r || b.y1 < p.y - d * 0.35) continue; if (d < b.r + 0.7) return 9; const u = across(yaw, bearing(dx, dz), fov), w = b.r / d / hw; if (Math.abs(u) < 1 + w) k += w; } return k;
+  let k = 0; const hw = Math.tan(fov * rad / 2) * 16 / 9; for (const l of W.plants?.() ?? []) for (const b of l) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz); if (d > reach + b.r || b.y1 < p.y - d * 0.35) continue; if (d < b.r + 0.7) return 9; const u = across(yaw, bearing(dx, dz), fov), w = b.r / d / hw; if (Math.abs(u) < 1 + w) k += w; }
+  // (a boulder or a wall in the middle of it)
+  W.solids?.each(p.x, p.z, reach, (s) => { const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if ((s as { kind?: string }).kind === 'trunk' || s.r < 0.4 || d > reach || s.y1 < p.y - d * 0.3) return; const u = across(yaw, bearing(dx, dz), fov); if (Math.abs(u) < 0.7) k += 0.5 * s.r / d / hw; }); return k;
 }
 /** The places about, cut into `yield`s: where a stand may be tried. */
 function* round(W: World2, f: FilmWorld, ok: (x: number, z: number, h: number) => boolean, want: number, from: V | null, reach: number): Generator<undefined, V[]> {
