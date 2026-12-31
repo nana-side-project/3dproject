@@ -12,6 +12,7 @@
 //    is applied only to the share of the light that is ambient. That share rides in the drawn alpha (l2Alpha).
 import * as THREE from 'three';
 import { U } from './common';
+import { FILM } from '../live/film';
 import { LOOK2 } from './look';
 import { S2U, S2WX, sky2Cpu } from './sky2';
 
@@ -73,7 +74,8 @@ export function land2Sky() {
   const sy = s.y, veil = sm(0.2, 0.95, cloud), day = sm(-0.12, 0.12, sy);
   // the sun: its colour through the air (white high up, orange low down), stronger low down, where it only grazes the
   // ground (the camera opens up for it, as for the sky then: a golden hour, not a dim one), and lost behind full cloud
-  const st = sm(-0.02, 0.3, sy), sk = (own ? 1.28 : 1.08) * mx(own ? 1.98 : 2.1, 1, sm(0.08, 0.55, sy)) * sm(-0.06, 0.01, sy) * (1 - (own ? 0.985 : 0.94) * veil) * (1 - 0.92 * sm(0, 0.35, rain));   // (and no shadows in the rain)
+  // (?film=1 stays with it as it goes down: its light dies away with it, and what is left is the glow of the sky)
+  const st = sm(-0.02, 0.3, sy), sk = (own ? 1.28 : 1.08) * mx(own ? 1.98 : 2.1, 1, sm(0.08, 0.55, sy)) * (FILM ? sm(-0.045, 0.045, sy) : sm(-0.06, 0.01, sy)) * (1 - (own ? 0.985 : 0.94) * veil) * (1 - 0.92 * sm(0, 0.35, rain));   // (and no shadows in the rain)
   const S0 = own ? [1, 0.47, 0.11] : [1, 0.36, 0.1], S1 = [1, 0.955, 0.87];   // (on the island a low sun is gold before it is red)
   const sun: V3 = [0, 0, 0]; for (let i = 0; i < 3; i++) sun[i] = lin(mx(S0[i], S1[i], st), 1.6) * sk;
   L2U.uL2Sun.value.set(...sun);

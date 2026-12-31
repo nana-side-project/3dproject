@@ -12,7 +12,7 @@
 //    none leaves it where it is, with the one last followed. The lens itself may stand anywhere: shore and plants are packed
 //    round it.
 //  A FAR cut (lens to lens over FAR_M) goes through the sky for BRIDGE_S, while the plants there are made ready: counted in
-//    `stats.bridges`. To and from the whole island it is straight.
+//    `stats.bridges`. To and from the pictures of the island, the sea and the sky (`skyShot`) it is straight.
 //  Nothing here draws chance or is read by the life. The storyteller reads the residents as they are; never what is drawn
 //    ahead of its time (`task.data.prey`), never Math.random.
 import type { Shot2, World2 } from './cam2';
@@ -39,6 +39,9 @@ export interface Shot {
   min: number; max: number; until: 'gaze' | 'enter' | 'leave' | 'outcome' | 'after' | 'time';
 }
 
+/** Whether it is one of sky2.ts's: the whole island, or a place of its own finding. */
+export const skyShot = (s?: Pick<Shot, 'id' | 'size'> | null) => !!s && (s.size === 'island' || s.id.startsWith('sky:'));
+
 /** A place found for a shot. */
 export interface Stand {
   eye: V; fov: number;
@@ -50,7 +53,7 @@ export interface Stand {
 }
 export const GOOD = 0.3;
 /** Looks for the places of some sizes: one step at a time, each `yield` a moment to stop. Null: none. */
-export interface Maker { sizes: readonly Size[]; find(s: Shot, w: FilmWorld): Generator<undefined, Stand | null> }
+export interface Maker { sizes: readonly Size[]; /** Only some of the asks of its sizes (sky2.ts: the wishes' own); none: all of them. */ mine?(s: Shot): boolean; find(s: Shot, w: FilmWorld): Generator<undefined, Stand | null> }
 
 export type Answer = { state: 'looking' } | { state: 'none' } | { state: 'good'; score: number };
 export interface OnAir { shot: Shot; /** s on the air (the sky before it not counted) */ age: number; /** s since it was last good */ lost: number }
@@ -71,10 +74,12 @@ export interface FilmWorld {
   eye(id: string): { at: V; dir: V } | null; hand(id: string, side: 'l' | 'r'): V | null;
   /** What it looks at now (`mo.look`). */ look(id: string): V | null;
   /** Whether today's camera of it sees it (fleet.ts). */ sees(id: string): boolean;
+  /** The sky as it is: cloud and rain 0..1, the moon's light there is. */ air?(): { cloud: number; rain: number; moon: number };
+  /** The island's own number (a new island, a new one): for the frames kept of it. */ epoch?(): number;
   sun(): V; /** the still sea there */ sea(x: number, z: number): number;
   drone(): V; lens(): V;
   /** Where the people of the island live: the hut's place. */ home(): V | null;
-  /** The island: its middle, and how far it reaches from there. */ isle(): { x: number; z: number; r: number };
+  /** The island: its middle, and how far it reaches from there; half the width of what is surveyed (about 0, 0): past it there is only sea. */ isle(): { x: number; z: number; r: number; half?: number };
 }
 /** What the island, the sea and the sky have to show now (sky2.ts); the storyteller gives it its moment, a join. */
 export interface Wish { id: string; size: Size; about?: V; /** 0..1 */ weight: number; min: number; max: number }

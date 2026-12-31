@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mat, U } from './common';
 import { AIRLIT2, look2Mat, look2Own, quietIds } from './light2';
 import { LOOK2 } from './look';
+import { FILM } from '../live/film';
 import { SWELL, seaTop, topScene, seaHeight, rain } from '../ocean/air';
 import { oceanScene } from '../ocean/scenery';
 import { spray } from '../ocean/splash';
@@ -58,7 +59,9 @@ void main(){
   vec4 bf = textureLod(tBedF, clamp(uf, 0.0, 1.0), 0.0); float bn = textureLod(tBed, clamp(un, 0.0, 1.0), 0.0).r;
   float past = smoothstep(uBedF.w - 230.0, uBedF.w - 25.0, max(ed, ed * 0.75 + length(p) * 0.2 + (texture2D(tRip, p * 0.0021).a - 0.5) * 220.0));
   past = max(past * smoothstep(-1.2, -5.0, bf.r), smoothstep(uBedF.w - 25.0, uBedF.w - 5.0, ed));   // (but not over land or a flat that reaches out there: the beach's band would drown it)
-  float h = mix(mix(bn, bf.r, smoothstep(uBedN.w - 6.0, uBedN.w - 1.0, ed)), -40.0, past);   // (past the survey: the open sea, by a ragged edge)
+${FILM ? `  // (?film=1, from offshore: a flat of a metre or two that reached the survey's edge ended there in a straight line)
+  past = max(past, smoothstep(uBedF.w - 190.0, uBedF.w - 30.0, ed + (texture2D(tRip, p * 0.0033 + 0.4).a - 0.5) * 260.0) * smoothstep(-0.25, -1.1, bf.r));
+` : ''}  float h = mix(mix(bn, bf.r, smoothstep(uBedN.w - 6.0, uBedN.w - 1.0, ed)), -40.0, past);   // (past the survey: the open sea, by a ragged edge)
   float so = bf.g; vec2 go = bf.ba; vec2 K = vec2(seaK(p), tideReach(p));
   vec4 n0 = texture2D(tRip, p * 0.013 + t * vec2(0.0006, 0.0004)), n1 = texture2D(tRip, p * 0.071 + vec2(0.3, 0.7));
   // (slow, wide noise: two turned samples, so that the tile is nowhere seen again)
@@ -113,9 +116,9 @@ void main(){
   /* the light on it */
   vec3 L = mix(uAirSun, uAirMoon, uL2Dir.w), Lc = mix(uL2Sun, uL2Moon, uL2Dir.w); L.y = max(L.y, 0.035); L = normalize(L);
   vec3 sky = l2Sky(vec3(0.0, 1.0, 0.0)) + uL2Fill * 0.8; float vis = 1.0;
-  #if L2_SH > 1
+${FILM ? '  // (high over a low sun\'s sea: further down than the light looks there is nothing in its way — light2.ts has the same)\n' : ''}  #if L2_SH > 1
   { vec3 b = (uL2M[1] * vec4(vWp + vec3(g.x, 0.1, g.y) * vec3(0.8, 1.0, 0.8), 1.0)).xyz; vec2 eb = abs(b.xy * 2.0 - 1.0); float wb = (1.0 - smoothstep(0.86, 0.97, max(eb.x, eb.y))) * uL2T.z;
-    b.x = l2FarX(b.x); vec2 ta = l2FarT() * 0.8;
+    b.x = l2FarX(b.x);${FILM ? ' b.z = min(b.z, 1.0);' : ''} vec2 ta = l2FarT() * 0.8;
     vis = mix(1.0, (textureLod(uL2Map, vec3(b.xy + ta, b.z), 0.0) + textureLod(uL2Map, vec3(b.xy - ta, b.z), 0.0) + textureLod(uL2Map, vec3(b.xy + ta * vec2(1.0, -1.0), b.z), 0.0) + textureLod(uL2Map, vec3(b.xy + ta * vec2(-1.0, 1.0), b.z), 0.0)) * 0.25, wb); }
   #endif
   vec3 key = Lc * (0.05 + 0.9 * L.y) * vis, E = key + sky * 0.95 + uL2Fill * 1.4;
@@ -173,14 +176,14 @@ void main(){
   vec3 H = normalize(L + V); float rough = sqrt(0.022 + 0.02 * smoothstep(5.0, 80.0, d) + lost + uS2Sea.y * 0.03), a2 = rough * rough * rough * rough + 1e-4, nh = max(dot(n, H), 0.0), dd = nh * nh * (a2 - 1.0) + 1.0;
   float spec = a2 / (3.14159 * dd * dd) * 0.25 * (0.02 + 0.98 * pow(clamp(1.0 - dot(H, V), 0.0, 1.0), 5.0));
   vec3 ng = normalize(vec3(-g.x - (r3.x + r1.x - 1.0) * 0.8, 1.0, -g.y - (r3.y + r1.y - 1.0) * 0.8)); float gl = pow(max(dot(ng, H), 0.0), 700.0) * 2.6 * (1.0 - uS2Sea.y);
-  vec3 Ls = Lc * 3.14159 * mix(1.0, 7.5, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));
+  vec3 Ls = Lc * 3.14159 * mix(1.0, 7.5, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));${FILM ? '\n  Ls *= mix(smoothstep(-0.030, -0.006, uAirSun.y), 1.0, uL2Dir.w); Lc *= mix(smoothstep(-0.030, -0.006, uAirSun.y), 1.0, uL2Dir.w);   // (?film=1: no path of the sun on the water once it is down, only the sky)' : ''}
   float thin = 1.0 - smoothstep(0.03, 0.30, dep);   // (on the last film the small ripples are too low to break the sun up: it lies there as a sheen, not as a white patch)
   c += Ls * min(spec * 0.9 * (1.0 - 0.75 * thin) + gl * (0.25 + F), mix(7.0, 1.1, thin)) * aw * smoothstep(0.0, 0.1, film);
   // (and the sparkle further off, where a ripple is less than a pixel: now one and now another of them throws the sun at the eye, the more the
   // nearer they lie under it; each a point for a third of a second or so)
   { float px = max(uRes.y / 240.0, 2.0); vec2 gc = gl_FragCoord.xy / px, gi = floor(gc); float h0 = hash2(gi + 17.0), tt = uTime * (1.0 + 1.4 * h0) + h0 * 37.0, ti = floor(tt), tf = tt - ti, h9 = hash2(gi * 1.31 + vec2(ti * 7.13, ti * 3.7));
     vec2 tl = H.xz / max(H.y, 0.05), go = fract(gc) - 0.5 - (vec2(h9, h0) - 0.5) * 0.35; go.y *= 1.6; float pr = exp(-dot(tl, tl) / (0.11 + 0.05 * st)) * (0.35 + 0.9 * lane) * smoothstep(5.0, 16.0, d) * smoothstep(0.10, 0.5, dep) * (1.0 - uS2Sea.y) * (1.0 - smoothstep(0.35, 0.8, uS2Sea.x));
-    float on_ = smoothstep(1.0 - 0.13 * pr, 1.0 - 0.10 * pr, hash2(gi * 0.73 + vec2(ti * 5.31, 41.0)));
+${FILM ? '    pr *= smoothstep(0.02, 0.12, pr);   // (?film=1: none but in its path: over a whole sea by night the odd one was a stray white dot)\n' : ''}    float on_ = smoothstep(1.0 - 0.13 * pr, 1.0 - 0.10 * pr, hash2(gi * 0.73 + vec2(ti * 5.31, 41.0)));
     c += Lc / max(max(Lc.r, Lc.g), max(Lc.b, 0.05)) * min(max(Lc.r, 0.0) * 1.4 + uL2Dir.w * 0.10, 1.6) * 2.4 * on_ * step(0.001, pr) * smoothstep(0.42, 0.05, length(go)) * sin(3.1416 * tf) * vis * aw; }
   // (wet sand mirrors the sky while the film has only just drained away)
   float gloss = (1.0 - aw) * wet * exp(-max(h - edge, 0.0) / (0.02 + run * 0.3)) * smoothstep(0.02, 0.1, run);
