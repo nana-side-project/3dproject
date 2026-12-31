@@ -108,7 +108,7 @@ Tones that belong to the whole and not to one file (thatch, rock) are in TONE, s
 
 The residents at their work, and what they hold: `tools/lab/join-look.cjs` (its head says how).
 
-A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether: its leaves one by one, then in a moment its wood; it comes back only once it has been out of the way for four seconds. Its shadow breaks up into a few flecks and its soft shade lifts at the same pace (land-shadow.ts `THIN`, open2.ts `open2Thin`): at full strength it read as a hole in the sand.
+A plant between the camera and the resident it watches (src/ocean/ghost.ts) is with look 2 left out altogether: its leaves one by one, then in a moment its wood; it comes back only once it has been out of the way for four seconds. Its shadow breaks up and goes, and its soft shade lifts, at the same pace (land-shadow.ts `thinned`, open2.ts `open2Thin`): at full strength it read as a hole in the sand, and a few flecks left over as shadows of nothing.
 
 In the page with `?debug`: `seaglass.models2()` says what has arrived and what is drawn, by name.
 
@@ -128,6 +128,16 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - The dug plots are heaped by `soilLook` / `shapeSoil` (ground-bits.ts), each on the sand as it slopes there. The model `hatake` is no longer drawn.
 - Rain: `g2Rain` (how wet, how much of a puddle) goes from the ground's colour to its light (`landLit`, shore.ts). Puddles stand where the walked sand's shapes lie lowest.
 - LAB: `seaglass.cur.shore.yard.stats()` says how many of each, and how long laying and painting took.
+
+## 森 / The forest (look 2)
+
+- **From afar every tree is a crown of its own** (`src/ocean/crowns2.ts`): tufts of leaves over a dark lumpy dome, as wide and high as its kind grows, on a stick of a trunk, at the tree's own place (`forest.all()`, about 28,700). The old surface over the treetops (`canopyMesh`, shore.ts) stays for rays and the drone's ceiling and is on no layer. Domes grow inside the leaves between `CROWN.from` and `CROWN.full` metres, each at a distance of its own, and the made tree goes at `CROWN.end` (`end` in `forest.model`): change the three together, or a gap or a ring shows. From 72 to 170 m they part from the made trees on purpose (`fr`): some rise over the rest, some are low, paler or yellower, about one in twenty is a gap or a pale one, and the moon lies on the tops. Without it the wood was one carpet by day, one black slab at night. Tint per kind: `TINT` there. After changing a tree's leaves compare both in one picture from 50 m up. What is hidden behind the wood round the camera is left out as they are packed (`DEEP`, `ONE`, `TWO`): seen from inside the forest they had cost 0.9 M triangles.
+- **A plant's leaves are drawn only if its crown is in the picture** (`Draw.crown`, models2.ts): a trunk close by costs its wood alone. A plant's wood changes level by coverage and shows no dots (`cov`, models2-mat.ts); without multisampling the screen of dots is still there.
+- **The shadow close by** (`leafShade`) is the middle level's leaves, half of them and larger, on the far level's wood.
+- **Feet.** The acting bodies stand on the ground as drawn (`drawnFloor` in `src/robots/residents.ts`). Where a beach bulges, the smooth ground is up to 12 cm higher than its triangles, and they hovered.
+- **The floor** (`src/ocean/woods2.ts`): the model `rinsho` (roots at every trunk, boughs, dead wood, twigs) and groups of `shitakusa`. Roots come from under the trunk and go under the soil, thin, at their ends; they lie on a plane, so where the ground falls away under it they are laid lower, and past 16 cm not at all. What is higher than a sole (`marota`) lies only between two trunks nobody can pass between: residents know nothing of any of it and walk through it.
+- `woodsMap` (ground2.ts) is the ground texture's ninth layer, 256 m square, a quarter of a metre a point, painted again when the camera has gone 72 m: 0 how near a worn way's middle, 1 how near a trunk, 2 under ferns, 3 free. The ways (`WAYS`, woods2.ts) join the places they live and gather at; they are a drawing, not a record of where anyone walked.
+- LAB: `seaglass.cur.shore.crown2.stats`, `….woods.stats`.
 
 ## 当番の直しで決めたこと / Settled when the whole was mended (look 2)
 
@@ -152,6 +162,17 @@ QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm run chec
 - **No shadows under a full overcast**: `land-shadow.ts` leaves them out while the sun's light is under 0.008 in all. Whoever makes the sun (`sk`, light2.ts) stronger looks at that limit too: a little over it costs 60 to 90 draws in the rain, for nothing seen.
 - **Where a body stands at its work** (acting/stance.ts): a place it can walk to straight from where the island stopped it, found again if it stopped elsewhere than was foreseen or cannot get on; round a post by the side that gives. It is drawn only, the island's place stays.
 
+## 海の底とサンゴ礁 / Sea floor and reef (look 2)
+
+- **Never turn a ground picture by an angle that varies with place.** It turns about the world's origin: 200 m from there a small change of angle draws it out into streaks. `SAND2` (surface.ts) pushes it to and fro by a few metres instead.
+- **Shade under the water.** With the lens in the sea the shadow maps are drawn there too (main.ts); the corals about it throw theirs through `Reef2.shade()` (reef2.ts), by the files' own shadow shapes, into the near square only. `reef-lit.ts` reads them once for sun and nets of light.
+- **Nets of light**: `reefNet` (reef-lit.ts), a hand or two wide over some metres of water. Three `caustic` a pixel under the water, one where the light tier runs. They need sand short of white: `sunny` takes the sunlit sand down while the lens is under water, and only then.
+- **Fish for the picture** (school2.ts): chromis over branching corals, a few rounds of sergeants. Each place comes from its number and the time; no chance, nobody counts or eats them. A coral hemmed in by taller rocks has none, over lower neighbours they swim higher (`ring`): without it they swam through a brain coral. LAB: `seaglass.cur.school2.on`, `.stats`.
+- **Shafts of light** (post.ts) begin some metres before the lens: one the lens stood in was milk over a resident two metres off.
+- **The refraction** (sea2.ts) bends nothing in the outer eighth of the picture: past the edge there is nothing to read, and the last row came out as bars.
+- **Reef that nobody can see.** For a lens in the air a colony under the sea goes once it covers under `FEW` points of the picture (reef2.ts; LAB: `seaglass.cur.reef2.few = 0` draws them all), each at its own distance, by the levels' own cross-fade. Seen steeply (from the sky) the same colony covers more and stays.
+- **Far ground in fewer triangles** (`coarser`, reef-cull.ts): the same corners, fewer of them, blocks of two from `COARSE` 70 m, of four from 125 m. Rims keep all corners, so no gap; the water's edge is never coarsened, since sea2.ts lays the beach over those very triangles. They stand after the fine ones in the index: whoever walks a ground's index stops at `geometry.userData.fine`. LAB: `seaglass.cur.reef.coarse = false`.
+
 ## Chance in the published page
 
 The build's minifier throws out a call whose value nobody uses, and `Math.random();` is one. A draw that is owed must be taken with `spend(n)` (`src/render/model-file.ts`). Only a built page shows the difference:
@@ -173,3 +194,19 @@ BUILT=1 QUERY='live&tier=high&draw=60' THEN='live&tier=high&draw=60&look=2' npm 
 - What the round edge saves in triangles goes into more and smaller leaves. A plant's inside is filled with large dark leaves (`inside`, kusatobera), never with a closed lump: that shines like one.
 - No two plants of a kind are quite the same green: by where each stands (`M_PLANT` in models2-mat.ts, no dice).
 - While a plant's model is on its way nothing stands in its place, and then its leaves come out one by one. Today's shapes, dark lumps from afar, are drawn only if the model will not come (`Many`, models2.ts; `beside`: their far meshes).
+
+## 朝夕の葉、遠くの夜 / Leaves at a low sun, the wood by night (look 2)
+
+- Gold light on green at full strength is mustard. `l2LeafSun` / `l2LeafSky` (light2.ts) take some of the red out of a low sun for leaves alone, and give their shaded side more of the sky's cool. Whatever draws a leaf by itself uses both (`airLit2` with `trans`, `M_LEAF`).
+- The wood's haze starts at 22 m and is dark by night (sky2.ts, the swaps in `SKY2_COMMON`): nearer or paler, it lifts the blacks and the wood is grey.
+
+## 浜 / The shore (look 2)
+
+- `src/ocean/tide2.ts` lays what the sea leaves: dried sea grass, shell grit, sticks along the last high tide's line (0.97 m), more thinly along an older one (1.24 m), grit at 0.74 m; and beside each log and rock what has caught there. The lines are heights, so they follow every bay. Places come from the place alone, never from the island's dice.
+- Its small things are kinds of `ground-bits.ts` (`BitsWorld.kinds`), one draw each. Kinds with `tries: 0` are placed only by `extra`. Limestone chips and slabs (`shard`, `slab`) lie where the land's own map is stony (`rock`), such as beside the raft.
+- A driftwood log lies along the slope as drawn (shore.ts); its solid is where it was.
+- `iwa` is thinned with folds hard only past 108 degrees: at 62 every pit's wall was a fold and the stone looked cut from paper. Slabs stay under 0.19 m: larger ones show their flat faces.
+- `M_TIDE` (models2-mat.ts, the stuff `rock` alone): wet up to where the sea stood a little while ago (`uWetH`), and a dark film at the foot, below about 0.8 m.
+- `src/robots/prints2.ts`: hollows where drawn feet have stood on sand. One draw, at most 420, gone after 260 s or when the sea runs over them. Read off the drawn body after it is posed; nobody is told.
+- Rakko's shells are heaped by `dressPiles` (things2-table.ts). How many there are comes from his own count, as before.
+- The beds: ridges and furrows are in the shape (`heaped`, ground-bits.ts), crumbs in the shader, clods and the stones at the rim are laid by `yard2.ts` at the height of the bed there (`soilAt`).

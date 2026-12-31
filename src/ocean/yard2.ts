@@ -16,7 +16,7 @@ import { many, MODELS2, type ManyOpts } from '../render/models2';
 import { quietIds } from '../render/light2';
 import { hash } from '../core/math';
 import { yardMap } from '../render/ground2';
-import { shapeSoil, soils, type Extra, type Shrub } from './ground-bits';
+import { shapeSoil, soilAt, soils, type Extra, type Shrub } from './ground-bits';
 
 type V = [number, number, number];
 export const YARD = 21;   // (m about the home)
@@ -32,7 +32,7 @@ const seed = (x: number, z: number, k: number) => Math.imul(Math.round(x * 20), 
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const DRY: V[] = [[0.62, 0.44, 0.21], [0.72, 0.52, 0.22], [0.44, 0.29, 0.16], [0.56, 0.36, 0.19], [0.66, 0.54, 0.32], [0.36, 0.25, 0.16], [0.70, 0.60, 0.22], [0.27, 0.36, 0.13]];
 const PALE: V[] = [[0.96, 0.92, 0.84], [0.95, 0.87, 0.77], [0.93, 0.75, 0.66], [0.88, 0.81, 0.71], [0.95, 0.82, 0.76]], GREY: V[] = [[0.60, 0.56, 0.50], [0.70, 0.64, 0.55], [0.47, 0.42, 0.36], [0.62, 0.50, 0.40]];
-const SOIL: V[] = [[0.40, 0.29, 0.20], [0.48, 0.35, 0.24], [0.34, 0.245, 0.17]];
+const SOIL: V[] = [[0.355, 0.282, 0.212], [0.42, 0.338, 0.255], [0.30, 0.236, 0.177]];
 
 type ModelKind = 'stone' | 'drift' | 'husk' | 'nut' | 'low';
 const MODEL: Record<ModelKind, ManyOpts> = {
@@ -117,6 +117,12 @@ export class Yard2 {
     }
     // earth thrown out of the plots: crumbs, thinning outward (the plots' own, so on their rim too)
     for (const p of plots) { const r = rnd(seed(p.x, p.z, 11)); for (let k = 0; k < 95; k++) { const x = p.x + (r() - 0.5) * 2.5, z = p.z + (r() - 0.5) * 2.5, d = plotD(x, z); if (d > 0.0 && r() < Math.exp(-d * 4.2)) put('pebble', x, z, 0.009 + 0.018 * -Math.log(1 - r() * 0.95), tint(of(SOIL, r), r), 0.4, 0.25, 0.6 + r() * 0.5); } }
+    // (and on the beds clods of several sizes, more of them down in the furrows; a few stones thrown out to the rim)
+    shapeSoil(w.f); for (const p of plots) {
+      const r = rnd(seed(p.x, p.z, 41)), y0 = p.m.parent!.position.y + p.m.position.y, world = (u: number, v: number): [number, number] => [p.x + u * p.c + v * p.s, p.z - u * p.s + v * p.c];
+      for (let k = 0; k < 120; k++) { const u = (r() - 0.5) * 1.22, v = (r() - 0.5) * 1.22, s = 0.010 + 0.0125 * -Math.log(1 - r() * 0.95), h = soilAt(p.m, u, v), [x, z] = world(u, v); if (h > soilAt(p.m, u, v + 0.09) + 0.02 && r() < 0.55) continue; put('clod', x, z, Math.min(s, 0.045), tint(of(SOIL, r).map((c) => c * 1.4) as V, r, 0.3), 0.9, (w.f(x, z) - y0 - h) / Math.min(s, 0.045) + 0.35, 0.75 + r() * 0.35); }
+      for (let k = 0; k < 7; k++) { const a = r() * 6.283, q = 0.80 + r() * 0.10, m = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), [x, z] = world(Math.cos(a) / m * q, Math.sin(a) / m * q); if (plotD(x, z) > 0.13) put('boulder', x, z, 0.035 + r() * 0.04, tint([1.1, 1.05, 0.96], r, 0.25), 0.4, 0.2, 0.8); }
+    }
     // round what was felled: leaves, grass, shoots from the foot. And seedlings and low plants where the wood thins out
     for (const c of w.felled()) {
       if (Math.hypot(c.x - hx, c.z - hz) > YARD + 9) continue; const r = rnd(seed(c.x, c.z, 13)), a = r() * 6.283;

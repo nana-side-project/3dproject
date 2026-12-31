@@ -4,6 +4,7 @@
 // can see goes into the pool of its level (pool2.ts), with the numbers today's mesh gives it (how it swims, bends, beats). The
 // motion is today's own vertex shader, word for word, on the new shapes; only the skin is new: the painted pictures, lit with
 // today's sums for a fish in this water. While a file is on its way, or if it does not come, today's shapes are drawn.
+import { U } from './common';
 import * as THREE from 'three';
 import { COMMON, mat } from './common';
 import { quietly } from './model-file';
@@ -185,6 +186,7 @@ export class Life2 {
   view(cam: THREE.Camera) {
     this.done(); this.stats = { n: [0, 0, 0], tris: 0, draws: 0 }; if (!this.on || !this.made.size) return;
     const f = this.f; f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, zoom = (cam as THREE.PerspectiveCamera).isPerspectiveCamera ? Math.max(0.2, LENS / cam.projectionMatrix.elements[5]) : 1, P = f.planes, E = eye2(this, cam); E.next(e[12], e[13], e[14], zoom);
+    const sea = U.uSeaH.value as number, up0 = e[13] - sea;
     for (const m of this.made.values()) {
       const { life: l, R, pools, solo } = m, old = l.old as THREE.InstancedMesh; let up: THREE.Object3D | null = old, seen = true; while (up) { if (!up.visible && !this.hid.includes(up)) { seen = false; break; } up = up.parent; }
       if (!seen || !old.parent) continue;
@@ -196,6 +198,7 @@ export class Life2 {
         const o = i * 16, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = Math.sqrt(Math.max(M[o] ** 2 + M[o + 1] ** 2 + M[o + 2] ** 2, M[o + 4] ** 2 + M[o + 5] ** 2 + M[o + 6] ** 2, M[o + 8] ** 2 + M[o + 9] ** 2 + M[o + 10] ** 2)), r = R * s;
         if (!(s > 1e-5) || (l.pick && !l.pick(i))) continue;
         for (let k = 0; k < 6; k++) { const q = P[k].normal; if (q.x * x + q.y * y + q.z * z + P[k].constant < -r) continue each; }
+        if (up0 > 0 && r < 1 && y < sea && up0 < 0.05 * Math.hypot(x - e[12], z - e[14])) continue;   // (from a lens over the water, looked at under three degrees: the surface shows the sky there, and a small body under it cost its draws for nothing)
         const d = Math.hypot(x - e[12], y - e[13], z - e[14]) * zoom / this.k;
         E.each(S, i, d, from, (k, into, out) => {
             this.stats.n[k]++; this.stats.tris += m.tris[k];

@@ -73,8 +73,15 @@ export function dressCarried(T: Things2, grass: THREE.BufferGeometry) {
 }
 /** Shells and stones laid out one by one: Rakko's pile, Lantern's cairns. */
 const CAIRN_Y = [0.075, 0.2235, 0.339, 0.4215];
-export function dressPiles(T: Things2, pile: THREE.InstancedMesh, cairns: THREE.InstancedMesh) {
-  T.wearEach(pile, { id: 'kai', state: 'pile' });
+export function dressPiles(T: Things2, pile: THREE.InstancedMesh, cairns: THREE.InstancedMesh, ground: (x: number, z: number) => number) {
+  // (his treasure thrown together: a low heap about the place of the first, whelks among the valves, no two of a size, the last ones tumbled down its side)
+  const at = new THREE.Vector3(), heap = (whelk: boolean) => (m: THREE.Matrix4, i: number) => {
+    if (!i) at.setFromMatrixPosition(m); const r = place(i * 1.37, 3.1), r2 = place(i * 0.71, 8.3); if ((r < 0.34) !== whelk) return null;
+    const n = pile.count, R = 0.046 * Math.sqrt(n) + 0.03, out = i % 9 === 8, d = out ? R * (1.05 + 0.5 * r2) : R * Math.sqrt((i % 40 + 0.5) / Math.min(n, 40)) * (i < 40 ? 1 : 0.62), a = i * 2.4 + r, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
+    const h = out ? 0 : 0.56 * R * Math.max(0, 1 - d / R) * (i < 40 ? 0.72 : 1), s = whelk ? 0.55 + 0.6 * r2 : 0.5 + 0.75 * r2, lean = 0.5 * Math.min(1, h * 12);
+    return M([x, ground(x, z) + h + 0.004, z], [(r2 - 0.5) * 0.5 + Math.sin(a) * lean, r * 40, (r - 0.5) * 0.4 - Math.cos(a) * lean], [s, s * (whelk ? 1 : 0.7), s]);
+  };
+  T.wearMoved(pile, { id: 'kai', state: 'pile' }, heap(false)); T.wearMoved(pile, { id: 'kai', state: 'top' }, heap(true));
   // (flat stones cannot hang askew as today's do: each level, on the one under it, turned about the upright alone)
   T.wearMoved(cairns, { id: 'tsumi-ishi', state: (_, x, z) => abcd[Math.floor(place(x, z, 1) * 3)] }, (m) => {
     const e = m.elements, s = Math.hypot(e[0], e[1], e[2]), k = Math.max(0, Math.min(3, Math.round((1 - s) / 0.2))), g = e[13] - 0.1 - k * 0.22, r = place(e[12], e[14]);

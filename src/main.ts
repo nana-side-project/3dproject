@@ -11,7 +11,7 @@ import { camFor, poseFor, sightOf, skyPose, lineClear, headOf, NEAR_M, OFF as CA
 import { HEAD_TOP, OVER_HEAD } from './live/bubble';
 import { quietly, spend } from './render/model-file';
 import { HW, HD, EAVE, stepsBefore } from './robots/house';
-import { Camera2, openView, placeFixed2, placing2, type Placed2, houseSolids, hearthSolids, wallSolids, stackSolids, type World2, type Shot2 } from './live/cam2';
+import { Camera2, openView, placeFixed2, placing2, type Placed2, houseSolids, hearthSolids, wallSolids, stackSolids, Wet2, type World2, type Shot2 } from './live/cam2';
 import { Stage2, type Ask as Ask2 } from './live/scene2';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, HERE_M, type PlaceId } from './live/fixed';
 import { sightNow, calmOf, dayStart, ROUND_S, type SightId } from './live/sights';
@@ -24,7 +24,7 @@ import { sightRange } from './eco/unseen';
 import { makeDrone } from './ocean/drone';
 import { ZONE } from './ocean/zone';
 import { oceanScene, sky, skyFor, surface, grass, grassMat, setGrass, snowGeo, snowMat, snow, shafts, SNOW, LIMIT } from './ocean/scenery';
-import { updateAir, setPlanets, topScene, setRefraction, swellAt, seaTop, abyss, useWater, setSeaLevel, seaHeight, waterTopAt } from './ocean/air';
+import { updateAir, setPlanets, topScene, setRefraction, swellAt, swellAmp, seaTop, abyss, useWater, setSeaLevel, seaHeight, waterTopAt } from './ocean/air';
 import { seaLevel } from './time/sea-level';
 import { setWetLine } from './ocean/wet';
 import { LOOK2, look2For } from './render/look';
@@ -40,7 +40,7 @@ import { models2Start, models2Stats, models2View } from './render/models2';
 import { IslandSky, cloudVeil } from './render/sky2-frame';
 import { SplitView, SPLIT_BAND } from './render/split';
 const split = new SplitView(), _sz = new THREE.Vector2();
-let airState = false;
+let airState = false, airStateToday = false;
 import { stepMeteors, activeShower, forceMeteors } from './ocean/meteors';
 import { planets } from './time/planets';
 import { buildOcean, buildOceanSteps, setSliceEnd } from './ocean/build';
@@ -258,16 +258,30 @@ function fleetCam(r: any) { const T = cur!.T; return camFor(r, T, T.solids, watc
 // The fleet below, the drone and all that keeps about it go on exactly as with look off (`was`: today's camera, put back
 // before each frame's flying and read by whatever the sea's life hangs on); only what is drawn, heard and written over a
 // head is from here. ?cam2=0: today's picture.
-const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), fire: new Stage2(cam2World), home: new Stage2(cam2World), scene: null as null | { key: string; who: any[] }, cuts2: 0, onRig: null as any, was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, into: { t0: 0, t: 0, who: null as any, on: false, gap: 0, at: null as null | { x: number; z: number } }, air: false, crab: false, crabT: 0 })) : null;
-function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3; const house = cam2House(); return { h: T.h, over: T.over, solids: house.length ? { each: (x, z, rad, f) => { T.solids?.each(x, z, rad, f); for (const q of house) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } } : T.solids, plants: T.ghosts ? () => T.ghosts!.all() : undefined, sun: s.y > -0.02 ? s : m, company: cur!.residents?.list, low: cam2Low() }; }
+const cam2 = LOOK2 && live && !/[?&]cam2=0\b/.test(location.search) ? quietly(() => ({ rig: new Camera2(cam2World), under: new Camera2(() => cam2Sea(true)), afloat: new Camera2(() => cam2Sea(false)), wet: new Wet2(), fire: new Stage2(cam2World), home: new Stage2(cam2World), scene: null as null | { key: string; who: any[] }, cuts2: 0, onRig: null as any, was: new THREE.PerspectiveCamera(), on: false, key: '', shot: null as Shot2 | null, house: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null }, raft: { key: '', now: null as Placed2 | null, next: undefined as Placed2 | null | undefined, work: null as ReturnType<typeof placing2> | null, t0: -1, sun: false, near: false }, into: { t0: 0, t: 0, who: null as any, on: false, gap: 0, at: null as null | { x: number; z: number } }, air: false, crab: false, crabT: 0 })) : null;
+function cam2World(): World2 | null { const T = cur?.T; if (!T) return null; const s = U.uAirSun.value as THREE.Vector3, m = U.uAirMoon.value as THREE.Vector3; const house = cam2House(); return { h: T.h, over: T.over, solids: house.length ? { each: (x, z, rad, f) => { T.solids?.each(x, z, rad, f); for (const q of house) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } } : T.solids, plants: T.ghosts ? () => T.ghosts!.all() : undefined, sun: s.y > -0.02 ? s : m, veil: (p, q) => Math.max(T.veil?.(p, q) ?? 0, (cur as any)?.coirLook?.veil(p, q) ?? 0), company: cur!.residents?.list, low: cam2Low() }; }
+/** The sea about one that is in it (docs/look-camera.md, In the sea): the same, with its corals and rocks as upright cylinders, read from what is
+ *  drawn of them, a cell at a time. */
+function cam2Sea(under: boolean): World2 | null {
+  const w = cam2World(), own = w?.solids; if (!w) return null;
+  const T = cur!.T; return { ...w, over: null, plants: undefined, floor: (x, z) => Math.max(T.h(x, z), T.drawn?.(x, z) ?? -1e9), solids: { each(x, z, rad, f) { own?.each(x, z, rad, f); if (!under) return; for (const c of cur!.cells as any[]) if (c.r2 && Math.abs(c.x - x) < rad + 60 && Math.abs(c.z - z) < rad + 60) for (const q of cam2Reef(c)) if (Math.abs(q.x - x) < rad + q.r && Math.abs(q.z - z) < rad + q.r) f(q); } },
+    water: { under, top: waterTopAt, amp: (x, z) => 0.8 * swellAmp(x, z) } };
+}
+const cam2Cells = new WeakMap<object, { n: number; l: ReturnType<typeof houseSolids> }>();
+function cam2Reef(c: any) {
+  const drawn = !!(cur as any).reef2?.has(c), had = cam2Cells.get(c), n = drawn ? -1 : c.mesh.count; if (had && had.n === n) return had.l; const l: ReturnType<typeof houseSolids> = [], g = c.mesh.geometry, M = c.mesh.instanceMatrix.array as Float32Array; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox as THREE.Box3;
+  if (drawn) { for (const p of c.r2.parts) for (const i of p.ids) { const o = i * 16, r = 0.85 * p.kind.wide * p.size[i], tall = p.kind.top * p.size[i]; if (r > 0.08 && tall > 0.12) l.push({ kind: 'reef', x: p.M[o + 12], z: p.M[o + 14], r, y0: p.M[o + 13] - 0.3, y1: p.M[o + 13] + tall }); } cam2Cells.set(c, { n, l }); return l; }   // (as the made shapes are drawn: today's cylinders let a boulder stand before a face)
+  for (let i = 0, o = 0; i < c.mesh.count; i++, o += 16) { const sx = Math.hypot(M[o], M[o + 1], M[o + 2]), sy = Math.hypot(M[o + 4], M[o + 5], M[o + 6]), sz = Math.hypot(M[o + 8], M[o + 9], M[o + 10]), tall = b.max.y * sy, r = 0.23 * ((b.max.x - b.min.x) * sx + (b.max.z - b.min.z) * sz); if (r > 0.08 && tall > 0.12) l.push({ kind: 'reef', x: M[o + 12], z: M[o + 14], r, y0: M[o + 13] - 0.3, y1: M[o + 13] + tall }); }
+  cam2Cells.set(c, { n, l }); return l;
+}
 /** A resident as the picture's camera sees it: turned the way its face is as it is drawn (robots/acting: at the bench it stands
  *  otherwise than the island's own number for it says), taken slowly, so that no glance moves the camera. Only read. */
-const cam2Faces = new WeakMap<object, { who: any; a: number; tilt: number; t: number; work: number; eye: THREE.Vector3; soon: null | { a: number; tilt: number } }>();
+const cam2Faces = new WeakMap<object, { who: any; a: number; tilt: number; lie: number; t: number; work: number; eye: THREE.Vector3; soon: null | { a: number; tilt: number } }>();
 function cam2Who(r: any, now = false) {   // (now: the lab's, of one that was put in its place: as it stands, nothing foreseen)
-  let f = cam2Faces.get(r); if (!f) { const g: any = { who: null as any, a: r.head ?? 0, tilt: 0, t: -1e9, work: 0, soon: null, eye: new THREE.Vector3(0, -1e9, 0) }; g.who = Object.create(r, { head: { get: () => g.soon?.a ?? g.a }, tilt: { get: () => g.soon?.tilt ?? g.tilt }, eye: { get: () => (g.eye.y > -1e8 ? g.eye : null) } }); cam2Faces.set(r, f = g as NonNullable<typeof f>); }
+  let f = cam2Faces.get(r); if (!f) { const g: any = { who: null as any, a: r.head ?? 0, tilt: 0, lie: 0, t: -1e9, work: 0, soon: null, eye: new THREE.Vector3(0, -1e9, 0) }; g.who = Object.create(r, { head: { get: () => g.soon?.a ?? g.a }, tilt: { get: () => g.soon?.tilt ?? g.tilt }, lie: { get: () => g.lie }, eye: { get: () => (g.eye.y > -1e8 ? g.eye : null) } }); cam2Faces.set(r, f = g as NonNullable<typeof f>); }
   const t = U.uTime.value as number, dt = t - f.t; if (dt === 0 && !now) return f.who;
   const A = (cur?.residents as any)?.acting, a: number = A?.drawnFace?.(r.id) ?? r.head ?? 0, look: THREE.Object3D | undefined = A?.actors?.get(r.id)?.body?.marks?.at_look?.node, down = look ? -Math.asin(Math.max(-1, Math.min(1, look.getWorldDirection(_cf).y))) : 0; f.t = t; if (look && A.drawnFace?.(r.id) != null) look.getWorldPosition(f.eye); else f.eye.y = -1e9;
-  const e = dt < 0 || dt > 2 ? 1 : 1 - Math.exp(-dt / 1.5); f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * e; f.tilt += (Math.max(0, down) - f.tilt) * (e === 1 ? 1 : e * 0.6);
+  const e = dt < 0 || dt > 2 ? 1 : 1 - Math.exp(-dt / 1.5); f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * e; f.tilt += (Math.max(0, down) - f.tilt) * (e === 1 ? 1 : e * 0.6); f.lie += (smooth(0.4, 0.8, -Math.sin(down)) - f.lie) * e;
   // (at its work its face is another way than on its way there: how it stood at the same work the last time — at the bench, as anyone stands at it —
   // is what the camera is to be ready for, from the last steps before it until it has settled there)
   const k = r.task, busy = !!k && k.act === 'work', near = busy && hyp(k.x - r.pos.x, k.z - r.pos.z) < 3; f.work = busy && k.arrived && r.act === 'work' ? f.work + Math.max(0, Math.min(dt, 1)) : 0; f.soon = null;
@@ -287,15 +301,25 @@ function cam2Low() { const R: any = cur?.residents, g = R?.builtOld?.hut?.[0]?.p
 /** What the place's camera looks at, for placeFixed2: the house itself once it is there, and the hearth with it. */
 function cam2Work() { const g = (cur?.residents as any)?.builtOld?.hut?.[0]?.parent; if (!g) return null; const a = g.rotation.y, c = Math.cos(a), k = Math.sin(a), at = (u: number, v: number) => ({ x: g.position.x + u * c + v * k, z: g.position.z - u * k + v * c }); return { ...at(-2.3, 1.75), head: a + Math.PI }; }   // (at the bench beside the hut: residents.ts benchStand)
 function cam2Aim(p: { x: number; z: number }) { const h = cam2House().filter((s) => s.kind === 'house'), g = (cur?.residents as any)?.builtOld?.house?.[0]?.parent, pit = placeWorld()?.pl.pit, work = cam2Work(); return h.length ? { t: { x: g.position.x, y: g.position.y, z: g.position.z, r: Math.max(HW, HD) + 0.5 }, tall: EAVE + 1.8, aims: pit ? [pit] : [p], work } : { t: { x: p.x, y: cur!.T.h(p.x, p.z), z: p.z, r: 1.6 }, tall: 2.6, aims: pit ? [pit] : [], work }; }
-/** A place's camera for look 2's picture: the house's has a pose and a lens of its own (none found, or not
- *  yet: today's), the others today's. Looked for a little each frame, again when the house has grown, and changed only off the air. */
-function cam2Place(id: PlaceId): (Pose & { fov?: number }) | null { return id === 'house' && cam2?.house.now ? cam2.house.now : fixedCams.at[id] ?? null; }
+/** A place's camera for look 2's picture: the house's and the beach's have a pose and a lens of their own (none found, or not yet: today's), the
+ *  others today's. Looked for a little each frame, again when the house has grown or the raft lies elsewhere, and changed only off the air. The beach's
+ *  is low and near the raft; a dawn or a sunset it is on the air for stays today's, if it has the sun in its picture and the low one has not. */
+function cam2Place(id: PlaceId): (Pose & { fov?: number }) | null {
+  const b = cam2?.raft, p = fixedCams.at[id] ?? null; if (id === 'house' && cam2?.house.now) return cam2.house.now; if (id !== 'beach' || !b?.now) return p;
+  if (b.t0 !== fixedCams.t0) { b.t0 = fixedCams.t0; const w = sunWay(), n = b.now, l = hyp(n.lx - n.x, n.lz - n.z) || 1, y = (U.uAirSun.value as THREE.Vector3).y; b.sun = Math.abs(y) < 0.25 && beachSeesSun() && ((n.lx - n.x) * w.x + (n.lz - n.z) * w.z) / l < 0.8; }
+  return b.sun ? p : b.now;
+}
 function cam2Put() {
-  const p = fixedCams.at.house, H = cam2!.house; if (!p) return; cam2House(); const key = `${islandEpoch()} ${cam2Built.n} ${p.x} ${p.z}`;
-  if (key !== H.key) { const w = cam2World(); if (!w) return; const m = cam2Aim({ x: p.lx, z: p.lz }); H.key = key; H.work = placing2(m.t, w, m.tall, m.aims, m.work); }
-  if (H.work) { const end = performance.now() + 0.3; do { const s = H.work.next(); if (s.done) { H.next = s.value; H.work = null; break; } } while (performance.now() < end); }
-  if (H.next !== undefined && (watch.place !== 'house' || (H.next && !H.now))) {   // (off the air, or the first one there is: a cut, from today's wide one)
-    H.now = H.next; H.next = undefined; }
+  const p = fixedCams.at.house, b = fixedCams.at.beach, W = () => cam2World(); if (p) cam2House();
+  const put = (H: { key: string; now: Placed2 | null; next: Placed2 | null | undefined; work: ReturnType<typeof placing2> | null }, id: PlaceId, key: string, make: (w: World2) => ReturnType<typeof placing2>) => {
+    if (key !== H.key) { const w = W(); if (!w) return; H.key = key; H.work = make(w); }
+    if (H.work) { const end = performance.now() + (id === 'beach' && fleet.bridge ? 1 : 0.3); do { const s = H.work.next(); if (s.done) { H.next = s.value; H.work = null; break; } } while (performance.now() < end); }
+    if (H.next !== undefined && (watch.place !== id || (H.next && !H.now))) { H.now = H.next; H.next = undefined; }   // (off the air, or the first one there is: a cut, from today's wide one)
+  };
+  if (p) put(cam2!.house, 'house', `${islandEpoch()} ${cam2Built.n} ${p.x} ${p.z}`, (w) => { const m = cam2Aim({ x: p.lx, z: p.lz }); return placing2(m.t, w, m.tall, m.aims, m.work); });
+  // (the small plants stand only about where the camera is or goes: looked for once more when they are there, on the way through the sky or while it is on the air, for the next time)
+  const go = fleet.bridge?.dest ?? drone.pos, H7 = cam2!.raft; if (b && hyp(go.x - b.lx, go.z - b.lz) < 40) { if (!H7.near) { H7.near = true; H7.key = ''; } } else if (b && hyp(go.x - b.lx, go.z - b.lz) > 80) H7.near = false;
+  if (b) put(H7, 'beach', `${islandEpoch()} ${b.lx.toFixed(1)} ${b.lz.toFixed(1)}`, (w) => { const low = cur!.T.lowPlants?.(b.lx, b.lz, 11) ?? []; return placing2({ x: b.lx, y: cur!.T.h(b.lx, b.lz), z: b.lz, r: 0.9 }, { ...w, plants: () => [...(w.plants?.() ?? []), low] }, 0.9, [], null, undefined, true); });   // (low: the ferns and broad leaves of the forest's edge, which are drawn only near a camera: one stood before the raft)
 }
 const CUT_IN = 6, PAUSE = 12, cam2Sway = (s: Shot2, t: number): Shot2 => ({ ...s, yaw: s.yaw + Math.sin(t * 0.45) * 0.0025, pitch: s.pitch + Math.sin(t * 0.6) * 0.003 });   // (s a place is seen whole; a hand's unrest)
 /** Who works with its hands at the place that p shows (once arrived, and near it): the one the programme has in mind first. */
@@ -341,8 +365,13 @@ function cam2Take(dt: number, t: number) {
       if (!q && watch.place === 'house') { const a = cam2Home(p), s = a && cam2.home.step(a, dt, talk); if (s) { key = 'house'; q = cam2Sway({ ...s, yaw: s.yaw + turn2(0.012) }, t); cam2.scene = { key, who: a!.who as any[] }; } }
       if (p && !q) { key = watch.place; const lx = p.lx - p.x, ly = p.ly - p.y, lz = p.lz - p.z; q = { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-lx, -lz) + panAt((performance.now() - fixedCams.t0) / 1000), pitch: Math.atan2(ly, hyp(lx, lz)), fov: p.fov ?? 70 }; }
     } else {
-      // (one afloat or under the water, and a crab being looked at close to: today's camera, which knows how)
-      const g = T.h(r.pos.x, r.pos.z); cam2.air = cam2.air ? g > -0.45 : g > 0.05; cam2Crab(dt);
+      // (one on the pier or the raft stands as on land. One in the sea: a camera of its own, under the water with it or just over it. A crab being
+      // looked at close to, and whoever is off on a crossing: today's camera)
+      const g = T.h(r.pos.x, r.pos.z), out = r.task?.kind === 'voyage' && r.task.data?.started, was = cam2.air; cam2.air = !out && (!r.wet && r.pos.y > g + 0.2 && g < 0.05 || (cam2.air ? g > -0.45 : g > 0.05)); cam2Crab(dt);
+      if (!cam2.air && !out && r.wet && !cam2.crab) {
+        const top = waterTopAt(r.pos.x, r.pos.z), talk = liveUi?.talking?.() ?? false, w = cam2Who(r), on = rigWas === r && !was, un = cam2.wet.under; cam2.wet.step(top - r.pos.y, top - g, 0.8 * swellAmp(r.pos.x, r.pos.z), dt, !on, talk); cam2.onRig = r;
+        for (const rig of cam2.wet.under ? [cam2.under, cam2.afloat] : [cam2.afloat]) { if ((!on || un !== cam2.wet.under) && rig.who === w) rig.cut(w); const s = rig.step(w, dt, [], talk); if (s) { key = `${r.id} ${rig === cam2.under ? 'under' : 'afloat'}`; q = cam2Sway(s, t); break; } }
+      }
       // (coming on the air it stands where that is best now, not where it last was off it — with one going by, the house on the air)
       if (cam2.air && !cam2.crab) { const w = cam2Who(r); cam2.onRig = r; if (rigWas !== r && cam2.rig.who === w) cam2.rig.cut(w); const s = cam2.rig.step(w, dt, cur.residents.list.map((q: any) => cam2Who(q)), liveUi?.talking?.() ?? false); if (s) { key = r.id; q = cam2Sway(s, t); } }
     }
@@ -350,7 +379,7 @@ function cam2Take(dt: number, t: number) {
   cam2.shot = q; const fov = narrowK ? Math.min(75, (q?.fov ?? 70) + 14 * narrowK) : q?.fov ?? 70;
   if (q) { camera.position.set(q.x, q.y, q.z); camera.rotation.set(q.pitch, q.yaw, 0); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } }
   camera.updateMatrixWorld();
-  const was = cam2.key, cuts = cam2.rig.stats.cuts + cam2.fire.stats.cuts + cam2.home.stats.cuts; key ||= 'today'; if (key !== was || cuts !== cam2Cuts || !was2 !== !cam2.scene) { cam2.key = key; cam2Cuts = cuts; cur?.T.ghosts?.cut(camera.position, fleet.bridge ? null : ghostAsk(watch.r)); }
+  const was = cam2.key, cuts = cam2.rig.stats.cuts + cam2.under.stats.cuts + cam2.afloat.stats.cuts + cam2.fire.stats.cuts + cam2.home.stats.cuts; key ||= 'today'; if (key !== was || cuts !== cam2Cuts || !was2 !== !cam2.scene) { cam2.key = key; cam2Cuts = cuts; cur?.T.ghosts?.cut(camera.position, fleet.bridge ? null : ghostAsk(watch.r)); }
 }
 let cam2Cuts = 0; const TAU2 = Math.PI * 2;
 /** Today's camera, on whatever it is that the world's own life may hang (never the picture's). */
@@ -476,6 +505,7 @@ function ghostAsk(r: any): (() => THREE.Vector3[]) | null {
   if (watch.sky) return null;   // (from the sky, nothing is seen through)
   if (cam2?.scene) { const l = cam2.scene.who; return () => l.flatMap((o) => { const e = o.pos; return [...drawnAt(o).slice(0, 1), new THREE.Vector3(e.x, e.y + 0.3, e.z), new THREE.Vector3(e.x, e.y + (o.sp?.living ? 0.5 : 0.95), e.z)]; }); }   // (look 2, several at once: all of their faces)
   if (watch.place && cam2?.into.on) r = cam2.into.who;   // (look 2, gone in from the whole to the one at work there)
+  else if (cam2 && watch.place === 'beach' && cam2.raft.now && !cam2.raft.sun) { const p = cam2.raft.now, y = cur!.T.h(p.lx, p.lz), l = hyp(p.lx - p.x, p.lz - p.z) || 1, ux = (p.lz - p.z) / l, uz = -(p.lx - p.x) / l; return () => [-0.75, 0, 0.75].map((u) => new THREE.Vector3(p.lx + ux * u, y + 0.2, p.lz + uz * u)); }   // (look 2, the raft from close by: all along it)
   else if (watch.place) { const p = fixedCams.at[watch.place]; return p ? () => [new THREE.Vector3(p.lx, p.ly - 0.6, p.lz), new THREE.Vector3(p.lx, p.ly, p.lz), new THREE.Vector3(p.lx, p.ly + 1.2, p.lz)] : null; }   // (a place: the thing itself)
   if (!r || watch.pov || !cur?.residents) return null;
   return () => { const f = r.pos, e = cur!.residents!.sense(r).eye; return [...drawnAt(r), new THREE.Vector3(f.x, f.y + 0.15, f.z), new THREE.Vector3((f.x + e.x) / 2, (f.y + e.y) / 2, (f.z + e.z) / 2), e]; };
@@ -1528,7 +1558,7 @@ const droneModel = makeDrone(); oceanScene.add(droneModel.group);
 // (each camera that draws the sea, just before it does: the island's plants packed to what it sees — ocean/plant-cull.ts)
 // (and the reef and the ground left out where it cannot see them, put back once it has drawn — ocean/reef-cull.ts)
 // (not while the shadow maps are drawn, which gather for themselves: render/land-shadow.ts)
-oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; skyFor(cam); const R = cur?.reef; R?.view(cam, surface); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
+oceanScene.onBeforeRender = (_r, _s, cam) => { if (landShadow?.drawing) return; skyFor(cam); const R = cur?.reef; R?.view(cam, surface); cur?.school2?.swim(cam); cur?.life2?.view(cam); cur?.T.cull?.view(cam, R?.hides); cur?.shore?.bits?.view(cam, R?.hides); if (LOOK2) { sea2View(cam, R?.hides); models2View(cam, R?.hides); } };
 oceanScene.onAfterRender = () => { if (landShadow?.drawing) return; cur?.life2?.done(); cur?.reef?.done(); cur?.T.cull?.done(); };
 const chase = { pos: new THREE.Vector3(), on: false, acc: new THREE.Vector3(), prevVel: new THREE.Vector3(), pitch: 0, roll: 0 };
 const _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ct = new THREE.Vector3();
@@ -1723,7 +1753,7 @@ async function refreshWeather(loc: Sea) {
   U.uMurk.value = 0;
   if (cur && cur.loc === loc) { wx = w; applySky(loc); updateTimeUi(); }
 }
-let camCave = 1, camExpo = 1.4, expoAir = 1.25, expoSea = 1.4;   // how much open sky the camera sees (1 outside the cave), and exposure
+let lensUnder = false, camCave = 1, camExpo = 1.4, expoAir = 1.25, expoSea = 1.4;   // how much open sky the camera sees (1 outside the cave), and exposure
 // the lamp comes on by itself in the dark of the cave, and wherever the water around the camera grows
 // dim: deep down, at dawn and dusk, at night (with a little hysteresis, so it does not flicker)
 function wantLamp() {
@@ -3973,6 +4003,7 @@ function frameBody(ts: number) {
       const ek = Math.min(1, dt * 0.8);
       expoAir += (wantAir - expoAir) * ek; expoSea += (wantSea - expoSea) * ek;
       camExpo += ((overSea(camera.position) > 0 ? wantAir : wantSea) - camExpo) * ek;
+      { const under = overSea(camera.position) < 0; if (cam2?.shot && under !== lensUnder) { camExpo = under ? expoSea : expoAir; U.uLamp.value = under && lampOn ? 1 : 0; } lensUnder = under; }   // (look 2 cuts through the surface: each side at its own light from the first frame)
       post.setExposure(camExpo);
     }
     U.uLamp.value += ((lampOn && overSea(camera.position) < 0 ? 1 : 0) - U.uLamp.value) * Math.min(1, dt * (lampManual ? 6 : 1.2));   // no lamp beam from the air (coming on by itself: over a second, not a flash)
@@ -3989,7 +4020,9 @@ function frameBody(ts: number) {
     cur.residents?.setStudyWeather(wx.cloud, wx.ok ? 'live' : 'simulation');
     // The review mode's island follows real world time, independent of viewing presets (ADR 0001).
     profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos, noPip ? [camera.position] : [camera.position, pipCam.position]); profEnd('住人'); cur.things?.update();
+    const lamp = U.uLamp.value; if (cam2?.shot && overSea(cam2.was.position) > 0) U.uLamp.value = 0;   // (look 2's lens may have its lamp on under the water, today's is over it: the crabs run from today's)
     if (cur.residents) cur.crabs?.update(dt, cur.residents.worldTime, camera.position);   // (the night beach's crabs, by the island's clock)
+    U.uLamp.value = lamp;
     // (through its eyes: the camera on where they are now that the model has been posed for this frame)
     if (watch.r && watch.pov && cur.residents) { const sn = cur.residents.sense(watch.r); camera.position.copy(sn.eye); povEye.copy(sn.eye); }
     lanternStudyPanel.update(dt);
@@ -4071,14 +4104,17 @@ function frameBody(ts: number) {
     const lvl = camera.position.y - swellAt(camera.position.x, camera.position.z);
     if (lvl > 0.12 || (Math.abs(lvl) >= SPLIT_BAND && overSea(camera.position) > 0)) airState = true; else if (lvl < -0.12) airState = false;
     const air = airState;
+    // (look 2: the picture's camera may be under the water while today's is over it. What is chance, or is written down, goes by today's: `airToday`)
+    if (cam2?.on) { const l = cam2.was.position.y - swellAt(cam2.was.position.x, cam2.was.position.z); if (l > 0.12 || (Math.abs(l) >= SPLIT_BAND && overSea(cam2.was.position) > 0)) airStateToday = true; else if (l < -0.12) airStateToday = false; } else airStateToday = airState;
+    const airToday = airStateToday, lens = cam2?.shot && !air ? camera.position : drone.pos, lfx = lens === drone.pos ? fx : fwd.x, lfz = lens === drone.pos ? fz : fwd.z;
     cur.grow?.(drone.pos);   // (by an island: the reef further off filled in as the camera comes near it)
     // (and the life of the sea keeps about the camera, wherever it is along the island's shore)
     if (cur.loc.land) { const m = cur.loc.land.far - LIMIT - 10; ZONE.x = clamp(drone.pos.x, -m, m); ZONE.z = clamp(drone.pos.z, -m, m); } else ZONE.x = ZONE.z = 0;
     const vis = air ? 400 : Math.min(3.1 / U.uFogDen.value, 150) * TIERS[seaTier].coralVis + CELL * 0.72;
     for (const c of cur.cells) {
-      const dx = c.x - drone.pos.x, dz = c.z - drone.pos.z, d = hyp(dx, dz);
+      const dx = c.x - lens.x, dz = c.z - lens.z, d = hyp(dx, dz);
       const cs = c.big ? 80 : CELL;
-      c.mesh.visible = d < (c.small ? (air ? 60 : 38) : vis + (cs - CELL) * 0.72) && (air || d < cs || (dx * fx + dz * fz) / d > -0.4);
+      c.mesh.visible = d < (c.small ? (air ? 60 : 38) : vis + (cs - CELL) * 0.72) && (air || d < cs || (dx * lfx + dz * lfz) / d > -0.4);
       if (c.hi) c.hi.visible = c.mesh.visible && d < U.uLodR.value + CELL * 0.72;
     }
     cur.kelp?.update(drone.pos);   // (a kelp forest: the plants near the camera drawn finely)
@@ -4096,16 +4132,16 @@ function frameBody(ts: number) {
     surface.visible = snow.visible = !air;
     shafts.visible = !TIERS[tier].vol && !air;
     updateAir(camera, renderer.domElement.height, renderer.getPixelRatio());
-    cur.birds?.update(dt, drone.pos, fx, fz, air, (sp, t) => { seaLog('observe', t); say('bird', { name: sp.ja }); }, cur.bait?.attract,
+    cur.birds?.update(dt, drone.pos, fx, fz, airToday, (sp, t) => { seaLog('observe', t); say('bird', { name: sp.ja }); }, cur.bait?.attract,
       { splash: splashAt, bubbles: (x, y, z) => bubblesAt(x, y, z, 1), plop: (p) => plop(p.distanceTo(camToday().position)) });
     updateSplash(dt, snowMat.uniforms.uPx.value);
-    stepMeteors(clock.live ? dt : dt * clock.speed, dt, clock.ms, camera.position, U.uStarM.value, { sunAir: skyNow!.sunAir, moonI: U.uMoonI.value, cloud: U.uCloud.value }, air, (t) => { seaLog('observe', t); say('meteor'); });
+    stepMeteors(clock.live ? dt : dt * clock.speed, dt, clock.ms, camera.position, U.uStarM.value, { sunAir: skyNow!.sunAir, moonI: U.uMoonI.value, cloud: U.uCloud.value }, airToday, (t) => { seaLog('observe', t); say('meteor'); });
     // the guide: its own trips to the sky, and a word now and then when nothing much is happening
     skySchedule(dt);
-    if ((chatT += dt) > 3600 / persona.talk * (0.6 + Math.random() * 0.8)) say(air ? 'idleSky' : skyNow!.night > 0.5 ? 'idleNight' : 'idle');
+    if ((chatT += dt) > 3600 / persona.talk * (0.6 + Math.random() * 0.8)) say(airToday ? 'idleSky' : skyNow!.night > 0.5 ? 'idleNight' : 'idle');
     const far = air ? 90000 : 460;
     if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
-    setAir(air);
+    setAir(air, airToday);
     // (live: while a gathering is on — two or more by the fire, the morning's talk or the evening's — the music rests: the
     // voices and the fire only; TRIAL6.md §2)
     if (live) setMusicRest((cur.residents?.list ?? []).filter((r: any) => r.task?.kind === 'fire' && r.task.arrived).length >= 2);
@@ -4134,8 +4170,9 @@ function frameBody(ts: number) {
     if (tableOwed && cur.residents && mode === 'ocean') { spend(tableOwed); tableOwed = 0; }
     // look 2 (render/look.ts): the light of the moment on the land, and its shadows drawn, once a frame, for every view of it
     islandSky?.frame(renderer, look2For(cur.loc), lvl > -SPLIT_BAND, camera);
-    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.next = cam2 && fleet.bridge ? fleet.bridge.dest ?? fleet.bridge.to?.pos ?? null : null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { open2Thin(cur.T.ghosts?.thin() ?? []); openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now(), (cur.residents as any)?.acting?.drawnAt); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff(), (cur.residents as any).items.list); } } else { if (on) land2Sky(); landShadow.off(renderer); } }
-    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND);
+    if (landShadow) { const on = look2For(cur.loc); post.landAO = on; if (on && lvl > -SPLIT_BAND) { landShadow.next = cam2 && fleet.bridge ? fleet.bridge.dest ?? fleet.bridge.to?.pos ?? null : null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); if (cur.shore?.open) { open2Thin(cur.T.ghosts?.thin() ?? []); openSky!.update(renderer, cur.group, camera.position, cur.residents?.list ?? [], cur.shore.open, performance.now(), (cur.residents as any)?.acting?.drawnAt); openSky!.settle(dt); if (keptN++ % 128 === 0 && cur.residents) cur.shore.open.live(cur.residents.list.map((q: any) => q.sp.home), (cur.residents as any).keptOff(), (cur.residents as any).items.list); } } else if (on && lvl > -30 && (cur as any).reef2) { landShadow.next = null; landShadow.update(renderer, oceanScene, cur.group, camera, cur.loc.f); }   // (under the water the reef and the residents throw their shade too: render/reef-lit.ts)
+      else { if (on) land2Sky(); landShadow.off(renderer); } }
+    sea2Frame(renderer, air, air || lvl > -SPLIT_BAND, cur.residents?.list, (id) => (cur!.residents as any).acting?.actors?.get(id)?.body?.marks?.at_look?.node);
     // at the waterline: the view half under the water and half in the air (see render/split.ts)
     profBegin('描画');   // (the drawing handed to the GPU, the island's near trees with it — ?rehearsal)
     if (usePost() && Math.abs(lvl) < SPLIT_BAND && !watch.pov) {
