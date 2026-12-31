@@ -15,6 +15,7 @@ import { HW, HD, EAVE, stepsBefore } from './robots/house';
 import { Camera2, openView, placeFixed2, placing2, placingRaft2, type Placed2, houseSolids, hearthSolids, wallSolids, stackSolids, Wet2, type World2, type Shot2 } from './live/cam2';
 import { Stage2, type Ask as Ask2 } from './live/scene2';
 import { makeLens, BODIES } from './live/lens2';
+import { boxesOf } from './live/drawn';
 import { makeSky, SKY as SKY_MAKERS } from './live/sky2';
 import { BRIDGE_S, FAR_M, type FilmWorld, type V as V2 } from './live/shots';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, HERE_M, type PlaceId } from './live/fixed';
@@ -395,8 +396,9 @@ let cam2Cuts = 0; const TAU2 = Math.PI * 2;
 const _fe = new THREE.Vector3(), _fd = new THREE.Vector3(), v3 = (p: V2): V2 => ({ x: p.x, y: p.y, z: p.z });
 const filmWorld: FilmWorld = {
   world: (under = false) => (under ? cam2Sea(true) : cam2World()), clockMs: () => clock.ms, list: () => cur?.residents?.list ?? [], who: (id) => cur?.residents?.list.find((r: any) => r.id === id) ?? null,
-  eye(id) { const A = (cur?.residents as any)?.acting, k: THREE.Object3D | undefined = A?.drawnFace?.(id) != null ? A.actors?.get(id)?.body?.marks?.at_look?.node : undefined; return k ? { at: v3(k.getWorldPosition(_fe)), dir: v3(k.getWorldDirection(_fd)) } : null; },
-  hand(id, side) { const A = (cur?.residents as any)?.acting, m = A?.drawnFace?.(id) != null ? A.actors?.get(id)?.body?.marks : null, k: THREE.Object3D | undefined = (m?.[`at_hand_${side}`] ?? m?.[`at_paw_${side}`])?.node; return k ? v3(k.getWorldPosition(_fe)) : null; },
+  eye(id) { const A = (cur?.residents as any)?.acting, k: THREE.Object3D | undefined = A?.drawnFace?.(id) != null ? A.actors?.get(id)?.body?.marks?.at_look?.node : undefined; return k ? { at: v3(k.getWorldPosition(_fe)), dir: v3(k.getWorldDirection(_fd)), up: v3(_fd.setFromMatrixColumn(k.matrixWorld, 1).normalize()) } : null; },
+  boxes(id) { const A = (cur?.residents as any)?.acting; return A?.drawnFace?.(id) != null ? boxesOf(id, A.actors?.get(id)) : []; },
+  hand(id, side) { const A = (cur?.residents as any)?.acting, m = A?.drawnFace?.(id) != null ? A.actors?.get(id)?.body?.marks : null, k: THREE.Object3D | undefined = (m?.[`at_hand_${side}`] ?? m?.[`at_paw_${side}`] ?? m?.[`at_foot_f${side}`] ?? m?.at_nose)?.node; return k ? v3(k.getWorldPosition(_fe)) : null; },
   look: (id) => { const l = filmWorld.who(id)?.mo?.look; return l ? v3(l) : null; }, sees: (id) => { const r = filmWorld.who(id); return !!r && fleetSees(r); },
   sun: () => U.uAirSun.value as THREE.Vector3, sea: (x, z) => waterTopAt(x, z), drone: () => drone.pos, lens: () => camera.position,
   home: () => { const h = (cur?.residents as any)?.places?.().hut; return h ? { x: h.x, y: cur!.T.h(h.x, h.z), z: h.z } : null; },

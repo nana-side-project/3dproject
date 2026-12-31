@@ -1,0 +1,41 @@
+// LAB: every size of picture the lens finds (src/live/lens2.ts), of whom and when is asked: the real page with ?film=1, the storyteller silent, the
+// tool asking. The life goes on by itself from a kept island; each scene waits for its moment, then asks one size after another: a still where
+// there is a good place, 'none' where there is not. Usage (a build served at PORT): node tools/lab/film/lens.cjs scenes.json [name …]
+//   scenes: [{ name, who, when: 'js of r, R', most: minutes, sizes: ['face', …], hold: ['figure'] (asked while it is on its way, taken as it has come), hour }]
+//   env PORT 4174, OUT, START (a save: saves.mts; none: the grown island), TIME hh:mm, WX clear, SIZE 960x540, PRE (js first)
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), { chromium } = require('playwright'), E = process.env, guard = path.join(__dirname, '../life-guard');
+(async () => {
+  const OUT = E.OUT || path.join(__dirname, '../../../check-results/lens'), [W, H] = (E.SIZE || '960x540').split('x').map(Number), origin = `http://127.0.0.1:${E.PORT || 4174}`, only = process.argv.slice(3), scenes = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).filter((s) => !only.length || only.includes(s.name)); fs.mkdirSync(OUT, { recursive: true });
+  const start = E.START ? JSON.parse(fs.readFileSync(E.START, 'utf8')) : JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(guard, 'start.json.gz'))).toString()), errs = new Set(); let on = 0;
+  const b = await chromium.launch({ executablePath: E.CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); process.once('SIGTERM', async () => { await b.close(); process.exit(143); });
+  const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage(); p.setDefaultTimeout(1200000);
+  await p.route((u) => !u.href.startsWith(origin) && !/^(data|blob):/.test(u.href), (r) => r.abort()); p.on('pageerror', (e) => errs.add(e.message));
+  p.on('request', () => on++); p.on('requestfinished', () => on--); p.on('requestfailed', () => on--);
+  await p.addInitScript(`window.__start = ${JSON.stringify(start)}; window.__paint = false;`); await p.addInitScript({ path: path.join(guard, 'app-clock.js') });
+  const quiet = async () => { for (let k = 0; k < 2;) { await p.evaluate('__guard.settle()'); k = on ? 0 : k + 1; if (on) await new Promise((ok) => setTimeout(ok, 20)); } };
+  await p.goto(`${origin}/?debug&film=1&tier=high${E.TIME ? `&time=${E.TIME}` : ''}&wx=${E.WX || 'clear'}${E.Q || ''}#planet`, { waitUntil: 'load' }); await quiet();
+  for (let k = 0; !(await p.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))")); k++) { if (k > 2000) throw Error('no island: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); }
+  await p.evaluate(() => { const s = window.seaglass, wrap = (o, n) => { const u = o[n]; o[n] = function (...a) { const q = __guard.paint; __guard.paint = true; try { return u.apply(this, a); } finally { __guard.paint = q; } }; }; if (s.openSky) { s.openSky.perFrame = 4; wrap(s.openSky, 'update'); } if (s.sky2) wrap(s.sky2, 'frame');
+    const R = s.renderer, own = R.render.bind(R); R.render = (sc, cam) => { const pt = __guard.paint, sky = s.sea2Mats?.()[0]?.uniforms.tSky.value; if (sky && R.getRenderTarget()?.texture === sky) __guard.paint = true; try { own(sc, cam); } finally { __guard.paint = pt; } }; });
+  for (let k = 0, n = 0; k < 600 && n < 5; k++) { n = (await p.evaluate(async () => { const s = window.seaglass; for (let k = 0; k < 4; k++) await __guard.step(50); const m = s.models2?.(), A = s.cur.residents.acting; return !m?.files.length || (!m.waiting && (!A || A.settled) && (!s.groundReady || s.groundReady() > 6)); })) ? n + 1 : 0; await quiet(); }
+  await p.addStyleTag({ content: '#live { display: none; }' });
+  // (the lens looks as long as its steps allow, the page's clock standing still within a frame; what it takes is measured by the event clock)
+  await p.evaluate(() => { const s = window.seaglass, f = s.film, L = f.lens, real = () => new Event('x').timeStamp; f.story().tick = () => {}; const own = L.look; window.cost = { ms: 0, most: 0, n: 0 }; L.look = (dt) => { const busy = [...L.held.values()].some((h) => h.work), t = real(); own(dt, 1e9); const d = real() - t; if (busy) { cost.ms += d; cost.n++; cost.most = Math.max(cost.most, d); } };
+    window.of = (id) => s.cur.residents.list.find((r) => r.id === id); window.steps = async (sec) => { for (let k = 0; k < sec * 20; k++) await __guard.step(50); };
+    window.askFor = (who, size, spell) => { const r = of(who), k = r.task, ahead = k && !k.arrived ? { x: k.x, z: k.z, head: typeof k.data?.face === 'number' ? k.data.face : null, kind: k.act } : undefined; return { id: `lab/${size}${spell ?? ''}`, size, who, ahead: size === 'place' || (size === 'figure' && spell) ? ahead ?? { x: r.pos.x, z: r.pos.z, head: r.head, kind: r.act } : undefined, min: 1, max: 99, until: 'time' }; }; });
+  if (E.PRE) console.log(await p.evaluate(E.PRE));
+  const still = async (f) => { await p.evaluate(async () => { __guard.paint = true; for (let k = 0; k < 2; k++) await __guard.step(50); __guard.paint = false; }); await p.screenshot({ path: path.join(OUT, f + '.jpg'), type: 'jpeg', quality: 86 }); };
+  const say = () => p.evaluate(() => { const s = seaglass, L = s.film.lens, c = s.camera, S = L.stand(); return JSON.stringify({ score: +(S?.score ?? 0).toFixed(2), eye: c.position.toArray().map((v) => +v.toFixed(1)), fov: +c.fov.toFixed(0), lost: L.on()?.lost }); });
+  for (const S of scenes) {
+    const at = await p.evaluate(async ([S]) => { const s = seaglass, R = s.cur.residents, r = of(S.who), is = new Function('r', 'R', `return ${S.when || 'true'}`); s.fleetCut(S.who); let k = 0; const most = (S.most ?? 30) * 120; let owed = 0; for (; k < most && !is(r, R); k++) { s.advance(1, 0.5); if (++owed === 10) { await __guard.step(5000); owed = 0; } } if (owed) await __guard.step(owed * 500);
+      if (k >= most) return null; s.fleetCut(S.who); await steps(2.5); return `${new Date(s.clock.ms + 9 * 36e5).toISOString().slice(5, 19)} ${r.task?.kind} ${r.task?.arrived ? 'at' : 'to'} ${r.act} ${r.holding ?? ''} wet ${!!r.wet}`; }, [S]);
+    console.log(S.name, S.who, at ?? 'NEVER CAME'); if (!at) continue;
+    if (S.hold) for (const size of S.hold) { const got = await p.evaluate(async ([S, size]) => { const L = seaglass.film.lens, r = of(S.who), q = askFor(S.who, size, '-ahead'); L.want([q]); for (let k = 0; k < 400 && L.answer(q.id).state === 'looking'; k++) await __guard.step(50); const a = L.answer(q.id); if (a.state !== 'good' || !L.take(q.id)) return a.state; for (let k = 0; k < 6000 && !r.task?.arrived && Math.hypot(r.pos.x - q.ahead.x, r.pos.z - q.ahead.z) > (size === 'place' ? 3 : 0.6); k++) await __guard.step(50); await steps(size === 'place' ? 0.5 : 3); return ''; }, [S, size]);
+      if (got) console.log(`  ${S.name}-${size}-ahead: ${got}`); else { await still(`${size}-ahead-${S.name}`); console.log(`  ${size}-ahead-${S.name}`, await say()); } }
+    for (const size of S.sizes ?? []) {
+      const got = await p.evaluate(async ([S, size]) => { const L = seaglass.film.lens, q = askFor(S.who, size, S.name); L.want([q]); for (let k = 0; k < 400 && L.answer(q.id).state === 'looking'; k++) await __guard.step(50); const h = L.held.get(q.id), a = L.answer(q.id); if (a.state !== 'good') return `none (${h?.stand?.score?.toFixed(2) ?? '-'})`; if (!L.take(q.id)) return 'not taken'; await steps(S.wait ?? 1); return ''; }, [S, size]);
+      if (got) console.log(`  ${size}-${S.name}: ${got}`); else { await still(`${size}-${S.name}`); console.log(`  ${size}-${S.name}`, await say()); }
+    }
+  }
+  console.log('search:', await p.evaluate(() => JSON.stringify({ ...cost, mean: cost.ms / cost.n, ...seaglass.film.lens.stats }))); for (const e of await p.evaluate(() => __guard.errors)) errs.add(e); console.log(errs.size ? 'ERRORS: ' + [...errs].join(' | ').slice(0, 3000) : 'no errors'); await b.close(); process.exit(errs.size ? 1 : 0);
+})().catch((e) => { console.log('stopped:', e.message.slice(0, 900)); process.exit(1); });

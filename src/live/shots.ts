@@ -17,6 +17,7 @@
 //    ahead of its time (`task.data.prey`), never Math.random.
 import type { Shot2, World2 } from './cam2';
 import { NEAR_M } from './fleet';
+import type { Box } from './drawn';
 
 export type V = { x: number; y: number; z: number };
 export type Size = 'island' | 'place' | 'figure' | 'face' | 'hands' | 'seen';
@@ -47,6 +48,7 @@ export interface Stand {
   /** 0..1 and over; under GOOD it is none. */ score: number;
   /** Whether it is still good (asked twice a second, on the air and off). */ ok(): boolean;
   /** Going along with `who`: the picture is cam2.ts's own for it (on land, under the water, afloat, at the fire). */ rig?: true;
+  /** One that goes along with a body on its way: where the lens is now (each frame on the air, before `aim`). */ move?(dt: number): V;
 }
 export const GOOD = 0.3;
 /** Looks for the places of some sizes: one step at a time, each `yield` a moment to stop. Null: none. */
@@ -68,7 +70,9 @@ export interface FilmWorld {
   clockMs(): number;
   list(): readonly any[]; who(id?: string): any | null;
   /** As drawn: a face and the way it looks; a hand or paw. Null: not drawn. */
-  eye(id: string): { at: V; dir: V } | null; hand(id: string, side: 'l' | 'r'): V | null;
+  eye(id: string): { at: V; dir: V; /** the head's own upward */ up?: V } | null; hand(id: string, side: 'l' | 'r'): V | null;
+  /** As drawn, in boxes: its body, and what it has in hand or works on ('thing'). */ boxes?(id: string): Box[];
+  /** The picture on the air now, and of whom (lens2.ts puts it here for the makers: the next is to be another picture). */ air?(): { size: Size; who?: string; eye: V } | null;
   /** What it looks at now (`mo.look`). */ look(id: string): V | null;
   /** Whether today's camera of it sees it (fleet.ts). */ sees(id: string): boolean;
   sun(): V; /** the still sea there */ sea(x: number, z: number): number;
