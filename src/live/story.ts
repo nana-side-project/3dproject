@@ -47,6 +47,10 @@ const LOCK_S = 15, AFTER_S = 6, NAME_S = 5, LINE_S = 10, LONG_S = 150, SOON_S = 
 const HOP_S = 100, WHILE_S = 40, WHILE1_S = 30;
 /** One at its work, the whole of it: so long and then another picture of it, unless something comes of it. */
 const WORK_S = 13;
+/** So long before an answer the picture goes to where it will be. */
+const SOON1_S = 22;
+/** Two pictures do not take turns, unless the one on the air has been on for so long. */
+const TURNS_S = 12;
 /** The share of the time that is the island's, over the last half hour. */
 const WORLD = 0.17, WORLD_TAU = 1800;
 /** What hangs on what: the sky's and the sea's pictures (their names, sky2.ts) and the matters. */
@@ -151,7 +155,9 @@ export function makeStory(ctx: StoryCtx) {
   /** The deeds to come that can be seen whole: of two that clash the weightier one, two threads at most. The first of them. */
   function plan(): T | null {
     const l = [...new Set(now.values())].filter((q) => q.deed && q.phase === 'go' && q.to < SOON_S && q.off < t - 60 && !stale(q) && may(q) && (q.kind !== 'tell' && q.kind !== 'approach' || q.to < 45)).sort((a, b) => goesOn(b) - goesOn(a)), keep: T[] = [];
-    for (const q of l) { const a = q.to - LOCK_S, b = q.due + AFTER_S; if (keep.every((p) => b < p.to - LOCK_S + 4 || a > p.due + AFTER_S - 4)) keep.push(q); else if (q.took && !q.took.how) close(q, 'let go', keep[0].id); }
+    // (one matter put in while another is on its way: seen whole once, and then the first goes on)
+    const first = (q: T) => l.some((a) => a !== q && t - a.whole < 240 && a.whole < q.whole && !q.danger);
+    for (const q of l) { if (first(q) && !(q === lead && q.to < LOCK_S)) continue; const a = q.to - LOCK_S, b = q.due + AFTER_S; if (keep.every((p) => b < p.to - LOCK_S + 4 || a > p.due + AFTER_S - 4)) keep.push(q); else if (q.took && !q.took.how) close(q, 'let go', keep[0].id); }
     return keep.sort((a, b) => a.to - b.to)[0] ?? null;
   }
   function close(q: T, how: Deed['how'], by = '') { if (q.took && !q.took.how) { if (how === 'whole') q.whole = t; q.took.how = how; q.took.by = by; q.took.end = world.clockMs(); } }
@@ -208,7 +214,7 @@ export function makeStory(ctx: StoryCtx) {
     const on = lens.on()?.shot, k = kindOf(s), n = keys.length; if (!on) return true; if (s.id === on.id) return false;
     // (it has gone out of the picture that was waiting for it: what follows it is no second one of the same)
     if (on.ahead && s.who === on.who && gone(lens.on())) return true;
-    if (k !== keys[n - 1] && keys[n - 2] === k && keys[n - 3] === keys[n - 1] && lens.on()!.age < 30 && !gone(lens.on())) return false;   // (but one that is no picture any more is left for whatever there is)
+    if (k !== keys[n - 1] && keys[n - 2] === k && keys[n - 3] === keys[n - 1] && lens.on()!.age < TURNS_S && !gone(lens.on())) return false;   // (but one that is no picture any more is left for whatever there is)
     if (hard) return k !== keys[n - 1]; return on.who !== s.who || on.size === 'seen' && s.size !== 'seen' || s.size === 'seen' && on.size !== 'seen' || Math.abs(WIDE[on.size] - WIDE[s.size]) >= 1.5;
   }
   /** The first of them that can be taken. */
@@ -291,9 +297,10 @@ export function makeStory(ctx: StoryCtx) {
   }
   function fill(P: T | null, gap: number) {
     const on = lens.on(), S = on?.shot, age = on?.age ?? 0, lost = gone(on), W = sky.wishes(), one = S?.who ? list.find((x) => x.id === S.who) : null, glance = !!one && gaze(one) === glances[one.id] && moved(one) && age >= 4 && (S!.size === 'face' || S!.size === 'figure'); if (on && !lost && !glance && age < S!.min) return;
-    const L = active(lead) ? lead : null, r = L?.r, own = !!L && !!S?.who && L.who.includes(S.who), away = own && !!S!.ahead && Math.hypot(r.pos.x - S!.ahead!.x, r.pos.z - S!.ahead!.z) > (L!.deed || t - L!.came > 8 ? 3 : 0.5) && (!L!.deed || (beat(S) !== 'passes' && !!L!.about && Math.hypot(L!.about.x - S!.ahead!.x, L!.about.z - S!.ahead!.z) > 3));
+    const soon0 = gap < SOON1_S + 14 && gap >= SOON1_S, L = active(lead) ? lead : null, r = L?.r, own = !!L && !!S?.who && L.who.includes(S.who), away = own && !!S!.ahead && Math.hypot(r.pos.x - S!.ahead!.x, r.pos.z - S!.ahead!.z) > (L!.deed || t - L!.came > 8 ? 3 : 0.5) && (!L!.deed || (beat(S) !== 'passes' && !!L!.about && Math.hypot(L!.about.x - S!.ahead!.x, L!.about.z - S!.ahead!.z) > 3));
+    if (S && ofSky(S) && P && soon0 && !lost && age < S.max + 14) return;   // (soon the next one's: nobody else for a few seconds before it)
     if (L?.id === 'fire:all' && gap > 20) { company(L, W); return; }
-    const near = gap < 6, soon = gap < 22, turned = glance || own && moved(r) && (S!.size === 'face' || S!.size === 'figure') && age >= 6, over = !!L && !L.deed && t - L.came > AFTER_S && t - L.came < 30 && own && !L.had.has('made');
+    const near = gap < 6, soon = gap < SOON1_S, turned = glance || own && moved(r) && (S!.size === 'face' || S!.size === 'figure') && age >= 6, over = !!L && !L.deed && t - L.came > AFTER_S && t - L.came < 30 && own && !L.had.has('made');
     // (waited for on its way: till it has come by and gone on)
     const by = own && beat(S) === 'passes'; if (by && !lost && !soon && L!.phase === 'go' && L!.mid && !(L!.mid.near && Math.hypot(r.pos.x - L!.mid.x, r.pos.z - L!.mid.z) > 6) && age < S!.max) return;
     const back = !!P && !!L && P !== L && own && !L.danger && P.phase === 'go' && t - leadAt >= WHILE1_S && !(L.deed && L.to < 12), why = lost ? 'lost' : by ? 'it has gone by' : !on ? 'first' : near ? 'before an answer' : away ? 'it has gone' : turned ? 'its gaze' : over ? 'it is over' : age >= S!.max ? 'seen enough' : !L ? 'nothing more of it' : L.phase === 'go' && L.way.has('goes') && S!.size === 'figure' && age > 14 ? 'on its way' : back ? 'back to it' : ''; if (!why) return;
@@ -322,6 +329,8 @@ export function makeStory(ctx: StoryCtx) {
     // another matter; none better, the same one from the beginning
     const l = L0.filter((q) => (near0(q) || age > END_S || !x) && q.off < t - 60 && !(q.deed && q.phase !== 'go' && q.due < 20) && !(q.phase === 'go' && q.way.has('goes'))).sort((a, b) => weight(b) - weight(a));
     for (const q of l.slice(0, 5)) { const v = views(q), was = lead, begin = q.phase === 'rest' ? (['goes', 'wide', 'face'] as const).slice().sort((a, b) => (q.ago[a] ?? -1) - (q.ago[b] ?? -1)).map((n) => v[n]) : [v.goes, v.comes, v.face]; if (!begin.some((s) => s && follows(s) && lens.answer(s.id).state === 'good')) continue; turnTo(q); if (cut(begin, q, 'another matter', S?.size === 'island' ? 'between' : '')) return; lead = was; }
+    // (the sea has been seen long enough, and nobody else is due: back to the one it was with)
+    if (x && S && ofSky(S) && age >= S.max) { const v = views(x); if (cut([v.goes, v.face, v.sees, v.wide], x, 'back from the sea')) return; }
     if (x && (!S || age >= S.max * 1.3 || lost || by || age > END_S)) { x.had.clear(); const v = views(x); cut([v.goes, v.sees, v.comes, v.face, v.made, W[0] && wish(W[0], gap)], x, why, '', true); }
   }
   const wish = (w: Wish, gap: number): Shot => ({ id: w.id, size: w.size, about: w.about, min: w.min, max: Math.max(w.min, Math.min(w.max * (wAir < 0.85 * WORLD ? 1.9 : 1), gap - 1)), until: 'time' });

@@ -102,7 +102,7 @@ const key = (s: Shot) => `${s.size} ${s.who ?? s.id}`, all: ReturnType<typeof pi
   const c = I.S.log.find((x) => x.why === 'what came of it'); row(c?.size === 'seen' && c.who === 'dot', `answer: no face to be had, then ${c?.size} of ${c?.who}`); row(up > 0 && up < 200 && !bad, `name: ${(up / 10).toFixed(0)} s of 60, ${bad} over a face, hands or a thing`);
 }
 // ---- over all of it
-let same = 0, abab = 0, short = 0, n = 0; for (const p of all) p.forEach((q, i) => { n++; const k = (j: number) => p[j] && key(p[j].s); if (i && k(i) === k(i - 1)) same++; if (i > 2 && k(i) === k(i - 2) && k(i - 1) === k(i - 3)) abab++; if (i < p.length - 1 && q.b - q.a < 3.8) short++; });
+let same = 0, abab = 0, short = 0, n = 0; for (const p of all) p.forEach((q, i) => { n++; const k = (j: number) => p[j] && key(p[j].s); if (i && k(i) === k(i - 1)) same++; if (i > 2 && k(i) === k(i - 2) && k(i - 1) === k(i - 3) && p[i - 1].b - p[i - 1].a < 11.5) abab++; if (i < p.length - 1 && q.b - q.a < 3.8) short++; });
 row(!same && !abab && !short, `turns: ${n} pictures, the same again ${same}, two in turn ${abab}, under 4 s ${short}`);
 const text = ['story.ts', 'shots.ts', 'lens2.ts', 'sky2.ts'].map((f) => fs.readFileSync(path.join(import.meta.dirname, '../src/live', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('\n');
 row(!peeked && !dice && !/\bprey\b|Math\.random/.test(text), `blind: read ahead ${peeked}, chance ${dice}, neither in the text of the four files`);
