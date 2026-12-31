@@ -178,9 +178,9 @@ export function makeStory(ctx: StoryCtx) {
       sees: g ? { ...base, id: id(`sees#${g.n}`), size: 'seen', about: g.at, min: rest ? 6 : 4, max: rest ? 22 * slow : 8, until: 'time' } as Shot : null,
       face: { ...base, id: id('face'), size: 'face', min: rest ? 6 : 4, max: rest ? 16 * slow : 12, until: 'gaze' } as Shot,
       hands: k?.arrived && (r.holding || ['work', 'hammer', 'pick', 'eat'].includes(r.act)) ? { ...base, id: id('hands'), size: 'hands', min: 6, max: 15, until: 'outcome' } as Shot : null,
-      goes: { ...base, id: id('goes'), size: 'figure', min: rest ? 10 : 6, max: rest ? 50 * slow : q.phase === 'go' ? 25 : full ? END_S : 45, until: rest ? 'gaze' : 'outcome' } as Shot,
+      goes: { ...base, id: id('goes'), size: 'figure', min: rest ? 10 : 6, max: rest ? (k && !k.arrived ? 22 : 50 * slow) : q.phase === 'go' ? 25 : full ? END_S : 45, until: rest ? 'gaze' : 'outcome' } as Shot,
       // (small, in the space it is in: a head between two rocks, a sleeper and its trees)
-      wide: q.phase === 'go' && !r.wet ? null : { ...base, id: id('wide') + `@${Math.round(r.pos.x / 8)},${Math.round(r.pos.z / 8)}`, size: 'place', about: { x: r.pos.x, y: r.pos.y, z: r.pos.z }, min: 8, max: rest ? 32 * slow : 26, until: 'leave' } as Shot,
+      wide: (q.phase === 'go' || (k && !k.arrived)) && !r.wet ? null : { ...base, id: id('wide') + `@${Math.round(r.pos.x / 8)},${Math.round(r.pos.z / 8)}`, size: 'place', about: { x: r.pos.x, y: r.pos.y, z: r.pos.z }, min: 8, max: rest ? 32 * slow : 26, until: 'leave' } as Shot,
       made: m && t - m.at < 3600 && Math.hypot(m.x - r.pos.x, m.z - r.pos.z) < 120 ? { id: id('made') + `@${Math.round(m.x)},${Math.round(m.z)}`, size: 'place', about: { x: m.x, y: m.y, z: m.z }, min: 8, max: 22, until: 'time' } as Shot : null,
     };
   }
@@ -219,13 +219,13 @@ export function makeStory(ctx: StoryCtx) {
   /* ---- a deed, from the coming to what comes after ---- */
   function passage(q: T, why = '') {
     const on = lens.on(), r = q.r, v = views(q), S = on?.shot, mine = !!S?.who && q.who.includes(S.who), b = mine ? beat(S) : '', age = on?.age ?? 99, lost = gone(on), ripe = !on || lost || age >= S!.min, go = (l: View[], w: string, hard = false) => cut(l.map((n) => v[n]), q, w, S?.size === 'island' ? 'over' : '', hard);
-    if (!mine) { if (ripe || (q.to < 8 && age >= 4)) go(q.phase !== 'go' ? (after(q) ? ['face', 'goes'] : ['goes', 'arrives', 'face']) : q.to > 20 ? ['face', 'goes', 'comes'] : q.to > 13 ? ['comes', 'arrives', 'goes'] : q.to > 8 ? ['target', 'arrives', 'comes', 'goes'] : ['arrives', 'goes'], why || (q === lead && leadAt < t ? 'its answer near' : 'taken up')); return; }
+    if (!mine) { if (ripe || (q.to < 8 && age >= 4)) go(q.phase !== 'go' ? (after(q) ? ['face', 'goes'] : ['goes', 'arrives', 'face']) : q.to > 20 ? ['face', 'comes', 'goes'] : q.to > 13 ? ['comes', 'arrives', 'goes'] : q.to > 8 ? ['target', 'arrives', 'comes', 'goes'] : ['arrives', 'goes'], why || (q === lead && leadAt < t ? 'its answer near' : 'taken up')); return; }
     if (q.kind === 'talk') { talk(q, ripe); return; }
     if (after(q)) {
       // (the answer is let be seen; then the face that sees it, and what it sees)
       const left = q.phase === 'after' ? q.due : AFTER_S - (t - q.came); if (lost && left > 2.5) { go(['face', 'goes', 'target'], 'lost'); return; }
       if (b === 'face') { if (age >= 4 && left > 4 && r.task?.data?.of) go(['target'], 'what came of it'); return; }
-      if (b === 'target') { if (age >= 4 && left > 4) go(['face', 'goes'], 'its face'); return; }
+      if (b === 'target') { if (age >= 4 && left > 4) go(age > S!.max ? ['face', 'goes', 'wide'] : ['face', 'goes'], 'its face'); return; }
       if (age >= 2 && left > 3) go(['face'], 'the answer'); return;
     }
     if (age >= 95 && (S!.size === 'figure' || S!.size === 'place') && (q.due > 8 || age > 112) && go(S!.size === 'figure' ? ['face', 'sees', 'wide'] : ['arrives', 'goes', 'face', 'sees'], 'seen enough')) return;
@@ -289,7 +289,7 @@ export function makeStory(ctx: StoryCtx) {
     // the one it is with, as far as there is something of it left to see
     if (x && gap > 8) {
       const v = views(x), old = (l: View[]) => (x.phase === 'rest' ? l.slice().sort((a, b) => (x.ago[a] ?? -1) - (x.ago[b] ?? -1)) : l), fresh = (l: View[]) => old(l).filter((n) => !x.had.has(n) || (n === 'sees' && v.sees && v.sees.id !== S?.id && turned)).map((n) => v[n]);
-      if (x.phase === 'go' ? (!x.way.has('goes') ? cut([v.goes], x, own ? 'it sets out' : 'where it is') : own && cut(by ? [v.face] : [(!P || P === x) && v.passes], x, by ? why : 'on its way')) : cut(fresh(S?.size === 'figure' ? ['face', 'sees', 'hands', 'wide', 'made'] : S?.size === 'seen' ? ['face', 'hands', 'goes', 'wide'] : S?.size === 'face' ? ['sees', 'wide', 'made', 'goes'] : ['goes', 'sees', 'face']), x, why)) return;
+      if (x.phase === 'go' ? (!x.way.has('goes') ? cut([v.goes], x, own ? 'it sets out' : 'where it is') : own && cut(by ? [v.face] : [P === x && v.passes], x, by ? why : 'on its way')) : cut(fresh(S?.size === 'figure' ? ['face', 'sees', 'hands', 'wide', 'made'] : S?.size === 'seen' ? ['face', 'hands', 'goes', 'wide'] : S?.size === 'face' ? ['sees', 'wide', 'made', 'goes'] : ['goes', 'sees', 'face']), x, why)) return;
     }
     const L0 = [...new Set(now.values())].filter((q) => q !== x && (may(q) || (age > 90 && q.phase === 'rest'))), distant = (q: T) => !!stood && !ofSky(S) && Math.hypot(q.r.pos.x - stood.x, q.r.pos.z - stood.z) > FAR_M, near0 = (q: T) => !distant(q) || (gap > WHILE_S && t - hop > (q.phase === 'rest' ? 2.4 : 1) * (x?.phase === 'go' && x.to > 60 ? 0.6 : 1) * HOP_S);
     // (all quiet, and each of them seen not long ago, or too far for a short while: no round of them, it stays, and looks at it from the beginning)
@@ -329,7 +329,7 @@ export function makeStory(ctx: StoryCtx) {
     for (const q of [...new Set(now.values())].filter((q) => q !== lead && q !== P).sort((a, b) => weight(b) - weight(a)).slice(0, 3)) add(q, q.phase === 'rest' ? ['goes', 'wide', 'face'] : q.phase === 'go' ? ['goes'] : ['goes', 'face']);
     for (const w of W.slice(0, 2)) ask.push(wish(w, 1e3)); if (S && !ask.some((s) => s.id === S.id)) ask.push(S);
     // (a glance is short: what it is at is looked for before all else not yet found)
-    const eyes = S?.who ? list.find((x) => x.id === S.who) : null, g = eyes && now.get(eyes.id) ? gaze(eyes) : null, it = g && g === glances[eyes.id] && t - g.t < 6 ? views(now.get(eyes.id)!, eyes).sees : null;
+    const eyes = S?.who ? list.find((x) => x.id === S.who) : null, g = eyes && now.get(eyes.id) ? gaze(eyes) : null, it = g && g === glances[eyes.id] && t - g.t < 6 ? looks(now.get(eyes.id)!, eyes)[0] : null;
     if (it && !ask.some((s) => s.id === it.id)) ask.push(it); lens.want(it && lens.answer(it.id).state === 'looking' ? ask.filter((s) => s.id === it.id || s.id === S!.id || lens.answer(s.id).state === 'good') : ask);
     // (a line is let finish: ten seconds at most, and not one that stands since long)
     if (on && ctx.speaking() && t - lineAt < LINE_S && S!.who && on.lost < 4 && S!.who === sp?.id) return;

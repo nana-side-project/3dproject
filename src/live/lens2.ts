@@ -238,7 +238,7 @@ const HEADS = /^J(Head|Top|Eye|Dot|Antenna)/, BULK = /^J(Body|Chest|Head|Top|Hip
 
 /** What it sees: from beside its eye, along its gaze; nothing of itself in it. */
 const seen: Maker = { sizes: ['seen'], *find(s, f) {
-  const r = f.who(s.who), e = r && f.eye(r.id); if (!r || !e) return null; const W = worldOf(f, r, e.at.y); if (!W) return null; const T = new About(f, W, e.at, 9, r.id, false), p0: V = { ...r.pos };
+  const r = f.who(s.who), e = r && f.eye(r.id); if (!r || !e) return null; const W = worldOf(f, r, e.at.y); if (!W) return null; const T = new About(f, W, e.at, 9, r.id, false), p0: V = { ...r.pos }; if (W.water?.under && f.sun().y < 0.08) return null;   // (the floor of the sea is black by then)
   // (what it is said to look at, if its face is turned to it; else what the drawn gaze falls on)
   let g: V | null = s.about ?? f.look(r.id); if (g) { const L = dist(e.at, g) || 1; if (((g.x - e.at.x) * e.dir.x + (g.y - e.at.y) * e.dir.y + (g.z - e.at.z) * e.dir.z) / L < (s.about ? 0.3 : 0.75)) g = null; else g = { x: g.x, y: g.y, z: g.z }; }
   // (at work: what it works on, by its hands; they may be in the picture)
@@ -287,7 +287,8 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
   if (!best) return null; const B = best;
   // (the lens rests on the place; when it is there and goes on from it, it is followed as far as it is in sight)
   B.aim = () => { const w = r && f.who(r.id)?.pos, b = w && { x: w.x, y: w.y + tall * 0.55, z: w.z }; return b && far(b, q) < 6 ? b : q; };
-  B.ok = () => T.hid(B.eye, q, 0.6, 0.3) <= 0.5; return B;
+  // (of one who is there, not of one to come: gone from it, it is an empty place)
+  B.ok = () => { const w = !s.ahead && r && f.who(r.id)?.pos; return !(w && far(w, q) > 6) && T.hid(B.eye, q, 0.6, 0.3) <= 0.5; }; return B;
 } };
 /** Whether p is out in the open: no crown right over or beside the lens. */
 const open = (_f: FilmWorld, W: World2, p: V) => !W.over || [0, 1, 2, 3].every((k) => { const x = p.x + Math.sin(k * Math.PI / 2) * 3, z = p.z + Math.cos(k * Math.PI / 2) * 3; return W.over!(x, z) - 0.5 < W.h(x, z) + 1.5; });
