@@ -10,6 +10,8 @@
 //   turns      two pictures never take turns (A-B-A-B), never the same one twice running; none under 4 s
 //   rests      all at rest: not residents in turn by the clock, no picture over 2 minutes
 //   island     no island picture without a join; one wished for does come
+//   work       a minute at its work: no picture of it standing there over 15 s, its hands once and for 6 s or more
+//   aside      another matter while one is on its way: not over 35 s of it together
 //   ponder     a moment's thought by habit starts no picture
 //   empty      a lens that has found nothing yet: it waits, and takes the first there is
 //   blind      nothing drawn ahead of its time (task.data.prey) and no chance (Math.random)
@@ -74,6 +76,14 @@ const key = (s: Shot) => `${s.size} ${s.who ?? s.id}`, all: ReturnType<typeof pi
   I.run(3600, () => { if (I.lens.on()?.shot.id === 'sky:sea') last = I.now(); }); const p = pics(I.air).slice(0, -1), len = p.map((q) => q.b - q.a), who = p.map((q) => q.s.who ?? '-'), stay = who.filter((w, i) => w !== who[i - 1]).length;
   row(Math.max(...len) <= 120 && 3600 / stay > 75, `rests: ${p.length} pictures an hour, the longest ${Math.max(...len).toFixed(0)} s, ${(3600 / stay).toFixed(0)} s with one`);
   const sky = I.S.log.filter((c) => c.phase === 'sky'); row(sky.length > 1 && sky.every((c) => !!c.join), `island: ${sky.length} an hour, joined by ${[...new Set(sky.map((c) => c.join))].join(', ')}`); all.push(p);
+}
+{ // ---- a minute at the bench; and it goes off at once after
+  const I = island(); I.task(I.dot, 'craft', 10, 0, 60); I.run(20); const from = I.now(); I.dot.act = 'work'; I.run(60); const p = pics(I.air.filter((q) => q.t > from && q.t < from + 58)), f = Math.max(...p.filter((q) => q.s.size === 'figure').map((q) => q.b - q.a)), h = Math.max(0, ...p.filter((q) => q.s.size === 'hands').map((q) => q.b - q.a));
+  row(f <= 15.2 && h >= 6, `work: ${p.map((q) => `${q.s.size} ${(q.b - q.a).toFixed(0)}`).join(', ')}`); all.push(pics(I.air));
+}
+{ // ---- another matter in the middle of one
+  const I = island(); I.task(I.dot, 'craft', 10, 0, 10); I.run(40); I.task(I.dot, 'craft', 45, 0, 20); I.run(12); I.task(I.rakko, 'collect', 44, 0, 8); I.run(80); const l = pics(I.air.filter((q) => q.t > 52 && q.t < 132).map((q) => ({ t: q.t, s: { ...q.s, id: q.s.who === 'dot' ? 'dot' : 'other' } }))), m = Math.max(0, ...l.filter((q) => q.s.id === 'other').map((q) => q.b - q.a));
+  row(m <= 35, `aside: ${m.toFixed(0)} s at the longest`); all.push(pics(I.air));
 }
 { // ---- a moment's thought
   const I = island(); I.run(30); const who = I.lens.on()!.shot.who, o = [I.dot, I.rakko, I.kame, I.lantern].find((r) => r.id !== who)!, n = I.S.log.length, keep = o.task; o.task = { kind: 'ponder', x: 0, z: 0, act: 'look', dur: 5, t: 0, arrived: true }; I.run(4); o.task = keep; row(!I.S.log.slice(n).some((c) => c.who === o.id), `ponder: ${o.id} thinking, still on ${I.lens.on()?.shot.who}`);

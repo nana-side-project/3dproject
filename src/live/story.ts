@@ -136,16 +136,18 @@ export function makeStory(ctx: StoryCtx) {
   const stale = (q: T) => q.tries > 1 && q.tries % 4 !== 0 && !q.took;
   const locked = (q: T | null): boolean => active(q) && !(stale(q) && q.deed) && ((q.deed && q.to < LOCK_S) || (after(q) && t - q.on < 3)) && !(q.off > t - 60);
   /** What is at stake, the nearness of its answer, how often it has been the same, how long ago it was last on. */
-  const weight = (q: T): number => {
+  const weight = (q: T): number => bare(q) * (q === lead ? 1.25 : t - q.on < (q.phase === 'rest' ? 300 : 90) ? (q.phase === 'rest' ? 0.3 : 0.6) : 1 + Math.min(1, (t - q.on) / 900));
+  /** The same, whoever has been on the air lately. */
+  const bare = (q: T): number => {
     const d = q.due, stake = q.phase === 'rest' && !q.danger && q.id !== 'fire:all' ? 0.06 + 0.5 * q.stake : q.stake, near = q.phase === 'rest' ? (q.kind && !q.r.task?.arrived ? 0.35 : 0.8) : after(q) || (d >= 10 && d <= 90) ? 1 : d < 10 ? 0.9 : d < SOON_S ? 0.6 : 0.12;
-    return stake * near * 0.5 ** Math.min(3, q.tries) * (q.changed ? 2 : 1) * (first?.id === q.r.id ? 3 : 1) * (q === lead ? 1.25 : t - q.on < (q.phase === 'rest' ? 300 : 90) ? (q.phase === 'rest' ? 0.3 : 0.6) : 1 + Math.min(1, (t - q.on) / 900));
+    return stake * near * 0.5 ** Math.min(3, q.tries) * (q.changed ? 2 : 1) * (first?.id === q.r.id ? 3 : 1);
   };
 
   /* ---- what comes next ---- */
   const done = (id: string) => { const q = all.get(id); return !q || !active(q) || q.off > t - 60 || q.phase === 'rest' || q.to > 90; };
   const may = (q: T) => pair.includes(q.id) || pair.length < 2 || pair.some(done);
   /** What it weighs against another deed at the same time: one taken up already, and the matter that has just been followed to an answer, which now goes on, before a new one. */
-  const goesOn = (q: T) => weight(q) * (q.took ? 1.5 : 1) * (t - q.whole < 240 ? (t - q.on < 90 ? 3 : 1.8) : 1);
+  const goesOn = (q: T) => bare(q) * (q.took ? 1.5 : 1) * (t - q.whole < 240 ? 1.8 : 1);
   /** The deeds to come that can be seen whole: of two that clash the weightier one, two threads at most. The first of them. */
   function plan(): T | null {
     const l = [...new Set(now.values())].filter((q) => q.deed && q.phase === 'go' && q.to < SOON_S && q.off < t - 60 && !stale(q) && may(q) && (q.kind !== 'tell' && q.kind !== 'approach' || q.to < 45)).sort((a, b) => goesOn(b) - goesOn(a)), keep: T[] = [];
@@ -260,7 +262,7 @@ export function makeStory(ctx: StoryCtx) {
     // (the face is kept for the answer from some while before it. The whole of it, its hands, its face, what it has under them; each the one not seen the longest, and the whole from another side when it comes round to it)
     const turned = moved(r), ago = (n: View) => q.ago[n] ?? -1, turns = (l: View[]) => l.filter((n) => n !== 'face' || L > 24).sort((a, b) => ago(a) - ago(b)); if (turned && age >= 4 && L > 12 && (S!.size === 'figure' || S!.size === 'face') && go(['sees'], 'its gaze')) return;
     const most = S!.size === 'figure' || S!.size === 'place' ? (v.hands && ago('hands') < 0 && lens.answer(v.hands.id).state === 'good' ? 5 : q.had.has('hands') && age < WORK_S ? WORK_S : 8) : S!.size === 'hands' ? S!.max - 3 : S!.size === 'face' ? 6 : 4; if (age < most && L > 11) return;
-    if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? ['hands'] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
+    if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? ['hands', L > 10 && keys[keys.length - 2] !== `seen ${r.id}` && 'target'].filter(Boolean) as View[] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
     if (S!.size === 'hands') { go(turns(['face', 'goes']), 'at it'); return; } if (S!.size === 'face') { go(turns(['hands', 'target', 'goes']), 'at it'); return; }
     if (S!.size === 'seen') { go(turns(['hands', 'goes', 'arrives']), 'at it'); return; }
     if (v.hands && age < WORK_S && turns(['hands', 'face'])[0] === 'hands' && lens.answer(v.hands.id).state === 'looking') return; go(turns(['hands', 'face', 'target']), 'at it');   // (hands move: they take a few seconds to find a place for)

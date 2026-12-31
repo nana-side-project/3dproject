@@ -113,6 +113,11 @@ function onto(b: Stand, q: V, p: V): [number, number, number] {
   const o = poseOf(b, q), th = Math.tan(o.fov * Math.PI / 360), x = p.x - b.eye.x, y = p.y - b.eye.y, z = p.z - b.eye.z, cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), cp = Math.cos(o.pitch), sp = Math.sin(o.pitch), f = -cp * sy * x + sp * y - cp * cy * z; if (f < 0.05) return [9, 9, f];
   return [(cy * x - sy * z) / f / th * 9 / 16, (sp * sy * x + cp * y + sp * cy * z) / f / th, f];
 }
+/** How much of a picture hanging leaves take, close to the lens: those of a palm or a screw pine, as they are drawn, past the cylinder each is kept as (0..1; `at`: over what it is of). */
+function hung(W: World2, b: Stand, q: V, r: number): { at: number; all: number } {
+  if (!W.veil) return { at: 0, all: 0 }; const D = dist(b.eye, q), o = poseOf(b, q), th = Math.tan(o.fov * Math.PI / 360) * D, x = Math.cos(o.yaw), z = -Math.sin(o.yaw), look = (u: number, v: number) => W.veil!(b.eye, { x: q.x + x * u, y: q.y + v, z: q.z + z * u });
+  const at = Math.max(look(0, 0), look(0, r), look(r, 0), look(-r, 0)); let all = 0; for (const u of [-1.4, -0.7, 0, 0.7, 1.4]) for (const v of [-0.4, 0.5]) all += look(u * th, v * th); return { at, all: all / 10 };
+}
 /** Whether b is the one on the air now. */
 const airs = (f: FilmWorld, b: Stand) => { const A = f.airing?.(); return !!A && dist(A.eye, b.eye) < 0.05; };
 /** From the side it was seen from lately, at about that size: the next is better from another. */
@@ -143,6 +148,7 @@ function* standing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait',
   let best: Stand | null = null; for (const c of few(C, 6)) {
     const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q0, { x: Math.sin(to), y: 0, z: Math.cos(to) }, 0.16), 0], score: c.score, aim: () => q0, ok: () => true }, V2 = yield* T.view(b, q0, 60), D = dist(eye, q0), by = V2.filter((v) => Math.abs(v.u - b.at![0]) < 0.35 && v.v > 0 && v.what !== 'own');
     b.score += 0.12 * share(by, (v) => v.what === 'sky' || v.what === 'sea' || v.at > 12) - 2.4 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.what !== 'leaf' && v.at < 0.75 * D) - leafy(share(V2, (v) => v.what === 'leaf' && v.at < 0.75 * D)) - 0.4 * share(V2, (v) => v.what === 'land' && v.at < 0.4 * D) - 0.3 * share(by, (v) => (v.what === 'thing' || v.what === 'leaf') && v.at < D + 1.5);
+    const L = hung(W, b, e.at, H * 0.5); if (L.at > 0.1) { no('leaves before it'); continue; } b.score -= 1.2 * L.all;
     if (!best || b.score > best.score) best = b;
   }
   if (!best) return null; const B = best; let shut = 0, out = 0; let q1 = q0, n1 = 0; B.aim = () => { if (n1++ % 6 === 0) { const q = drawn(f, r); q1 = { x: q.x, y: q.y + tall * 0.55, z: q.z }; } return q1; };
@@ -160,7 +166,7 @@ function* passing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait', 
   }
   let best: Stand | null = null; for (const k of few(C, 5)) {
     const eye = { x: k.x, y: k.y, z: k.z }, q = { ...c, y: c.y + tall * 0.55 }, b: Stand = { eye, fov: k.fov, at: [0, -0.04], score: k.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q, 60);
-    b.score -= 1.2 * share(V2, (v) => v.what !== 'land' && v.what !== 'sky' && v.what !== 'sea' && v.what !== 'own' && v.at < 0.7 * k.d) + 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * k.d); if (!best || b.score > best.score) best = b;
+    b.score -= 1.2 * share(V2, (v) => v.what !== 'land' && v.what !== 'sky' && v.what !== 'sea' && v.what !== 'own' && v.at < 0.7 * k.d) + 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * k.d) + 1.2 * hung(W, b, q, 0.2).all; if ([P[0], c, P[5]].some((k) => (W.veil?.(eye, head(k)) ?? 0) > 0.1)) { no('leaves before it'); continue; } if (!best || b.score > best.score) best = b;
   }
   if (!best) return null; const B = best, start = { ...r.pos }; let lost = 0; calm(B, f, r, tall * 0.55, 0.35);
   B.ok = () => { const w = f.who(r.id), n = w && f.eye(w.id), on = airs(f, B); if (!w || !n || w.wet || (!on && (!going(w) || far(w.pos, start) > 1.6))) return false; const D = far(w.pos, B.eye); T.see(); lost = T.hid(B.eye, n.at, 0.15) > 0.7 ? lost + 1 : 0; return lost < 2 && D > (girth(r, tall) > tall ? 2 : 1.5) && D < Math.max(9, 2.2 * far(c, B.eye)); };
@@ -226,6 +232,7 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
   for (const c of few(C, 7)) {
     const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q, e.dir, 0.2), 0.06], score: c.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q), by = V2.filter((v) => Math.abs(v.u - b.at![0]) < 0.5 && v.v > -0.3 && v.what !== 'own');
     b.score += 0.16 * share(by, (v) => v.what === 'sky' || (v.what === 'sea' && v.at > 4)) - 0.45 * share(by, (v) => (v.what === 'thing' || v.what === 'leaf' || v.what === 'body') && v.at < 3.2) - 1.2 * share(V2, (v) => v.what !== 'own' && v.what !== 'leaf' && v.at < 0.75 * dist(eye, q)) - leafy(share(V2, (v) => v.what === 'leaf' && v.at < 0.75 * dist(eye, q))) - 0.3 * share(V2, (v) => v.what === 'thing' && v.at < 6);
+    if (!W.water) { const L = hung(W, b, e.at, H * 0.45); if (L.at > 0.15) { no('leaves before it'); continue; } b.score -= 0.9 * L.all; }
     if (!best || b.score > best.score) best = b;
   }
   if (!best) return null; const B = best, a0 = way(B.eye, e.at), sit = r.wet || goes ? 1.1 : 0.55, wet = !!r.wet, sunk = !!W.water?.under; let shut = 0, out = 0; const off = less(B.eye, p0);   // (it has gone on while it was looked for)
@@ -249,7 +256,7 @@ function* coming(s: Shot, f: FilmWorld, r: any, e: { at: V; dir: V }, W: World2)
       yield; const wish = { x: c.x + Math.cos(h) * o, y: c.y + up, z: c.z - Math.sin(h) * o }, p = T.stand(wish, 0.3, 0.6); if (!p || Math.abs(p.y - wish.y) > 0.3 || same(f, s, p, q)) { no('no room'); continue; } if ([0, 1.2, 2.4].some((k) => T.hid(p, at(k), 0.15) > 0.1)) { no('way hid'); continue; }
       C.push({ ...p, a: way(p, q), fov: lensFor(H, m - 2.3, 0.44), score: 0.62 + 0.2 * light(f, way(p, q)) - 0.2 * Math.abs(up) - 0.06 * Math.abs(o) - again(f, s, way(p, q)) });
     } }
-  let best: Stand | null = null; for (const c of few(C, 4)) { const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q, e.dir, 0.12), 0.06], score: c.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q, 60); b.score -= 1.3 * share(V2, (k) => k.what !== 'own' && k.at < 2.6) + 0.4 * share(V2, (k) => (k.what === 'thing' || k.what === 'leaf') && k.at < 7); if (!best || b.score > best.score) best = b; }
+  let best: Stand | null = null; for (const c of few(C, 4)) { const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q, e.dir, 0.12), 0.06], score: c.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q, 60); b.score -= 1.3 * share(V2, (k) => k.what !== 'own' && k.at < 2.6) + 0.4 * share(V2, (k) => (k.what === 'thing' || k.what === 'leaf') && k.at < 7) + 1.2 * hung(W, b, q, 0.15).all; if ([start, q].some((k) => (W.veil?.(eye, { ...k, y: q.y }) ?? 0) > 0.1)) { no('leaves before it'); continue; } if (!best || b.score > best.score) best = b; }
   if (!best) return null; const B = best, up = e.at.y - r.pos.y; let shut = 0; calm(B, f, r, up, 0);
   B.ok = () => { const w = f.who(r.id), n = w && f.eye(r.id); if (!n || w.wet || !going(w)) return false; const D = dist(n.at, B.eye); T.see(); shut = T.hid(B.eye, n.at, 0.15) > 0.4 || T.self(B.eye, n.at, (k) => k.what !== 'thing', 0.1) ? shut + 1 : 0; return shut < 2 && (airs(f, B) ? D > 1.9 : D > 4 && far(w.pos, start) < 1.8) && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.45; };
   return B;
@@ -340,7 +347,7 @@ const seen: Maker = { sizes: ['seen'], *find(s, f) {
     yield; const p = T.stand({ x: o0.x - uz * k + ux * (near ? 0.08 : 0.24), y: o0.y + up, z: o0.z + ux * k + uz * (near ? 0.08 : 0.24) }, 0.25, 0.4); if (!p || Math.abs(p.y - o0.y - up) > 0.5 || T.hid(p, q, near ? 0.2 : 0.8) > 0.5) { no(p ? 'hid' : 'no room'); continue; }
     const D = dist(p, q), b: Stand = { eye: p, fov: near ? clamp(lensFor(0.9, D, 1), 26, 46) : thing ? clamp(lensFor(1.5, D, 1), 13, 40) : D > 25 ? 22 : D > 10 ? 28 : 36, at: [0, near ? 0 : 0.05], score: 0, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q); const own = share(V2, mine);
     // (bare ground is nothing to look at, but for the thing it is said to look at, is to pick up, or has in hand)
-    if (own > 0.12) { no('itself in it'); continue; } if (share(V2, (v) => v.what === 'sky') > 0.93) { no('empty sky'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
+    if (own > 0.12) { no('itself in it'); continue; } if (share(V2, (v) => v.what === 'sky') > 0.93) { no('empty sky'); continue; } if (!thing && share(V2, (v) => v.what === 'sea') > 0.9) { no('bare water'); continue; } if (!thing && !V2.some((v) => /^thing/.test(v.part ?? '')) && share(V2.filter((v) => Math.abs(v.u) < 0.6 && v.v < 0.8), (v) => v.what === 'land') > 0.9) { no('bare ground'); continue; } b.score = 0.72 - 2 * own - 0.12 * Math.abs(k) - 0.1 * up - 1.3 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.at < Math.min(3, 0.55 * D)) - 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * D && v.v > -0.5); if (!best || b.score > best.score) best = b;
   }
   // (one on its way would walk into it: it is gone along with)
   if (!best) return null; const B = best, p = B.eye, goes = going(r) && r.wet; if (goes && !steady(r, e.dir)) return null; if (goes) { const off = less(p, p0); Object.assign(p, plus(r.pos, off)); along(B, f, r, W, off, false); }
