@@ -174,7 +174,7 @@ void main(){
   vec3 H = normalize(L + V); float rough = sqrt(0.022 + 0.02 * smoothstep(5.0, 80.0, d) + lost + uS2Sea.y * 0.03), a2 = rough * rough * rough * rough + 1e-4, nh = max(dot(n, H), 0.0), dd = nh * nh * (a2 - 1.0) + 1.0;
   float spec = a2 / (3.14159 * dd * dd) * 0.25 * (0.02 + 0.98 * pow(clamp(1.0 - dot(H, V), 0.0, 1.0), 5.0));
   vec3 ng = normalize(vec3(-g.x - (r3.x + r1.x - 1.0) * 0.8, 1.0, -g.y - (r3.y + r1.y - 1.0) * 0.8)); float gl = pow(max(dot(ng, H), 0.0), 700.0) * 2.6 * (1.0 - uS2Sea.y);
-  vec3 Ls = Lc * 3.14159 * mix(1.0, 7.5, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));
+  vec3 Ls = Lc * 3.14159 * mix(1.0, 7.5, uL2Dir.w) * vis * smoothstep(0.0, 0.06, max(uAirSun.y, uAirMoon.y));${FILM ? '\n  Ls *= mix(smoothstep(-0.030, -0.006, uAirSun.y), 1.0, uL2Dir.w); Lc *= mix(smoothstep(-0.030, -0.006, uAirSun.y), 1.0, uL2Dir.w);   // (?film=1: no path of the sun on the water once it is down, only the sky)' : ''}
   float thin = 1.0 - smoothstep(0.03, 0.30, dep);   // (on the last film the small ripples are too low to break the sun up: it lies there as a sheen, not as a white patch)
   c += Ls * min(spec * 0.9 * (1.0 - 0.75 * thin) + gl * (0.25 + F), mix(7.0, 1.1, thin)) * aw * smoothstep(0.0, 0.1, film);
   // (and the sparkle further off, where a ripple is less than a pixel: now one and now another of them throws the sun at the eye, the more the
