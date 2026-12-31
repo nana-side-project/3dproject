@@ -176,9 +176,9 @@ export function makeStory(ctx: StoryCtx) {
       target: p && !r.talk && (q.deed || after(q)) ? { ...base, id: id('target') + spot(q), size: 'seen', about: after(q) && k?.data?.of ? { x: k.data.x, y: k.data.y, z: k.data.z } : { x: p.x, y: p.y + 0.2, z: p.z }, min: 4, max: 8, until: 'time' } as Shot : null,
       peer: o ? { who: o.id, id: id(`peer:${o.id}`), size: 'face', min: 4, max: 9, until: 'time' } as Shot : null,
       sees: g ? { ...base, id: id(`sees#${g.n}`), size: 'seen', about: g.at, min: rest ? 6 : 4, max: rest ? 22 * slow : 8, until: 'time' } as Shot : null,
-      face: { ...base, id: id('face'), size: 'face', min: rest ? 6 : 4, max: rest ? 16 * slow : 12, until: 'gaze' } as Shot,
+      face: { ...base, id: id('face'), size: 'face', min: rest ? 6 : 4, max: rest ? 20 * slow : 12, until: 'gaze' } as Shot,
       hands: k?.arrived && (r.holding || ['work', 'hammer', 'pick', 'eat'].includes(r.act)) ? { ...base, id: id('hands'), size: 'hands', min: 6, max: 15, until: 'outcome' } as Shot : null,
-      goes: { ...base, id: id('goes'), size: 'figure', min: rest ? 10 : 6, max: rest ? (k && !k.arrived ? 22 : 50 * slow) : q.phase === 'go' ? 25 : full ? END_S : 45, until: rest ? 'gaze' : 'outcome' } as Shot,
+      goes: { ...base, id: id('goes'), size: 'figure', min: rest ? 10 : 6, max: rest ? (k && !k.arrived ? 22 : 50 * slow) : q.phase === 'go' ? 22 : full ? END_S : 45, until: rest ? 'gaze' : 'outcome' } as Shot,
       // (small, in the space it is in: a head between two rocks, a sleeper and its trees)
       wide: (q.phase === 'go' || (k && !k.arrived)) && !r.wet ? null : { ...base, id: id('wide') + `@${Math.round(r.pos.x / 8)},${Math.round(r.pos.z / 8)}`, size: 'place', about: { x: r.pos.x, y: r.pos.y, z: r.pos.z }, min: 8, max: rest ? 32 * slow : 26, until: 'leave' } as Shot,
       made: m && t - m.at < 3600 && Math.hypot(m.x - r.pos.x, m.z - r.pos.z) < 120 ? { id: id('made') + `@${Math.round(m.x)},${Math.round(m.z)}`, size: 'place', about: { x: m.x, y: m.y, z: m.z }, min: 8, max: 22, until: 'time' } as Shot : null,
@@ -230,10 +230,10 @@ export function makeStory(ctx: StoryCtx) {
     }
     if (age >= 95 && (S!.size === 'figure' || S!.size === 'place') && (q.due > 8 || age > 112) && go(S!.size === 'figure' ? ['face', 'sees', 'wide'] : ['arrives', 'goes', 'face', 'sees'], 'seen enough')) return;
     if (q.phase === 'go') {
-      if (lost) { go(q.to > 10 ? ['comes', 'arrives', 'goes'] : ['arrives', 'goes', 'face'], 'lost', true); return; }
+      if (lost) { go(q.to > 25 ? ['goes', 'face', 'comes'] : q.to > 10 ? ['comes', 'arrives', 'goes'] : ['arrives', 'goes', 'face'], 'lost', true); return; }
       if (b === 'comes') { if (q.to > 20 && age >= S!.max && go(['goes', 'face', 'sees'], 'on its way')) return; if (q.to < 11 && ripe) { if (q.dur < 18 && q.to > 5.5 && go(['target'], 'come')) return; if (q.to < 8) go(['arrives'], 'come'); } return; }
       if (b === 'target') { if (ripe) go(['arrives', 'goes'], 'come'); return; }
-      if (b === 'arrives' || !ripe) return;
+      if ((b === 'arrives' && v.arrives?.id === S!.id) || !ripe) return;
       if (q.to > 14) { if (q.to < 60) go(['comes', 'arrives'], 'ahead of it'); } else go(q.to > 8 ? ['target', 'arrives', 'comes'] : ['arrives'], 'come'); return;
     }
     // (at it: with time enough its face, the thing, the hands; for the answer the whole of it)
@@ -268,7 +268,7 @@ export function makeStory(ctx: StoryCtx) {
   }
   function fill(P: T | null, gap: number) {
     const on = lens.on(), S = on?.shot, age = on?.age ?? 0, lost = gone(on), W = sky.wishes(), one = S?.who ? list.find((x) => x.id === S.who) : null, glance = !!one && gaze(one) === glances[one.id] && moved(one) && age >= 4 && (S!.size === 'face' || S!.size === 'figure'); if (on && !lost && !glance && age < S!.min) return;
-    const L = active(lead) ? lead : null, r = L?.r, own = !!L && !!S?.who && L.who.includes(S.who), away = own && !!S!.ahead && Math.hypot(r.pos.x - S!.ahead!.x, r.pos.z - S!.ahead!.z) > 3 && !L!.deed;
+    const L = active(lead) ? lead : null, r = L?.r, own = !!L && !!S?.who && L.who.includes(S.who), away = own && !!S!.ahead && Math.hypot(r.pos.x - S!.ahead!.x, r.pos.z - S!.ahead!.z) > 3 && (!L!.deed || (beat(S) !== 'passes' && !!L!.about && Math.hypot(L!.about.x - S!.ahead!.x, L!.about.z - S!.ahead!.z) > 3));
     if (L?.id === 'fire:all' && gap > 20) { company(L, W); return; }
     const near = gap < 6, soon = gap < 22, turned = glance || own && moved(r) && (S!.size === 'face' || S!.size === 'figure') && age >= 6, over = !!L && !L.deed && t - L.came > AFTER_S && t - L.came < 30 && own && !L.had.has('made');
     // (waited for on its way: till it has come by and gone on)
