@@ -24,7 +24,7 @@ function frame(x: number, y: number, z: number, yaw: number, pitch: number, nigh
 }
 const full = (k: string) => (k[0] === 'c' ? 0.066 : 0.115), stats = { frames: 0, seen: 0, came: 0, hid: 0, near: 1e9, most: 0 };
 /** Whether a fish there could be made out: in the picture, not past the water's sight, not down in its coral from afar. */
-const open = (f: F) => fr.containsPoint(v.set(f.x, f.y, f.z)) && f.d < school.stats.sight && !(f.host && f.d > 13.9 && Math.hypot(f.x - f.host[0], f.z - f.host[2]) < R * f.host[3] * 0.6 && f.y < f.host[1] + TOP * f.host[3] * 0.85);
+const open = (f: F) => fr.containsPoint(v.set(f.x, f.y, f.z)) && f.d < school.stats.sight && !(f.host && f.d > 19.9 && Math.hypot(f.x - f.host[0], f.z - f.host[2]) < R * f.host[3] * 0.6 && f.y < f.host[1] + TOP * f.host[3] * 0.85);
 function run(name: string, n: number, dt: number, at: (k: number) => [number, number, number, number, number, number]) {
   let was = new Map<string, F>(); for (let k = 0; k < n; k++) {
     const t = 1000 + k * dt, now = frame(...at(k), t); stats.frames++; let there = 0;
@@ -41,7 +41,7 @@ function run(name: string, n: number, dt: number, at: (k: number) => [number, nu
 }
 // (a fish right before the lens darts aside: up to 4 m/s.) By the picture of the frame before: what comes in at the edge, or goes out by it, is neither
 const last = new THREE.Frustum(); let lastSight = 0;
-const inWas = (f: F) => last.containsPoint(v.set(f.x, f.y, f.z)), openWas = (o: F) => last.containsPoint(v.set(o.x, o.y, o.z)) && o.d < lastSight && fr.containsPoint(v.set(o.x, o.y, o.z)) && !(o.host && o.d > 13.9 && Math.hypot(o.x - o.host[0], o.z - o.host[2]) < R * o.host[3] * 0.6 && o.y < o.host[1] + TOP * o.host[3] * 0.85);
+const inWas = (f: F) => last.containsPoint(v.set(f.x, f.y, f.z)), openWas = (o: F) => last.containsPoint(v.set(o.x, o.y, o.z)) && o.d < lastSight && fr.containsPoint(v.set(o.x, o.y, o.z)) && !(o.host && o.d > 19.9 && Math.hypot(o.x - o.host[0], o.z - o.host[2]) < R * o.host[3] * 0.6 && o.y < o.host[1] + TOP * o.host[3] * 0.85);
 const near = [...corals.values()].sort((a, b) => Math.hypot(a[0], a[2]) - Math.hypot(b[0], b[2]))[0];
 run('through the reef by day', 1600, 0.05, (k) => [near[0] - 60 + k * 0.075, FLOOR + 1.6, near[2] + 0.4, -Math.PI / 2 + 0.3 * Math.sin(k * 0.01), -0.05, 0]);
 run('the same by night', 1600, 0.05, (k) => [near[0] - 60 + k * 0.075, FLOOR + 1.6, near[2] + 0.4, -Math.PI / 2 + 0.3 * Math.sin(k * 0.01), -0.05, 1]);

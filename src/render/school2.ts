@@ -18,7 +18,7 @@ import { quietIds } from './light2';
 import type { Life } from './life2';
 
 const OUT = 36, HOME = 46;                       // (m from the lens: chromis nearer than the one are out, past the other all are down in their coral)
-const SEEN = 14, LOST = 18;                      // (m: one down in its coral is drawn whole nearer than the one, not past the other)
+const SEEN = 20, LOST = 26;                      // (m: one down in its coral is drawn whole nearer than the one, not past the other)
 const SQ = 6, MOST = 11;                         // (one coral with chromis to a square of so many metres; how many fish at most)
 const CELL = 19, PER = 11;                       // (a round a square of so many metres, fish a school)
 const FAR = 90;                                  // (m: no sergeant further off, however clear the water; they go over ten metres more)
@@ -59,15 +59,21 @@ export class School2 {
     for (const p of c.r2.parts) for (const i of p.ids) { const o = i * 16, M = p.M, x = M[o + 12], y = M[o + 13], z = M[o + 14], s = p.size[i], e = h2(x, z); if (s >= 0.75 && e >= 0.35) l.push({ x, y, z, s, top: p.kind.top * s, R: p.kind.R * s, e, key: x.toFixed(2) + ',' + z.toFixed(2) }); }
     return l;
   }
+  /** What stands in a cell of the others: its middle, how far from it any side of them is; then of each its place, its side, its top. */
+  private rocks = new WeakMap<object, number[]>(); private about: number[][] = [];
+  private others(c: any) {
+    let l = this.rocks.get(c); if (l) return l; this.rocks.set(c, l = [0, 0, 0]);
+    for (const p of c.r2.parts) for (const i of p.ids) { const o = i * 16, R = p.kind.R * p.size[i]; if (R > 0.2) l.push(p.M[o + 12], p.M[o + 14], R * 0.85, p.M[o + 13] + p.kind.top * p.size[i]); }
+    let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (let i = 3; i < l.length; i += 4) { a = Math.min(a, l[i] - l[i + 2]); b = Math.max(b, l[i] + l[i + 2]); e = Math.min(e, l[i + 1] - l[i + 2]); f = Math.max(f, l[i + 1] + l[i + 2]); }
+    l[0] = (a + b) / 2; l[1] = (e + f) / 2; l[2] = l.length > 3 ? Math.hypot(b - a, f - e) / 2 : -1e9; return l;
+  }
   /** A ring round a branching coral that runs into no rock and no other colony: over those that stand a little higher than its fish
    *  would swim they swim higher, from taller ones they keep away. (How wide it is, how high they swim at least; no room: null.) */
   private ways = new Map<string, [number, number] | null>(); private waysOf = -1;
   private ring(key: string, x: number, y: number, z: number, r: number, sea: number): [number, number] | null {
-    if (this.waysOf !== this.oc.cells.length) { this.ways.clear(); this.waysOf = this.oc.cells.length; }
+    if (this.waysOf !== this.oc.cells.length) { this.ways.clear(); this.rocks = new WeakMap(); this.waysOf = this.oc.cells.length; }
     let w = this.ways.get(key); if (w !== undefined) return w; w = null; const by: [number, number][] = [];   // (how far off its side is, its top)
-    for (const c of this.oc.cells) if (c.r2 && c.r2.coral !== 'branch' && Math.hypot(c.x - x, c.z - z) < 70 && this.oc.reef2.has(c)) for (const p of c.r2.parts) for (const i of p.ids) {
-      const o = i * 16, M = p.M, R = p.kind.R * p.size[i], d = Math.hypot(M[o + 12] - x, M[o + 14] - z) - R * 0.85, top = M[o + 13] + p.kind.top * p.size[i]; if (R > 0.2 && d < r + 0.3 && top > y) by.push([d, top]);
-    }
+    for (const l of this.about) if (Math.hypot(l[0] - x, l[1] - z) < l[2] + r + 0.3) for (let i = 3; i < l.length; i += 4) { const d = Math.hypot(l[i] - x, l[i + 1] - z) - l[i + 2]; if (d < r + 0.3 && l[i + 3] > y) by.push([d, l[i + 3]]); }
     for (const k of [1, 0.65, 0.4]) { let top = y; for (const [d, h] of by) if (d < r * k + 0.3) top = Math.max(top, h); if (top < y + 0.7 && top < sea - 0.7) { w = [r * k, top]; break; } }   // (0.3: their own small ring, and half a fish)
     this.ways.set(key, w); return w;
   }
@@ -77,6 +83,7 @@ export class School2 {
   private look(x: number, z: number, far: number) {
     const t0 = performance.now(), C = this.kinds.chromis, S = this.kinds.sergeant, sea = U.uSeaH.value as number, seen = new Set<string>();
     if (C && this.oc.reef2?.loaded) {
+      this.about = []; for (const c of this.oc.cells) if (c.r2 && c.r2.coral !== 'branch' && Math.hypot(c.x - x, c.z - z) < HOME + 70 && this.oc.reef2.has(c)) { const l = this.others(c); if (Math.hypot(l[0] - x, l[1] - z) < l[2] + HOME + SQ * 2) this.about.push(l); }
       const by = new Map<string, Coral[]>(); for (const c of this.oc.cells) if (c.r2?.coral === 'branch' && Math.hypot(c.x - x, c.z - z) < HOME + 60 && this.oc.reef2.has(c)) for (const q of this.of(c)) {
         if (Math.hypot((Math.floor(q.x / SQ) + 0.5) * SQ - x, (Math.floor(q.z / SQ) + 0.5) * SQ - z) > HOME + SQ) continue; const k = Math.floor(q.x / SQ) + ',' + Math.floor(q.z / SQ), l = by.get(k); if (l) l.push(q); else by.set(k, [q]);
       }
