@@ -4615,7 +4615,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       forage: k01 < 0.12 ? '頭から潜っていく' : k01 > 0.86 ? (prey ? `${prey}をかかえて浮かんでくる` : '手ぶらで浮かんでくる') : hungry ? 'おなかがすいて、岩場に潜っている' : '海の底で、前足で岩の下を探っている',
       eat: tk?.data === 'clam' ? 'お腹の上の石で貝を割って食べている' : `仰向けに浮かんで、${prey}を食べている`,
       groom: '水面で転がりながら毛づくろいしている',
-      review: placeLine,
+      review: placeLine, after: '出来ばえを見ている',
       show: `拾った貝殻を${byId[tk?.data]?.v.name ?? '仲間'}に見せている`,
       graze: r.act === 'breathe' ? '息つぎに浮かんできた' : hungry ? 'おなかがすいて、藻場で海草を食べている' : '海の底で海草を食べている',
       bask: tk?.data?.why === 'sleepy' ? '眠気がさして、浜で体を休めている' : '浜で甲羅干しをしている',

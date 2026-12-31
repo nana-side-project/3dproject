@@ -69,7 +69,7 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
     yield; const a = n / 24 * TAU, p = over(W, f, { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, 0.8); if (p.y > y + 9 || !openView(W, p, q) || !openView(W, p, { ...q, y: y + 0.25 })) continue;
     // (from beside its way, a little before it; low; the open sea behind)
     const side = from === null ? 0.5 : 1 - Math.abs(Math.abs(turn(a, from)) - 1.2) / 2, back = W.h(q.x - Math.sin(a) * 25, q.z - Math.cos(a) * 25) < 0 ? 0.15 : 0;
-    const score = 0.3 + 0.3 * side + 0.2 * light(f, a) + back - 0.03 * up; if (!best || score > best.score) best = { eye: p, fov, score, aim: () => { const w = r && f.who(r.id)?.pos; return w && far(w, q) < 5 ? { x: w.x, y: w.y + 0.7, z: w.z } : q; }, ok: () => openView(W, p, q) };
+    const score = 0.3 + 0.3 * side + 0.2 * light(f, a) + back - 0.03 * up; if (!best || score > best.score) best = { eye: p, fov, score, aim: () => { const w = r && f.who(r.id)?.pos; const b = w && { x: w.x, y: w.y + 0.7, z: w.z }; return b && far(b, q) < 5 && openView(W, p, b) ? b : q; }, ok: () => openView(W, p, q) };
   }
   return best;
 } };

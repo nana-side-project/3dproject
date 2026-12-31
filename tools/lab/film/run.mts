@@ -11,7 +11,7 @@ const { loadLand } = await import('../../../src/ocean/land'), { DOTWORLD } = awa
 const loc: any = DOTWORLD; await loadLand('kayama', loc.land.half, loc.land.far); await loadIslandWeather();
 const { buildOcean } = await import('../../../src/ocean/build'), { Vector3 } = await import('three'), { makeStory } = await import('../../../src/live/story'), { blindLens } = await import('../../../src/live/shots'), { makeSky } = await import('../../../src/live/sky2'), { sun } = await import('../../../src/time/astro');
 fakeDocument(); const R: any = (buildOcean(loc) as any).residents, dot = R.list.find((r: any) => r.id === 'dot'), cam = new Vector3(), lens = blindLens();
-const up = () => ({ x: 0, y: Math.sin(sun(w.now(), loc.lat, loc.lon).alt * Math.PI / 180), z: 0 }), world: any = { clockMs: () => w.now(), sun: up, look: (id: string) => R.list.find((r: any) => r.id === id)?.mo.look ?? null };
+const up = () => ({ x: 0, y: Math.sin(sun(w.now(), loc.lat, loc.lon).alt), z: 0 }), world: any = { clockMs: () => w.now(), sun: up, look: (id: string) => R.list.find((r: any) => r.id === id)?.mo.look ?? null };
 const S = makeStory({ residents: () => R, watched: () => null, watch: () => {}, speaking: () => R.list.some((r: any) => r.saying), film: { lens, sky: makeSky(world), world } }); R.onEvent = (k: string, x: string, r: any, m: any) => S.event(k, x, r, m);
 const D = Number(E.STEP ?? 0.5), N = Number(E.HOURS ?? 2) * 3600 / D, time: Record<string, number> = {}, tasks: Record<string, number> = {}; let was = '';
 for (let k = 1; k <= N; k++) {

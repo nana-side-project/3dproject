@@ -221,7 +221,7 @@ function arriveHere() { arrive.t = ARRIVE; arrive.age = 0; arrive.yaw = drone.ya
 const OPEN_KEY = 'seaglass.opening';
 function wantOpening(loc: Sea) {
   const q = location.search;
-  if (FILM || /[?&](nointro|live\b)/.test(q)) return false;   // (?live: the stream goes straight in)
+  if (/[?&](nointro|live\b)/.test(q)) return false;   // (?live: the stream goes straight in)
   if (/[?&]intro\b/.test(q)) return true;
   if (shared || reduceMotion || /[?&](debug|lab|diag|gputest|probe|bisect|lantern-study|journalshot)/.test(q)) return false;
   // Legacy markers use only the land id and cannot identify the world; rebuild this viewing cache.
@@ -400,7 +400,7 @@ const filmWorld: FilmWorld = {
   look: (id) => { const l = filmWorld.who(id)?.mo?.look; return l ? v3(l) : null; }, sees: (id) => { const r = filmWorld.who(id); return !!r && fleetSees(r); },
   sun: () => U.uAirSun.value as THREE.Vector3, sea: (x, z) => waterTopAt(x, z), drone: () => drone.pos, lens: () => camera.position,
   home: () => { const h = (cur?.residents as any)?.places?.().hut; return h ? { x: h.x, y: cur!.T.h(h.x, h.z), z: h.z } : null; },
-  isle: () => { const l = cur?.loc.land; return l ? { x: l.center[0], z: l.center[1], r: l.half * 1.3 } : { x: 0, z: 0, r: 400 }; },
+  isle: () => { const l = cur?.loc.land; return l ? { x: l.center[0], z: l.center[1], r: l.half * 1.55 } : { x: 0, z: 0, r: 400 }; },
 };
 const film = FILM && cam2 ? quietly(() => ({ lens: makeLens(filmWorld, [...BODIES, ...SKY_MAKERS], filmGo), sky: makeSky(filmWorld), world: filmWorld })) : null;
 /** The drone to the one a picture is of, for a lens at `eye`; far from the last lens, through the sky (no chance is drawn for how long). */
@@ -2754,7 +2754,7 @@ function enterOcean(oc: Ocean, writeUrl = true) {
   const st0 = pickStart(oc);
   if (st0) { drone.pos.copy(st0.pos); drone.yaw = st0.yaw; drone.pitch = st0.pitch; drone.s = nearestS(drone.pos); director.reset(); }
   endOpening(false); tourQ = [];
-  if (wantOpening(oc.loc)) { startOpening(oc); arrive.t = 0; } else arriveHere();
+  if (!FILM && wantOpening(oc.loc)) { startOpening(oc); arrive.t = 0; } else arriveHere();
   updateDrone(0.016, performance.now());
   camera.getWorldDirection(U.uCamFwd.value); LIFE_FWD.copy(U.uCamFwd.value);
   for (const f of oc.fish) f.reset();
