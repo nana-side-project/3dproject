@@ -87,6 +87,10 @@ const key = (s: Shot) => `${s.size} ${s.who ?? s.id}`, all: ReturnType<typeof pi
   try { I.run(300, () => { if (I.now() > 140 && I.now() < 140.1) I.task(I.dot, 'craft', 20, 0, 20); }); } catch (e) { ok = false; console.log(String(e)); }
   const first = I.air[0]?.t ?? 1e9; row(ok && first < 101.5, `empty: nothing found for 100 s, a deed gone by, then something after ${(first - 100).toFixed(1)} s`);
 }
+{ // ---- a face that cannot be had: what it has come of; and where the name may stand
+  const I = island({ good: (s) => s.size !== 'face' }); let bad = 0, up = 0; I.dot.task = null as any; I.task(I.dot, 'craft', 10, 0, 14); I.run(60, () => { const s = I.lens.on()?.shot; if (I.S.nameOn()) { up++; if (s && s.size !== 'figure' && s.size !== 'place') bad++; } });
+  const c = I.S.log.find((x) => x.why === 'what came of it'); row(c?.size === 'seen' && c.who === 'dot', `answer: no face to be had, then ${c?.size} of ${c?.who}`); row(up > 0 && up < 200 && !bad, `name: ${(up / 10).toFixed(0)} s of 60, ${bad} over a face, hands or a thing`);
+}
 // ---- over all of it
 let same = 0, abab = 0, short = 0, n = 0; for (const p of all) p.forEach((q, i) => { n++; const k = (j: number) => p[j] && key(p[j].s); if (i && k(i) === k(i - 1)) same++; if (i > 2 && k(i) === k(i - 2) && k(i - 1) === k(i - 3)) abab++; if (i < p.length - 1 && q.b - q.a < 3.8) short++; });
 row(!same && !abab && !short, `turns: ${n} pictures, the same again ${same}, two in turn ${abab}, under 4 s ${short}`);

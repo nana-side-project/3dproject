@@ -265,15 +265,16 @@ function upTo(P: [number, number][], q: V): [number, number][] {
 /** The space it will enter: from a way off, so that a small figure comes into it and is read against sand, sea or sky. On open
  *  ground from further, with a long lens. */
 const place: Maker = { sizes: ['place'], *find(s, f) {
-  const W = f.world(), c = s.ahead ?? s.about; if (!W || !c) return null; const r = f.who(s.who), sea = f.sea(c.x, c.z), g = W.h(c.x, c.z), y = Math.max(g, r?.wet ? sea : g), tall = r?.id === 'rakko' || r?.id === 'kame' ? 0.65 : 1.15, q = { x: c.x, y: y + tall * 0.55, z: c.z };
+  const W = f.world(), c = s.ahead ?? s.about; if (!W || !c) return null; const r = f.who(s.who), sea = f.sea(c.x, c.z), g = W.h(c.x, c.z), y = Math.max(g, r?.wet ? sea : g), small = r?.id === 'rakko' || r?.id === 'kame', tall = small ? 0.65 : 1.15, q = { x: c.x, y: y + tall * 0.55, z: c.z };
   // (where it comes in from: a few metres back along its way)
   const P: [number, number][] = r?.path?.pts?.length && s.ahead ? upTo([[r.pos.x, r.pos.z], ...r.path.pts], q) : r ? [[r.pos.x, r.pos.z], [q.x, q.z]] : []; let m = 5, by: V | null = null; for (let i = P.length - 1; i > 0 && !by; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= m) { const k = m / l, x = P[i][0] + (P[i - 1][0] - P[i][0]) * k, z = P[i][1] + (P[i - 1][1] - P[i][1]) * k; by = { x, y: W.h(x, z) + tall * 0.55, z }; } m -= l; }
   const from = by ? way(by, q) : null, C: (Lazy & { d: number })[] = [], T = new About(f, W, q, 42, r?.id, false); yield;
+  // (the two low ones a good deal larger in it, and from no further than a lens reaches: they were a dot on a beach)
   for (const [d, part] of [[10.5, 0.16], [13, 0.145], [16, 0.13], [22, 0.12], [30, 0.1], [40, 0.09], [58, 0.075], [80, 0.065]]) for (let n = 0; n < 24; n++) for (const up of d > 35 ? [1.6, 4] : d < 15 ? [0.9, 1.7, 2.8] : [1.3, 2.6, 4.5]) {
     yield; const a = (n + (d % 4) / 4) / 24 * TAU, wish = { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, p = T.stand(wish, 1, 1.1); if (!p || p.y > y + 8 + d * 0.06) { no('no room'); continue; }
     if (d > 41 && !open(f, W, p)) { no('under trees'); continue; } if (T.hid(p, { ...q, y: y + tall }, 0.6, 0.45) > 0.5 || T.hid(p, { ...q, y: y + 0.2 }, 0.6, 0.45) > 0.5) { no('hid'); continue; }
     // (and a little to each side of it: it is not to stand at the edge of a bush)
-    if ([0.8, -0.8].some((e) => T.hid(p, { x: q.x + Math.cos(a) * e, y: q.y, z: q.z - Math.sin(a) * e }, 0.6, 0.1) > 0.5)) { no('hid'); continue; } if ((W.veil?.(p, q) ?? 0) > 0.2) { no('leaves about it'); continue; } const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, fov = clamp(lensFor(tall, d, part), 11, 44); if (same(f, s, p, q)) continue;
+    if ([0.8, -0.8].some((e) => T.hid(p, { x: q.x + Math.cos(a) * e, y: q.y, z: q.z - Math.sin(a) * e }, 0.6, 0.1) > 0.5)) { no('hid'); continue; } if ((W.veil?.(p, q) ?? 0) > 0.2) { no('leaves about it'); continue; } const comes = by ? T.hid(p, by, 0.3) <= 0.5 : true, want = lensFor(tall, d, part * (small && r ? 1.6 : 1)), fov = clamp(want, 11, 44); if ((small && want < 9.5) || same(f, s, p, q)) continue;
     const side = from === null ? 0.5 : 1 - Math.abs(Math.abs(turn(a, from)) - 1.2) / 2; C.push({ ...p, a, d, fov, score: 0.25 + 0.2 * side + 0.16 * light(f, a) + (comes ? 0.1 : -0.12) - 0.012 * (p.y - y) - (d < 15 ? 0.12 : 0) });
   }
   let best: Stand | null = null;

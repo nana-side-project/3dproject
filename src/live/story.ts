@@ -228,7 +228,7 @@ export function makeStory(ctx: StoryCtx) {
       const left = q.phase === 'after' ? q.due : AFTER_S - (t - q.came); if (lost && left > 2.5) { go(['face', 'goes', 'target'], 'lost'); return; }
       if (b === 'face') { if (age >= 4 && left > 4 && r.task?.data?.of) go(['target'], 'what came of it'); return; }
       if (b === 'target') { if (age >= 4 && left > 4) go(age > S!.max ? ['face', 'goes', 'wide'] : ['face', 'goes'], 'its face'); return; }
-      if (age >= 2 && left > 3 && !go(['face'], 'the answer') && age > 5 && left > 4 && (b === 'goes' || b === 'arrives') && t - (q.ago.target ?? -1e9) > 30) go(['target'], 'what came of it'); return;
+      if (age >= 2 && left > 3 && !go(['face'], 'the answer') && age > 5 && left > 4 && (b === 'goes' || b === 'arrives') && t - (q.ago.target ?? -1e9) > 20) go(['target'], 'what came of it'); return;
     }
     if (age >= 95 && (S!.size === 'figure' || S!.size === 'place') && (q.due > 8 || age > 112) && go(S!.size === 'figure' ? ['face', 'sees', 'wide'] : ['arrives', 'goes', 'face', 'sees'], 'seen enough')) return;
     if (q.phase === 'go') {
@@ -241,7 +241,7 @@ export function makeStory(ctx: StoryCtx) {
     // (at it: with time enough its face, the thing, the hands; for the answer the whole of it)
     const L = q.due; if (lost) { go(['goes', 'arrives', 'face', 'hands'], 'lost', true); return; } if (!ripe) return;
     if (L < 8) { if (S!.size === 'face' || S!.size === 'seen') go(['arrives', 'goes', 'hands'], 'for the answer'); return; }
-    const turned = moved(r); if (S!.size === 'figure' && L > 26 && !q.had.has('face')) { go(['face'], turned ? 'its gaze' : 'at it'); return; }
+    const turned = moved(r); if (S!.size === 'figure' && L > 26 && !q.had.has('face') && (go(['face'], turned ? 'its gaze' : 'at it') || age < 14)) return;
     if (S!.size === 'figure' && L > 14 && !q.had.has('hands')) { go(['hands', 'target'], 'at it'); return; }
     if (S!.size === 'face' && (turned || age > 5)) { go(['target', 'sees', 'goes'], 'its gaze'); return; } if (S!.size === 'seen') { go(L > 16 ? ['hands', 'arrives', 'goes'] : ['arrives', 'goes'], 'at it'); return; }
     if (S!.size === 'hands' && (age >= S!.max || L < 12)) { if (L > 26 && go(['face', 'target'], 'its face')) return; go(['arrives', 'goes'], 'for the answer'); } if (S!.size === 'place') go(['arrives', 'goes'], 'at it');
