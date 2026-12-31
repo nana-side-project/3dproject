@@ -6,9 +6,8 @@
 //  - Who casts: every mesh whose material says so (light2.ts look2Mat), with its own vertex shader — so it sways, bends
 //    and hides as it is drawn. The plants stand by the thousand in meshes packed with what each camera sees
 //    (ocean/plant-cull.ts): here they are taken from the lists of all of them, and nothing is packed for the light.
-//  - A plant left out before the camera (ocean/ghost.ts) lets most of the light through too: its shadow breaks up into
-//    flecks and all but goes, at the pace the plant itself does (THIN, thinMat). In the near square only, which holds all of the
-//    view that is close enough to be stood in the way of.
+//  - A plant left out before the camera (ocean/ghost.ts) throws no shadow either: it breaks up and goes at the pace the plant
+//    itself does (thinned). In the near square only, which holds all of the view that is close enough to be stood in the way of.
 //  - The near square: the plants near it gathered (light2.ts look2Plants), the trees in their coarser shape; of these only
 //    what can throw its shadow into the view: a caster is followed down the light's way to the ground, and left out when
 //    all of that is out of sight, or further along the light than the near square is read (NEAR2: a low sun looks down the
@@ -43,15 +42,14 @@ const CAST_FS = 'void main(){}';
  *  tree's shadow is long, so little that its end moves a hand's width or two. */
 const turnOf = (y: number) => Math.min(0.003, Math.max(2e-4, 0.25 * y * y / 8));
 
-const THIN = 0.86;                    // how much of the light a plant left out lets by
 const uGo = { value: new THREE.Vector2() };   // (where the near square's texels lie on the light's own grid: the flecks stay put as the view moves)
-/** A caster that lets light by in flecks a hand or so across, as much as its instance colour's red says. */
+/** A caster on its way out of the picture: it lets light by in flecks, as much as its instance colour's red says. */
 function thinned(m: THREE.ShaderMaterial): THREE.ShaderMaterial {
   m.vertexShader = m.vertexShader.replace(/void\s+main\s*\(\s*\)\s*\{/, `varying float vThin; void main(){\n#ifdef USE_INSTANCING_COLOR\nvThin = instanceColor.r;\n#else\nvThin = 0.0;\n#endif\n`);
   m.fragmentShader = m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, `varying float vThin; uniform vec2 uGo;
     float thH(vec2 p){ return fract(52.9829189 * fract(dot(mod(p, 289.0), vec2(0.06711056, 0.00583715)))); }
     float thN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(thH(i), thH(i + vec2(1.0, 0.0)), f.x), mix(thH(i + vec2(0.0, 1.0)), thH(i + vec2(1.0, 1.0)), f.x), f.y); }
-    void main(){ { vec2 q = gl_FragCoord.xy + uGo; float k = clamp(thN(q / 9.0) * 0.65 + thN(q / 4.0 + 17.0) * 0.35, 0.0, 1.0); if (smoothstep(0.12, 0.88, k) < vThin * ${THIN.toFixed(2)}) discard; }\n`);
+    void main(){ { vec2 q = gl_FragCoord.xy + uGo; float k = clamp(thN(q / 9.0) * 0.65 + thN(q / 4.0 + 17.0) * 0.35, 0.0, 1.0); if (smoothstep(0.12, 0.88, k) < vThin * 1.02) discard; }\n`);
   m.uniforms = { ...m.uniforms, uGo }; return m;
 }
 
@@ -325,6 +323,7 @@ export class LandShadow {
           const along = x * this.dir.x + y * this.dir.y + z * this.dir.z - mid, long = (y + h + 2) / this.dir.y; if (along < -deep - rr + reach - STEP || along - long > deep + rr - reach + STEP) continue;
           if (!this.shows(x, y, z, Math.hypot(wide * sx * 1.2, h) + STEP + 1)) continue;   // (1: as far as the wind leans it)
           const g = all.col ? all.col[j] : 0;
+          if (g >= 1) continue;   // (gone altogether: a shadow with no tree to it was flecks on the ground out of nowhere)
           if (g > 0 && kt < 32) {   // (seen through, or on its way: apart, with how much)
             const t = p.thin ??= quietIds(() => { const m = new THREE.InstancedMesh(geo, this.castMat(plant.mat, true, false, true), 32); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(96), 3); m.frustumCulled = false; m.layers.set(LAYER[0]); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; sc.add(m); return m; });
             for (let q = 0; q < 16; q++) (t.instanceMatrix.array as Float32Array)[kt * 16 + q] = a[o + q]; (t.instanceColor!.array as Float32Array)[kt++ * 3] = g; continue;

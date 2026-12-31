@@ -135,6 +135,7 @@ export class Post {
           float wet = step(p.y, uSeaH - 0.05);   // (above the surface: nothing; masked rather than skipped, for Direct3D)
           vec2 q = p.xz - uSunDir.xz / max(uSunDir.y, 0.25) * (p.y - uSeaH);
           float light = beams(q, 1.0 - smoothstep(2.5, 11.0, stepLen)) * (1.0 + uGolden * 1.0) + 0.1 * (1.0 - 0.92 * uGolden);   // at sunset only the shafts carry colour
+          ${LOOK2 ? 'light *= mix(0.2, 1.0, smoothstep(0.8, 8.0, t));   // (a shaft the lens itself stands in is a glow further off, not milk over a resident two metres away)' : ''}
           vec3 down = exp(uAbs * (p.y - uSeaH) * mix(1.4, 0.55, uGolden)); // sunlight loses red first on the way down (less so for the art of a sunset)
           vec3 back = exp(-uFogDen * vec3(1.35, 1.0, 0.8) * t); // and again on the way to the eye
           acc += light * down * back * stepLen * caveLight(p).x * wet;   // rock shadows the water behind it; skylights let beams through

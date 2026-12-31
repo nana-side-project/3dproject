@@ -13,6 +13,8 @@ import { AIRLIT } from '../ocean/shore';
 import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
 import { LOOK2 } from '../render/look';
 import { makeFire2 } from './fire2';
+import { lamp2Among } from './lamp2';
+import { prints2On } from './prints2';
 import { OPEN2 } from '../render/open2';
 import { soilLook } from '../ocean/ground-bits';
 import * as D2 from './things2-table';
@@ -206,7 +208,7 @@ function mats(): Mats {
 const LIGHT: Record<string, { c: number; y: number; tilt: number; r: number; k: number; ahead: number }> = {
   dot: { c: 0xffd98a, y: 0.95, tilt: 0.55, r: 2.3, k: 0.34, ahead: 1.6 },
   kame: { c: 0x8fe8d0, y: 0.45, tilt: 0.35, r: 2.0, k: 0.26, ahead: 1.5 },
-  lantern: { c: 0xbff8ff, y: 0.88, tilt: 0.9, r: 3.4, k: 0.38, ahead: 0.9 },
+  lantern: { c: LOOK2 ? 0xe6c48a : 0xbff8ff, y: 0.88, tilt: 0.9, r: 3.4, k: 0.38, ahead: 0.9 },
   rakko: { c: 0xffc08a, y: 0.6, tilt: 0.5, r: 2.1, k: 0.3, ahead: 1.3 },
 };
 const beamGeo = (len: number, rad: number) => { const g = new THREE.ConeGeometry(rad, len, 20, 1, true); g.translate(0, -len / 2, 0); return g; };
@@ -3078,7 +3080,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     };
     const lab4 = (r: Resident) => { const tk = r.task, d = tk?.data; return d && typeof d === 'object' && typeof d.runId === 'string' ? lab.runs[d.runId] : undefined; };
     return {
-      group, list, h: L.h, floor: G, drawnFloor: (x, z) => { const g = G(x, z), h = L.h(x, z); return g > h + 0.02 || !T.drawn ? g : Math.max(h, T.drawn(x, z)); }, water: (x, z) => waterTop(x, z),
+      // (drawnFloor: for the acting bodies' soles alone. Over a bulge of the beach the drawn triangles lie up to 12 cm under the smooth ground)
+      group, list, h: L.h, floor: G, drawnFloor: (x, z) => { const g = G(x, z), h = L.h(x, z); const d = T.drawn ? T.drawn(x, z) : h; return g > h + 0.02 || !T.drawn ? g : Math.max(d, Math.min(h, d + 0.02)); }, water: (x, z) => waterTop(x, z),
       clear: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }, s = solids.hit(x, z, b, G(x, z)); return (!s || (s.kind === 'bench' && id === 'dot' && !solids.hit(x, z, { ...b, r: 0.08 }, G(x, z)))) && Math.abs(G(x, z) - G(r.pos.x, r.pos.z)) < 0.3; },
       free: (id, x, z) => { const r = byId[id]; if (!r) return true; const b = { ...bodyOf(r), r: Math.min(bodyOf(r).r, id === 'kame' ? 0.4 : 0.22) }; const s = solids.hit(x, z, b, G(x, z)); if (s && !(s.kind === 'bench' && id === 'dot' && !solids.hit(x, z, { ...b, r: 0.08 }, G(x, z)))) return false;   /* (drawing only. At the bench it works at: its toes to the stump, the board over them) */ for (const o of list) if (o !== r && Math.hypot(o.pos.x - x, o.pos.z - z) < 0.35) return false; return true; },
       slot,
@@ -3532,8 +3535,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     r.task = null;
   }
-  const fire2 = LOOK2 ? makeFire2(group, PIT, solids) : null; fire2?.hide(...flames, sparksM);   // (look 2: the fire and its light, robots/fire2.ts; today's go on, not drawn)
-  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer, L.h); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
+  const fire2 = LOOK2 ? makeFire2(group, PIT, solids) : null; if (LOOK2) { lamp2Among(solids); prints2On(group, (x, z) => (T.landCover ? T.landCover(x, z).sand as number : 0)); } fire2?.hide(...flames, sparksM);   // (look 2: the fire and its light, robots/fire2.ts; today's go on, not drawn)
+  if (T2) { D2.dressItems(T2, items); D2.dressFinds(T2, DRIFT, driftMesh, shelfItems, shelf); D2.dressBench(T2, bench, benchLog, benchPiece, chipsM, list.map((r) => r.held), flyer, L.h); D2.dressCarried(T2, grassGeo); D2.dressPiles(T2, pile, cairns, L.h); D2.dressFire(T2, pit, () => !!heapG?.visible); for (const r of list) D2.dressBody(T2, r.model.root); }
   function buildPile() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 0.6, 1.3), p = new THREE.Vector3();
     const n = Math.min(80, byId.rakko.stats.shells);

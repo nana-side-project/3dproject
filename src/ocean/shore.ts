@@ -4,7 +4,7 @@
 // along the forest edge (in Dot's world, which has no casuarina, the beach forest's own テリハボク and ハスノハギリ
 // there instead), beach naupaka (クサトベラ) and tree heliotrope (モンパノキ) on the upper beach.
 import { RayToday } from './ray-today';
-import { many, models2Root, models2Still, type Many, type ManyOpts } from '../render/models2';
+import { many, MODELS2, models2Root, models2Still, type Many, type ManyOpts } from '../render/models2';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, U } from '../render/common';
@@ -16,12 +16,16 @@ import { SEA_REACH } from '../render/sea-reach';
 import { OPEN2 } from '../render/open2';
 import { GroundBits } from './ground-bits';
 import { Yard2 } from './yard2';
+import { Tide2, TIDE_KINDS } from './tide2';
 import { GROUND2_HEAD, GROUND2_ALBEDO, CANOPY2_HEAD, CANOPY2, ground2Uniforms } from '../render/ground2';
 import { hash, smooth, R, rr, mulberry32, getStream, setStream } from '../core/math';
 import { WORLD } from './scenery';
 import { landOf, type Land } from './land';
 import { buildForest } from './forest';
+import { Crowns2 } from './crowns2';
+import { Woods2 } from './woods2';
 import { GHOST_VS, GHOST_FS, ghostable, makeGhosts, type GhostPlant } from './ghost';
+import { leafCells, leafVeil } from './hanging';
 import { makePlantCull, PAD } from './plant-cull';
 import { Solids } from '../robots/solids';
 
@@ -136,11 +140,12 @@ ${l2 ? '  return normalize(n - vec3(g2Slope.x, 0.0, g2Slope.y));' : `  float e =
 }${l2 ? `
 // the dry land's light, look 2: sun and shadow, the sky (less of it under the trees), the wet sand's sheen
 vec3 landLit(vec3 la, vec3 n, vec3 wp, float ao){
-  float vis = l2Vis(wp, n, 0.0, mix(1.0, 0.22 + 0.78 * dapple(wp, wp.y + 8.0), landCan));
+  float farF = smoothstep(55.0, 105.0, distance(uCamPos, wp)) * landCan;   // (under the crowns that stand there from afar, ocean/crowns2.ts, it is dark: no shadow map reaches so far)
+  float vis = l2Vis(wp, n, 0.0, mix(1.0, (0.22 + 0.78 * dapple(wp, wp.y + 8.0)) * (1.0 - 0.65 * farF), landCan));
   // (the sun through the gaps of a crown: round, soft flecks that wander with the leaves; the shadow map's leaves, few and large, let hardly any by)
   { vec2 q = wp.xz + uL2Dir.xz / max(uL2Dir.y, 0.3) * 4.5; q += vec2(sin(uTime * 0.7 + q.y * 0.7), cos(uTime * 0.6 + q.x * 0.7)) * 0.05; float f = vn2(q * 1.9) * 0.42 + vn2(q * 4.3 + 7.0) * 0.58;
-    vis = max(vis, smoothstep(0.60, 0.80, f) * 0.85 * smoothstep(0.1, 0.5, g2Crown) * smoothstep(0.25, 0.5, uL2Dir.y) * (1.0 - uL2Dir.w)); }
-  vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n);
+    vis = max(vis, smoothstep(0.60, 0.80, f) * 0.85 * smoothstep(0.1, 0.5, g2Crown) * (1.0 - farF) * smoothstep(0.25, 0.5, uL2Dir.y) * (1.0 - uL2Dir.w)); }
+  vec4 op = open2Ground(wp); float occ = ao * (0.1 + 0.9 * op.w * clamp(1.0 + 0.8 * dot(n - vec3(0.0, 1.0, 0.0), normalize(op.xyz + vec3(0.0, 0.02, 0.0))), 0.4, 1.4)) * open2Bodies(wp, n) * (1.0 - 0.5 * farF);
   vec3 c = airLit2(la, n, wp, 0.0, vis, occ);
   // (wet by the sea, or with rain: a film on the grains, and still water in the hollows that mirrors the sky)
   float am = l2Amb, wk = max(landWet * landWet * 0.8, g2Rain.x * 0.8), pd = g2Rain.y;
@@ -291,6 +296,8 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   const cull = T.cull = makePlantCull(U.uCamPos.value, SHRUB_ZOOM);   // (each camera says so just before it draws: main.ts)
   const canopy = [...canopyMesh(0, E, 1.5), ...canopyMesh(E, FAR, 3)];
   cull.tiles(canopy);
+  // (look 2 on the residents' island: from afar every tree has a crown of its own, ocean/crowns2.ts, and this surface is not drawn)
+  const crowned = l2 && loc.world === 'planet' && MODELS2; if (crowned) for (const m of canopy) m.layers.mask = 0;
   // the drone and birds keep above the treetops: near the modelled sea from a 1 m grid, further out
   // from the shape itself
   T.over = (x: number, z: number) => (can(x, z) < 0.3 ? -1e9 : top(x, z).y + 0.5);
@@ -375,7 +382,13 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     list.forEach((it, i) => {
       q.setFromEuler(e.set((R() - 0.5) * 0.12, it.ry, (R() - 0.5) * 0.12));
       if (kind === 'drift') s3.set(it.s, it.s * 0.45, it.s * 0.45); else s3.set(it.s * rr(0.85, 1.15), it.s, it.s * rr(0.85, 1.15));
-      m4.compose(p3.set(it.x, it.y - 0.1, it.z), q, s3); mesh?.setMatrixAt(i, m4);
+      m4.compose(p3.set(it.x, it.y - 0.1, it.z), q, s3);
+      if (l2 && kind === 'drift') {   // (look 2: a log lies along the slope, part sunk, not held level over it. Only as drawn: what is solid stays)
+        const d = 0.32 * it.s, ux = Math.cos(it.ry) * d, uz = -Math.sin(it.ry) * d, vx = Math.sin(it.ry) * 0.15, vz = Math.cos(it.ry) * 0.15, H = (x: number, z: number) => T.drawn(it.x + x, it.z + z);
+        const X = new THREE.Vector3(2 * ux, H(ux, uz) - H(-ux, -uz), 2 * uz).normalize(), Z = new THREE.Vector3(2 * vx, H(vx, vz) - H(-vx, -vz), 2 * vz), Y = Z.cross(X).normalize();
+        m4.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)).scale(s3).setPosition(it.x, (H(ux, uz) + H(-ux, -uz) + H(0, 0)) / 3 + 0.012 * it.s, it.z);
+      }
+      mesh?.setMatrixAt(i, m4);
       it.m = m4.clone();   // (kept for trunks() below: no draw of its own)
     });
     if (!mesh) continue;
@@ -405,8 +418,11 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     for (const kind in MADE) if (meshOf[kind]) made[kind] = many(meshOf[kind], { ...MADE[kind], plant: true }, () => { madeN++; });
   }
   ghosts.setFixed(fixedGhosts);
+  // (look 2: how much of a face the screw pines' blades cover from a place, for the stream's camera: hanging.ts)
+  if (made.pandanus) { let cells: ReturnType<typeof leafCells> | null = null; const hung = lists.pandanus.map((t) => ({ m: t.m!.elements, x: t.x, y: t.y, z: t.z })); T.veil = (p: THREE.Vector3Like, q: THREE.Vector3Like) => { const s = cells ? null : made.pandanus.points('full'); if (s) cells = leafCells(s.leaf); return cells ? leafVeil(cells, hung, p, q) : 0; }; }
   T.ghosts = ghosts;   // (the camera says each frame whom it watches, and from where: main.ts)
   const forest = buildForest(AIRLIT, group, f, can, top, FAR, ghosts, l2, cull, l2 && native);
+  const crown2 = crowned ? new Crowns2(group) : null; let crownsOf = -1;
   // Dot's world: the beach trees, as the forest draws its own (one of its two shapes of each kind, its light, its sway).
   // Which kind and which shape stand at a place is the place's own (no random draws); each as tall as the casuarina was,
   // as wide as its kind grows. Near the camera the fine shape, the coarser one further off — as the forest is drawn
@@ -434,7 +450,7 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     const at = new THREE.Vector3(1e9, 0, 1e9), NEAR = 110;
     // (as made models, each with its own levels by distance: all of them in the near mesh from then on)
     const asMade = new Map<number, Many>();
-    if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v) }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
+    if (l2) for (const o of meshes) if (!o.lo) asMade.set(o.kind * 2 + o.v, many(o.mesh, { ...forest.model(o.kind, o.v), end: undefined }, () => { madeN++; nativeUpdate(at.x > 1e8 ? U.uCamPos.value : at.clone(), true); }));
     for (const o of meshes) if (o.lo) asMade.get(o.kind * 2 + o.v)?.beside(o.mesh);
     const rays = new Map(meshes.filter((o) => l2 && !o.lo).map((o) => { const k = o.kind * 2 + o.v, sh = forest.shape(o.kind, o.v), R = new RayToday(sh.geo, sh.lo, sh.mat, () => !!asMade.get(k)?.shown); R.on(o.mesh); return [k, R] as const; }));
     { const plain = beachCast; beachCast = (kind, v) => asMade.get(kind * 2 + v)?.caster('ab'[v]) ?? plain(kind, v); }
@@ -551,15 +567,19 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
     return (x: number, z: number) => { let d = 1.2; for (const [a, b, r] of at.get(key(Math.floor(x / 2), Math.floor(z / 2))) ?? []) d = Math.min(d, Math.hypot(a - x, b - z) - r); return d; };
   };
   const yard = l2 && native ? new Yard2(group, { f: T.drawn, can, sand, gaps, shrubs, felled: () => forest.clearings }) : null;
-  const bits = l2 && native ? new GroundBits(group, { f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
-    shrubs, extra: (k) => yard?.extra.get(k) }) : null;
-  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); bits?.anew(); } if (items) yard?.mind(items); } } : null;
+  const tide = l2 && native ? new Tide2(group, { f: T.drawn, can, sand, kept }, lists.drift, lists.rock) : null; tide?.lay();   // (what the sea leaves along the beach: ocean/tide2.ts)
+  const bits = l2 && native ? new GroundBits(group, { kinds: TIDE_KINDS(), f: T.drawn, can, sand, rock: L.rock, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), kept: (x, z) => kept(x, z, 0.03),
+    shrubs, extra: (k) => { const a = yard?.extra.get(k), b = tide?.extra.get(k); return a && b ? [...a, ...b] : a ?? b; } }) : null;
+  const woods = l2 && native && MODELS2 ? new Woods2(group, { f: T.drawn, can, clear: (x, z, y, r) => !kept(x, z, r) && near2(x, z, y, r), trunks: (x, z, r, f) => forest.trunks(x, z, r, f), felled: () => forest.clearings.length, faint: () => ghosts.thin() }) : null;   // (the forest's floor close to)
+  if (woods) T.lowPlants = (x: number, z: number, r: number) => [...forest.clumps(x, z, r), ...woods.low(x, z, r)];
+  const open = l2 ? { drawn: T.drawn, can: (x: number, z: number) => T.landCover(x, z).can as number, half: L.far.half, near: () => forest.near, felled: () => forest.clearings.length, live: (at: [number, number][], offs?: number[][], items?: { x: number; z: number }[]) => { homes = at; if (!offs) return; const is = offs.flat().map((v) => v.toFixed(1)).join() + '/' + forest.clearings.length; if (is !== offIs) { offIs = is; off = offs; yard?.lay(at[0], offs); tide?.lay(); bits?.anew(); } if (items) yard?.mind(items); } } : null;
   return {
-    bits, open, yard,
+    bits, open, yard, crown2, woods, tide,
     canopy, plants: count, lists, forest, trunks,
     // each frame: the trees near the camera, and the canopy surface stepping aside for them
     update(cam: THREE.Vector3, near: number, life?: THREE.Vector3) {
-      forest.update(cam, near, life); nativeUpdate(cam); bits?.update(cam, performance.now(), near); (canopyMat.uniforms.uNear as { value: number }).value = near;
+      forest.update(cam, near, life); nativeUpdate(cam); bits?.update(cam, performance.now(), near); woods?.update(cam, near); (canopyMat.uniforms.uNear as { value: number }).value = near;
+      if (crown2 && crownsOf !== forest.clearings.length) { crownsOf = forest.clearings.length; crown2.fill(forest.all()); }
       // under the trees? then the air there is hazy (render/common.ts fogAir)
       const inF = Math.abs(cam.x) < FAR && Math.abs(cam.z) < FAR && cam.y > 0 && can(cam.x, cam.z) > 0.5 && cam.y < top(cam.x, cam.z).y - 0.5 ? 1 : 0;
       U.uHaze.value += (inF - U.uHaze.value) * 0.05;

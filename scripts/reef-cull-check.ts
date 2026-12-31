@@ -7,6 +7,7 @@ process.env.LOOK = '2';   // (the lighter far shapes are look 2's alone: render/
 import './node-land';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import type { GroundTile } from '../src/ocean/reef-cull';
 const store = new Map<string, string>(); Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } });
 const { mulberry32 } = await import('../src/core/math'); Math.random = mulberry32(7);
 const { loadLand } = await import('../src/ocean/land');
@@ -31,9 +32,21 @@ assert.equal(floors.length, 2, 'the near floor and the far one');
 const grids = floors.map((m) => { const p = m.geometry.attributes.position; return { half: Math.max(Math.abs(p.getX(0)), Math.abs(p.getZ(0))), n: Math.sqrt(p.count) - 1, pos: p.array as Float32Array }; });
 for (const m of floors) {
   const g = m.geometry, ix = g.index!.array, seen = new Set<string>(), whole = g.groups.map((q) => ({ ...q })); let n = 0;
-  for (let t = 0; t < ix.length; t += 3) { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], lo = Math.min(a, b, c); seen.add((a === lo ? [a, b, c] : b === lo ? [b, c, a] : [c, a, b]).join()); }
-  assert.equal(seen.size, ix.length / 3, 'each triangle once');
-  for (const q of whole) { assert.equal(q.start, n); n += q.count; } assert.equal(n, ix.length, 'the groups hold it all');
+  const fine = g.userData.fine as number, tiles = g.userData.tiles as GroundTile[], P = g.attributes.position; assert.ok(fine > 0 && tiles.length > 0);   // (after the grid's own triangles: the same tiles in fewer, look 2)
+  for (let t = 0; t < fine; t += 3) { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], lo = Math.min(a, b, c); seen.add((a === lo ? [a, b, c] : b === lo ? [b, c, a] : [c, a, b]).join()); }
+  assert.equal(seen.size, fine / 3, 'each triangle once');
+  for (const q of whole) { assert.equal(q.start, n); n += q.count; } assert.equal(n, fine, 'the groups hold it all');
+  // (each tile in fewer triangles: over the very ground of its own ones, none turned over or doubled, its rim every corner of the grid,
+  // so that no gap opens to a neighbour drawn otherwise; the water's edge in the grid's own; and it all together the rest of the index)
+  const W = Math.sqrt(P.count), cell = Math.abs(P.getX(1) - P.getX(0)); let end = fine; const parts: { start: number; count: number }[] = [];
+  const over = (q: { start: number; count: number }) => { let area = 0; const rim = new Map<string, number>(), beach = new Set<string>();
+    for (let t = q.start; t < q.start + q.count; t += 3) { const v3 = [ix[t], ix[t + 1], ix[t + 2]], [a, b, c] = v3, A = (P.getZ(b) - P.getZ(a)) * (P.getX(c) - P.getX(a)) - (P.getX(b) - P.getX(a)) * (P.getZ(c) - P.getZ(a)); assert.ok(A > 0, 'none turned over'); area += A / 2;
+      if (v3.some((i) => P.getY(i) > -1.45 && P.getY(i) < 1.85)) beach.add([...v3].sort((x, y) => x - y).join());
+      for (let e = 0; e < 3; e++) { const i = v3[e], j = v3[(e + 1) % 3], k = Math.min(i, j) + ',' + Math.max(i, j); rim.set(k, (rim.get(k) ?? 0) + 1); } }
+    const edge: string[] = []; for (const [k, c] of rim) { assert.ok(c < 3, 'a side of two at most'); if (c === 1) { edge.push(k); const [i, j] = k.split(',').map(Number); assert.ok(Math.abs((i % W) - (j % W)) < 2 && Math.abs(Math.floor(i / W) - Math.floor(j / W)) < 2, 'a gap at the rim'); } }
+    return { area, edge: edge.sort().join(' '), beach: [...beach].sort().join(' ') }; };
+  for (const t of tiles) { const own = over(t); assert.equal(t.far!.length, 2); for (const f of t.far!) { parts.push(f); assert.ok(f.count <= t.count); const o = over(f); assert.ok(Math.abs(o.area - own.area) < cell * cell * 0.01, 'the same ground'); assert.equal(o.edge, own.edge, 'the same rim'); assert.equal(o.beach, own.beach, "the water's edge as it is"); } }
+  for (const f of parts.sort((a, b) => a.start - b.start)) { assert.equal(f.start, end); end += f.count; } assert.equal(end, ix.length, 'and nothing else');
 }
 const wholes = floors.map((m) => m.geometry.groups), ground = new LowGround(grids);
 for (let k = 0; k < 4000; k++) {   // (never higher than the ground drawn there)
@@ -47,7 +60,7 @@ const surface = new THREE.Object3D(); surface.visible = false;
 const behind = (p: THREE.Vector3) => { const L = eye.distanceTo(p), n = Math.ceil(L / 0.5); for (let k = 1; k < n; k++) { const t = k / n; if (eye.y + (p.y - eye.y) * t < ground.at(eye.x + (p.x - eye.x) * t, eye.z + (p.z - eye.z) * t)) return true; } return false; };
 const was = cells.map((c) => [c.mesh.visible, c.hi?.visible, c.far?.visible]), extra = [...new Set(cells.map((c) => c.clump).filter(Boolean))] as any[];
 const draws = Math.random; let drew = 0; const counted = () => { drew++; return draws(); };
-let out = 0, hid = 0, far = 0, mound = 0, tiles = 0;
+let out = 0, hid = 0, far = 0, mound = 0, tiles = 0, coarse = 0;
 for (let k = 0; k < 60; k++) {
   Math.random = draws; const under = k % 4 === 3, c = new THREE.PerspectiveCamera([70, 42, 22, 100][(k >> 2) % 4], 16 / 9, near, under ? 460 : 90000); Math.random = counted;
   for (let q = 0; q < 200; q++) { const x = home.x + (R() - 0.5) * 700, z = home.z + (R() - 0.5) * 700, h = ground.at(x, z); if (under ? h < -2 : h > 0.3) { c.position.set(x, under ? h + 0.5 + R() * (-0.9 - h) : h + 0.6 + R() * (k % 5 ? 4 : 60), z); break; } }
@@ -64,14 +77,16 @@ for (let k = 0; k < 60; k++) {
   }
   floors.forEach((m, f) => {   // (the ground: its triangles out of the groups drawn)
     const g = m.geometry, ix = g.index!.array, p = g.attributes.position; if (g.groups === wholes[f]) return;
-    const drawn = (t: number) => g.groups.some((q) => t >= q.start && t < q.start + q.count);
-    for (let i = 0; i < 1500; i++) { const t = 3 * Math.floor(R() * ix.length / 3); if (drawn(t)) continue; v.fromBufferAttribute(p, ix[t]); v.y += 0.02; if (inside(v) && !(under && v.y > 0)) assert.ok(behind(v), 'the ground left out in plain sight'); }
+    const fine = g.userData.fine as number, tl = g.userData.tiles as GroundTile[], has = (s: number) => g.groups.some((q) => s >= q.start && s < q.start + q.count);
+    for (const q of tl) { const ways = [q, ...q.far!].filter((w) => w.count && has(w.start)); assert.ok(ways.length < 2, 'the ground there twice'); if (ways[0] && ways[0] !== q) { coarse++; for (const w of ways) assert.ok(has(w.start + w.count - 1), 'a tile cut short'); assert.ok(q.box.distanceToPoint(eye) > 30, 'few triangles close by'); } }
+    const drawn = (t: number) => has(t) || tl.some((q) => t >= q.start && t < q.start + q.count && q.far!.some((w) => w.count && has(w.start)));
+    for (let i = 0; i < 1500; i++) { const t = 3 * Math.floor(R() * fine / 3); if (drawn(t)) continue; v.fromBufferAttribute(p, ix[t]); v.y += 0.02; if (inside(v) && !(under && v.y > 0)) assert.ok(behind(v), 'the ground left out in plain sight'); }
   });
   reef.done();
   cells.forEach((e, i) => assert.deepEqual([e.mesh.visible, e.hi?.visible, e.far?.visible], was[i], 'put back')); assert.ok(extra.every((q) => !q.coral?.visible && !q.rock?.visible)); floors.forEach((m, i) => assert.equal(m.geometry.groups, wholes[i]));
 }
 assert.equal(drew, 0, 'no random draws'); Math.random = draws;
-assert.ok(out > 5000 && hid > 200 && far > 50 && mound > 0 && tiles > 0, `the check saw too little: ${[out, hid, far, mound, tiles]}`);
+assert.ok(out > 5000 && hid > 200 && far > 50 && mound > 0 && tiles > 0 && coarse > 0, `the check saw too little: ${[out, hid, far, mound, tiles, coarse]}`);
 { reef.on = false; const c = new THREE.PerspectiveCamera(); c.updateMatrixWorld(); reef.view(c, surface); assert.equal(reef.stats.hidden, 0); assert.deepEqual(cells.map((e) => [e.mesh.visible, e.hi?.visible, e.far?.visible]), was); reef.done(); reef.on = true; }
 
 /* the lens: a longer one shows a coral bigger, so the lighter shapes start further off, by just as much */
@@ -116,5 +131,5 @@ assert.ok(out > 5000 && hid > 200 && far > 50 && mound > 0 && tiles > 0, `the ch
   assert.ok(got.air > 20 && got.water > 20 && got.both > 20, JSON.stringify(got));
   console.log(`waterline: ${got.both} of 900 need both sides, ${got.air} the air's alone, ${got.water} the water's`);
 }
-console.log(`reef cull: ${cells.length} cells, 60 cameras: ${out} left out, ${hid} of them in the picture behind the ground or over the water; ${far} in far shapes, ${mound} stretches as mounds`);
+console.log(`reef cull: ${cells.length} cells, 60 cameras: ${out} left out, ${hid} of them in the picture behind the ground or over the water; ${far} in far shapes, ${mound} stretches as mounds, ${coarse} squares of ground in few triangles`);
 process.exit(0);

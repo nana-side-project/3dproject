@@ -406,7 +406,7 @@ const DEEDS: { name: string; dur: number; outline: boolean; when: (s: Snap, host
   { name: 'cheek', dur: 1.7, outline: false, when: (s) => !s.holding || !HEAVY(s.holding) ? true : null, play: (u, _s, c) => { if (hands) rubCheek(c, hands, 0, u); } },
   { name: 'haunches', dur: 3.2, outline: true, when: (s) => !wet(s) && s.look ? s.look : null, play: (u, _s, c) => { rise(c, plateau(u, 0, 0.13, 0.84, 1)); c[I.whisk] += plateau(u, 0.1, 0.2, 0.8, 0.9); c[B.headPitch] -= 0.1 * plateau(u, 0.05, 0.15, 0.8, 1); } },
   { name: 'nose', dur: 2.8, outline: true, when: (s) => !wet(s) && !s.holding ? true : null, play: (u, _s, c) => noseAlong(c, plateau(u, 0, 0.18, 0.82, 1), u) },
-  { name: 'stone', dur: 5.5, outline: true, when: (s) => wet(s) && !s.holding && !s.food ? true : null, play: (u, s, c) => { onBack(c, s, 0.95); stone.out = plateau(u, 0.02, 0.2, 0.8, 0.97); c[B.headRoll] += 0.18 * Math.sin(u * 9); } },
+  { name: 'stone', dur: 5.5, outline: true, when: (s) => wet(s) && !s.holding && !s.food ? true : null, play: (u, s, c) => { onBack(c, s, 0.3); stone.out = plateau(u, 0.02, 0.2, 0.8, 0.97); c[B.headRoll] += 0.18 * Math.sin(u * 9); } },
   { name: 'under', dur: 3.0, outline: true, when: (s) => wet(s) && s.rough < 0.3 && !s.holding ? true : null, play: (u, s, c) => { rollTo = 0; swimming(c, s, 0.15); const k = plateau(u, 0.12, 0.3, 0.75, 0.92); c[B.neckPitch] += 0.35 * k; c[B.headPitch] += 0.8 * k; c[B.headYaw] += 0.5 * Math.sin(u * 7) * k; } },
   { name: 'roll', dur: 2.2, outline: true, when: (s) => wet(s) && !s.holding && !s.food ? true : null, play: (u) => { rollTo += TAU * sm5(0.05, 0.9, u); } },
   { name: 'dig', dur: 2.6, outline: true, when: (s) => !wet(s) && !s.wet && !s.holding ? true : null, play: (u, _s, c) => { c[I.low] += 0.9 * plateau(u, 0, 0.15, 0.6, 0.75); digging(c, clamp(u / 0.6), 2); noseAlong(c, plateau(u, 0.55, 0.7, 0.9, 1), (u - 0.55) / 0.45); } },
@@ -486,7 +486,7 @@ export const rakko: Character = {
     if (!w && TAKE.test(kind)) return take(s, c, h); if (!w && PUT.test(kind)) return put(s, c, h);
     if (kind === 'fire' || s.act === 'sit') { if (!w) { rise(c, 1); restPaws(h); } return; }
     if (kind === 'photo') { if (!w) { rise(c, plateau(s.t, 0.1, 0.6, 2.4, 3)); } return; }
-    if (w && (kind === 'float' || s.act === 'float' || s.act === 'idle' || s.act === 'look' || kind === 'shelter')) { onBack(c, s, s.storm ? 0.25 : 0.6); if (s.storm || s.rough > 0.5) { c[B.bodyPitch] += 0.10 * Math.sin(s.now * 0.9) * s.rough; } restPaws(h); }
+    if (w && (kind === 'float' || s.act === 'float' || s.act === 'idle' || s.act === 'look' || kind === 'shelter')) { onBack(c, s, s.storm ? 0.25 : 1.15); if (!s.storm) { const k = sm(0.8, 2.7, Math.abs(wrap(roll.x))); c[B.neckPitch] += 0.18 * k; c[B.headPitch] += 0.34 * k; } if (s.storm || s.rough > 0.5) { c[B.bodyPitch] += 0.10 * Math.sin(s.now * 0.9) * s.rough; } restPaws(h); }
   },
   load(s: Snap, c: Chan, h: Hands) {
     hands = h; if (own || held.kind || s.p > 0 && s.arrived && (PUT.test(s.kind) || TAKE.test(s.kind))) return; const kind = s.holding, w = wet(s), hv = sizeOf(kind)[2];
