@@ -70,6 +70,7 @@ import { makeHouseLook, HOUSE_STEPS, HOUSE_N, HOUSE_BAMBOO, HOUSE_CLAY, HOUSE_JA
 import { MODELS2 } from '../render/models2';
 import { makeBuilt2OnIsland } from './built2-island';
 import { makeActing, type OnIsland } from './acting';
+import { filmLife } from './film-life';   // (?film=1 alone: else null)
 import type { Host, V3 } from './acting/types';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
 const findPath = profed('道探し', findPathRaw), stepSearch = profed('道探し', (s: Search, cells: number) => s.step(cells)), enclosed = profed('道探し', enclosedRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
@@ -1847,9 +1848,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   function bestPatch(r: Resident): Patch | undefined {
     const b = r.body; if (!b) return patches[0];
     if (!b.known.length) b.known = patches.slice().sort((x, y) => Math.hypot(x.x - r.sp.home[0], x.z - r.sp.home[1]) - Math.hypot(y.x - r.sp.home[0], y.z - r.sp.home[1])).slice(0, 3).map((p) => p.id);
-    const ks = b.known.map(patchById).filter(Boolean) as Patch[];
+    const ks = b.known.map(patchById).filter(Boolean) as Patch[]; if (filmLife?.remembers(clockMs)) return filmLife.order(r, ks, clockMs)[0];
     return ks.sort((x, y) => Math.hypot(x.x - r.pos.x, x.z - r.pos.z) - Math.hypot(y.x - r.pos.x, y.z - r.pos.z))[0];
   }
+  /** The reefs it is offered to eat at, in the order they are offered. */
+  function eatAtAll(r: Resident): string[] { const l = r.body?.known.length ? r.body.known : (bestPatch(r), r.body?.known ?? []); return filmLife?.remembers(clockMs) ? filmLife.order(r, l.map(patchById).filter(Boolean) as Patch[], clockMs).map((p) => p.id) : l; }
   const full = (r: Resident) => Math.round(100 * (1 - r.hunger));          // (as it would say it: 0 empty .. 100 full)
   const awake100 = (r: Resident) => Math.round(100 * r.sleepy);          // (how sleepy, 0..100)
   const about = (n: number) => `${Math.round(n / 10) * 10}前後`;          // (said roughly: the same lesson is the same lesson)
@@ -1896,7 +1899,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   }
   /** The spell is over (full, or it has given up there): what it ate, how it went, and its fur after. */
   function endBout(r: Resident) {
-    const b = r.mo.bout; r.mo.bout = undefined;
+    const b = r.mo.bout; r.mo.bout = undefined; filmLife?.bout(r, b, clockMs);
     const NAME: Record<string, [string, string]> = { urchin: ['ウニ', 'つ'], crab: ['カニ', '匹'], clam: ['貝', 'つ'] };
     const meal = Object.entries(r.meal).map(([k, n]) => `${NAME[k][0]}${n}${NAME[k][1]}`).join('、'); r.meal = {};
     if (meal) note(r, 'eat', { meal }, `${meal}食べた`);
@@ -2206,7 +2209,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (wallWanted()) o.push({ id: 'stonedrop:beach', action: 'stonedrop', label: `石をドットの家の近くの浜の石置き場に運ぶ（いま${village.wall.pile}個）`, ...(r.holding === 'stone' ? {} : { ready: false, needs: '石を持っていること' }) });
       if (!r.holding) o.push({ id: 'float:sea', action: 'float', label: '沖で仰向けに浮かぶ' }, { id: 'groom:sea', action: 'groom', label: '水面で毛づくろいする' });
       // (its body: to eat at one of the places it knows, or a rest on the water — when, is its own to judge)
-      if (!r.holding) for (const id of (r.body?.known.length ? r.body.known : (bestPatch(r), r.body?.known ?? []))) { const p = patchById(id); if (p) o.push({ id: `eat:${p.id}`, action: 'eat', label: `${patchName(p.id)}に潜って食べる（${Math.round(Math.hypot(p.x - r.pos.x, p.z - r.pos.z))}m）`, targetId: p.id, ...(full(r) > 85 ? { ready: false, needs: 'おなかがすいていること（いまはいっぱいで食べる気にならない）' } : {}) }); }
+      if (!r.holding) for (const id of eatAtAll(r)) { const p = patchById(id); if (p) o.push({ id: `eat:${p.id}`, action: 'eat', label: `${patchName(p.id)}に潜って食べる（${Math.round(Math.hypot(p.x - r.pos.x, p.z - r.pos.z))}m）`, targetId: p.id, ...(full(r) > 85 ? { ready: false, needs: 'おなかがすいていること（いまはいっぱいで食べる気にならない）' } : {}) }); }
       if (dayK(localHour(clockMs)) > 0.3) o.push({ id: 'nap:sea', action: 'nap', label: '浮かんでひと眠りする' });
       o.push({ id: 'wander:beach', action: 'wander', label: '浜を歩いて探す' });
       return o;
@@ -3979,7 +3982,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       return ['way', v.set(x, G(x, z) + (r.wet ? 0 : 0.3), z)];
     }
     if (tk?.kind === 'fire') return ['fire', v.set(PIT.x, PIT.y + 0.3, PIT.z)];
-    if (tk?.kind === 'review' && tk.data) return ['work', v.copy(tk.data)];
+    if ((tk?.kind === 'review' || tk?.kind === 'after') && tk.data) return ['work', v.copy(tk.data)];
     if (tk?.kind === 'admire') { const fx = Math.sin(r.head), fz = Math.cos(r.head); return ['hands', v.set(r.pos.x + fx * 0.35, r.pos.y + 0.6, r.pos.z + fz * 0.35)]; }
     if (WORK.has(r.act)) { const fx = Math.sin(r.head), fz = Math.cos(r.head); return ['hands', v.set(r.pos.x + fx * 0.6, r.pos.y + 0.15, r.pos.z + fz * 0.6)]; }
     // idle: now and then, a look at one of the others close by (for a few seconds), then back to its own thoughts
@@ -4413,7 +4416,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (tk.kind === 'fire') { atFire.add(r.id); let d = Math.atan2(PIT.x - r.pos.x, PIT.z - r.pos.z) - r.head; d = Math.atan2(Math.sin(d), Math.cos(d)); r.head += d * Math.min(1, dt * 2); }
       if (typeof tk.data?.face === 'number') { let d = tk.data.face - r.head; d = Math.atan2(Math.sin(d), Math.cos(d)); r.head += d * Math.min(1, dt * 2.5); }   // (at the bench by the raft: turned to it)
       if (tk.kind === 'photo' && tk.data?.ob) { let d = Math.atan2(tk.data.ob.x - r.pos.x, tk.data.ob.z - r.pos.z) - r.head; d = Math.atan2(Math.sin(d), Math.cos(d)); r.head += d * Math.min(1, dt * 2.5); }
-      if (tk.kind === 'review' && tk.data) { let d = Math.atan2(tk.data.x - r.pos.x, tk.data.z - r.pos.z) - r.head; d = Math.atan2(Math.sin(d), Math.cos(d)); r.head += d * Math.min(1, dt * 1.5); }
+      if ((tk.kind === 'review' || tk.kind === 'after') && tk.data) { let d = Math.atan2(tk.data.x - r.pos.x, tk.data.z - r.pos.z) - r.head; d = Math.atan2(Math.sin(d), Math.cos(d)); r.head += d * Math.min(1, dt * 1.5); }
       if (tk.kind === 'watch' || tk.kind === 'look') { let d = Math.atan2(-r.pos.x + (r.sp.home[0] - 60), -r.pos.z + (r.sp.home[1] + 80)) - r.head; d = Math.atan2(Math.sin(d), Math.cos(d)); r.head += d * Math.min(1, dt); }
       tk.t += dt * (tk.act === 'work' ? wearSlow(r) : 1);   // (worn joints: work goes slower)
       if (tk.kind === 'husk-beat' && tk.data?.engaged) {
@@ -4463,7 +4466,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           }
         }
       }
-      if (tk.t > tk.dur) { acting?.before(r, tk); done(r, tk, fast); report(r, tk, tk.failed ?? 'done', tk.data?.detail); }
+      if (tk.t > tk.dur) { acting?.before(r, tk); done(r, tk, fast); report(r, tk, tk.failed ?? 'done', tk.data?.detail); const q = filmLife?.after(r, tk, fast); if (q) r.task = task('after', [r.pos.x, r.pos.z], r.wet ? 'float' : 'look', q.dur, { arrived: true, wet: r.wet, data: { ...q.at, of: q.of, patch: q.patch } }); }
     }
     placeY(r);
   }
