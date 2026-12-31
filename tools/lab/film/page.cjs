@@ -25,6 +25,9 @@ async function open(o) {
   await p.goto(`${origin}/?debug&film=1&tier=high&scale=1${o.wx ? `&wx=${o.wx}` : ''}${o.q || ''}#planet`, { waitUntil: 'load' }); await quiet();
   for (let k = 0; !(await p.evaluate('!!window.seaglass?.renderer')); k++) { if (k > 400) throw Error('no page: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); } await p.evaluate(mapsToo);
   for (let k = 0; !(await p.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))")); k++) { if (k > 2000) throw Error('no island: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); }
+  // (the fish are kept round the drone, and Kamemaru stops for one he sees: until the film's first frame he sees none, or the hours before would hang on
+  //  where the lens stood as the page was opened, and every change of lens or story would make another day)
+  await p.evaluate(() => { const T = window.seaglass.cur.T, own = T.nearFish; T.nearFish = () => null; window.__fish = () => { T.nearFish = own; window.__fish = null; }; });
   await p.evaluate(inPage, { seed: o.seed ?? 1, text: o.text !== false, fast: process.env.FAST === '1' });
   // (files, shaders and the ground come in over some frames: until all of it is there)
   for (let k = 0, n = 0; k < 600 && n < 5; k++) { n = (await p.evaluate(async () => { const s = window.seaglass; for (let k = 0; k < 4; k++) await __guard.step(50); const m = s.models2?.(), A = s.cur.residents.acting; return !m?.files.length || (!m.waiting && (!A || A.settled) && (!s.groundReady || s.groundReady() > 6)); })) ? n + 1 : 0; await quiet(); }
@@ -68,6 +71,7 @@ function inPage({ seed, text, fast }) {
       s.sky2?.reset(); return out; },   // (its weather eased by the page's own seconds, of which there were few: taken as it is now)
     /** One frame of the film: its second half painted if asked. Returns what is on it. */
     async frame(paint) {
+      window.__fish?.();
       for (let k = 0; k < 2; k++) { G.paint = (!!paint && k === 1) || (G.words && performance.now() + 1000 / 24 - lookedAt >= 1000); await G.step(1000 / 24); G.paint = false; fades(); if (k === 0) await null; }
       const c = s.camera, L = s.film.lens, on = L.on(), st = s.film.story?.(), last = st?.log.at(-1), T = st?.lead?.(), cuts = L.stats.cuts, cut = cuts !== done; done = cuts;
       return { clock: jst(s.clock.ms), eye: c.position.toArray().map(r2), q: c.quaternion.toArray().map((v) => Math.round(v * 1e6) / 1e6), fov: r2(c.fov), shot: on?.shot.id ?? '', size: on?.shot.size ?? '', of: on?.shot.who ?? '', sky: !!s.fleet.bridge, thread: T?.id ?? '', phase: T?.phase ?? '', due: r2(Math.min(9999, T?.due ?? -1)), ...(cut ? { cut: last ?? 1 } : {}), who: R().list.map(doing) };

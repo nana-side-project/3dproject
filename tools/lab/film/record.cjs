@@ -2,6 +2,7 @@
 //   node tools/lab/film/record.cjs plan  <pieces.json> <id> [out]        nothing painted: a row for each frame (12 a second): pose, shot, thread, who does what
 //   node tools/lab/film/record.cjs paint <pieces.json> <id> [out] [a-b]  frames a to b (all) to jpg; those there already are left; each held against the plan's row
 //   node tools/lab/film/record.cjs still <pieces.json> <id> [out] [a-b]  the same, one every EVERY (2) s
+//   node tools/lab/film/record.cjs look  <pieces.json> <id> [out]        plan and still in one run: the rows, and a picture every EVERY s
 //   node tools/lab/film/record.cjs movie <out.mp4> <dir> [dir …]         the frames of one piece after another, the hour small for 4 s as each begins
 //   node tools/lab/film/record.cjs days  <out dir> <seed> [seed …]       the life alone over a day (AT … TO, START), who begins what: to look for pieces in
 // A piece: { id, start: new|mature, at (ISO, the new island's first moment), seed, from (ISO: the life alone until then), warm (s of frames
@@ -18,9 +19,11 @@ async function begin(P, maps, sky = false, o = {}) {
 const end = async (g) => { const e = await g.errors(); console.log(e.length ? 'ERRORS: ' + e.join(' | ').slice(0, 2000) : 'no errors'); await g.close(); process.exit(e.length ? 1 : 0); };
 
 const todo = {
-  async plan(file, id, out = path.join('check-results/film', id)) {
-    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS); fs.mkdirSync(out, { recursive: true }); const g = await begin(P, 0); console.log(`begun ${secs(t0)} s`); const rows = [];
-    for (let n = 0; n < N; n += 60) rows.push(...await g.p.evaluate(async (m) => { const l = []; for (let k = 0; k < m; k++) l.push(await __film.frame(false)); return l; }, Math.min(60, N - n)));
+  look: (file, id, out) => todo.plan(file, id, out, Math.round((+E.EVERY || 2) * FPS)),
+  async plan(file, id, out = path.join('check-results/film', id), every = 0) {
+    const P = piece(file, id), t0 = Date.now(), N = Math.round(P.secs * FPS); fs.mkdirSync(out, { recursive: true }); const g = await begin(P, every ? 1 : 0, !!every); console.log(`begun ${secs(t0)} s`); const rows = [];
+    for (let n = 0; every && n < N; n++) { rows.push(await g.p.evaluate((q) => __film.frame(q), n % every === 0)); if (n % every === 0) await g.p.screenshot({ path: path.join(out, `${n5(n)}.jpg`), type: 'jpeg', quality: +(E.QUALITY || 90) }); }
+    for (let n = 0; !every && n < N; n += 60) rows.push(...await g.p.evaluate(async (m) => { const l = []; for (let k = 0; k < m; k++) l.push(await __film.frame(false)); return l; }, Math.min(60, N - n)));
     fs.writeFileSync(path.join(out, 'plan.jsonl'), rows.map((r, n) => JSON.stringify({ n, ...r })).join('\n') + '\n'); const life = await g.p.evaluate('__film.life()'), told = await g.p.evaluate('__film.told'); fs.writeFileSync(path.join(out, 'end.json'), JSON.stringify({ life, told: told.slice(-300) }, null, 1));
     rows.forEach((r, n) => { if (r.cut) console.log(`${(n / FPS).toFixed(1).padStart(6)} s ${r.clock.slice(11, 19)} ${r.size.padEnd(6)} ${r.of.padEnd(7)} ${r.thread} ${r.phase} | ${r.cut.why ?? ''} ${r.cut.join ?? ''}`); }); console.log(`${N} frames, ${secs(t0)} s`); await end(g);
   },
@@ -56,5 +59,5 @@ const todo = {
     process.exit(0);
   },
 };
-if (!todo[what]) { console.log('plan | paint | still | movie | days: see the head of this file'); process.exit(2); }
+if (!todo[what]) { console.log('plan | paint | still | look | movie | days: see the head of this file'); process.exit(2); }
 todo[what](...a).catch((e) => { console.log('stopped:', (e.stack || e.message).slice(0, 1500)); process.exit(1); });
