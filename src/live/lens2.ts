@@ -148,7 +148,7 @@ const face: Maker = { sizes: ['face'], *find(s, f) {
     yield; const wish = { x: e.at.x + Math.sin(a) * d, y: e.at.y + up, z: e.at.z + Math.cos(a) * d }, p = T.stand(wish, 0.18); if (!p || Math.abs(p.y - wish.y) > (W.water || r.wet ? 0.75 : 0.3) || same(f, s, p, e.at)) { no('no room'); continue; }
     const k = dist(p, e.at), on = facing(p); if (on > (back ? 56 : 62) || k > 1.85) { no('turned away'); continue; } const fov = lensFor(H, k, goes ? 0.5 : 0.6); if (fov > 38) { no('lens'); continue; }
     // (right way up: what is up for the head is up in the picture. One afloat on its back is so only from the side of its feet)
-    const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < (back ? -0.15 : 0.35)) { no('upside down'); continue; }
+    const l = dist(p, q), n = { x: (q.x - p.x) / l, y: (q.y - p.y) / l, z: (q.z - p.z) / l }, cu = { x: -n.x * n.y, y: 1 - n.y * n.y, z: -n.z * n.y }, right = (up0.x * cu.x + up0.y * cu.y + up0.z * cu.z) / (Math.hypot(cu.x, cu.y, cu.z) || 1); if (right < 0.35) { no('upside down'); continue; }
     let h = 0, lost = 0; for (const m of [0, 1, -1]) { const g = { x: e.at.x + side.x * m, y: e.at.y, z: e.at.z + side.z * m }, v = T.hid(p, g, 0.12); if (v > 1 || T.self(p, g, isHead, 0.1)) lost++; else h = Math.max(h, v); } if (lost) { no('face hid'); continue; }
     if (ahead.some((v) => { const b = T.stand({ x: p.x + v.x, y: p.y + v.y, z: p.z + v.z }, 0.18); return !b || Math.abs(b.y - p.y - v.y) > 0.4 || T.hid(b, { x: e.at.x + v.x, y: e.at.y + v.y, z: e.at.z + v.z }) > 1; })) { no('way shut'); continue; }
     C.push({ ...p, a, fov, score: 0.42 + 0.3 * (on < 14 ? 0.75 : 1 - smooth(34, 62, on)) + 0.16 * light(f, a) - 0.25 * h - (back ? 0 : 0.3) * Math.abs(p.y - e.at.y - 0.02) - 0.4 * Math.max(0, e.at.y - p.y - 0.1) - 0.1 * smooth(1.1, 1.7, k) - (back ? 0.1 : 0.15) * (1 - smooth(0.35, 0.8, right)) });
@@ -218,12 +218,13 @@ const hands: Maker = { sizes: ['hands'], *find(s, f): Generator<undefined | 'wai
     if (heads(V2) > 0.08 && r.id !== 'kame') { const h0 = heads(V2); b.at = [0, 0.38]; const V3 = yield* T.view(b, m, 30); if (heads(V3) < h0) V2 = V3; else b.at = [0, 0.02]; }
     // (its own belly or head is not to be the picture; nor the back of what it carries; the thing it works on belongs in it)
     const D = dist(eye, m), bulk = share(V2, (v) => BULK.test(v.part ?? '')), head = heads(V2), seen = stuff().some((k) => dist(k.c, m) < 0.6 && !T.self(eye, k.c, (q) => q === k || notHand(q), 0.05));
-    b.score += (seen ? 0.12 : 0) - 0.7 * smooth(0.3, 0.65, bulk) - 1.1 * smooth(0.07, 0.32, r.id === 'kame' ? 0 : head) - 1.4 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.what !== 'leaf' && v.at < 0.7 * D) - leafy(share(V2, (v) => v.what === 'leaf' && v.at < 0.7 * D)) - 0.6 * share(V2, (v) => v.what === 'land' && v.at < 0.45 * D);
-    (globalThis as any).trace?.push({ a: p2(turn(c.a, h0)), D: p2(D), up: p2(eye.y - m.y), n: c.n, bulk: p2(bulk), head: p2(head), seen, s: p2(b.score), pic: V2.map((v) => v.part ? (HEADS.test(v.part) ? 'H' : BULK.test(v.part) ? 'B' : v.part === 'thing' ? 'T' : 'o') : v.what === 'leaf' ? 'f' : v.what[0]).map((q, i) => i % 5 === 4 ? q + ' ' : q).join('') });
+    b.score += (seen ? 0.12 : stuff().length ? -0.3 : small && !back ? -0.5 : -0.1) - 0.7 * smooth(0.3, 0.65, bulk) - 1.1 * smooth(0.07, 0.32, r.id === 'kame' ? 0 : head) - 1.4 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.what !== 'leaf' && v.at < 0.7 * D) - leafy(share(V2, (v) => v.what === 'leaf' && v.at < 0.7 * D)) - 0.6 * share(V2, (v) => v.what === 'land' && v.at < 0.45 * D);
     if (!best || b.score > best.score) best = b;
   }
-  if (!best) return null; const B = best; let gone = 0; B.aim = middle; if (goes) along(B, f, r, W, { x: B.eye.x - r.pos.x, y: B.eye.y - r.pos.y, z: B.eye.z - r.pos.z });
-  B.ok = () => { const n = middle(); if (!n || (goes ? !!f.who(r.id)?.task?.arrived : dist(n, was) > 0.5)) return false; T.see(); gone = show(B.eye) ? 0 : gone + 1; return gone < 3; }; return B;
+  if (!best) return null; const B = best; let gone = 0, bare = 0; const held = stuff().some((k) => dist(k.c, m) < 0.6); B.aim = middle; if (goes) along(B, f, r, W, { x: B.eye.x - r.pos.x, y: B.eye.y - r.pos.y, z: B.eye.z - r.pos.z });
+  B.ok = () => { const n = middle(); if (!n || (goes ? !!f.who(r.id)?.task?.arrived : dist(n, was) > 0.5)) return false; T.see(); gone = show(B.eye) ? 0 : gone + 1;
+    // (what they had is laid down or set: the hands alone are no picture; and one that goes is not seen from behind)
+    bare = held && !stuff().some((k) => dist(k.c, n) < 0.7) ? bare + 1 : 0; const h = goes && f.eye(r.id); return gone < 3 && bare < 4 && (!h || Math.cos(turn(Math.atan2(h.dir.x, h.dir.z), way(B.eye, n))) > 0.15); }; return B;
 } };
 const HEADS = /^J(Head|Top|Eye|Dot|Antenna)/, BULK = /^J(Body|Chest|Head|Top|Hip|Waist|Neck|Thigh|Tail|Arm)/;
 
@@ -269,17 +270,15 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
     if (share(by2, (v) => (v.what === 'leaf' || v.what === 'thing') && v.at < 0.9 * c.d) > 0.17) { no('leaves about it'); continue; }
     const clean = share(V2, (v) => v.what !== 'land' && v.what !== 'sky' && v.what !== 'sea' && v.at < 0.6 * c.d), wall = share(V2, (v) => v.what === 'thing' && v.at < 1.1 * c.d), sky = share(V2, (v) => v.what === 'sky'), water = share(V2, (v) => v.what === 'sea');
     b.score += 0.3 * share(by2, (v) => v.what === 'land' || v.what === 'sea' || v.what === 'sky') + 0.1 * smooth(0, 0.12, water) + 0.08 * smooth(0.03, 0.2, sky) - 1.6 * clean - 0.8 * wall - (share(V2, (v) => v.what === 'land' && v.at < 0.25 * c.d) * 0.4);
-    (globalThis as any).trace?.push({ d: c.d, a: c.a, up: p2(c.y - y), s0: p2(c.score), s: p2(b.score), clean: p2(clean), wall: p2(wall), sky: p2(sky), water: p2(water), by: by2.map((v) => v.what[0]+v.at.toFixed(0)).join(' ') });
     if (!best || b.score > best.score) best = b;
   }
-  (globalThis as any).trace?.push({ C: C.length, best: best && p2(best.score) }); if (!best) return null; const B = best;
+  if (!best) return null; const B = best;
   // (the lens rests on the place; when it is there and goes on from it, it is followed as far as it is in sight)
   B.aim = () => { const w = r && f.who(r.id)?.pos, b = w && { x: w.x, y: w.y + tall * 0.55, z: w.z }; return b && far(b, q) < 6 ? b : q; };
   B.ok = () => T.hid(B.eye, q, 0.6, 0.3) <= 0.5; return B;
 } };
 /** Whether p is out in the open: no crown right over or beside the lens. */
 const open = (_f: FilmWorld, W: World2, p: V) => !W.over || [0, 1, 2, 3].every((k) => { const x = p.x + Math.sin(k * Math.PI / 2) * 3, z = p.z + Math.cos(k * Math.PI / 2) * 3; return W.over!(x, z) - 0.5 < W.h(x, z) + 1.5; });
-const p2 = (v: number) => +v.toFixed(2);
 export const BODIES: readonly Maker[] = [figure, face, hands, seen, place];
 
 interface Held { shot: Shot; work: ReturnType<Maker['find']> | null; stand: Stand | null; asked: number }
