@@ -17,7 +17,7 @@ import { Stage2, type Ask as Ask2 } from './live/scene2';
 import { makeLens, BODIES } from './live/lens2';
 import { boxesOf } from './live/drawn';
 import { makeSky, SKY as SKY_MAKERS } from './live/sky2';
-import { BRIDGE_S, FAR_M, poseOf as poseOf2, skyShot, type FilmWorld, type V as V2 } from './live/shots';
+import { FAR_M, poseOf as poseOf2, skyShot, type FilmWorld, type V as V2 } from './live/shots';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, HERE_M, type PlaceId } from './live/fixed';
 import { sightNow, calmOf, dayStart, ROUND_S, type SightId } from './live/sights';
 import { filmFrame, holdUnseen } from './eco/unseen';
@@ -415,15 +415,11 @@ function filmLens(own: boolean) {
   if (hyp(p.x - filmSeen.x, p.z - filmSeen.z) > 15) cur?.shore?.update?.(p, ({ low: 50, lite: 60, medium: 70, high: 85, ultra: 100 } as const)[seaTier], camToday().position); filmSeen.x = p.x; filmSeen.z = p.z;
   if (cur && cur !== filmSeen.of && cur.residents) { filmSeen.of = cur; filmSeen.fires = quietly(() => quietIds(() => makeFar2(cur!.group))); } if (cur === filmSeen.of) filmSeen.fires?.update(camera, innerHeight);
 }
-/** The drone to the one a picture is of, for a lens at `eye`; far from the last lens, through the sky (no chance is drawn for how long). */
-function filmGo(who: string | undefined, eye: V2, straight: boolean): boolean {
-  const r = filmWorld.who(who) ?? watch.r ?? cur?.residents?.list[0]; if (!r || !cur?.T) return false;
-  const p = subjPose(r); if (!p) return false;
-  if (!straight && watch.r && (fleet.bridge || hyp(eye.x - camera.position.x, eye.z - camera.position.z) > FAR_M)) {
-    if (!fleet.bridge) { fleet.bridge = { to: r, until: performance.now() + BRIDGE_S * 1000, sky: skyPose(camera.position, eye, cur.T), dest: { x: eye.x, z: eye.z } }; fleetPlace(fleet.bridge.sky); } else { fleet.bridge.to = r; fleet.bridge.dest = { x: eye.x, z: eye.z }; }
-    cur.shore?.repack?.(new THREE.Vector3(eye.x, eye.y, eye.z)); return true;
-  }
-  if (r !== watch.r || fleet.bridge || hyp(p.x - drone.pos.x, p.z - drone.pos.z) > FAR_M) fleetCutNow(r, p); return false;
+/** The drone to the one a picture is of. Straight, however far the lens is from the last one: `filmLens` lays the plants out in the cut's own
+ *  frame. True: far (counted). */
+function filmGo(who: string | undefined, eye: V2): boolean {
+  const r = filmWorld.who(who) ?? watch.r ?? cur?.residents?.list[0]; if (!r || !cur?.T) return false; const p = subjPose(r); if (!p) return false;
+  if (r !== watch.r || fleet.bridge || hyp(p.x - drone.pos.x, p.z - drone.pos.z) > FAR_M) fleetCutNow(r, p); return hyp(eye.x - camera.position.x, eye.z - camera.position.z) > FAR_M;
 }
 /** Today's camera, on whatever it is that the world's own life may hang (never the picture's). */
 const camToday = () => (cam2?.on ? cam2.was : camera);

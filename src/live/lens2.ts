@@ -224,11 +224,13 @@ const hands: Maker = { sizes: ['hands'], *find(s, f): Generator<undefined | 'wai
     if (heads(V2) > 0.08 && r.id !== 'kame') { const h0 = heads(V2); b.at = [0, 0.38]; const V3 = yield* T.view(b, m, 30); if (heads(V3) < h0) V2 = V3; else b.at = [0, 0.02]; }
     // (its own belly or head is not to be the picture; nor the back of what it carries; the thing it works on belongs in it)
     const D = dist(eye, m), bulk = share(V2, (v) => BULK.test(v.part ?? '')), head = heads(V2), seen = stuff().some((k) => dist(k.c, m) < 0.6 && !T.self(eye, k.c, (q) => q === k || notHand(q), 0.05));
-    b.score += (seen ? 0.12 : stuff().length ? -0.3 : small && !back ? -0.5 : -0.1) - 0.7 * smooth(0.3, 0.65, bulk) - 0.8 * smooth(0.07, 0.36, r.id === 'kame' ? 0 : head) - 1.4 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.what !== 'leaf' && v.at < 0.7 * D) - leafy(share(V2, (v) => v.what === 'leaf' && v.at < 0.7 * D)) - 0.6 * share(V2, (v) => v.what === 'land' && v.at < 0.45 * D);
+    b.score += (seen ? 0.12 : stuff().length ? -0.3 : small && !back ? -0.5 : -0.1) - 0.7 * smooth(0.3, 0.65, bulk) - 1.3 * smooth(0.06, 0.3, r.id === 'kame' ? 0 : head) - 1.4 * share(V2, (v) => v.what !== 'own' && v.what !== 'land' && v.what !== 'leaf' && v.at < 0.7 * D) - leafy(share(V2, (v) => v.what === 'leaf' && v.at < 0.7 * D)) - 0.6 * share(V2, (v) => v.what === 'land' && v.at < 0.45 * D);
     if (!best || b.score > best.score) { best = b; off = less(c, p0); }
   }
   if (!best) return null; const B = best; if (goes) Object.assign(B.eye, plus(r.pos, off)); let gone = 0, bare = 0; const held = stuff().some((k) => dist(k.c, m) < 0.6); B.aim = middle; if (goes) along(B, f, r, W, off);
-  B.ok = () => { const n = middle(); if (!n || (goes ? !!f.who(r.id)?.task?.arrived : dist(n, was) > 0.5)) return false; T.see(); gone = show(B.eye) ? 0 : gone + 1;
+  // (its head has come down over them, between them and the lens)
+  const bowed = (n: V) => { const h = r.id !== 'kame' && !back ? f.eye(r.id) : null; return !!h && dist(B.eye, h.at) < dist(B.eye, n) + 0.1 && apart(B.eye, n, h.at) < 0.2; };
+  B.ok = () => { const n = middle(); if (!n || (goes ? !!f.who(r.id)?.task?.arrived : dist(n, was) > 0.5)) return false; T.see(); gone = show(B.eye) && !bowed(n) ? 0 : gone + 1;
     // (what they had is laid down or set: the hands alone are no picture; and it is not seen from behind)
     bare = held && !stuff().some((k) => dist(k.c, n) < 0.7) ? bare + 1 : 0; const h = !back && f.eye(r.id); return gone < 3 && bare < 2 && (!h || Math.cos(turn(Math.atan2(h.dir.x, h.dir.z), way(B.eye, n))) > (goes ? 0.15 : -0.1)); }; return B;
 } };
@@ -255,12 +257,16 @@ const seen: Maker = { sizes: ['seen'], *find(s, f) {
   B.ok = () => { T.see(); const w = Math.atan2(q.x - p.x, q.z - p.z); return dist(p, q) > 0.4 && T.hid(p, q, near ? 0.2 : 0.8) <= 0.5 && !T.own.some((k) => { const d = dist(k.c, p); return !(work && /^J(Hand|Fore)|^thing/.test(k.what)) && d < 4 && d > 0.05 && Math.cos(turn(Math.atan2(k.c.x - p.x, k.c.z - p.z), w)) > Math.cos(B.fov * Math.PI / 360 * 1.5); }); }; return B;
 } };
 
+/** A way as far as q, if q is on it. */
+function upTo(P: [number, number][], q: V): [number, number][] {
+  for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, l = dx * dx + dz * dz || 1, k = clamp(((q.x - ax) * dx + (q.z - az) * dz) / l, 0, 1); if (Math.hypot(ax + dx * k - q.x, az + dz * k - q.z) < 0.5) return [...P.slice(0, i), [q.x, q.z]]; } return P;
+}
 /** The space it will enter: from a way off, so that a small figure comes into it and is read against sand, sea or sky. On open
  *  ground from further, with a long lens. */
 const place: Maker = { sizes: ['place'], *find(s, f) {
   const W = f.world(), c = s.ahead ?? s.about; if (!W || !c) return null; const r = f.who(s.who), sea = f.sea(c.x, c.z), g = W.h(c.x, c.z), y = Math.max(g, r?.wet ? sea : g), tall = r?.id === 'rakko' || r?.id === 'kame' ? 0.65 : 1.15, q = { x: c.x, y: y + tall * 0.55, z: c.z };
   // (where it comes in from: a few metres back along its way)
-  const P: [number, number][] = r?.path?.pts?.length && s.ahead ? [[r.pos.x, r.pos.z], ...r.path.pts] : r ? [[r.pos.x, r.pos.z], [q.x, q.z]] : []; let m = 5, by: V | null = null; for (let i = P.length - 1; i > 0 && !by; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= m) { const k = m / l, x = P[i][0] + (P[i - 1][0] - P[i][0]) * k, z = P[i][1] + (P[i - 1][1] - P[i][1]) * k; by = { x, y: W.h(x, z) + tall * 0.55, z }; } m -= l; }
+  const P: [number, number][] = r?.path?.pts?.length && s.ahead ? upTo([[r.pos.x, r.pos.z], ...r.path.pts], q) : r ? [[r.pos.x, r.pos.z], [q.x, q.z]] : []; let m = 5, by: V | null = null; for (let i = P.length - 1; i > 0 && !by; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= m) { const k = m / l, x = P[i][0] + (P[i - 1][0] - P[i][0]) * k, z = P[i][1] + (P[i - 1][1] - P[i][1]) * k; by = { x, y: W.h(x, z) + tall * 0.55, z }; } m -= l; }
   const from = by ? way(by, q) : null, C: (Lazy & { d: number })[] = [], T = new About(f, W, q, 42, r?.id, false); yield;
   for (const [d, part] of [[10.5, 0.16], [13, 0.145], [16, 0.13], [22, 0.12], [30, 0.1], [40, 0.09], [58, 0.075], [80, 0.065]]) for (let n = 0; n < 24; n++) for (const up of d > 35 ? [1.6, 4] : d < 15 ? [0.9, 1.7, 2.8] : [1.3, 2.6, 4.5]) {
     yield; const a = (n + (d % 4) / 4) / 24 * TAU, wish = { x: q.x + Math.sin(a) * d, y: y + up, z: q.z + Math.cos(a) * d }, p = T.stand(wish, 1, 1.1); if (!p || p.y > y + 8 + d * 0.06) { no('no room'); continue; }
@@ -296,7 +302,7 @@ export interface Lens2 extends Lens {
 /** How far the subject may stray from where it is held before the lens moves after it (share of the picture's height), and how fast it then turns (rad/s). */
 const REST: Partial<Record<Size, number>> = { face: 0.07, hands: 0.1, figure: 0.06, place: 0.1 }, SLOW = 0.052;
 export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Lens2 {
-  const held = new Map<string, Held>(), stats = { cuts: 0, bridges: 0, searches: 0, none: 0 }; let t = 0, okT = 0, air: { shot: Shot; stand: Stand; age: number; lost: number; q: V | null; moves: boolean } | null = null;
+  const held = new Map<string, Held>(), stats = { cuts: 0, far: 0, searches: 0, none: 0 }; let t = 0, okT = 0, air: { shot: Shot; stand: Stand; age: number; lost: number; q: V | null; moves: boolean } | null = null;
   const f: FilmWorld = Object.create(world, { airing: { value: () => (air ? { size: air.shot.size, who: air.shot.who, eye: world.lens() } : null) } });
   const begin = (h: Held) => { const m = makers.find((q) => q.sizes.includes(h.shot.size) && (!q.mine || q.mine(h.shot))); h.work = m ? m.find(h.shot, f) : null; h.stand = null; h.asked = t; };
   /** Found while another picture was on the air, and now too like the one that is. */
@@ -312,7 +318,7 @@ export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Le
     take(id) {
       const h = held.get(id), s = h?.stand; if (!h || h.work || !s || s.score < GOOD || !s.ok()) return false; if (like(h)) { begin(h); return false; }
       const was = air?.shot; air = { shot: h.shot, stand: s, age: 0, lost: 0, q: null, moves: false }; stats.cuts++;
-      if (go(h.shot.who, s.eye, skyShot(h.shot) || skyShot(was))) stats.bridges++; return true;
+      if (go(h.shot.who, s.eye) && !skyShot(h.shot) && !skyShot(was)) stats.far++; return true;
     },
     look(dt, budget = 0.5) {
       // (what is held of one on its way goes along with it, off the air as on it)

@@ -11,8 +11,8 @@
 //  The DRONE goes along: a resident is drawn only within 160 m of it. A shot with a `who` brings it to that one; one with
 //    none leaves it where it is, with the one last followed. The lens itself may stand anywhere: shore and plants are packed
 //    round it.
-//  A FAR cut (lens to lens over FAR_M) goes through the sky for BRIDGE_S, while the plants there are made ready: counted in
-//    `stats.bridges`. To and from the pictures of the island, the sea and the sky (`skyShot`) it is straight.
+//  A FAR cut (lens to lens over FAR_M) is straight too: the plants there are laid out in its own frame. Counted in `stats.far`, but not
+//    those to and from the pictures of the island, the sea and the sky (`skyShot`).
 //  Nothing here draws chance or is read by the life. The storyteller reads the residents as they are; never what is drawn
 //    ahead of its time (`task.data.prey`), never Math.random.
 import type { Shot2, World2 } from './cam2';
@@ -58,13 +58,13 @@ export const GOOD = 0.3;
 export interface Maker { sizes: readonly Size[]; /** Only some of the asks of its sizes (sky2.ts: the wishes' own); none: all of them. */ mine?(s: Shot): boolean; find(s: Shot, w: FilmWorld): Generator<undefined | 'wait', Stand | null> }
 
 export type Answer = { state: 'looking' } | { state: 'none' } | { state: 'good'; score: number };
-export interface OnAir { shot: Shot; /** s on the air (the sky before it not counted) */ age: number; /** s since it was last good */ lost: number }
+export interface OnAir { shot: Shot; /** s on the air */ age: number; /** s since it was last good */ lost: number }
 export interface Lens {
   want(shots: readonly Shot[]): void;
   answer(id: string): Answer;
   take(id: string): boolean;
   on(): OnAir | null;
-  readonly stats: { cuts: number; bridges: number; searches: number; none: number };
+  readonly stats: { cuts: number; far: number; searches: number; none: number };
 }
 
 /** What the lens and the pictures of the island see of the world: main.ts has the one there is. Only read. */
@@ -88,10 +88,10 @@ export interface FilmWorld {
 /** What the island, the sea and the sky have to show now (sky2.ts); the storyteller gives it its moment, a join. */
 export interface Wish { id: string; size: Size; about?: V; /** 0..1 */ weight: number; min: number; max: number }
 export interface Sky { wishes(): readonly Wish[]; /** one has been on the air */ shown(id: string): void }
-/** Brings the drone to `who` (none: it stays) for a lens at `eye`; straight: with no sky between. True: through the sky. */
-export type Go = (who: string | undefined, eye: V, straight: boolean) => boolean;
+/** Brings the drone to `who` (none: it stays) for a lens at `eye`. True: far from where the lens was. */
+export type Go = (who: string | undefined, eye: V) => boolean;
 
-export const FAR_M = NEAR_M, BRIDGE_S = 3.5;
+export const FAR_M = NEAR_M;
 
 /** The picture of a stand looking at q. */
 export function poseOf(s: Stand, q: V): Shot2 {
@@ -101,7 +101,7 @@ export function poseOf(s: Stand, q: V): Shot2 {
 
 /** A lens with a good place for everything `good` says (headless: a story told with no picture). */
 export function blindLens(good: (s: Shot) => boolean = () => true): Lens & { step(dt: number): void } {
-  let asks = new Map<string, Shot>(), now: OnAir | null = null; const stats = { cuts: 0, bridges: 0, searches: 0, none: 0 };
+  let asks = new Map<string, Shot>(), now: OnAir | null = null; const stats = { cuts: 0, far: 0, searches: 0, none: 0 };
   return {
     stats, on: () => now, want(l) { asks = new Map(l.map((s) => [s.id, s])); }, step(dt) { if (now) now.age += dt; },
     answer(id) { const s = asks.get(id); return s ? (good(s) ? { state: 'good', score: 1 } : { state: 'none' }) : { state: 'looking' }; },

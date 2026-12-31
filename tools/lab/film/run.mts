@@ -32,7 +32,7 @@ const world: any = {
   air: () => { const q: any = islandWeather(w.now()); return { cloud: q?.cloud ?? 0.3, rain: q?.rain ?? 0, moon: 0 }; },
   sun: sunNow, sea: (x: number, z: number) => waterTopAt(x, z), drone: () => drone, lens: () => eyeAt, home: () => { const h = R.places().hut; return h ? { x: h.x, y: T.h(h.x, h.z), z: h.z } : null; }, isle: () => ({ x: loc.land.center?.[0] ?? 0, z: loc.land.center?.[1] ?? 0, r: loc.land.half * 1.55 }),
 };
-const far = { n: 0 }, go = (id: string | undefined, eye: any, straight: boolean) => { const p = who(id)?.pos, d = Math.hypot(eye.x - eyeAt.x, eye.z - eyeAt.z); if (p) Object.assign(drone, { x: p.x, y: p.y + 2, z: p.z }); Object.assign(eyeAt, eye); if (straight || d < 60) return false; far.n++; return true; };
+const go = (id: string | undefined, eye: any) => { const p = who(id)?.pos, d = Math.hypot(eye.x - eyeAt.x, eye.z - eyeAt.z); if (p) Object.assign(drone, { x: p.x, y: p.y + 2, z: p.z }); Object.assign(eyeAt, eye); return d >= 60; };
 const blind = E.LENS === 'blind' ? blindLens() : null, lens: any = blind ?? makeLens(world, [...SKY, ...BODIES], go), on = E.STORY !== '0';
 let line = '', lineT = -1e9, t = 0; const speaking = () => { const s = R.list.find((r: any) => r.saying), k = s ? s.id + s.saying : ''; if (k !== line) { line = k; lineT = t; } return !!s && t - lineT < 4 + 0.12 * s.saying.length; };
 const S = makeStory({ residents: () => R, watched: () => null, watch: () => {}, speaking, film: { lens, sky: makeSky(world), world } }), events: any[] = [];
