@@ -25,15 +25,16 @@ async function open(o) {
   await p.goto(`${origin}/?debug&film=1&tier=high&scale=1${o.wx ? `&wx=${o.wx}` : ''}${o.q || ''}#planet`, { waitUntil: 'load' }); await quiet();
   for (let k = 0; !(await p.evaluate('!!window.seaglass?.renderer')); k++) { if (k > 400) throw Error('no page: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); } await p.evaluate(mapsToo);
   for (let k = 0; !(await p.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))")); k++) { if (k > 2000) throw Error('no island: ' + [...errs].join(' | ')); await p.evaluate('__guard.step(50)'); await quiet(); }
-  // (the fish are kept round the drone, and Kamemaru stops for one he sees: until the film's first frame he sees none, or the hours before would hang on
-  //  where the lens stood as the page was opened, and every change of lens or story would make another day)
-  await p.evaluate(() => { const T = window.seaglass.cur.T, own = T.nearFish; T.nearFish = () => null; window.__fish = () => { T.nearFish = own; window.__fish = null; }; });
+  // (the life before the film's first frame is not to hang on where a lens stood then, or every change of lens or story would make another day: none of them
+  //  is posed near one from the seed on (__far); Kamemaru, who stops for a fish he sees near the drone, sees none; and Rakko, who dives between the coral
+  //  heads, finds them where they are only as they are drawn, near the drone: there are none for him)
+  await p.evaluate(() => { const T = window.seaglass.cur.T, own = T.nearFish, top = T.top; T.nearFish = () => null; T.top = (x, z) => (window.__far ? -1e9 : top.call(T, x, z)); const R = window.seaglass.cur.residents, up = R.update, off = window.seaglass.drone.pos.clone().set(0, 9e4, 9e4); window.__far = false; R.update = (dt, ms, cam, eyes) => up.call(R, dt, ms, window.__far ? off : cam, window.__far ? [off] : eyes); window.__fish = () => { T.nearFish = own; T.top = top; R.update = up; window.__fish = null; }; });
   await p.evaluate(inPage, { seed: o.seed ?? 1, text: o.text !== false, fast: process.env.FAST === '1' });
   // (files, shaders and the ground come in over some frames: until all of it is there)
   for (let k = 0, n = 0; k < 600 && n < 5; k++) { n = (await p.evaluate(async () => { const s = window.seaglass; for (let k = 0; k < 4; k++) await __guard.step(50); const m = s.models2?.(), A = s.cur.residents.acting; return !m?.files.length || (!m.waiting && (!A || A.settled) && (!s.groundReady || s.groundReady() > 6)); })) ? n + 1 : 0; await quiet(); }
   await p.evaluate(() => document.fonts.ready);
   // (however many frames that took, the piece is begun at the same moment of the island's: OPEN_S after the first)
-  await p.evaluate(async ([to, seed]) => { const s = window.seaglass; while (s.clock.ms < to - 1) await __guard.step(Math.min(50, to - s.clock.ms)); s.cur.residents.filmChance?.seed(seed); }, [start.sim + OPEN_S * 1000, o.seed ?? 1]); await quiet();
+  await p.evaluate(async ([to, seed]) => { const s = window.seaglass; window.__far = true; while (s.clock.ms < to - 1) await __guard.step(Math.min(50, to - s.clock.ms)); s.cur.residents.filmChance?.seed(seed); }, [start.sim + OPEN_S * 1000, o.seed ?? 1]); await quiet();
   return { p, errs, quiet, close, errors: async () => { for (const e of await p.evaluate(() => __guard.errors)) errs.add(e); return [...errs]; } };
 }
 
