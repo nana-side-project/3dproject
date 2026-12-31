@@ -76,11 +76,13 @@ void main(){
     float leafy = smoothstep(0.18, 0.62, t.r);
     n = normalize(n - vec3(sl.x, 0.0, sl.y) * 0.9 + vec3(0.0, 0.12, 0.0)); { float s = dot(n, V); n = normalize(n + V * max(0.30 - s, 0.0)); }   // (a tuft seen from its edge is still leaves with light on them, no bright rim)
     vec3 A = vCol * mix(vec3(1.0), vec3(1.14, 1.10, 0.88), smoothstep(0.6, 0.95, t.g) * 0.5) * (0.22 + 1.8 * t.r * t.r + 0.3 * t.r) * L2_LEAF; A += vec3(0.085, 0.10, 0.055) * smoothstep(0.62, 0.88, t.r) * smoothstep(0.35, 0.8, lump);
-    A *= 1.0 + vec3(0.9, 1.0, 1.7) * vFar * uNight * 1.1 * smoothstep(0.45, 1.0, top) * lump;   // (the moon lies on the tops: at night the wood was one black slab)
     float deep = mix(0.30, 1.0, lump) * mix(0.28, 1.0, top);
     float g = l2Gold();   // (the sun low: it comes through the upper leaves of each crown as through the made trees', and the hollows between stay cool and dark, or the forest is one brown lawn)
     c = airLit2(A * mix(vec3(1.0), mix(vec3(0.72, 0.86, 0.98), vec3(0.96, 1.16, 0.94), smoothstep(0.15, 0.75, deep)), g), n, vWp, 0.5 + 1.5 * g * smoothstep(0.25, 0.8, deep), veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
     c = l2Sheen(c, n, vWp, 0.6, 0.14, veil * leafy * deep, deep);
+    // (by moon and stars its green is half gone, as the made trees' before it is (models2-mat.ts); and what the moon lays on the upper
+    //  leaves has the moon's own colour, not theirs: as much as there is moon, and none where the made trees still stand)
+    if (uNight > 0.0) { vec3 q = l2Lin(c); q = mix(q, vec3(dot(q, vec3(0.3, 0.55, 0.15))), 0.4 * uNight); q += (uL2Moon * (0.065 * (0.3 + 0.7 * max(dot(n, uAirMoon), 0.0))) + uL2Fill * 0.045) * (vFar * smoothstep(0.35, 1.0, top) * lump * lump * leafy); c = l2Enc(q); }
   }
   gl_FragColor = vec4(fogIt(c, vWp), mix(1.0, cover, uA2C));
 }`;
