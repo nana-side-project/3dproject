@@ -396,6 +396,12 @@ export function hearthSolids(at: { x: number; y: number; z: number }, rot: numbe
 export function wallSolids(stones: readonly { x: number; y: number; z: number }[]): Solid[] {
   const out: Solid[] = []; for (const q of stones) { const o = out.find((s) => Math.hypot(s.x - q.x, s.z - q.z) < 0.2); if (o) { o.y0 = Math.min(o.y0, q.y - 0.3); o.y1 = Math.max(o.y1, q.y + 0.24); } else out.push({ kind: 'post', x: q.x, z: q.z, r: 0.34, y0: q.y - 0.3, y1: q.y + 0.24 }); } return out;
 }
+/** The raft's place (07), one pose tried at a time: with the bench beside it in the picture (residents.ts, the bench by the raft; `work`: where
+ *  one stands at it), if that is nearly as good a picture as the raft alone. Else the raft alone, the lens clear of the bench and of whoever works there. */
+export function* placingRaft2(t: { x: number; y: number; z: number; r: number }, w: World2, bench: { x: number; z: number } | null, work: Work2 | null): Generator<undefined, Placed2 | null> {
+  const both = bench && Math.hypot(bench.x - t.x, bench.z - t.z) < 9.5 ? yield* placing2(t, w, 0.9, [bench], work, undefined, true) : null, one = yield* placing2(t, w, 0.9, [], work, undefined, true);
+  return both && (!one || both.score > one.score - 1) ? both : one;
+}
 /** Where someone works for minutes on end within that picture, and which way the face looks then: seen from the front, or not at all. */
 export interface Work2 { x: number; z: number; head: number }
 /** Another pose and lens for a place's camera (with look 2, the house's: 06): so far off that the whole of `t` (r wide, tall high)
@@ -406,20 +412,22 @@ export interface Work2 { x: number; z: number; head: number }
 export type Placed2 = Pose & { fov: number; score: number; parts?: Record<string, number> };
 export function placeFixed2(...q: Parameters<typeof placing2>): Placed2 | null { const g = placing2(...q); for (;;) { const s = g.next(); if (s.done) return s.value; } }
 /** The same, one pose tried at a time. */
-const RAFT = [[4.6, 46], [5.4, 44], [6.4, 42]] as const;
+const RAFT = [[4.6, 46], [5.4, 44], [6.4, 42]] as const, RAFT_BENCH = [...RAFT, [7.6, 44]] as const;
 export function* placing2(t: { x: number; y: number; z: number; r: number }, w: World2, tall: number, aims: readonly { x: number; z: number }[] = [], work: Work2 | null = null, all?: Placed2[], low = false): Generator<undefined, Placed2 | null> {
   const land = new Land(w, t.x, t.z); land.fresh(0); let best: Placed2 | null = null;
   const near: Solid[] = []; w.solids?.each(t.x, t.z, 22, (s) => { near.push(s); }); const own = (s: Solid) => s.kind === 'house', rest = near.filter((s) => !own(s));
   const n = aims.length, cx = (t.x * 1.6 + aims.reduce((s, q) => s + q.x, 0)) / (1.6 + n), cz = (t.z * 1.6 + aims.reduce((s, q) => s + q.z, 0)) / (1.6 + n), lit: Ground = { h: (i, j) => land.h(i, j), over: (i, j) => land.over(i, j) };
-  for (const [d, fov] of low ? RAFT : [[10, 50], [12, 46], [14.5, 42], [17, 40]] as const) for (let k = 0; k < 36; k++) for (const up of low ? [1.15, 1.5, 2] : [1.8, 2.8, 4.2, 5.6, 6.6]) {
+  for (const [d, fov] of low ? (n ? RAFT_BENCH : RAFT) : [[10, 50], [12, 46], [14.5, 42], [17, 40]] as const) for (let k = 0; k < 36; k++) for (const up of low ? [1.15, 1.5, 2] : [1.8, 2.8, 4.2, 5.6, 6.6]) {
     const a = k / 36 * TAU, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, y = Math.max(t.y + up, w.h(x, z) + (low ? 0.9 : 1.4));
     if (low ? w.h(x, z) < 0.15 || !!land.bush(x, y, z, [], true) || land.about(x, z, 1.4).some((s) => s.y1 - s.y0 < 2.5 && y < s.y1 + 0.3 && Math.hypot(s.x - x, s.z - z) < s.r + 0.6) : w.over && inLeaves(w, x, y, z)) continue;
+    if (low && work && Math.hypot(work.x - x, work.z - z) < 2.6) continue;   // (not where someone works, whose back would be all there is)
     if (near.some((s) => y > s.y0 - 0.3 && y < s.y1 + 0.3 && Math.hypot(s.x - x, s.z - z) < s.r + 0.8)) continue;
     const ly = t.y + (low ? 0.75 : tall * 0.42), dx = cx - x, dz = cz - z, yaw = Math.atan2(dx, dz), pitch = Math.atan2(ly - y, d), th = Math.tan(fov * Math.PI / 360), tw = th * 16 / 9, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const across = (q: { x: number; z: number }) => { const e = q.x - x, g = q.z - z; return Math.abs((-cy * e + sy * g) / Math.max(0.5, sy * e + cy * g)) / tw; }, to = Math.hypot(t.x - x, t.z - z);
-    if (to < t.r + 3 || across(t) + t.r / to / tw > 0.96 || (ly + tall * 0.6 - y) / to - Math.tan(pitch) > th * 0.96 || aims.some((q) => across(q) > 0.92)) continue;
+    if (to < t.r + 3 || across(t) + t.r / to / tw > 0.96 || (ly + tall * 0.6 - y) / to - Math.tan(pitch) > th * 0.96 || aims.some((q) => across(q) > (low ? 0.8 : 0.92)) || (low && n && (to > 8 || aims.some((q) => Math.atan2(y - w.h(q.x, q.z), Math.hypot(q.x - x, q.z - z)) + pitch > fov * Math.PI / 360)))) continue;   // (the bench down to its feet, the raft not a line far off)
     let hid = 0, bushy = 0; const about = land.about(x, z, 17);
     for (const [u, v] of low ? [[0, 0.35], [0, 0.12], [-t.r * 0.45, 0.15], [t.r * 0.45, 0.15], [-t.r * 0.9, 0.2], [t.r * 0.9, 0.2]] : [[0, tall * 0.95], [0, tall * 0.45], [-t.r * 0.8, tall * 0.4], [t.r * 0.8, tall * 0.4]]) { const X = t.x - cy * u, Z = t.z + sy * u, Y = t.y + v; if (rest.some((s) => s.kind === 'trunk' && through(x, y, z, X, Y, Z, s, t.r))) hid += 0.6; for (const s of about) if (through(x, y, z, X, Y, Z, !low ? s : s.y1 - s.y0 > 2.5 ? { ...s, r: 0.25 } : { ...s, r: s.r + 0.1, y1: s.y1 + 0.3 }, low ? 0.3 : t.r)) bushy += low ? 0.9 : 0.35; }
+    if (low) for (const v of [-0.6, 0, 0.6]) { const X = t.x - cy * v, Z = t.z + sy * v, Y = t.y + 0.25; if (rest.some((s) => s.kind === 'bench' && through(x, y, z, X, Y, Z, s, 0.3)) || (work && through(x, y, z, X, Y, Z, { x: work.x, z: work.z, r: 0.35, y0: t.y - 0.5, y1: t.y + 1.3 }, 0.3))) hid += 0.5; }   // (the raft behind the bench beside it, or behind whoever works there)
     for (const q of aims) { const Y = w.h(q.x, q.z) + 0.6; if (near.some((s) => (own(s) || s.kind === 'trunk') && through(x, y, z, q.x, Y, q.z, s, 0.6))) hid += 1.2; for (const s of about) if (through(x, y, z, q.x, Y, q.z, s, 0.4)) bushy += 0.4; }
     let sea = 0, sky = 0, close = 0, n50 = 0; const side = [0, 0];
     for (const u of COLS) for (const v of ROWS) {
@@ -435,7 +443,7 @@ export function* placing2(t: { x: number; y: number; z: number; r: number }, w: 
     const S = [side[0] / 12, side[1] / 12], frame = Math.min(1, Math.max(S[0], S[1]) * 1.5) * (1 - Math.min(1, Math.min(S[0], S[1]) * 3));
     // (the raft before the sea, not beside it: past it the ground is soon under water)
     let back = 0; if (low) for (const u of [-1.2, 0, 1.2]) for (const q of [7, 11, 16]) if (land.h(t.x - cy * u + (t.x - x) / to * q, t.z + sy * u + (t.z - z) / to * q) < -0.05) back += 1 / 9;
-    const score = 1.6 * back + (low ? 2.8 * Math.min(1, sea / n50 / 0.24) : 1.4 * Math.min(1, sea / n50 / 0.1)) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(low ? 4 : 2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d + face + 0.6 * frame - Math.min(0.8, bars);
+    const score = 1.6 * back + (low ? 2.8 * Math.min(1, sea / n50 / 0.24) : 1.4 * Math.min(1, sea / n50 / 0.1)) + 1.2 * Math.min(1, sky / n50 / 0.28) - 2 * smooth(0.1, 0.4, close / n50) - hid - Math.min(low ? 4 : 2, bushy) - 0.18 * Math.max(0, up - 2.8) - 0.02 * d - (low && n ? 0.35 * Math.max(0, to - 5) : 0) + face + 0.6 * frame - Math.min(0.8, bars);
     yield;
     const got: Placed2 = { parts: all && { sea: sea / n50, sky: sky / n50, close: close / n50, hid, bushy, face, frame, bars }, x, y, z, ang: a, off: 0, el: 0, dist: d, lx: cx, ly, lz: cz, fov, score }; all?.push(got);
     if (!best || score > best.score + 1e-9) best = got;

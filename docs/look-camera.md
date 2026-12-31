@@ -78,6 +78,8 @@ A pose of its own too (`placing2(…, low)`): 4.6 to 6.4 m off, 1.15 to 2 m up, 
 
 The place is chosen knowing the ferns and broad leaves of the forest's edge (`T.lowPlants`), which are drawn only near a camera and are in no list of plants: chosen before they were there, one stood before the raft. Whatever still hides the raft's length is left out of the picture (`ghostAsk`).
 
+**Dot's bench beside the raft** (residents.ts, `beachBench`) comes when the raft is begun, 4 to 12 m off it. Chosen without it, the lens stood 1.2 and 1.9 m from where Dot works at it, at two of five places tried. So the place is searched again when it stands (`placingRaft2`): the bench and the raft in one picture, Dot's face to the lens, if that is nearly as good a picture as the raft alone; else the raft alone, the lens at least 2.6 m from whoever works at the bench, and neither bench nor worker before the raft. Dot at work there is then in his own camera's picture. By night nobody works there.
+
 ## The shore from the sea: tried, and left out
 
 A short look at the shore from the water makes one of the best pictures of the island. As the beginning of a scene it does not serve: from 12 to 27 m out, the search found a view with the scene's own person in it at only 2 of 53 places round the shore (trees, corals, shallow water), so it would hardly ever come; from further off the picture names somebody who is not in it. It wants a camera of its own in the programme (05, the sea: MULTICAM.md), not the rig.
@@ -98,7 +100,7 @@ A far cut through the sky took the whole far shadow square in one frame. Now it 
 
 ## Camera 06 (the house)
 
-With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 07 to 09 stand as before.
+With look 2 it has a pose and a lens of its own (`placeFixed2`), weighed as a picture: sea and sky, a tree at the side, no row of thin posts before the lens, the lens low (under about 3 m) and, if someone at the bench is in it, from the front. On the check's island that is from the north-east, 17 m off: the house in the middle, the big tree at the right, sky over the wood. It is looked for 0.3 ms a frame, again when the house has grown, and changes only while it is off the air. Until then today's pose is used. The pose kept in the browser is today's, unchanged. Cameras 08 and 09 stand as before.
 
 **In to the one at work.** When someone works with its hands near the house, the whole is shown for 6 s and then the picture goes in to that one's own view, if it shows the face, until the shot or the work ends. A rest of its hands of up to 12 s, or a step aside, is no end. The programme, the number and the length of the shot stay as they are. The way in is to the best place for it as it works now. So it is whenever a resident's camera comes on the air: not where it stood while it only went by.
 

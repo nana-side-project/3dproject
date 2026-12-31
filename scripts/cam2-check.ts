@@ -16,9 +16,10 @@
 //   P one that dives and comes up: one cut down and one up, none for a bob; at once right when it comes on the air
 //   Q a screw pine's blades hanging across its face, clear of the cylinder the plant is left out by: from another side
 //   R the raft on the beach: low and near, the sea behind it, no tree or bush before it
+//   S the bench beside the raft: both in the picture, the lens on neither
 //   J a low roof before the lens, a stone wall by the feet: the picture from another side, nothing of either across the resident
 // Usage: npx tsx --import ./scripts/node-assets.mjs scripts/cam2-check.ts
-import { Camera2, FLOOR, hearthSolids, HOLD, placing2, SURFACE, turn, wallSolids, Wet2, type World2 } from '../src/live/cam2';
+import { Camera2, FLOOR, hearthSolids, HOLD, placing2, placingRaft2, SURFACE, turn, wallSolids, Wet2, type World2 } from '../src/live/cam2';
 import { REST2, Stage2, type Ask } from '../src/live/scene2';
 import type { Solid, Who } from '../src/live/fleet';
 import { leafCells, leafVeil } from '../src/ocean/hanging';
@@ -90,6 +91,10 @@ const swimmer = (y = -1.8, head = 0) => ({ ...who(head), id: 'kame', pos: { x: 0
   const from = (g: any) => leafVeil(cells, [plant], { x: Math.sin(g.a) * g.d, y: 1 + g.up, z: Math.cos(g.a) * g.d }, eye); want('Q a blade across its face: from another side', from(free) > 0.3 && from(f) < 0.1 && f.parts.face > 0.5 && leafVeil(cells, [], eye, plant) === 0, `${(from(free) * 100).toFixed(0)} % of the face hidden before, ${(from(f) * 100).toFixed(0)} % now; ${(turn(f.a, a) * deg).toFixed(0)}° round`); }
 { const beach = (x: number) => (x > 0 ? Math.max(-3, 0.9 - x * 0.12) : Math.min(2.4, 0.9 - x * 0.08)), wood: any[] = []; for (let k = 0; k < 14; k++) wood.push({ x: -7 - (k % 3), z: k * 2.2 - 15, y0: 1, y1: 8, r: 2 }); wood.push({ x: 1.5, z: 3, y0: 0.5, y1: 1.9, r: 0.9 }); const w = world({ h: beach, plants: () => [wood], over: (x) => (x < -5 ? 8 : -1e9) }), t = { x: 1, y: beach(1), z: 0, r: 0.9 };
   let e: any, q: any; const g = placing2(t, w, 0.9, [], null, undefined, true); while (!(e = g.next()).done); q = e.value; const d = q && Math.hypot(q.x - t.x, q.z - t.z), h = q && placing2(t, w, 0.9, [], null, undefined, true); let same: any; if (h) while (!(same = h.next()).done);
-  want('R the raft: low and near, the sea behind it', !!q && d > 3.9 && d < 6.6 && q.y - t.y < 2.2 && beach(q.x) > 0.1 && q.lx - q.x > 0.4 * d && JSON.stringify(same.value) === JSON.stringify(q), q && `${d.toFixed(1)} m off, ${(q.y - t.y).toFixed(2)} m up`); }
+  want('R the raft: low and near, the sea behind it', !!q && d > 3.9 && d < 6.6 && q.y - t.y < 2.2 && beach(q.x) > 0.1 && q.lx - q.x > 0.4 * d && JSON.stringify(same.value) === JSON.stringify(q), q && `${d.toFixed(1)} m off, ${(q.y - t.y).toFixed(2)} m up`);
+  // (Dot's bench beside it, right where the lens stood, and Dot at work there with his face to the land: both in the picture, neither before the raft, his face to us or from the side; too far off for one picture: the raft alone)
+  const all = (g: any) => { let o: any; while (!(o = g.next()).done); return o.value; }, near2 = { x: q.x, z: q.z }, far2 = { x: q.x - 14, z: q.z }, wb = (b: any) => ({ ...w, solids: { each: (x: number, z: number, rad: number, f: any) => { if (Math.hypot(b.x - x, b.z - z) < rad + 0.17) f({ kind: 'bench', x: b.x, z: b.z, r: 0.17, y0: beach(b.x) - 0.2, y1: beach(b.x) + 0.5 }); } } }), at = { x: near2.x + 0.6, z: near2.z, head: -Math.PI / 2 }, p = all(placingRaft2(t, wb(near2), near2, at)), alone = all(placingRaft2(t, wb(far2), far2, { x: far2.x + 0.6, z: far2.z, head: -Math.PI / 2 }));
+  const off = (o: any, c: any) => Math.abs(turn(Math.atan2(o.x - c.x, o.z - c.z), Math.atan2(c.lx - c.x, c.lz - c.z))) * deg, wide = p && Math.atan(Math.tan(p.fov / 2 / deg) * 16 / 9) * deg;
+  want('S the bench beside the raft: both in the picture, the lens on neither', !!p && off(near2, p) < wide && off(t, p) < wide && Math.hypot(p.x - at.x, p.z - at.z) >= 2.6 && Math.hypot(p.x - near2.x, p.z - near2.z) > 2 && !!alone && Math.hypot(alone.lx - t.x, alone.lz - t.z) < 0.01, p && `the bench ${off(near2, p).toFixed(0)}° and the raft ${off(t, p).toFixed(0)}° from the middle of ${wide.toFixed(0)}°, ${Math.hypot(p.x - near2.x, p.z - near2.z).toFixed(1)} m from the bench`); }
 want('no chance drawn by any of it', drawn === 0, drawn);
 console.log(bad ? `FAIL (${bad})` : 'all ok'); process.exit(bad ? 1 : 0);

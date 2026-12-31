@@ -11,7 +11,7 @@ import { camFor, poseFor, sightOf, skyPose, lineClear, headOf, NEAR_M, OFF as CA
 import { HEAD_TOP, OVER_HEAD } from './live/bubble';
 import { quietly, spend } from './render/model-file';
 import { HW, HD, EAVE, stepsBefore } from './robots/house';
-import { Camera2, openView, placeFixed2, placing2, type Placed2, houseSolids, hearthSolids, wallSolids, stackSolids, Wet2, type World2, type Shot2 } from './live/cam2';
+import { Camera2, openView, placeFixed2, placing2, placingRaft2, type Placed2, houseSolids, hearthSolids, wallSolids, stackSolids, Wet2, type World2, type Shot2 } from './live/cam2';
 import { Stage2, type Ask as Ask2 } from './live/scene2';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, HERE_M, type PlaceId } from './live/fixed';
 import { sightNow, calmOf, dayStart, ROUND_S, type SightId } from './live/sights';
@@ -319,7 +319,9 @@ function cam2Put() {
   if (p) put(cam2!.house, 'house', `${islandEpoch()} ${cam2Built.n} ${p.x} ${p.z}`, (w) => { const m = cam2Aim({ x: p.lx, z: p.lz }); return placing2(m.t, w, m.tall, m.aims, m.work); });
   // (the small plants stand only about where the camera is or goes: looked for once more when they are there, on the way through the sky or while it is on the air, for the next time)
   const go = fleet.bridge?.dest ?? drone.pos, H7 = cam2!.raft; if (b && hyp(go.x - b.lx, go.z - b.lz) < 40) { if (!H7.near) { H7.near = true; H7.key = ''; } } else if (b && hyp(go.x - b.lx, go.z - b.lz) > 80) H7.near = false;
-  if (b) put(H7, 'beach', `${islandEpoch()} ${b.lx.toFixed(1)} ${b.lz.toFixed(1)}`, (w) => { const low = cur!.T.lowPlants?.(b.lx, b.lz, 11) ?? []; return placing2({ x: b.lx, y: cur!.T.h(b.lx, b.lz), z: b.lz, r: 0.9 }, { ...w, plants: () => [...(w.plants?.() ?? []), low] }, 0.9, [], null, undefined, true); });   // (low: the ferns and broad leaves of the forest's edge, which are drawn only near a camera: one stood before the raft)
+  // (and once more when Dot's bench stands beside it: it was chosen over the bench's very place)
+  const R = cur?.residents as any, B = b && R?.village?.beachBench, bench = B ? { x: B.at[0] as number, z: B.at[1] as number, face: B.face as number } : null;
+  if (b) put(H7, 'beach', `${islandEpoch()} ${b.lx.toFixed(1)} ${b.lz.toFixed(1)} ${bench ? `${bench.x} ${bench.z}` : ''}`, (w) => { const low = cur!.T.lowPlants?.(b.lx, b.lz, 11) ?? []; const at = bench && R.shoreHost.stand(bench); return placingRaft2({ x: b.lx, y: cur!.T.h(b.lx, b.lz), z: b.lz, r: 0.9 }, { ...w, plants: () => [...(w.plants?.() ?? []), low] }, bench, at && { x: at[0], z: at[1], head: bench.face }); });   // (low: the ferns and broad leaves of the forest's edge, which are drawn only near a camera: one stood before the raft)
 }
 const CUT_IN = 6, PAUSE = 12, cam2Sway = (s: Shot2, t: number): Shot2 => ({ ...s, yaw: s.yaw + Math.sin(t * 0.45) * 0.0025, pitch: s.pitch + Math.sin(t * 0.6) * 0.003 });   // (s a place is seen whole; a hand's unrest)
 /** Who works with its hands at the place that p shows (once arrived, and near it): the one the programme has in mind first. */
