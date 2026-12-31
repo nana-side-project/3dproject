@@ -175,7 +175,7 @@ function* passing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait', 
     b.score -= 1.2 * share(V2, (v) => v.what !== 'land' && v.what !== 'sky' && v.what !== 'sea' && v.what !== 'own' && v.at < 0.7 * k.d) + 0.5 * share(V2, (v) => v.what === 'land' && v.at < 0.3 * k.d) + 1.2 * hung(W, b, q, 0.2).all; if ([P[0], c, P[5]].some((k) => (W.veil?.(eye, head(k)) ?? 0) > 0.1)) { no('leaves before it'); continue; } if (!best || b.score > best.score) best = b;
   }
   if (!best) return null; const B = best, start = { ...r.pos }; let lost = 0; calm(B, f, r, tall * 0.55, 0.35);
-  B.ok = () => { const w = f.who(r.id), n = w && f.eye(w.id), on = airs(f, B); if (!w || !n || w.wet || (!on && (!going(w) || far(w.pos, start) > 1.6))) return false; const D = far(w.pos, B.eye); T.see(); lost = T.hid(B.eye, n.at, 0.15) > 0.3 ? lost + 1 : 0; return lost < 2 && girth(r, tall) / (2 * D * Math.tan(B.fov * Math.PI / 360)) < 0.95 && D < Math.max(9, 2.2 * far(c, B.eye)); };
+  B.ok = () => { const w = f.who(r.id), n = w && f.eye(w.id), on = airs(f, B); if (!w || !n || w.wet || (!on && (!going(w) || far(w.pos, start) > 1.6))) return false; const D = far(w.pos, B.eye); T.see(); lost = T.hid(B.eye, n.at, 0.15) > 0.3 ? lost + 1 : 0; return lost < 2 && girth(r, tall) / (2 * D * Math.tan(B.fov * Math.PI / 360)) < 0.95 && (D < 1.6 * far(c, B.eye) || Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > -0.3); };   // (looked after for a few steps, not till it is gone)
   return B;
 }
 /** Makes b one that stands and turns with r on its way: with neither its steps nor its turns in the picture, a little room before it. up: what of it is in the middle; on: how far before it (m). */
@@ -410,7 +410,7 @@ const REST: Partial<Record<Size, number>> = { face: 0.07, hands: 0.1, figure: 0.
 export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Lens2 {
   const held = new Map<string, Held>(), stats = { cuts: 0, far: 0, searches: 0, none: 0 }; let t = 0, okT = 0, air: { shot: Shot; stand: Stand; age: number; lost: number; q: V | null; moves: boolean } | null = null;
   const were: { who?: string; size: Size; a: number; t: number }[] = [];
-  const f: FilmWorld = Object.create(world, { past: { value: (who?: string) => were.filter((k) => k.who === who).map((k) => ({ size: k.size, a: k.a, age: t - k.t })) }, airing: { value: () => (air ? { size: air.shot.size, who: air.shot.who, eye: world.lens() } : null) } });
+  const f: FilmWorld = Object.create(world, { past: { value: (who?: string) => were.filter((k) => k.who === who).map((k) => ({ size: k.size, a: k.a, age: t - k.t })) }, airing: { value: () => (air ? { size: air.shot.size, who: air.shot.who, eye: air.stand.rig ? world.lens() : air.stand.eye } : null) } });
   const begin = (h: Held) => { const m = makers.find((q) => q.sizes.includes(h.shot.size) && (!q.mine || q.mine(h.shot))); h.work = m ? m.find(h.shot, f) : null; h.stand = null; h.asked = t; };
   /** Found while another picture was on the air, and now too like the one that is. */
   const like = (h: Held) => !!h.stand && !h.stand.rig && !!air && air.shot.id !== h.shot.id && (h.shot.size === 'place' || h.shot.size === 'figure' || h.shot.size === 'face' || h.shot.size === 'hands') && (() => { const q = h.stand!.aim(); return !!q && same(f, h.shot, h.stand!.eye, q, 0.52); })();
