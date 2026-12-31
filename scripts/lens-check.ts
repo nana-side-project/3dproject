@@ -4,6 +4,7 @@
 //   hands     from where a hand is in sight, not from behind the belly; at rest with nothing in them: none
 //   seen      from beside the eye, along the gaze, with nothing of the body in it
 //   place     from 15 m and more, both ends of the body in sight past the bushes
+//   on its way  found, held and taken of one that walks
 //   apart     two pictures of one body running are not alike
 //   cost      steps, sight lines and points a frame; and no draw of chance
 // Usage: npx tsx scripts/lens-check.ts
@@ -41,5 +42,11 @@ bushes = Array.from({ length: 40 }, (_, i) => ({ x: Math.sin(i * 2.4) * (6 + i %
 const past = (b: any, p: V) => { const k = -(p.x * (b.x - p.x) + p.z * (b.z - p.z)) / (p.x * p.x + p.z * p.z), y = p.y + (1.3 - p.y) * k; return k > 0 && k < 1 && y < b.y1 && Math.hypot(p.x - p.x * k - b.x, p.z - p.z * k - b.z) < b.r; };
 row(!!s && Math.hypot(s.eye.x, s.eye.z) > 14 && !bushes.some((b) => past(b, s!.eye)), `place: ${s && `${Math.hypot(s.eye.x, s.eye.z).toFixed(0)} m off, lens ${s.fov.toFixed(0)}°`}`); bushes = []; dot.task.arrived = true;
 stand(); ask('face'); lens.take('face'); const a = lens.stand()!.eye; s = ask('hands', {}, true); const v = (p: V) => Math.atan2(p.x, p.z - 0.3); row(!!s && Math.abs(v(a) - v(s.eye)) > 0.3, `apart: face from ${deg(v(a) * 57.3)}, then hands from ${s && deg(v(s.eye) * 57.3)}`);
+// (it walks along the shore, half a metre a second: found, held for three seconds and taken, the lens still as near and before it)
+for (const size of ['face', 'hands'] as const) {
+  lens = makeLens(world, BODIES, () => false); Object.assign(dot, { act: 'carry', holding: 'wood' }); Object.assign(dot.task, { x: 0, z: 14, arrived: false }); let z = -14; const go = (n: number) => { for (let i = 0; i < n; i++) { stand(0, z += 0.5 / 30); boxes.push(cube(0, 1.45, z + 0.32, 0.5, 0.06, 0.06, 'thing')); t += 1 / 30; lens.look(1 / 30, 1e9); } }; go(1);
+  const q: Shot = { id: 'way' + size, size, who: 'dot', min: 1, max: 9, until: 'time' }; lens.want([q]); let n = 0; for (; lens.answer(q.id).state === 'looking' && n < 300; n++) go(1); go(90); const ok = lens.answer(q.id).state === 'good' && lens.take(q.id), e = lens.stand()?.eye;
+  row(ok && !!e && e.z > eyeAt.z && D(e, eyeAt) < 1.9, `${size} of one on its way: held ${(n / 30).toFixed(1)} s and three more, ${e && `${D(e, eyeAt).toFixed(2)} m off, ${(e.z - eyeAt.z).toFixed(2)} before it`}`);
+} Object.assign(dot, { act: 'work', holding: null }); Object.assign(dot.task, { x: 0, z: 0, arrived: true });
 row(most.lines <= STEPS * 24 && most.points < 6000, `cost: ${STEPS} steps a frame, at most ${most.lines} sight lines and ${most.points} points looked at`);
 console.log(fail ? `${fail} FAIL` : 'PASS'); process.exit(fail ? 1 : 0);
