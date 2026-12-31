@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mat, U } from './common';
 import { AIRLIT2, look2Mat, look2Own, quietIds } from './light2';
 import { LOOK2 } from './look';
+import { FILM } from '../live/film';
 import { SWELL, seaTop, topScene, seaHeight, rain } from '../ocean/air';
 import { oceanScene } from '../ocean/scenery';
 import { spray } from '../ocean/splash';
@@ -115,7 +116,7 @@ void main(){
   vec3 sky = l2Sky(vec3(0.0, 1.0, 0.0)) + uL2Fill * 0.8; float vis = 1.0;
   #if L2_SH > 1
   { vec3 b = (uL2M[1] * vec4(vWp + vec3(g.x, 0.1, g.y) * vec3(0.8, 1.0, 0.8), 1.0)).xyz; vec2 eb = abs(b.xy * 2.0 - 1.0); float wb = (1.0 - smoothstep(0.86, 0.97, max(eb.x, eb.y))) * uL2T.z;
-    b.x = l2FarX(b.x); vec2 ta = l2FarT() * 0.8;
+    b.x = l2FarX(b.x);${FILM ? ' b.z = min(b.z, 1.0);' : ''} vec2 ta = l2FarT() * 0.8;   // (?film=1, high over a low sun's sea: further down than the light looks there is nothing in its way — light2.ts has the same)
     vis = mix(1.0, (textureLod(uL2Map, vec3(b.xy + ta, b.z), 0.0) + textureLod(uL2Map, vec3(b.xy - ta, b.z), 0.0) + textureLod(uL2Map, vec3(b.xy + ta * vec2(1.0, -1.0), b.z), 0.0) + textureLod(uL2Map, vec3(b.xy + ta * vec2(-1.0, 1.0), b.z), 0.0)) * 0.25, wb); }
   #endif
   vec3 key = Lc * (0.05 + 0.9 * L.y) * vis, E = key + sky * 0.95 + uL2Fill * 1.4;

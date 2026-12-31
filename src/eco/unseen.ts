@@ -19,12 +19,24 @@ const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Da
 /** After a cut: for ms, nothing is unseen. */
 export function holdUnseen(ms: number) { holdUntil = Math.max(holdUntil, nowMs() + ms); }
 
+// (?film=1: the picture's own lens may stand far from today's camera, which all of this goes by. What is in its frame, or close by
+// it, is in sight as well: main.ts says every frame where it is. None: nothing here is changed)
+let lens: { x: number; y: number; z: number; fx: number; fz: number; half: number } | null = null;
+/** The lens on the air, the way it looks (unit), and half its width (rad); null: none but today's. */
+export function filmFrame(l: typeof lens) { lens = l; }
+/** Whether something of radius r there is in that lens's sight, which reaches so far. */
+export function filmed(x: number, y: number, z: number, reach: number, r = 0) {
+  if (!lens) return false; const dx = x - lens.x, dz = z - lens.z, d = hyp(dx, y - lens.y, dz); if (d - r > reach) return false; if (d - r <= 22) return true;
+  const hd = hyp(dx, dz) || 1; return (dx * lens.fx + dz * lens.fz) / hd > Math.cos(Math.min(3, lens.half + 0.12 + Math.min(0.5, r / hd)));
+}
+
 /** Whether something of radius r at (x, y, z) cannot be seen from the camera looking along (fx, fz):
  *  beyond sight, or not close by and well off to the side or behind — more than 75° off the way it looks
  *  (the widest view, a phone on its side, shows 50° either side; the rest is room for the camera turning). */
 export function unseen(oc: any, x: number, y: number, z: number, cam: { x: number; y: number; z: number }, fx: number, fz: number, r = 0) {
   if (holdUntil > 0 && nowMs() < holdUntil) return false;
   const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, d = hyp(dx, dy, dz);
+  if (lens && filmed(x, y, z, sightRange(oc), r)) return false;
   if (d - r > sightRange(oc)) return true;
   if (d - r <= 22) return false;
   const fl = hyp(fx, fz) || 1, hd = hyp(dx, dz) || 1, along = (dx * fx + dz * fz) / fl;
@@ -41,7 +53,7 @@ export function behind(oc: any, cam: { x: number; z: number }, fx: number, fz: n
   for (let k = 0; k < 40; k++) {
     const spread = 0.35 + k * 0.03, a = back + off + (R() * 2 - 1) * spread, dd = d * (1 + Math.floor(k / 14) * 0.35);
     const x = cam.x + Math.cos(a) * dd, z = cam.z + Math.sin(a) * dd;
-    if (oc.loc.pelagic || T.top(x, z) < -need) return { x, z };
+    if ((oc.loc.pelagic || T.top(x, z) < -need) && !filmed(x, 0, z, 160)) return { x, z };
   }
   return null;
 }

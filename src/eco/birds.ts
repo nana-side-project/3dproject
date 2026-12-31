@@ -18,6 +18,7 @@ import { U } from '../render/common';
 import { swellAt, waterTopAt } from '../ocean/air';
 import { seabirdGeometry, seabirdMaterial, type BirdLook } from '../ocean/seabird';
 import { clamp, R, rr, hyp } from '../core/math';
+import { filmed } from './unseen';
 import type { BirdSpec } from '../data/locations';
 
 export function lookOf(sp: BirdSpec): BirdLook { return { c1: sp.c1, c2: sp.c2, bill: sp.c3, ...(sp.look || {}) } as BirdLook; }
@@ -54,6 +55,7 @@ const AIR_SIGHT = 450;   // (a bird a metre or two across, further than this, is
  *  with the air's reach). */
 export function birdUnseen(p: THREE.Vector3, cam: THREE.Vector3, fx: number, fz: number) {
   const dx = p.x - cam.x, dy = p.y - cam.y, dz = p.z - cam.z, d = hyp(dx, dy, dz);
+  if (filmed(p.x, p.y, p.z, AIR_SIGHT)) return false;
   if (d > AIR_SIGHT) return true;
   if (d <= 22) return false;
   const fl = hyp(fx, fz) || 1, hd = hyp(dx, dz) || 1;

@@ -19,6 +19,7 @@ import { M2ZOOM } from '../render/models2-mat';
 import { models2Views } from '../render/models2';
 import { frustumOf, inView } from './plant-cull';
 import { hash } from '../core/math';
+import { FILM } from '../live/film';
 
 export interface CrownTree { x: number; y: number; z: number; h: number; w: number; g: number }
 /** Metres (through the 60-degree lens) from which a crown may begin to grow in its tree; to which the tree is drawn (forest.ts). */
@@ -78,8 +79,13 @@ void main(){
     vec3 A = vCol * mix(vec3(1.0), vec3(1.14, 1.10, 0.88), smoothstep(0.6, 0.95, t.g) * 0.5) * (0.22 + 1.8 * t.r * t.r + 0.3 * t.r) * L2_LEAF; A += vec3(0.085, 0.10, 0.055) * smoothstep(0.62, 0.88, t.r) * smoothstep(0.35, 0.8, lump);
     float deep = mix(0.30, 1.0, lump) * mix(0.28, 1.0, top);
     float g = l2Gold();   // (the sun low: it comes through the upper leaves of each crown as through the made trees', and the hollows between stay cool and dark, or the forest is one brown lawn)
-    c = airLit2(A * mix(vec3(1.0), mix(vec3(0.72, 0.86, 0.98), vec3(0.96, 1.16, 0.94), smoothstep(0.15, 0.75, deep)), g), n, vWp, 0.5 + 1.5 * g * smoothstep(0.25, 0.8, deep), veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
-    c = l2Sheen(c, n, vWp, 0.6, 0.14, veil * leafy * deep, deep);
+${FILM ? `    // (?film=1, the wood from offshore: under a low sun each crown stands in its neighbours' shade but for its head, and the light no longer
+    //  comes through it — the whole of it glowed one bright green; and here and there a stretch stands higher, or is another green)
+    float wl = vn2(vWp.xz * 0.017 + 3.0), hd = 1.0; { float tn = uL2Dir.y / max(length(uL2Dir.xz), 0.05); hd = mix(1.0, smoothstep(-0.32, 0.32, vK.x - 0.80 + 2.6 * tn + 0.7 * (wl - 0.5) + 0.35 * (fract(vK.w * 9.7) - 0.5)), vFar * (1.0 - uL2Dir.w)); }
+    veil *= hd; A *= mix(vec3(1.0), mix(vec3(0.80, 0.90, 0.96), vec3(1.16, 1.07, 0.92), wl), vFar); deep *= mix(1.0, 0.72 + 0.28 * hd, vFar);
+    c = airLit2(A * mix(vec3(1.0), mix(vec3(0.72, 0.86, 0.98), mix(vec3(0.96, 1.16, 0.94), vec3(1.30, 1.00, 0.72), vFar), smoothstep(0.15, 0.75, deep)), g), n, vWp, 0.5 + 1.5 * g * smoothstep(0.25, 0.8, deep) * (1.0 - vFar), veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
+` : `    c = airLit2(A * mix(vec3(1.0), mix(vec3(0.72, 0.86, 0.98), vec3(0.96, 1.16, 0.94), smoothstep(0.15, 0.75, deep)), g), n, vWp, 0.5 + 1.5 * g * smoothstep(0.25, 0.8, deep), veil * mix(0.30, 1.0, leafy) * smoothstep(0.10, 0.62, deep), deep * mix(0.55, 1.0, leafy));
+`}    c = l2Sheen(c, n, vWp, 0.6, 0.14, veil * leafy * deep, deep);
     // (by moon and stars its green is half gone, as the made trees' before it is (models2-mat.ts); and what the moon lays on the upper
     //  leaves has the moon's own colour, not theirs: as much as there is moon, and none where the made trees still stand)
     if (uNight > 0.0) { vec3 q = l2Lin(c); q = mix(q, vec3(dot(q, vec3(0.3, 0.55, 0.15))), 0.4 * uNight); q += (uL2Moon * (0.065 * (0.3 + 0.7 * max(dot(n, uAirMoon), 0.0))) + uL2Fill * 0.045) * (vFar * smoothstep(0.35, 1.0, top) * lump * lump * leafy); c = l2Enc(q); }

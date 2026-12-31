@@ -5,7 +5,7 @@
 //  follows it, and the public look 2 lives by its weights. It is used here as it is, for a figure (now, or where it will be).
 import { Land, Search, aim, openView, turn, type Shot2, type World2 } from './cam2';
 import { headOf } from './fleet';
-import { GOOD, poseOf, type Answer, type FilmWorld, type Go, type Lens, type Maker, type OnAir, type Shot, type Stand, type V } from './shots';
+import { GOOD, poseOf, skyShot, type Answer, type FilmWorld, type Go, type Lens, type Maker, type OnAir, type Shot, type Stand, type V } from './shots';
 
 const TAU = Math.PI * 2, far = (a: V, b: V) => Math.hypot(a.x - b.x, a.z - b.z), dist = (a: V, b: V) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 /** At least `up` over the ground and the sea there. */
@@ -83,7 +83,7 @@ export interface Lens2 extends Lens {
 }
 export function makeLens(f: FilmWorld, makers: readonly Maker[], go: Go): Lens2 {
   const held = new Map<string, Held>(), stats = { cuts: 0, bridges: 0, searches: 0, none: 0 }; let t = 0, okT = 0, air: { shot: Shot; stand: Stand; age: number; lost: number; q: V | null } | null = null;
-  const begin = (h: Held) => { const m = makers.find((q) => q.sizes.includes(h.shot.size)); h.work = m ? m.find(h.shot, f) : null; h.stand = null; h.asked = t; };
+  const begin = (h: Held) => { const m = makers.find((q) => q.sizes.includes(h.shot.size) && (!q.mine || q.mine(h.shot))); h.work = m ? m.find(h.shot, f) : null; h.stand = null; h.asked = t; };
   return {
     stats, held, stand: () => air?.stand ?? null, on: (): OnAir | null => air,
     want(shots) {
@@ -93,8 +93,8 @@ export function makeLens(f: FilmWorld, makers: readonly Maker[], go: Go): Lens2 
     answer(id): Answer { const h = held.get(id); return !h || h.work ? { state: 'looking' } : h.stand && h.stand.score >= GOOD ? { state: 'good', score: h.stand.score } : { state: 'none' }; },
     take(id) {
       const h = held.get(id), s = h?.stand; if (!h || h.work || !s || s.score < GOOD || !s.ok()) return false;
-      const was = air?.shot.size; air = { shot: h.shot, stand: s, age: 0, lost: 0, q: null }; stats.cuts++;
-      if (go(h.shot.who, s.eye, h.shot.size === 'island' || was === 'island')) stats.bridges++; return true;
+      const was = air?.shot; air = { shot: h.shot, stand: s, age: 0, lost: 0, q: null }; stats.cuts++;
+      if (go(h.shot.who, s.eye, skyShot(h.shot) || skyShot(was))) stats.bridges++; return true;
     },
     look(dt, budget = 0.5) {
       t += dt; if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && (h.stand ? !h.stand.ok() : t - h.asked > 3)) begin(h); if (air) air.lost = air.stand.ok() ? 0 : air.lost + 0.5; }

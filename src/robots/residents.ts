@@ -8,6 +8,7 @@
 // their day, and — once they have come to trust each other — their worries.
 // Everything they do goes into their diaries; their lives carry on (and are saved) while nobody watches.
 import * as THREE from 'three';
+import { FILM } from '../live/film';
 import { mat, U } from '../render/common';
 import { AIRLIT } from '../ocean/shore';
 import { AIRLIT2, look2Mat, look2Movers } from '../render/light2';
@@ -4854,7 +4855,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       animateWork(dt);
       if ((meetT -= dt) < 0) { meetT = 1; checkMeetings(false); }
       for (const r of list) {
-        const near = Math.hypot(r.pos.x - cam.x, r.pos.z - cam.z) < 160;
+        const near = Math.hypot(r.pos.x - cam.x, r.pos.z - cam.z) < 160 || (FILM && !!eyes?.some((e) => Math.hypot(r.pos.x - e.x, r.pos.y - e.y, r.pos.z - e.z) < 260));   // (?film=1: the picture's lens may stand far from today's drone)
         r.model.root.visible = near && res.hide !== r.id && !(r.task?.kind === 'voyage' && r.task.data?.started);   // (out on the crossing: not on the island)
         if (!near) continue;
         r.model.root.position.copy(r.pos); r.model.root.rotation.set(0, r.head, 0);
