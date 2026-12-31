@@ -19,7 +19,7 @@ import { OPEN2 } from '../render/open2';
 import { soilLook } from '../ocean/ground-bits';
 import * as D2 from './things2-table';
 import type { Things2 } from './things2';
-import { findPath as findPathRaw, otherGrids, searchAll, type Search } from './path';
+import { enclosed as enclosedRaw, findNear, findPath as findPathRaw, otherGrids, searchAll, type Search } from './path';
 import { profed, profBegin, profEnd } from '../core/prof';
 import { Solids, type Body, type Solid } from './solids';
 import { Agent, type Habit, type TrialEvent } from './agent/agent';
@@ -72,7 +72,7 @@ import { makeBuilt2OnIsland } from './built2-island';
 import { makeActing, type OnIsland } from './acting';
 import type { Host, V3 } from './acting/types';
 import { PHOTOS_PER_DAY, type PhotoRecord } from '../journal/types';
-const findPath = profed('道探し', findPathRaw), stepSearch = profed('道探し', (s: Search, cells: number) => s.step(cells));   // (a way's search, timed for the rehearsal's log — core/prof.ts)
+const findPath = profed('道探し', findPathRaw), stepSearch = profed('道探し', (s: Search, cells: number) => s.step(cells)), enclosed = profed('道探し', enclosedRaw);   // (a way's search, timed for the rehearsal's log — core/prof.ts)
 /** How many cells of a long search are gone through in one frame (robots/path.ts searchAll): this many, or as many a
  *  second of the world where its frames are long — some ten milliseconds a frame on screen, a few seconds in all where
  *  there is truly no way. */
@@ -84,6 +84,11 @@ const WADE_M = 0.5;
 // for an hour so another is chosen — Dot, a plank in hand, set off for the deck's end and found no way, again and again for
 // hours, the whole island searched each time; science soak on the island, 2026-10-21)
 const NO_WAY_MS = 10 * 60e3, SET_ASIDE_MS = 3.6e6, SET_ASIDE_N = 3;
+// (a place an errand came to nothing on the way to, how long it is left alone, by how many times running: something else in between,
+// not set off for again in the same moment: each time a way is looked for afresh, or walked again. No way there, three times:
+// SET_ASIDE_MS. Held up on the way, though there was one: less. A place its load was for: whether it can be got to by now, seen to every AGAIN_MS)
+const LEFT_MS = [0, 2 * 60e3, 5 * 60e3], HELD_UP_MS = 20 * 60e3, AGAIN_MS = 5 * 60e3;
+const TOLD_MS = 6 * 3.6e6;   // (one told of a log is not told of it again for this long: the walk to tell is a long one)
 
 /* ---------- materials: lit by the sea's own sky, sun and water ---------- */
 // pat: 0 plain, 1 a green turtle's carapace (its scutes, from the shell's own coordinates), 2 scaled
@@ -1041,7 +1046,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (s.need === 'piece' && !r.holding && village.spare > 0) return task('take', benchStand(), 'pick', 3);   // (one put by the bench before)
     if (s.need === 'piece' && !r.holding && village.benchWood > 0) return task('woodtake', benchStand(), 'pick', 3);   // (driftwood set down by the bench before)
     if (s.need === 'piece' && !r.holding) {
-      const it = items.nearest('wood', r.pos.x, r.pos.z, 220, r.id, clockMs);
+      const it = toFetch(r, 'wood', 220);
       if (it) { items.claim(it, r.id); return task('gather', [it.x, it.z], 'pick', 3.5, { data: it }); }
       const tr = TREES.find((t) => t.ok && !t.down); if (tr) return task('chop', [tr.x + 0.9, tr.z + 0.3], 'chop', rr(40, 70), { data: tr });
       const ft = fellable(r).find((t) => !windward(t.x, t.z)); if (ft) return fellTask(ft.x, ft.z);   // (a forest tree, not one of the windbreak)
@@ -1982,7 +1987,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (r.id === 'rakko' && r.holding === 'wood' && village.posts < village.bases && !setAside(r, ...pileStand(village.posts, true))) return task('post', pileStand(village.posts, true), 'work', 8, { wet: true });
       if (r.id === 'dot' && r.holding === 'plank' && plankHeld() && !setAside(r, ...plankStand(village.deck))) return task('deck', plankStand(village.deck), 'hammer', 8);
       if (r.id === 'rakko' && !r.holding && village.posts < village.bases && q < 0.3) {
-        const it = items.nearest('wood', r.pos.x, r.pos.z, 260, r.id, clockMs);
+        const it = toFetch(r, 'wood', 260);
         if (it) { items.claim(it, r.id); return task('gather', [it.x, it.z], 'pick', 3.5, { data: it }); }
       }
       if (r.id === 'lantern' && !r.holding && village.bases < 4 && q < 0.35 && 1 - dayK(hr) > 0.5) {
@@ -1991,7 +1996,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       }
       if (r.id === 'kame' && q < 0.2) return task('inspect', along(4), 'look', rr(120, 300));   // keeping an eye on the work, and the tide
       if (r.id === 'dot' && !r.holding && village.posts >= 4 && village.deck < 8 && plankHeld() && (r.stats.built >= HUT.length || q < 0.15) && q < 0.3) {
-        const it = items.nearest('wood', r.pos.x, r.pos.z, 220, r.id, clockMs);
+        const it = toFetch(r, 'wood', 220);
         if (it) { items.claim(it, r.id); return task('gather', [it.x, it.z], 'pick', 3.5, { data: it }); }
       }
     }
@@ -2029,7 +2034,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           return q < 0.7 ? task('look', spot(home, 80, shore, 200), 'idle', rr(30, 120)) : task('wander', spot(home, 40, open), 'idle', rr(60, 200));   // (a rest between jobs)
         }
         if (q < 0.7 && r.stats.built < HUT.length) {
-          const it = items.nearest('wood', r.pos.x, r.pos.z, 220, r.id, clockMs);
+          const it = toFetch(r, 'wood', 220);
           if (it) { items.claim(it, r.id); return task('gather', [it.x, it.z], 'pick', 3.5, { data: it }); }
           return task('look', spot(home, 80, shore, 200), 'idle', rr(30, 120));   // nothing washed up yet: watch the sea for it
         }
@@ -2077,7 +2082,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (q < 0.35) return task('float', spot(home, 60, (x, z, h) => h < -0.8 && h > -4), 'float', rr(300, 600), { wet: true });
         if (q < 0.5) return task('groom', spot(home, 50, (x, z, h) => h < -0.8 && h > -4), 'groom', rr(90, 200), { wet: true });   // (its fur is all that keeps it warm: it grooms for hours a day)
         if (q < 0.85) {
-          const it = items.nearest('shell', r.pos.x, r.pos.z, 200, r.id, clockMs);
+          const it = toFetch(r, 'shell', 200);
           if (it) { items.claim(it, r.id); return task('collect', [it.x, it.z], 'pick', 3, { data: it }); }
         }
         return task('wander', spot(home, r.sp.range, beach), 'idle', rr(30, 90));
@@ -2159,6 +2164,23 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     return out;
   }
   function optionsFor(r: Resident, a: Agent): Option[] {
+    const o = optionsAll(r, a), shut = (r.mo as any).shut as Record<string, number> | undefined, noFetch: string[] = (r.mo as any).noFetch = []; if (!shut) return o;
+    for (const k of Object.keys(shut)) if (shut[k] <= clockMs) delete shut[k];
+    let held = false; for (const x of o) if (shut[x.id] && x.ready !== false) { x.ready = false; x.needs = 'そこへ行く道が通れること（さっきは着けなかった。あとでまた試す）'; held ||= USES_HELD.has(x.action); }
+    // (what it carries has nowhere to go for now: it keeps it and tries again; after three tries it may set it down where it
+    // stands, its hands free for something else)
+    if (held && !o.some((x) => x.ready !== false && USES_HELD.has(x.action))) o.push(!r.wet && r.holding in PUT_JA && triedOut(r) ? { id: 'putdown:here', action: 'putdown', label: `持っている${PUT_JA[r.holding]}をここに置く（運ぶ先へいまは行けない）` } : { id: 'wait:here', action: 'wait', label: '荷物を持ったまま、少し待つ（あとでまた運んでみる）' });
+    // (and no more is fetched for a place it knows it cannot get to: one log after another was, each set down in its turn)
+    for (const [fetch, uses] of FETCHED) { const u = o.filter((x) => uses.includes(x.action)); if (u.length && u.every((x) => shut[x.id])) noFetch.push(...fetch); }
+    for (const x of o) if (noFetch.includes(x.action) && x.ready !== false) { x.ready = false; x.needs = '運ぶ先へ行く道が通れること（いまは着けない）'; }
+    return o;
+  }
+  const FETCHED: [string[], string[]][] = [[['gather', 'woodtake', 'ask'], ['craft', 'give', 'post']], [['collect'], ['pile']], [['seastone'], ['nest', 'ledge', 'stonedrop']]];   // (what is fetched, and where it is for)
+  const triedOut = (r: Resident) => Object.entries((r.mo as any).tries as Record<string, Tries> ?? {}).some(([k, q]) => q.n >= SET_ASIDE_N && USES_HELD.has(k.split(':')[0]) && (r.mo as any).shut?.[k] > clockMs);
+  /** The nearest there is for it to fetch — none, while what it is for cannot be got to. */
+  const toFetch = (r: Resident, kind: 'wood' | 'shell', maxD: number) => ((r.mo as any).noFetch as string[] | undefined)?.includes(kind === 'shell' ? 'collect' : 'gather') ? null : items.nearest(kind, r.pos.x, r.pos.z, maxD, r.id, clockMs);
+  const PUT_JA: Record<string, string> = { wood: '流木', shell: '貝殻', stone: '石' }, USES_HELD = new Set(['pile', 'give', 'post', 'craft', 'shorebench', 'nest', 'ledge', 'stonedrop', 'wall']);   // (where it is on its way to. Not a reef: a wish of its mind's own, to be had wherever a log is in hand — counted, Dot was never let set down a log its bench could not be reached with)
+  function optionsAll(r: Resident, a: Agent): Option[] {
     const o: Option[] = [], known = (id: string) => a.seen.has(id);
     const awake = (x: Resident) => x.act !== 'sleep' && !(x.task?.kind === 'sleep' && x.task.arrived);
     // (to the others: what it can ask of them, tell them, hand them, and its answers to what they asked of it)
@@ -2174,7 +2196,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       for (const it of items.list) if (known(`${it.kind}#${it.id}`) && (!it.by || it.by === r.id) && !r.holding && (it.kind === 'shell' || it.kind === 'wood') && !((it.away?.[r.id] ?? 0) > clockMs))
         o.push({ id: `${it.kind === 'shell' ? 'collect' : 'gather'}:${it.kind}#${it.id}`, action: it.kind === 'shell' ? 'collect' : 'gather', label: `${it.kind === 'shell' ? '貝殻' : '流木'}を拾う（${Math.round(Math.hypot(it.x - r.pos.x, it.z - r.pos.z))}m）`, targetId: `${it.kind}#${it.id}` });
       o.push({ id: 'give:dot', action: 'give', label: 'ドットに流木を手渡す', targetId: 'dot', ...(r.holding === 'wood' && !dot.holding && awake(dot) ? {} : { ready: false, needs: '流木を持っていて、ドットが起きていて手があいていること' }) });
-      if (!r.holding && awake(dot)) for (const it of items.list) if (it.kind === 'wood' && known(`wood#${it.id}`) && !it.by) o.push({ id: `tell:dot:wood#${it.id}`, action: 'tell', label: `ドットに流木の場所を教える`, targetId: `wood#${it.id}` });
+      if (!r.holding && awake(dot)) for (const it of items.list) if (it.kind === 'wood' && known(`wood#${it.id}`) && !it.by && clockMs - (r.saidAt?.[`tell:dot:wood#${it.id}`] ?? -1e15) > TOLD_MS) o.push({ id: `tell:dot:wood#${it.id}`, action: 'tell', label: `ドットに流木の場所を教える`, targetId: `wood#${it.id}` });
       o.push({ id: 'pile:beach', action: 'pile', label: '貝殻を浜の山に並べる', ...(r.holding === 'shell' ? {} : { ready: false, needs: '貝殻を持っていること' }) });
       // (no 'show it to someone': a shell is not shown off — ADR 0004, addendum 2026-10-04)
       if (pierWork() && village.posts < village.bases) o.push({ id: 'post:pier', action: 'post', label: '桟橋の柱を立てる', ...(r.holding === 'wood' ? {} : { ready: false, needs: '流木を持っていること' }) });
@@ -2279,6 +2301,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     else if (action === 'reef') { const rh = byId.rakko?.sp.home ?? r.sp.home, at = spot(rh, 40, shore, 80); t = r.holding === 'wood' && at ? task('reef', at, 'work', 8) : null; }
     else if (action === 'replant') { const b = beds.find((x) => x.id === target), at = b && (spot([b.x, b.z], 40, shore, 80) ?? spot([b.x, b.z], 90, shore, 120) ?? spot([b.x, b.z], 90, beach, 120));   /* (from the nearest bit of beach it can stand on: it plants the shallow edge) */ t = b && at ? task('replant', at, 'work', 20, { data: b.id }) : null; }
     else if (action === 'stow') t = r.holding === 'piece' ? task('stow', benchStand(), 'pick', 3) : null;
+    else if (action === 'wait') t = triedOut(r) ? task('wander', spot(home, r.sp.range, beach), 'idle', rr(20, 60)) : elsewhere(r);   // (nearby; past its tries and in the water, where nothing is set down: ashore)
+    else if (action === 'putdown') t = r.holding in PUT_JA ? task('putdown', [r.pos.x, r.pos.z], 'pick', 3, { arrived: true }) : null;
     else if (action === 'take') t = !r.holding && village.spare > 0 ? task('take', benchStand(), 'pick', 3) : null;
     else if (action === 'place') t = r.holding === 'piece' && r.stats.built < HUT.length ? task('place', slotStand(r.stats.built), 'hammer', 7) : null;
     else if (action === 'house') t = houseTask(r);
@@ -2315,7 +2339,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     else if (action === 'say') { const [, kind, what, to] = id.split(':'), o = byId[to]; t = o ? task('say', [o.pos.x, o.pos.z], 'look', 2.5, { data: { to, kind, what } }) : null; }
     else if (action === 'ask') { const o = byId[target]; t = o ? task('ask', [o.pos.x, o.pos.z], 'look', 3, { data: { to: target, what: id.split(':')[2] } }) : null; }
     else if (action === 'give') { const o = byId[target]; t = o && r.holding === 'wood' ? task('give', [o.pos.x, o.pos.z], 'pick', 2.5, { data: { to: target } }) : null; }
-    else if (action === 'tell') { const o = byId[target], item = id.split(':')[2]; t = o && agentOf(r)?.seen.has(item) ? task('tell', [o.pos.x, o.pos.z], 'look', 3, { data: { to: target, item } }) : null; }
+    else if (action === 'tell') { const o = byId[target], item = id.split(':')[2]; t = o && agentOf(r)?.seen.has(item) ? task('tell', [o.pos.x, o.pos.z], 'look', 3, { data: { to: target, item, wait: 300 + 3 * Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) } }) : null; }
     else if (action === 'accept' || action === 'refuse') {
       const q = requests.find((x) => x.id === target && x.to === r.id && x.status === 'open'); if (!q) return null;
       t = task('answer', [r.pos.x, r.pos.z], 'look', 1.5, { arrived: true, data: { q, yes: action === 'accept', reason: action === 'refuse' ? refuseWhy(r) : undefined } });
@@ -2389,12 +2413,14 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (has('give:')) return { text: 'ドットに流木を届ける', why: '引き受けたので', plan: ['give:dot'] };
         const g = near('gather'); if (g) return { text: 'ドットに流木を届ける', why: '引き受けたので', plan: [g, 'give:dot'] };
       }
-      if (r.holding === 'shell') { return { text: '貝殻を並べる', why: '貝殻を持っている', plan: ['pile:beach'] }; }
+      if (has('putdown:')) return { text: '荷物を置く', why: '運ぶ先へいまは行けない', plan: ['putdown:here'] };
+      if (has('wait:')) return { text: '荷物を持ったまま待つ', why: '運ぶ先へいまは行けない。あとでまた試す', plan: ['wait:here'] };
+      if (r.holding === 'shell') { return { text: '貝殻を並べる', why: '貝殻を持っている', plan: [has('pile:') ?? 'wander:beach'] }; }
       if (r.holding === 'wood') return { text: '流木を届ける', why: '持っている', plan: [has('post:') ?? 'give:dot'] };
       if (r.holding === 'stone') return { text: '石を運ぶ', why: '持っている', plan: [has('nest:') ?? has('ledge:') ?? has('stonedrop:') ?? 'wander:beach'] };
       { const ss = has('seastone:'); if (ss && Math.random() < 0.3) return nestWanted() ? { text: '休み場の囲いを積む', why: '荒れた海で疲れた。波の静かな所がほしい', plan: [ss, 'nest:sea'] } : ledgeWanted() ? { text: 'カメマルの岩棚に石を置く', why: '自分の休み場はできた。カメマルの寝場所にも、荒れた日にうねりが入る', plan: [ss, 'ledge:sea'] } : { text: 'ドットの石垣の石を運ぶ', why: '石は得意', plan: [ss, 'stonedrop:beach'] }; }
       const tell = opts.find((o) => o.action === 'tell');
-      if (tell && Math.random() < 0.3) return { text: 'ドットに流木の場所を教える', why: 'ドットが小屋の材料を探していた', plan: [tell.id] };
+      if (tell && byId.dot.stats.built < HUT.length && Math.random() < 0.3) return { text: 'ドットに流木の場所を教える', why: 'ドットが小屋の材料を探していた', plan: [tell.id] };
       { const fd = has('say:found:'); if (fd) return { text: '見つけたものを知らせる', why: '浜に見慣れないものがある', plan: [fd] }; }
       { const of = has('say:offer:'); if (of && Math.random() < 0.25) return { text: 'ドットに手伝いを申し出る', why: 'ドットが小屋の材料を探していた', plan: [of] }; }
       const q = Math.random(), c = near('collect');
@@ -2423,6 +2449,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // (the bench by the raft: a log in hand goes into it while it is wanted)
       if (has('shorebench:build')) return { text: '筏のそばに作業台を作る', why: SHORE_WHY, plan: ['shorebench:build'] };
       if (has('craft:')) return { text: '流木を部材にする', why: '流木を持っている', plan: ['craft:bench', raftWanted ? 'lash:raft' : 'place:hut'] };
+      if (has('putdown:')) return { text: '荷物を置く', why: '運ぶ先へいまは行けない', plan: ['putdown:here'] };
+      if (has('wait:')) return { text: '荷物を持ったまま待つ', why: '運ぶ先へいまは行けない。あとでまた試す', plan: ['wait:here'] };
       if (has('shelve:')) return { text: '見つけたものを棚に置く', why: '手に持っている', plan: ['shelve:shelf'] };
       if (has('find:')) return { text: '見慣れないものを調べる', why: '浜で見かけた', plan: ['find:drift', 'shelve:shelf'] };
       if (has('charge:') && r.battery < 0.3) return { text: '充電する', why: '電池が少ない', plan: ['charge:sun'] };
@@ -2430,7 +2458,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // only when its mind thinks of it; without it no raft was ever wanted and no crossing came: science's 72 h, 2026-10-27)
       { const sv = has('survey:'), h = localHour(clockMs), w = islandWeather(clockMs);
         if (sv && h >= 6 && h < 10 && (!w || (w.cloud < 0.6 && w.rain < 0.1))) return { text: '水平線を見渡す', why: '晴れた朝で、遠くの島が見えそう', plan: [sv] }; }
-      if (r.stats.built < HUT.length) {
+      if (r.stats.built < HUT.length && !((r.mo as any).noFetch as string[] | undefined)?.includes('gather')) {   // (the bench out of reach: no log looked for)
         // (the nearest log it knows of)
         const g = opts.filter((o) => o.action === 'gather').sort((x, y) => { const p = (o: Option) => a.seen.get(o.targetId!); const dx = p(x), dy = p(y); return (dx ? Math.hypot(dx.x - r.pos.x, dx.z - r.pos.z) : 1e9) - (dy ? Math.hypot(dy.x - r.pos.x, dy.z - r.pos.z) : 1e9); })[0];
         if (g) return { text: '小屋を建てる', why: '流木を見つけてある', plan: [g.id, 'craft:bench', 'place:hut'] };
@@ -3358,7 +3386,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (!o || !ob || !oa) { tk.failed = 'unavailable'; break; }
         oa.hear(ob, r.id, `${r.v.name}によると、${ob.label}が${Math.round(Math.hypot(ob.x - o.pos.x, ob.z - o.pos.z))}mほど先にある`, clockMs);
         { const c = exchange(r, o), k = ob.kind === 'shell' ? 'shell' : 'wood'; utter(r, { act: 'tell-where', what: k, metres: Math.hypot(ob.x - o.pos.x, ob.z - o.pos.z) }, 0, c); utter(o, { act: 'noted' }, 2200, c); }
-        r.diary.push({ at: clockMs, text: `${o.v.name}に、${ob.label}のある場所を教えた`, key: 'mind' });
+        r.diary.push({ at: clockMs, text: `${o.v.name}に、${ob.label}のある場所を教えた`, key: 'mind' }); (r.saidAt ??= {})[`tell:${o.id}:${tk.data.item}`] = clockMs;
         tell('tell', `${r.v.name}が${o.v.name}に${ob.label}の場所を教えた`, r);
         break;
       }
@@ -3369,6 +3397,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // (straight to the pile with it: no admiring it, no showing it off — ADR 0004, addendum 2026-10-04)
         r.task = task('pile', pileAt(r.stats.shells) as [number, number], 'pick', 3); return;
       case 'show': if (agentOf(r)) break; r.task = task('pile', pileAt(r.stats.shells) as [number, number], 'pick', 3); return;   // (and on to the pile with it: it keeps what it found)
+      case 'putdown': {   // (a step ahead of it; to be taken up again once the place it was for can be got to: optionsFor)
+        const k = r.holding as 'wood' | 'shell' | 'stone'; if (!(k in PUT_JA)) { tk.failed = 'unavailable'; break; }
+        r.holding = ''; items.addAt(k, r.pos.x + Math.sin(r.head) * 0.45, r.pos.z + Math.cos(r.head) * 0.45);
+        note(r, 'putdown', {}, `運ぶ先へ行けないので、${PUT_JA[k]}をそこに置いた`); break;
+      }
       case 'pile': if (r.holding !== 'shell') break; r.holding = ''; r.stats.shells++; buildPile(); note(r, 'collect', {}, `貝殻を浜に並べた（${r.stats.shells}個）`); break;
       case 'survey': if (village.pier === 'plan') { village.pier = 'build'; drawPier(); note(r, 'survey', {}, '桟橋の位置を測った'); tell('pier', 'カメマルが桟橋の位置を測り終えた。いよいよ建設開始', r); } break;
       case 'inspect': r.today.push('桟橋の工事を見守った'); break;
@@ -3592,20 +3625,114 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
   const feetAt = (r: Resident) => (x: number, z: number) => r.wet ? r.pos.y : G(x, z);
   // a place it can stand: dry ground for one that walks; for one that swims, the sea or a lagoon too
   const standOn = (r: Resident, wet: boolean) => (x: number, z: number) => G(x, z) > 0.2 || (r.sp.swims && wet && (!T.water || ['sea', 'lagoon'].includes(T.water(x, z))));
-  type NoWay = { x: number; z: number; t: number; n: number };
+  type NoWay = { x: number; z: number; t: number; n: number; at?: [number, number] };   // (t: when a way was last looked for there; n: how many times, given up on; at: from where)
+  type Tries = { n: number; t: number; to: [number, number]; at: [number, number]; none: boolean; seen?: number };   // (a step of its own that could not be got to: how many times, when last, where to, and where it was to stand for that; whether there was no way; seen: when it was last seen to)
   const noWayAt = (r: Resident, x: number, z: number) => ((r.mo as any).noWay as NoWay[] | undefined)?.find((w) => Math.hypot(w.x - x, w.z - z) < 1);
-  function noteNoWay(r: Resident, x: number, z: number, failed: boolean) {
+  /** No way found to (x, z) just now; or (failed) a task that was going there given up on, a try. Counted only if a way was
+   *  looked for in it: refused for a mark still fresh, it is as old as that mark — set off again and refused every second at a
+   *  gathering, it must neither count up nor stay fresh till the gathering ends (science on #221, 12/25). */
+  function noteNoWay(r: Resident, x: number, z: number, failed: boolean, looked = true) {
     const ws: NoWay[] = (r.mo as any).noWay ??= []; let w = noWayAt(r, x, z);
+    if (w && looked && clockMs - w.t > 2 * SET_ASIDE_MS) w.n = 0;   // (long ago: a new count)
     if (!w) { w = { x, z, t: clockMs, n: 0 }; ws.push(w); if (ws.length > 8) ws.shift(); }
-    // (its time: when a way was really looked for and not found (not failed), or the ten minutes are up — not each time it is
-    // given up without looking: at a gathering, set off again every second and refused at once, the ten minutes never ended
-    // and Dot stood until the gathering did; science on #221, 12/25)
-    if (!failed || clockMs - w.t > NO_WAY_MS) w.t = clockMs;
-    if (failed) w.n++;
+    if (looked) { w.t = clockMs; w.at = [r.pos.x, r.pos.z]; if (failed) w.n++; else (r.mo as any).sought = r.task; }
+    else { const g = r.goal && noWayAt(r, r.goal.x, r.goal.z); if (g && g !== w) { w.t = g.t; w.n = Math.max(w.n, g.n); w.at = g.at; } w.n = Math.max(w.n, 1); }
+  }
+  const heldUpAt = (r: Resident, x: number, z: number) => ((r.mo as any).heldUp as NoWay[] | undefined)?.find((w) => Math.hypot(w.x - x, w.z - z) < 1);
+  /** Held up on the way to a place that has one: counted apart, for a way there is looked for as ever when it is tried again. */
+  function noteHeldUp(r: Resident, x: number, z: number) {
+    const ws: NoWay[] = ((r.mo as any).heldUp as NoWay[] | undefined ?? []).filter((w) => clockMs - w.t < SET_ASIDE_MS), w = ws.find((q) => Math.hypot(q.x - x, q.z - z) < 1);
+    if (w) { w.t = clockMs; w.n++; } else { ws.push({ x, z, t: clockMs, n: 1 }); if (ws.length > 8) ws.shift(); }
+    (r.mo as any).heldUp = ws;
   }
   const wayFound = (r: Resident, x: number, z: number) => { const ws = (r.mo as any).noWay as NoWay[] | undefined; if (ws?.length) (r.mo as any).noWay = ws.filter((w) => Math.hypot(w.x - x, w.z - z) >= 1); };
   /** A place its tasks have found no way to, time and again: set aside a while. */
-  const setAside = (r: Resident, x: number, z: number) => { const w = noWayAt(r, x, z); return !!w && w.n >= SET_ASIDE_N && clockMs - w.t < SET_ASIDE_MS; };
+  const setAside = (r: Resident, x: number, z: number) => asideTill(r, x, z) > clockMs;
+  /** Until when (0: it is not). One left once or twice is left for minutes, to be tried again; and so is one it was held up on the way to. */
+  function asideTill(r: Resident, x: number, z: number, most = SET_ASIDE_MS): number {
+    const w = noWayAt(r, x, z), h = heldUpAt(r, x, z);
+    return Math.max(!w?.n ? 0 : w.t + Math.min(most, LEFT_MS[w.n] ?? SET_ASIDE_MS), !h ? 0 : h.t + Math.min(most, LEFT_MS[h.n] ?? HELD_UP_MS));
+  }
+  /** Shut in: from where it stands no way to three places, looked for in the last ten minutes, and not to anywhere a dozen metres off
+   *  either (three logs walled round are not that). It rests there and looks about it again each time, not trying the island's
+   *  places one after another (once an hour it does); and once out, what it found no way to from in there is forgotten. */
+  function shutIn(r: Resident): boolean {
+    const mo = r.mo as any, since = mo.inside as number | undefined, near = (w: NoWay) => !!w.at && Math.hypot(w.at[0] - r.pos.x, w.at[1] - r.pos.z) < 2 && clockMs - w.t < NO_WAY_MS;
+    if (since ? clockMs - since > SET_ASIDE_MS : (mo.noWay as NoWay[] | undefined ?? []).filter(near).length < 3) { mo.inside = undefined; return false; }
+    const over = r.sp.swims ? swimCost : edgeCost, into = enclosed(r.pos.x, r.pos.z, (x, z) => { const c = over(x, z); return isFinite(c) && solids.hit(x, z, BODY[r.id], G(x, z)) ? Infinity : c; });
+    if (since && !into) { mo.noWay = []; mo.shut = mo.tries = undefined; }
+    mo.inside = into ? since ?? clockMs : undefined; return into;
+  }
+  // The steps of its own that lead to a place set aside: not to be chosen till then — neither by its habits nor by its mind — but
+  // shown, with why. (Not those whose place is another each time: a walk, a look at the sea.)
+  const ANYWHERE = new Set(['wander', 'look', 'float', 'groom', 'nap', 'charge', 'survey', 'reef', 'replant', 'eat', 'seastone', 'cut', 'photo', 'wait']);
+  function shutStep(r: Resident, tk: Task, tried = false, none = false) {
+    if (!tk.opt || ANYWHERE.has(tk.opt.split(':')[0])) return;
+    // (to the bench by the raft, to shape a log or fit a piece: the step can be had without it — at the hut's bench, or lashed as it is)
+    if (tk.data?.shore && tk.kind !== 'shorebench') return;
+    // (its tries counted by the step, for the one it goes to may be somewhere else each time; and by the place, for one that set
+    // off there without a step of its own, by the older habits, tried too)
+    const T: Record<string, Tries> = (r.mo as any).tries ??= {}; for (const k in T) if (clockMs - T[k].t > 2 * SET_ASIDE_MS) delete T[k];
+    const w = noWayAt(r, tk.x, tk.z), n = Math.max((T[tk.opt]?.n ?? 0) + (tried ? 1 : 0), w?.n ?? 0, heldUpAt(r, tk.x, tk.z)?.n ?? 0);
+    T[tk.opt] = { n, t: tried ? clockMs : T[tk.opt]?.t ?? w?.t ?? clockMs, to: tried && r.goal ? [r.goal.x, r.goal.z] : T[tk.opt]?.to ?? [tk.x, tk.z], at: [tk.x, tk.z], none: tried ? none : T[tk.opt]?.none ?? !!w?.n };
+    const till = Math.max(asideTill(r, tk.x, tk.z), tried ? clockMs + (LEFT_MS[n] ?? (none ? SET_ASIDE_MS : HELD_UP_MS)) : 0);
+    if (till > clockMs) ((r.mo as any).shut ??= {})[tk.opt] = till;
+  }
+  /** What it carried was for a place there was no way to, three times: whether there is one now, looked for every five minutes while
+   *  it does something else, a little each frame — from there back to it, so that a place walled round is known for one at once.
+   *  There is: the step can be had again, and what was set down for it taken up. */
+  function seeAgain(r: Resident, dt: number) {
+    const T = (r.mo as any).tries as Record<string, Tries> | undefined; if (!T) return;
+    let S = (r.mo as any).seeing as { opt: string; by: Search } | undefined;
+    if (!S) {
+      const opt = Object.keys(T).find((k) => T[k].none && T[k].n >= SET_ASIDE_N && USES_HELD.has(k.split(':')[0]) && (r.mo as any).shut?.[k] > clockMs && clockMs - (T[k].seen ?? T[k].t) > AGAIN_MS); if (!opt) return;
+      const q = T[opt], who = byId[opt.split(':')[1]], [x, z] = who ? [who.pos.x, who.pos.z] : q.to; q.seen = clockMs;
+      const over = r.sp.swims ? swimCost : edgeCost, cost = (u: number, v: number) => { const c = over(u, v); return isFinite(c) && solids.hit(u, v, BODY[r.id], G(u, v)) ? Infinity : c; };
+      S = (r.mo as any).seeing = { opt, by: searchAll(x, z, r.pos.x, r.pos.z, [{ cost, wide: true }, ...(Math.hypot(x - r.pos.x, z - r.pos.z) <= 640 ? otherGrids(cost) : [])]) };
+    }
+    if (!stepSearch(S!.by, Math.max(SEARCH_FRAME, SEARCH_S * dt) / 3)) return;
+    (r.mo as any).seeing = undefined; const q = T[S!.opt]; if (!S!.by.way || !q) return;
+    wayFound(r, ...q.to); wayFound(r, ...q.at); delete T[S!.opt]; delete (r.mo as any).shut?.[S!.opt];
+  }
+  // Something else in the meantime, for one whose every wish leads there: a little way off, or where it is
+  function elsewhere(r: Resident): Task | null {
+    const at = spot([r.pos.x, r.pos.z], 40, r.sp.swims && r.wet ? water(0.5, 4) : open);
+    return at && !setAside(r, at[0], at[1]) ? task('wander', at, 'idle', rr(40, 120), { wet: r.sp.swims && r.wet }) : task('wander', [r.pos.x, r.pos.z], 'idle', rr(40, 120), { arrived: true, wet: r.sp.swims && r.wet });
+  }
+  // Held up on a way it has: the grid the way was found on is a metre to four to the cell, their middles only tried, so its first
+  // steps can lead between two trunks too close for the body; planned again from there, the same — Kamemaru at (360, 84) and
+  // Lantern at (202, -599), a hundred times running; shore-edge.md, 12/26. So it looks about it: a way round of a few steps, on a
+  // fine grid, to where the way it has goes on in the clear. A second and a half after it is held up, and three seconds apart.
+  // (Not where a step is longer than that grid can be followed with, an island lived half a second or a second at a time: it went
+  // to and fro there till its half hour was up. It gives up after twenty seconds, as ever, and leaves the place a while.)
+  function goRound(r: Resident, B: Body, dt: number): boolean {
+    const P = r.path as any; if (!P || P.house || r.blocked < 1.5 || r.sp.speed * dt > 0.2) return false;
+    if (clockMs - ((r.mo as any).roundAt ?? -1e15) < 3000) return !!P.fine;
+    (r.mo as any).roundAt = clockMs;
+    const over = r.sp.swims ? swimCost : edgeCost, cost = (pad: number) => { const b = { ...B, r: B.r + pad }; return (x: number, z: number) => { const c = over(x, z); return isFinite(c) && solids.hit(x, z, b, G(x, z)) ? Infinity : c; }; };
+    const pts = P.pts as [number, number][], clear = cost(0.08);
+    let ax = r.pos.x, az = r.pos.z, gone = 0;
+    for (let k = 0, next = 4, tries = 0; k < pts.length && tries < 3; k++) {
+      const [bx, bz] = pts[k], L = Math.hypot(bx - ax, bz - az);
+      for (; next <= gone + L && tries < 3; next += 2) {
+        const f = (next - gone) / Math.max(L, 1e-6), x = ax + (bx - ax) * f, z = az + (bz - az) * f;
+        if (!isFinite(clear(x, z))) continue;
+        next += 2; tries++;
+        const way = findNear(r.pos.x, r.pos.z, x, z, clear) ?? findNear(r.pos.x, r.pos.z, x, z, cost(0));
+        if (way) { P.pts = [...way, ...pts.slice(k)]; P.fine = way.length; return true; }
+      }
+      gone += L; ax = bx; az = bz;
+    }
+    return false;
+  }
+  /** Out of where it is wedged: to the nearest clear footing it can get to without passing through anything, if there is one
+   *  within three metres; if not, straight to the nearest there is, between what holds it. */
+  function wayFree(r: Resident): [number, number][] | null {
+    const B = BODY[r.id], clear = (x: number, z: number) => isFinite(walkCost(x, z)) && !solids.hit(x, z, B, G(x, z)), spots: [number, number][] = [];
+    for (let d = 0.6; d <= 3; d += 0.4) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28, x = r.pos.x + Math.cos(a) * d, z = r.pos.z + Math.sin(a) * d; if (clear(x, z) && !(T.forest?.standingNear?.(x, z, B.r + 0.3)?.length)) spots.push([x, z]); }
+    for (const [x, z] of spots) { const way = findNear(r.pos.x, r.pos.z, x, z, (u, v) => (clear(u, v) ? 1 : Infinity), 0.1, 1); if (way) return way; }
+    return spots.length ? [spots[0]] : null;
+  }
   function move(r: Resident, tx: number, tz: number, dt: number, wetTask: boolean, fast = false) {
     // (in the house and through its door, a wide one draws itself in — Lantern folds its long legs — to pass a door 0.9 m wide)
     const B0 = bodyOf(r), B = !fast && inHouseWay(r.pos.x, r.pos.z) ? { ...B0, r: Math.min(B0.r, 0.3) } : B0, feet = feetAt(r);
@@ -3667,7 +3794,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       }
       else if (!P || atEnd || (P as any).house || (Math.hypot(P.tx - tx, P.tz - tz) > 4 && clockMs - P.t > 3000)) {   // (out of the house: a way planned afresh)
         const nw = noWayAt(r, tx, tz);
-        if (nw && clockMs - nw.t < NO_WAY_MS) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }   // (found none there a little while ago)
+        if (nw && clockMs - nw.t < Math.min(NO_WAY_MS, LEFT_MS[Math.max(1, nw.n)] ?? NO_WAY_MS)) { r.path = undefined; r.went = 'no way'; r.blocked = 99; r.walk = 0; return false; }   // (found none there a little while ago, and not yet the time to look again: LEFT_MS)
         const C = Math.min(4, Math.max(1, d0 / 160)), pad = Math.min(0.5, C * 0.5), wide = { ...B, r: B.r + pad };
         const base = r.id === 'lantern' ? lanternCost(r.mo.bad) : swimWay ? swimCost : walkCost;
         const costFor = (body: typeof B, f = base) => (x: number, z: number) => { const c = f(x, z); return isFinite(c) && solids.hit(x, z, body, G(x, z)) ? Infinity : c; };
@@ -3681,7 +3808,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // (over: the long search came to its end and found none, and the one it goes to is by then somewhere else: the short ones once
         // more, to where it is now — out in the open since, it was given up on as if still shut in)
         const over = !!S?.over;
-        let pts = S && !over ? null : d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
+        let pts = S && !over ? null : d0 <= 2 && !solids.along(r.pos.x, r.pos.z, tx, tz, B, G) && isFinite(base((r.pos.x + tx) / 2, (r.pos.z + tz) / 2)) ? [[tx, tz]] as [number, number][] : nw && !over ? null : findPath(r.pos.x, r.pos.z, tx, tz, costFor(wide)) ?? (pad > 0 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B)) : null)
           ?? (B !== BODY[r.id] ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id])) : null)
           ?? (r.sp.swims && base !== swimCost ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(B, swimCost)) : null)
           ?? (G(r.pos.x, r.pos.z) < 0.3 ? findPath(r.pos.x, r.pos.z, tx, tz, costFor(BODY[r.id], edgeCost)) : null);   // (on the strip by the water's edge, where the dry way does not reach: along the edge as it came)
@@ -3690,10 +3817,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // round by the water, where it came ashore and the land does not join up. A walker found standing in the shallows wades
         // back to the land, not stopped there for want of a dry way. And last the other grids: a narrow gap can fall between
         // the cells of the usual one; science on #221, 12/25. Not past 640 m: there the cells widen no more, and a finer grid
-        // is more than a search goes through)
+        // is more than a search goes through. And where none was found before, the short ones are among them: looked for again at
+        // each try, all of them in one frame held it for half a second each time)
         if (!pts && !over) {
           const own = costFor(BODY[r.id], r.sp.swims ? swimCost : edgeCost);
-          S ??= { by: searchAll(r.pos.x, r.pos.z, tx, tz, [...(d0 > 20 ? [{ cost: own, wide: true }] : []),
+          S ??= { by: searchAll(r.pos.x, r.pos.z, tx, tz, [...(nw ? [{ cost: costFor(wide) }, { cost: costFor(B) }] : []), ...(d0 > 20 ? [{ cost: own, wide: true }] : []),
             ...(!r.sp.swims && G(r.pos.x, r.pos.z) < 0.2 ? [{ cost: costFor(BODY[r.id], wadeCost), wide: true }] : []), ...(d0 <= 640 ? otherGrids(own) : [])]), tx, tz, x: r.pos.x, z: r.pos.z, t: clockMs, task: r.task, leg };
           S.t = clockMs;
           if (!stepSearch(S.by, Math.max(SEARCH_FRAME, SEARCH_S * dt))) { (r.mo as any).search = S; (r.mo as any).lastPlan = undefined; r.path = undefined; r.went = 'looking'; r.walk = 0; return false; }
@@ -3708,7 +3836,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         r.path = { pts, tx: gx, tz: gz, t: clockMs };
       }
       const pts = r.path!.pts;
-      while (pts.length > 1 && Math.hypot(pts[0][0] - r.pos.x, pts[0][1] - r.pos.z) < 0.9) pts.shift();
+      // (the few steps round what held it up, one by one; the rest as near as 0.9 m)
+      while (pts.length > 1 && Math.hypot(pts[0][0] - r.pos.x, pts[0][1] - r.pos.z) < ((r.path as any).fine ? 0.3 : 0.9)) { pts.shift(); if ((r.path as any).fine) (r.path as any).fine--; }
       if (pts.length > 1 || Math.hypot(r.path!.tx - tx, r.path!.tz - tz) < 4) { ax = pts[0][0]; az = pts[0][1]; }
     } else r.path = undefined;
     // (a walker that has come to be standing in the water — pushed off the edge by a trunk: a step up toward the land is allowed)
@@ -3772,8 +3901,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           const gain = d0 - Math.hypot(tx - hx, tz - hz);
           if (best < 0 || gain > best) { best = Math.max(0, gain); bx = hx; bz = hz; }
         }
-        if (best >= 0) { nx = bx; nz = bz; r.blocked += dt * 0.25; }
-        else { r.walk = 0; r.blocked += dt; r.went = 'blocked'; if (r.path && clockMs - r.path.t > 2000) r.path = undefined; return false; }
+        if (best >= 0) { nx = bx; nz = bz; r.blocked += dt * 0.25; goRound(r, B, dt); }
+        else { r.walk = 0; r.blocked += dt; r.went = 'blocked'; if (!goRound(r, B, dt) && r.path && clockMs - r.path.t > 2000) r.path = undefined; return false; }
       }
     }
     if (r.sp.swims || G(nx, nz) > 0.2 || upOut(nx, nz)) {
@@ -3783,7 +3912,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         // of the way again from here (and in the end, of something else to do)
         const bx = r.pos.x, bz = r.pos.z; T.pushTrees(r.pos);
         const back = Math.hypot(r.pos.x - bx, r.pos.z - bz);
-        if (back > step * 0.5) { moved = Math.max(0, step - back); r.blocked += dt; r.went = 'blocked'; if (r.path && clockMs - r.path.t > 2000) r.path = undefined; }
+        if (back > step * 0.5) { moved = Math.max(0, step - back); r.blocked += dt; r.went = 'blocked'; if (!goRound(r, B, dt) && r.path && clockMs - r.path.t > 2000) r.path = undefined; }
       }
     }
     else r.blocked += dt * 2;   // (the way ahead is water: it stops, rather than marching on the spot, and soon thinks again)
@@ -4069,7 +4198,17 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       }
       if (r.body && !fast) bodyCheck(r, hr, dt);
     }
+    if (!fast) seeAgain(r, dt);
     if (r.talk) { if (r.talk.a === r) stepTalk(r.talk, dt, fast); placeY(r); return; }
+    // (working itself free of where it was wedged: a slow step at a time, seen to walk out, not put down beside it)
+    const fr = (r.mo as any).freeing as [number, number][] | undefined;
+    if (fr) {
+      const dx = fr[0][0] - r.pos.x, dz = fr[0][1] - r.pos.z, d = Math.hypot(dx, dz), s = Math.min(d, 0.25 * dt);
+      if (d > 0.02) { r.pos.x += dx / d * s; r.pos.z += dz / d * s; let a = Math.atan2(dx, dz) - r.head; a = Math.atan2(Math.sin(a), Math.cos(a)); r.head += a * Math.min(1, dt * 2.5); }
+      r.act = r.wet ? 'swim' : r.holding ? 'carry' : 'walk'; r.walk = Math.min(1, 0.25 / Math.max(0.05, r.sp.speed));
+      if (d <= 0.25 * dt + 0.02) { fr.shift(); if (!fr.length) (r.mo as any).freeing = undefined; }
+      placeY(r); return;
+    }
     // (worn past moving: it stays where it is until it has dried — out on a crossing, the voyage's own rules)
     // (worn past 0.9: no new work — at a tenth of its pace it creeps to the nearest roof, or rests where it is, until it
     // has dried to 0.6; out on a crossing, the voyage's own rules)
@@ -4081,12 +4220,13 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     // (a worn robot in the rain goes in under the hut's roof, if there is one near: it dries there once the rain stops)
     if (!r.sp.living && anyRoof() && wetNow() && !storm() && (r.wear ?? 0) > 0.3 && !roofCover(r).roof && Math.hypot(r.pos.x - shelterAt(r)[0], r.pos.z - shelterAt(r)[1]) < 120
-      && !['shelter', 'fire', 'voyage'].includes(r.task?.kind ?? '')) {
+      && !['shelter', 'fire', 'voyage'].includes(r.task?.kind ?? '') && !setAside(r, ...shelterAt(r))) {
       if (r.task) { report(r, r.task, 'interrupted', '雨'); items.release(r.id); }
       r.task = task('shelter', shelterAt(r), sleepTime(r, hr) ? 'sleep' : 'idle', 1e9, { data: { rain: true } }); r.blocked = 0;
     }
-    // the evening fire: everyone who is up comes and sits round it, and goes off again after
-    if (meetHours(hr) && !sleepTime(r, hr) && !r.stuck && r.task?.kind !== 'fire' && !(r.task?.kind === 'voyage' && r.task.data?.started)) {
+    // the evening fire: everyone who is up comes and sits round it, and goes off again after (one that could not get there just
+    // now: tried again in a few minutes, ten at most, not every frame — it does something else meanwhile)
+    if (meetHours(hr) && !sleepTime(r, hr) && !r.stuck && r.task?.kind !== 'fire' && asideTill(r, ...seatAt(list.indexOf(r)), NO_WAY_MS) <= clockMs && !(r.task?.kind === 'voyage' && r.task.data?.started)) {
       items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = '';
       const seat = seatAt(list.indexOf(r));
       if (clockMs - (r.mo.walkedAt ?? -1e12) > 3 * 3.6e6) { r.mo.walkedAt = clockMs; walked(r, Math.hypot(seat[0] - r.pos.x, seat[1] - r.pos.z)); }   // (how far it came, once a gathering: the world keeps count)
@@ -4109,7 +4249,8 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     if (storm() && r.task?.kind !== 'shelter' && !r.talk && !atSea && !(r.task?.kind === 'haul' && r.task.data?.quick)) {
       if (r.task) { report(r, r.task, 'interrupted', '台風'); items.release(r.id); }
       const home = r.sp.home, at = r.sp.living ? (spot(home, 60, water(1, 5)) ?? home) : houseRoofed() ? shelterAt(r) : (r.id === 'dot' ? [hut.position.x + 1.5, hut.position.z] as [number, number] : home);   // (a house with a roof: both robots in it)
-      r.task = task('shelter', at, r.sp.living ? 'sleep' : 'idle', 1e9, r.sp.living ? { wet: true } : {}); r.blocked = 0;
+      const out = setAside(r, at[0], at[1]);   // (no getting there just now: it sits the while out where it is, and tries again)
+      r.task = task('shelter', out ? [r.pos.x, r.pos.z] : at, r.sp.living ? 'sleep' : 'idle', out ? 300 : 1e9, { ...(r.sp.living ? { wet: true } : {}), ...(out ? { arrived: true } : {}) }); r.blocked = 0;
     }
     // (rain, or too dark to see by: no work at the bench by the raft — what is in hand is kept: science on #221, 12/25)
     if ((r.task?.data?.shore || ((r.task?.kind === 'topget' || r.task?.kind === 'topput') && r.task.data?.to === 'beach')) && !shoreFine()) { report(r, r.task, 'interrupted', wetNow() ? '雨' : '暗くなった'); r.task = null; }
@@ -4117,7 +4258,19 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     // (an animal's meal is not cut by its bedtime: Kamemaru grazing when the night comes eats, then sleeps — kame-fix.log)
     if (!r.task || (sleepTime(r, hr) !== (r.task.kind === 'sleep') && r.task.kind !== 'approach' && r.task.kind !== 'shelter' && r.task.kind !== 'voyage' && !(r.sp.living && ['forage', 'eat', 'groom', 'graze'].includes(r.task.kind)))) {
       if (r.task) { report(r, r.task, 'interrupted', sleepTime(r, hr) ? '眠る時間になった' : '起きる時間になった'); items.release(r.id); }
-      { const nt = (!sleepTime(r, hr) && maybeVisit(r, hr)) || decide(r, hr); r.task = nt && setAside(r, nt.x, nt.z) ? null : nt; }
+      // (bedtime, and no getting home: it sleeps where it is, and tries again in ten minutes)
+      const here = (dur: number) => task(sleepTime(r, hr) ? 'sleep' : 'wander', [r.pos.x, r.pos.z], sleepTime(r, hr) ? 'sleep' : 'idle', sleepTime(r, hr) ? 600 : dur, { arrived: true, wet: r.sp.swims && r.wet });
+      if (shutIn(r)) r.task = here(60);
+      else {
+        const nt = (!sleepTime(r, hr) && maybeVisit(r, hr)) || decide(r, hr);
+        if (nt && !nt.arrived && setAside(r, nt.x, nt.z)) {
+          // (a place set aside after all: said once, to its mind too, and the step not offered again till then; something else now.
+          // Dropped without a word, it was chosen again the next frame, with a line in the diary each time: Rakko at (-89, -187), a
+          // shell in hand, 1795 lines in an hour; notice-once.md, 12/26)
+          shutStep(r, nt); report(r, nt, 'no way', 'あとでまた試す'); items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = '';
+          r.task = sleepTime(r, hr) ? here(0) : elsewhere(r);
+        } else r.task = nt;
+      }
       r.blocked = 0; r.mo.fails = 0;
       if (!r.task) { r.act = 'idle'; r.walk = 0; placeY(r); return; }
     }
@@ -4173,9 +4326,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
     }
     if (tk.kind === 'ask' || tk.kind === 'give' || tk.kind === 'tell') {
       // up to the one it means, close enough to speak or hand it over (they may be on the move); asleep, in the
-      // water where it cannot follow, or too long: it could not
+      // water where it cannot follow, or too long: it could not (to tell, as long as the way there is: Rakko on land goes some
+      // hundred metres in five minutes, and Dot is mostly further off; science on #221, 12/30)
       const o = byId[tk.data.to], d = o ? Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) : 0;
-      if (!o || o.act === 'sleep' || (o.wet && !r.sp.swims) || (!tk.arrived && tk.t > 300)) { report(r, tk, 'unavailable', o?.act === 'sleep' ? `${o.v.name}は眠っていた` : '会えなかった'); r.task = null; return; }
+      if (!o || o.act === 'sleep' || (o.wet && !r.sp.swims) || (!tk.arrived && tk.t > (tk.data.wait ?? 300))) { report(r, tk, 'unavailable', o?.act === 'sleep' ? `${o.v.name}は眠っていた` : '会えなかった'); r.task = null; return; }
       if (!tk.arrived) { tk.x = o.pos.x + (r.pos.x - o.pos.x) / Math.max(d, 0.01) * 1.2; tk.z = o.pos.z + (r.pos.z - o.pos.z) / Math.max(d, 0.01) * 1.2; }
       else { let a = Math.atan2(o.pos.x - r.pos.x, o.pos.z - r.pos.z) - r.head; a = Math.atan2(Math.sin(a), Math.cos(a)); r.head += a * Math.min(1, dt * 2); }
     }
@@ -4200,9 +4354,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       // (the pier's landing, once more than 2.5 m from it, is to be gone by again: moved off it after, or the one it goes to come
       // off the deck, it walked straight at the pier's side and gave up there; science on #221, 12/25. As near as 2.5 m, past
       // the 1.7 m Lantern was held up at. viaAt: where it stood, if something wide on the landing let it no nearer than that —
-      // counted from there, or the mark was made and dropped again every frame and it stood for good)
+      // counted from there, or the mark was made and dropped again every frame and it stood for good. And while it is still on the
+      // deck the mark stays: Rakko, two trees grown up at the landing, had come within 2.4 m of it, was past the 2.5 a step on, and
+      // was sent back, to and fro for hours, a log in its arms; 12/30)
       const pl = pierLanding();
-      if ((tk as any).viaDone) { const [x, z] = (tk as any).viaAt ?? pl; if (Math.hypot(r.pos.x - x, r.pos.z - z) > 2.5) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
+      if ((tk as any).viaDone) { const [x, z] = (tk as any).viaAt ?? pl; if (Math.hypot(r.pos.x - x, r.pos.z - z) > 2.5 && !((tk as any).viaAt && onDeck(r.pos.x, r.pos.z))) (tk as any).viaDone = ((tk as any).viaDone as string[]).filter((k) => k !== pl.join()); }
       const v0 = viaDoor(r, tk.x, tk.z) ?? viaPier(r, tk.x, tk.z), k0 = v0 ? v0.join() : '';
       const via = v0 && !((tk as any).viaDone as string[] | undefined)?.includes(k0) ? v0 : null, vk = via ? k0 : '';
       // (come onto the pier's landing, straight on from there: that way point is done with too. A step on, between the landing's
@@ -4211,7 +4367,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (!v0 && (tk as any).via && onPierWay(r.pos.x, r.pos.z)) ((tk as any).viaDone ??= []).push((tk as any).via);
       if ((tk as any).via !== vk) { (tk as any).via = vk; r.path = undefined; }   // (a new leg: its way planned again)
       if (via) {
-        if (move(r, via[0], via[1], dt, !!tk.wet, fast)) { ((tk as any).viaDone ??= []).push(vk); if (vk === pl.join()) (tk as any).viaAt = Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 2.5 ? [r.pos.x, r.pos.z] : undefined; }
+        if (move(r, via[0], via[1], dt, !!tk.wet, fast)) { ((tk as any).viaDone ??= []).push(vk); if (vk === pl.join()) (tk as any).viaAt = Math.hypot(r.pos.x - pl[0], r.pos.z - pl[1]) > 1.7 ? [r.pos.x, r.pos.z] : undefined; }
         tk.arrived = false;
       }
       else tk.arrived = move(r, tk.x, tk.z, dt, !!tk.wet, fast);
@@ -4229,7 +4385,11 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
         if (r.id === 'lantern' && tk.data?.studyId) study?.interrupt(tk.data.studyId, studyWorld(fast), '道を進めなかった。別の場所から確かめよう。', true);
         // (no way: marked only if it was looked for where it was going now — not where the one it goes to has got to since)
         const looked = !!r.goal && !!noWayAt(r, r.goal.x, r.goal.z);
-        if ((went === 'no way' && !late && looked) || stuck) noteNoWay(r, tk.x, tk.z, true);
+        const none = went === 'no way' && !late && looked, tried = !timedOut && (!none || (r.mo as any).sought === tk);   // (a try: a way walked, or looked for and not only refused)
+        if (none || stuck) noteNoWay(r, tk.x, tk.z, true, tried); else if (!timedOut) noteHeldUp(r, tk.x, tk.z);
+        shutStep(r, tk, tried, none);
+        // (one it saw and would go over to, out of its reach in the water: not gone over to again the next moment, a dozen times running)
+        if (tk.kind === 'approach') bonds[pair(r.id, tk.data)].last = clockMs;
         report(r, tk, timedOut ? 'timeout' : went === 'no way' || went === 'nowhere to stand' ? went : 'blocked', went === 'no way' ? '道がなかった' : went === 'nowhere to stand' ? '立てる場所がなかった' : '進めなかった');
         if (tk.data && typeof tk.data.id === 'number' && tk.data.kind) (tk.data.away ??= {})[r.id] = clockMs + 6 * 3.6e6;
         // (wedged where it could not get on: Lantern keeps the spot among the places it goes round, so the next way it plans
@@ -4241,14 +4401,12 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
           const w = (r.mo as any).wedged as { x: number; z: number; n: number } | undefined;
           const n = w && Math.hypot(w.x - r.pos.x, w.z - r.pos.z) < 1.5 ? w.n + 1 : 1; (r.mo as any).wedged = { x: r.pos.x, z: r.pos.z, n };
           if (n >= 3) {
-            const B = BODY[r.id]; let best: [number, number] | null = null;
-            for (let d = 0.6; d <= 3 && !best; d += 0.4) for (let k = 0; k < 16 && !best; k++) { const a = k / 16 * 6.28, x = r.pos.x + Math.cos(a) * d, z = r.pos.z + Math.sin(a) * d; if (isFinite(walkCost(x, z)) && !solids.hit(x, z, B, G(x, z)) && !(T.forest?.standingNear?.(x, z, B.r + 0.3)?.length)) best = [x, z]; }
-            if (best) { r.pos.x = best[0]; r.pos.z = best[1]; placeY(r); r.path = undefined; (r.mo as any).wedged = undefined; }
+            const out = wayFree(r); if (out) { (r.mo as any).freeing = out; r.path = undefined; (r.mo as any).wedged = undefined; }   // (step by step: below)
           }
         }   // (a thing it could not get to: left be a while, not tried again straight away)
         items.release(r.id); if (drift.by === r.id && r.holding !== 'drift') drift.by = ''; r.task = null; return;
       }   // could not get there: think again
-      if (tk.arrived) tk.t = 0;
+      if (tk.arrived) { tk.t = 0; if (tk.opt) delete (r.mo as any).tries?.[tk.opt]; if ((r.mo as any).heldUp) (r.mo as any).heldUp = (r.mo as any).heldUp.filter((w: NoWay) => Math.hypot(w.x - tk.x, w.z - tk.z) >= 1); }
       if (r.id === 'lantern') visited.add(cellOf(r.pos.x, r.pos.z));
     } else {
       r.walk = 0; r.act = tk.act;
@@ -4507,10 +4665,10 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       gather: tk?.arrived ? '流木を拾っている' : '流木を探しに浜へ向かっている',
       house: village.house.lost > 0 && village.house.n >= ROOF_N ? '台風で飛んだ茅を、葺き直している' : '家を建てている', fell: tk?.data?.fuel ? '薪にするため、林の木を切り倒している' : '丸太をとりに、林の木を切り倒している', tool: '道具を作っている',
       stackwood: '野焼きの薪を、ひと山にまとめている', assemble: `焼いた器を、${vessel}にしている`, wick: '明かりを灯す芯を、よっている',
-      stow: 'あとで使う部材を、作業台に置いている', take: '家に使う部材を、作業台から取っている', woodstow: '流木を作業台の脇に置いている', woodtake: '作業台の脇から流木を取っている', seastone: '海の底で石を拾っている', nest: '荒れた日にそなえて、囲いに石を積んでいる', ledge: '岩棚に、うねりよけの石を置いている',
+      putdown: '運んでいた物を、ここに置いている', stow: 'あとで使う部材を、作業台に置いている', take: '家に使う部材を、作業台から取っている', woodstow: '流木を作業台の脇に置いている', woodtake: '作業台の脇から流木を取っている', seastone: '海の底で石を拾っている', nest: '荒れた日にそなえて、囲いに石を積んでいる', ledge: '岩棚に、うねりよけの石を置いている',
       stonedrop: 'ドットの石垣の石を、浜に運んでいる', wallfetch: '石垣にする石を、石置き場で取っている', wall: '茅を守る石垣を、積んでいる', pit: '粘土を浸す池を、掘っている', twist: '家に使う縄を、なっている',
       cut: '屋根の茅にする草を、刈っている', weigh: '台風にそなえて、屋根に重しをかけている',
-      look: forWood ? '浜で、流木が上がるのを見張っている' : '海を眺めている', wander: r.id === 'rakko' ? '浜で、あたりを見ている' : r.id === 'kame' ? '浜の近くで、あたりを見ている' : '家の近くで、あたりを見ている',
+      look: forWood ? '浜で、流木が上がるのを見張っている' : '海を眺めている', wander: tk?.opt === 'wait:here' ? '荷物を持ったまま、道があくのを待っている' : r.id === 'rakko' ? '浜で、あたりを見ている' : r.id === 'kame' ? '浜の近くで、あたりを見ている' : '家の近くで、あたりを見ている',
       watch: '浜から、泳ぐ魚を見分けている', swim: 'ラグーンを泳いで、魚を見分けている',
       rest: r.id === 'kame' ? 'おなかがすきすぎて、浜で動けずにいる' : '星が出るまで、丘のふもとで待っている', think: '丘の上で、星を見ている',
       explore: 'まだ歩いていない所を、地図にしている', float: '沖で仰向けに浮かんでいる', pile: '拾った貝殻を、浜の山に並べている',

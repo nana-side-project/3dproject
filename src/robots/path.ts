@@ -37,10 +37,27 @@ export function searchAll(sx: number, sz: number, tx: number, tz: number, tries:
   return all;
 }
 
-function search(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false, fine = 1, shift: readonly [number, number] = [0, 0]): Search {
+/** A way to somewhere a few steps off, on a grid of cells this wide, no further round than round metres past the two ends:
+ *  for one held up between trunks that the usual grid, a metre to four to the cell, planned straight through. */
+export function findNear(sx: number, sz: number, tx: number, tz: number, cost: Cost, cell = 0.3, round = 5): [number, number][] | null {
+  const s = search(sx, sz, tx, tz, cost, false, 1, [0, 0], { C: cell, M: round }); s.step(Infinity); return s.way;
+}
+
+/** Whether one standing here can get no further than this many metres, whichever way it goes: gone through outward from it, on a
+ *  grid fine enough for any gap a body goes through. */
+export function enclosed(x: number, z: number, cost: Cost, round = 12, cell = 0.25): boolean {
+  const n = Math.ceil(round / cell), W = 2 * n + 1, seen = new Uint8Array(W * W), next = [n * W + n]; seen[next[0]] = 1;
+  while (next.length) {
+    const i = next.pop()!, ix = i % W, iz = Math.floor(i / W); if (!ix || !iz || ix === W - 1 || iz === W - 1) return false;
+    for (const j of [i - 1, i + 1, i - W, i + W]) if (!seen[j]) { seen[j] = 1; if (isFinite(cost(x + (j % W - n) * cell, z + (Math.floor(j / W) - n) * cell))) next.push(j); }
+  }
+  return true;
+}
+
+function search(sx: number, sz: number, tx: number, tz: number, cost: Cost, wide = false, fine = 1, shift: readonly [number, number] = [0, 0], grid?: { C: number; M: number }): Search {
   const dist = Math.hypot(tx - sx, tz - sz);
   // (wide: a way that may go a long way round — round a bay, back along the beach it came by — searched further out)
-  const C = Math.min(4, Math.max(1, dist / 160)) * fine, M = wide ? Math.max(90, dist) : Math.max(25, dist * 0.35);
+  const C = grid ? grid.C : Math.min(4, Math.max(1, dist / 160)) * fine, M = grid ? grid.M : wide ? Math.max(90, dist) : Math.max(25, dist * 0.35);
   const x0 = Math.min(sx, tx) - M - shift[0] * C, z0 = Math.min(sz, tz) - M - shift[1] * C;
   const W = Math.ceil((Math.abs(tx - sx) + 2 * M) / C + shift[0]) + 1, H = Math.ceil((Math.abs(tz - sz) + 2 * M) / C + shift[1]) + 1, N = W * H;
   const cx = (i: number) => x0 + (i % W + 0.5) * C, cz = (i: number) => z0 + (Math.floor(i / W) + 0.5) * C;
