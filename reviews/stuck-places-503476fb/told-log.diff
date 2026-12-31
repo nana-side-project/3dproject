@@ -1,0 +1,20 @@
+diff --git a/src/robots/residents.ts b/src/robots/residents.ts
+index 4ac20136..8d0b32b1 100644
+--- a/src/robots/residents.ts
++++ b/src/robots/residents.ts
+@@ -3172,6 +3172,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames:
+     switch (tk.kind) {
+       case 'gather':
+         if (!items.take(tk.data)) { tk.failed = 'gone'; break; }   // (gone: someone else had it first)
++        console.error(JSON.stringify(['took', r.id, tk.data?.item?.id ?? tk.data?.id ?? tk.opt ?? '', Math.round(clockMs / 60000)]));
+         r.holding = 'wood';
+         if (r.id !== 'dot') { r.today.push('桟橋の柱にする木を拾った'); r.task = null; return; }
+         r.stats.wood = 1; note(r, 'gather', {}, '流木を拾った');
+@@ -3381,6 +3382,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames:
+       case 'tell': {
+         const o = byId[tk.data.to], ob = agentOf(r)?.seen.get(tk.data.item), oa = o && agentOf(o);
+         if (!o || !ob || !oa) { tk.failed = 'unavailable'; break; }
++        console.error(JSON.stringify(['told', tk.data.item, oa.seen.get(tk.data.item) ? (oa.seen.get(tk.data.item)!.from ? 'heard' : 'seen') : 'new', Math.round(Math.hypot(ob.x - o.pos.x, ob.z - o.pos.z)), o.stats.built, items.list.some((it) => `wood#${it.id}` === tk.data.item) ? 1 : 0, Math.round(clockMs / 60000), +r.hunger.toFixed(2)]));
+         oa.hear(ob, r.id, `${r.v.name}によると、${ob.label}が${Math.round(Math.hypot(ob.x - o.pos.x, ob.z - o.pos.z))}mほど先にある`, clockMs);
+         { const c = exchange(r, o), k = ob.kind === 'shell' ? 'shell' : 'wood'; utter(r, { act: 'tell-where', what: k, metres: Math.hypot(ob.x - o.pos.x, ob.z - o.pos.z) }, 0, c); utter(o, { act: 'noted' }, 2200, c); }
+         r.diary.push({ at: clockMs, text: `${o.v.name}に、${ob.label}のある場所を教えた`, key: 'mind' }); (r.saidAt ??= {})[`tell:${o.id}:${tk.data.item}`] = clockMs;

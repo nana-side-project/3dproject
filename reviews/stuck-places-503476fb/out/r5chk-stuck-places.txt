@@ -1,0 +1,31 @@
+1 kame at (359.8, 83.6), to the fire: on its way within a minute, no jump: 6.0 m off after 47 s, at most 0.22 m a second ok
+1 kame at (360, 83.3), to the fire: on its way within a minute, no jump: 6.0 m off after 53 s, at most 0.22 m a second ok
+1 lantern at (202, -599), to the fire: on its way within a minute, no jump: 6.0 m off after 19 s, at most 0.80 m a second ok
+1 lantern at (202.1, -598.8), to the fire: on its way within a minute, no jump: 6.0 m off after 19 s, at most 0.80 m a second ok
+2 the pile walled round, by habit: fifty minutes on, chosen a few times, a line or two each time: chosen 3 times, 25 lines in all ok
+2 the shell set down, something else done: set down; wander, putdown, float ok
+2 the wall gone: a shell on the pile within the hour and the walk: 7 min ok
+3 the pile walled round, a mind that wants it: fifty minutes on, chosen a few times, a line or two each time: chosen 3 times, 48 lines in all ok
+3 the shell set down, something else done: set down; wander, ponder, photo, putdown, float ok
+3 the step shown to it, not ready, and why: そこへ行く道が通れること（さっきは着けなかった。あとでまた試す） ok
+3 the wall gone: a shell on the pile within the hour and the walk: 6 min ok
+4 the seat at the fire walled round: gone for a few times in 25 minutes, not every frame, and something else done: 4 times; wander, watch ok
+4 opened: off to it again within ten minutes, and there: off after 3.5 min, there after 29.1 ok
+5 shut in between four posts: out of them, step by step: 0.7 m off after 63 s, at most 0.58 m a second ok
+6 one it would talk to, in the sea out of its reach: gone over to once, not again and again: 1 times in two minutes ok
+7 home walled round at bedtime: asleep where it is, a few goes at it, not every frame: 39 of 40 min asleep, 13 tasks ok
+8 on the pier, trees grown up at its landing: off it and there, not to and fro: there after 15 s ok
+9 the bench walled round, a log in hand: set down, though a reef could be made of it, and something else done: set down after 9.6 min, a reef offered; wander, putdown, look ok
+10 held up at posts on the way to the fire: a few tries in twenty minutes, not one after another: 4 tries, held up 3, no way 0 ok
+11 shut in: an hour, resting, not off after one place after another: set off 0 times, no way 1 times ok
+12 wedged beside a gap just wide enough: out by the gap, through no post: 0.6 m off after 2 s, worked free, at most 0 cm into a post (its half width 0.19) ok
+13 the bench by the raft walled round, a log in hand: shaped at the hut's, not set down: off to the one by the raft first, then piece after 2 min ok
+14 to tell one far off of a log: told, and that log not to be told again for now: 230 m off, told after 723 s, not offered again ok
+15 the bench walled round for a minute: the log kept, and shaped: piece after 5.6 min ok
+15 Dot walled round for a minute, Rakko with a log for it: handed over: handed over after 7.8 min ok
+16 the bench walled round: three tries, a way looked for in each, over minutes, before the log is set down: looked for at 0.1, 4.0, 9.8 min, set down after 9.9 ok
+16 while it is shut, no log fetched for it: none ok
+16 opened after half an hour: a log shaped within a quarter hour, and the one set down taken up again within half an hour: 10.3 and 10.3 min after ok
+17 three logs walled round, a fourth in the open: that one in hand within five minutes: in hand after 1.7 min ok
+18 a second at a time, held up between two trunks: past them, or given up on, within a minute: given up after 22 s ok
+PASS

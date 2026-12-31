@@ -1,0 +1,15 @@
+1 a dive costs more than floating: 3.7x ok
+1 a patch gives what it has and runs out: 9/9 ok
+1 and comes back with time:  ok
+2 weak dives come up short: a trouble, in its diary with how hungry: おなかがすきすぎて、潜っても力が出なかった（岩場Aで4回潜って0回獲れた・潜り始めのおなか 20前後） ok
+2 its own mark to go and eat moves earlier: 0.5 → 0.46 ok
+3 Rakko chilled: floats and grooms, nothing else: shiver ok
+3 Kamemaru too hungry: hauls out and lies still: rest ok
+4 very sleepy: dozes off where it is: doze ok
+4 and rests sooner after:  ok
+4 Rakko wakes somewhere else: 79 m ok
+4 half asleep, what it carries slips from its paws: ねむくて、持っていた貝殻を落としてしまった（ねむけ 90前後） ok
+5 a day with trouble keeps the mark; a quiet day eases it back: 0.46 0.46 0.47 ok
+5 its mind is given its body and places to eat: {"おなか":40,"ねむけ":20} ok
+6 by habit, past its own mark: it goes to eat: forage ok
+PASS
