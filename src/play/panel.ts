@@ -5,8 +5,8 @@ import type { SeenPiece, V3, View, Why } from '../isle/types';
 import type { Who } from '../actors/bodies';
 import type { Keys } from './keys';
 
-const WHY: Partial<Record<string, string>> = { gone: 'もうない', 'out-of-reach': '届かない', 'hands-full': '手がふさがっている', 'hands-empty': '何も持っていない', 'too-heavy': '重い', 'too-wide': '抱えきれない', 'touches-nothing': 'どこにも触れない', 'no-room': 'ここは狭い', 'too-hard-here': 'ここは硬い', 'needs-edge': '刃がいる',
-  'needs-cord': '縄がいる', 'too-thick': '太すぎる', 'too-short': '短すぎる', 'others-hand': 'ほかの手がある', 'not-dry-land': '水の中', full: 'もう置けない', tied: '結ばれている', 'not-a-deed': 'ここではできない',
+const WHY: Partial<Record<string, string>> = { gone: 'もうない', 'out-of-reach': '届かない', 'hands-full': '手がふさがっている', 'hands-empty': '何も持っていない', 'too-heavy': '重い', 'too-wide': '抱えきれない', 'touches-nothing': 'どこにも触れない', 'no-room': 'ここは狭い', 'too-hard-here': 'ここは硬い', 'needs-edge': '近くに刃がない。貝か石を',
+  'needs-cord': '近くに縄がない', 'too-thick': '太すぎる', 'too-short': '短すぎる', 'others-hand': 'ほかの手がある', 'not-dry-land': '水の中', full: 'もう置けない', tied: '結ばれている', 'not-a-deed': 'ここではできない',
   'sand-gave': '根元の砂がゆるい', 'foot-slid': '足元がすべった', 'came-off': '載せた所からはずれた', 'knot-gave': '結び目がゆるんだ' } satisfies Partial<Record<Why | Gave, string>>;
 export const WORK: Record<WorkName, string> = { dig: '掘る', pack: '踏み固める', press: '砂に押し込む', cut: '切る', snap: '折る', point: '先をとがらせる', tie: '結ぶ', undo: 'ほどく', raise: '端を持ち上げる' };
 const DOING: Record<string, string> = { take: '持つ', drag: '引く', set: '置く', let: '手を離す', drop: '下ろす', lie: '寝る', up: '起きる', push: '押す', ...WORK };

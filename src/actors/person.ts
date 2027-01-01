@@ -31,7 +31,7 @@ const at3 = (p: V3): V3 => [mm(p[0]), mm(p[1]), mm(p[2])];
 
 export function person(input: () => Input): Actor & { readonly show: Show } {
   const show: Show = { offer: null, aim: null, works: [], chosen: 0, word: null, goesOn: false, grasp: null }, turn: Turn = { swing: 0, tilt: 0, end: 0 };
-  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number; to?: V3 } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '', gaveAt = -999;
+  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number; to?: V3 } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '', gaveAt = -999, gaveT = 0, gaveWhy: Gave | null = null, gaveP: V3 = [0, 0, 0];
   const say = (v: View, r: Answer, at: V3) => { const w = why(r) as Why; if (w) show.word = { why: w, at, tick: v.tick }; return r.ok; };
 
   /** Asks; what is a matter of the hand alone goes on by itself till it is done. */
@@ -46,8 +46,8 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     const low: 0 | 1 = mine && endOf(mine, 0)[1] <= endOf(mine, 1)[1] ? 0 : 1, set = mine?.at.on === 'set';
     if (mine && set) {
       const f = endOf(mine, low), hole = v.holes.find((h) => gapXZ(h.p, f) < h.r + 0.05); if (hole) add('pack', { do: 'pack', hole: hole.id });
-      for (const o of touching(v, mine)) add('tie', { do: 'tie', a: mine.id, b: o }, ['needs-cord']);
-      if (!hole && Math.abs(endOf(mine, 1)[1] - endOf(mine, 0)[1]) > mine.len * 0.6) add('press', { do: 'press', id: mine.id, end: low }, ['too-thick']); return l;
+      if (!hole && Math.abs(endOf(mine, 1)[1] - endOf(mine, 0)[1]) > mine.len * 0.45) add('press', { do: 'press', id: mine.id, end: low }, ['too-thick']);
+      for (const o of touching(v, mine)) add('tie', { do: 'tie', a: mine.id, b: o }, l.length ? [] : ['needs-cord']); return l;
     }
     if (mine) return l;
     const x = hit?.id ? pieceOf(v, hit.id) : null;
@@ -62,7 +62,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
       if (th <= 0.025) add('snap', { do: 'snap', id: x.id, x: c }); add('cut', { do: 'cut', id: x.id, x: c }, ['needs-edge']);
       if (hit!.end !== null && x.ends[hit!.end] !== 'point' && x.ends[hit!.end] !== 'fork') add('point', { do: 'point', id: x.id, end: hit!.end }, []);
     }
-    return l.slice(0, 4);
+    return l.filter((w, k) => w.act || !l.slice(0, k).some((q) => q.name === w.name)).slice(0, 4);
   }
 
   return { show, step(door: Door) {
@@ -72,7 +72,13 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     turn.swing = Math.atan2(Math.sin(turn.swing + i.swing), Math.cos(turn.swing + i.swing)); turn.tilt = clamp(turn.tilt + i.tilt, 0, Math.PI * 0.75);
     if (pressed('ends')) turn.end = turn.end ? 0 : 1;
     if (show.word && v.tick - show.word.tick > (gaveAt === show.word.tick ? 100 : 50)) show.word = null;
-    for (const h of v.heard) if ((h.what === 'sagged' || h.what === 'slid' || h.what === 'parted') && v.tick - gaveAt > 60 && gapXZ(h.p, me.p) < 8) { gaveAt = v.tick; const b = h.ids[1]; show.word = { why: v.holes.some((q) => q.id === b) ? 'sand-gave' : b === 'ground' ? 'foot-slid' : h.what === 'sagged' ? 'knot-gave' : 'came-off', at: h.p, tick: v.tick }; }
+    for (const h of v.heard) {   // (what gave is kept in mind, and told when something has come down by it)
+      if (h.what === 'sagged' || h.what === 'slid' || h.what === 'parted') { const b = h.ids[1]; gaveWhy = v.holes.some((q) => q.id === b) ? 'sand-gave' : b === 'ground' ? 'foot-slid' : h.what === 'sagged' ? 'knot-gave' : 'came-off'; gaveP = h.p; gaveT = v.tick; }
+      else if (h.what === 'fell' && v.tick - gaveAt > 60 && gapXZ(h.p, me.p) < 8) {
+        const x = pieceOf(v, h.ids[0]), loose = v.holes.find((q) => q.loose > 0 && x?.shape === 'rod' && Math.min(gapXZ(endOf(x, 0), q.p), gapXZ(endOf(x, 1), q.p)) < q.r + 0.25), known = gaveWhy && v.tick - gaveT < 40;   // (it stood in sand nobody had trodden)
+        if (known || loose) { gaveAt = v.tick; show.word = { why: known ? gaveWhy! : 'sand-gave', at: known ? gaveP : loose!.p, tick: v.tick }; }
+      }
+    }
     const hit = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), over = hit?.id ? pieceOf(v, hit.id) ?? null : mine ? null : atFeet(v, hit); show.aim = over ? { id: over.id, end: hit!.id ? hit!.end : null, at: hit!.id ? hit!.p : nearOf(over, me.p) } : null;
 
     // a hand's own deed goes on by itself; walking off only breaks a long one

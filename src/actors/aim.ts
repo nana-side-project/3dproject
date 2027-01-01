@@ -12,14 +12,14 @@ export function look(v: View, eye: V3, way: V3, not: string | null): Hit | null 
   const u = unit(way), past = Math.max(0, Math.hypot(eye[0] - v.me.p[0], eye[2] - v.me.p[2]) - v.me.spec.r - 0.35); let g: number | null = null;
   const under = (t: number) => { const q = at(eye, u, t); return q[1] - v.ground(q[0], q[2]).h; };
   for (let t = 0.1, was = under(0); t <= FAR; t += 0.15) { const h = under(t); if (h <= 0 && was > 0) { let a = t - 0.15, b = t; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (under(m) > 0) a = m; else b = m; } g = b; break; } was = h; }
-  let best: { t: number; near: number; x: SeenPiece; s: number } | null = null;
+  let best: { near: number; x: SeenPiece; s: number } | null = null;
   for (const x of v.pieces) {
     if (x.id === not || x.at.on === 'held') continue;
     const c = x.at.pose.p, w = wayOf(x.at.pose.q), m = sub(c, eye), b = dot(u, w), d = 1 - b * b, half = x.shape === 'rod' || x.shape === 'bundle' ? x.len / 2 : 0;
     let s = d < 1e-6 ? 0 : (b * dot(m, u) - dot(m, w)) / d; s = Math.max(-half, Math.min(half, s)); const q = at(c, w, s), t = dot(sub(q, eye), u); if (t < past || t > FAR) continue;
     const r = x.shape === 'rod' ? thick(x) / 2 : x.shape === 'bundle' ? x.d0 / 2 : 0.05, miss = len(sub(q, at(eye, u, t))) - r; if (miss > (not ? 0.03 + t * 0.012 : 0.05 + t * 0.025)) continue;   // (an empty hand means the thing beside the aim too; one that puts something down means the place)
     if (g !== null && t > g + 0.3) continue;
-    const near = t + Math.max(0, miss) * 6; if (!best || near < best.near) best = { t, near, x, s };
+    const near = t * 0.5 + Math.max(0, miss) * 10; if (!best || near < best.near) best = { near, x, s };
   }
   if (best) { const { x, s } = best, e = x.len / 2 - Math.abs(s) < Math.min(0.2, x.len / 4) ? (s > 0 ? 1 : 0) : null; return { p: at(x.at.pose.p, wayOf(x.at.pose.q), s), id: x.id, x: s, end: e }; }
   return g === null ? null : { p: at(eye, u, g), id: null, x: 0, end: null };
@@ -39,24 +39,27 @@ export function offer(v: View, x: SeenPiece, hit: Hit, yaw: number, t: Turn): Of
   const on = hit.id ? v.pieces.find((p) => p.id === hit.id) ?? null : null, h = yaw + t.swing, ground = (q: V3) => v.ground(q[0], q[2]).h;
   if (x.shape !== 'rod') return { pose: flat(v, x, hit, on, h, t.tilt) };
   const half = thick(x) / 2, hole = v.holes.filter((q) => gapXZ(q.p, hit.p) < 0.28).sort((a, b) => gapXZ(a.p, hit.p) - gapXZ(b.p, hit.p))[0];
-  const stand = (foot: V3, up: number, over: number): Pose => { const w: V3 = [Math.sin(h) * Math.cos(up), Math.sin(up), Math.cos(h) * Math.cos(up)], a = at(foot, w, -over), b = at(foot, w, x.len - over); const side: V3 = [Math.cos(h), 0, -Math.sin(h)]; return t.end ? between(b, a, side) : between(a, b, side); };
+  const stand = (foot: V3, up: number, over: number, g = h): Pose => { const w: V3 = [Math.sin(g) * Math.cos(up), Math.sin(up), Math.cos(g) * Math.cos(up)], a = at(foot, w, -over), b = at(foot, w, x.len - over); const side: V3 = [Math.cos(g), 0, -Math.sin(g)]; return t.end ? between(b, a, side) : between(a, b, side); };
   if (hole && !on && (!t.tilt || t.tilt > 0.6)) { const up = !t.tilt || near(t.tilt, HALF) < 0.35 ? HALF : t.tilt;   // (held to a hole it is stood in it, till one tilts it oneself)
     return { pose: stand([hole.p[0], hole.p[1] - hole.deep, hole.p[2]], up, 0), foot: hole.id }; }
   if (!on) { const p: V3 = [hit.p[0], ground(hit.p), hit.p[2]]; if (t.tilt > 1.2) return { pose: stand(p, HALF, 0) }; const low: V3 = [p[0], p[1] + half * Math.cos(t.tilt), p[2]]; return rest(v, x, low, h, t, half, 0, null, stand); }
   const m = mouth(on), inFork = m && len(sub(m, hit.p)) < 0.28 ? m : null, top: V3 = inFork ?? [hit.p[0], hit.p[1] + (Math.abs(wayOf(on.at.pose.q)[1]) > 0.9 ? 0 : thick(on) / 2 + half), hit.p[2]];
-  return rest(v, x, top, h, t, half, Math.min(0.15, x.len / 5), on.id, stand, !!inFork);
+  // (over a pole it sticks out farther than over a fork: its foot pressed in, it goes down its own way by as much as a hand)
+  return rest(v, x, top, inFork || t.swing ? h : square(on, h), t, half, Math.min(inFork ? 0.15 : 0.3, x.len / 5), on.id, stand, !!inFork);
 }
-/** The far end: onto a fork or a pole it points at (within ten degrees), else down to the sand, and up from there by tilt. With one end in a fork and no tilt asked for, another fork along there, before or behind, is meant. */
-function rest(v: View, x: SeenPiece, from: V3, h: number, t: Turn, half: number, over: number, not: string | null, stand: (f: V3, up: number, over: number) => Pose, onFork = false): Offer {
+/** Laid over a pole it goes square across it, if one looks nearly so and has not swung it oneself. */
+function square(on: SeenPiece, h: number): number { const w = wayOf(on.at.pose.q); if (Math.hypot(w[0], w[2]) < 0.7) return h; const a = Math.atan2(w[0], w[2]) + HALF, b = near(a, h) < HALF ? a : a + Math.PI; return near(b, h) < 0.75 ? b : h; }
+/** The far end: onto a fork or a pole it points at (within ten degrees), else down to the sand, and up from there by tilt. With one end in a fork and the pole neither swung nor tilted by oneself, the nearest other fork it reaches is meant, wherever one stands. */
+function rest(v: View, x: SeenPiece, from: V3, h: number, t: Turn, half: number, over: number, not: string | null, stand: (f: V3, up: number, over: number, g?: number) => Pose, onFork = false): Offer {
   const run = x.len - over, lie = () => { let up = 0; for (let k = 0; k < 4; k++) { const b = at(from, [Math.sin(h) * Math.cos(up), 0, Math.cos(h) * Math.cos(up)], run), y = v.ground(b[0], b[2]).h + half; up = Math.asin(Math.max(-1, Math.min(1, (y - from[1]) / run))); } return up; };
   const up = Math.min(HALF, lie() + t.tilt); let best: { off: number; to: V3 } | null = null;
   for (const y of v.pieces) {
     if (y.id === x.id || y.id === not || y.shape !== 'rod' || y.at.on === 'held' || y.at.on === 'ground') continue;
     const m = mouth(y), spots = m ? [m] : [cross2(from, h, y, half)].filter((q): q is V3 => !!q);
-    for (const q of spots) { const d = gapXZ(q, from); if (d < 0.25 || d > run + 0.02) continue; const level = m && onFork && !t.tilt, to = Math.atan2(q[0] - from[0], q[2] - from[2]), off = Math.max(level ? Math.min(near(to, h), near(to + Math.PI, h)) : near(to, h), level ? 0 : near(Math.atan2(q[1] - from[1], d), up)); if (off < (level ? t.swing ? 0.3 : 0.7 : 0.2) && (!best || off < best.off)) best = { off, to: q }; }
+    for (const q of spots) { const d = gapXZ(q, from); if (d < 0.25 || d > run + 0.02) continue; const level = m && onFork && !t.tilt, to = Math.atan2(q[0] - from[0], q[2] - from[2]), off = level && !t.swing ? d / 100 : Math.max(near(to, h), level ? 0 : near(Math.atan2(q[1] - from[1], d), up)); if (off < (level ? 0.3 : 0.2) && (!best || off < best.off)) best = { off, to: q }; }
   }
   if (best) { const w = unit(sub(best.to, from)), a = at(from, w, -over), b = at(from, w, run); return { pose: t.end ? between(b, a) : between(a, b) }; }
-  return { pose: stand(from, up, over) };
+  return { pose: stand(from, up, over, h) };
 }
 /** Where a pole that goes from `a` along heading h passes over the lying or leaning rod y: the point on top of it. */
 function cross2(a: V3, h: number, y: SeenPiece, half: number): V3 | null {
