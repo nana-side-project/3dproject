@@ -139,8 +139,8 @@ const stood = new Map<string, number>(), spot = (r: any, k: { x: number; z: numb
 
 /** How much of the picture's height it needs, whichever way it stands (m): the two low ones are longer than they are high. */
 const girth = (r: any, tall: number) => (r.id === 'rakko' ? Math.max(tall, 0.85) : r.id === 'kame' ? Math.max(tall, 0.95) : tall);
-/** How many posts and trunks stand before it a step to either side: it moves as it works. */
-const posts = (T: About, p: V, q: V) => { const a = way(p, q); return [0.35, -0.35, 0.7, -0.7].filter((k) => T.hid(p, { x: q.x + Math.cos(a) * k, y: q.y, z: q.z - Math.sin(a) * k }, 0.25) >= 9).length; };
+/** How many posts and trunks stand before it a step to either side: it moves as it works. One that only stands beside it counts for little. */
+const posts = (T: About, p: V, q: V) => { const a = way(p, q); return [0.35, -0.35, 0.7, -0.7].reduce((n, k) => n + (T.hid(p, { x: q.x + Math.cos(a) * k, y: q.y, z: q.z - Math.sin(a) * k }, 0.25) >= 9 ? (Math.abs(k) < 0.5 ? 1 : 0.3) : 0), 0); };
 /** One at work or at rest, the whole of it, from a lens that stands still: the open side, over the bench and not through it, its head clear of
  *  posts, its chest and its hands in sight; another side than last time. */
 function* standing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait', Stand | null> {
@@ -186,9 +186,11 @@ function calm(b: Stand, f: FilmWorld, r: any, up: number, on: number) {
   b.move = (dt) => { const n = f.who(r.id)?.pos ?? last; if (dt > 0) { const e = 1 - Math.exp(-dt / 0.8), k = 1 - Math.exp(-dt / 0.8); v.x += ((n.x - last.x) / dt - v.x) * e; v.z += ((n.z - last.z) / dt - v.z) * e; p = { x: p.x + v.x * dt + (n.x - p.x) * k, y: p.y + (n.y - p.y) * (1 - Math.exp(-dt / 1.1)), z: p.z + v.z * dt + (n.z - p.z) * k }; } last = { ...n }; return b.eye; };
   b.aim = () => { const l = Math.hypot(v.x, v.z), k = l > 0.05 ? on * Math.min(1, l / 0.3) / l : 0; return { x: p.x + v.x * k, y: p.y + up, z: p.z + v.z * k }; };
 }
+/** Where one on its way comes to a stand: half a metre short of where it goes (residents.ts: there is within 0.6 m), on the side it comes from. */
+const short = (r: any, G: { x: number; z: number }) => { const P = (r.path?.pts ?? []) as [number, number][], Q = [[r.pos.x, r.pos.z], ...P].filter(([x, z]) => Math.hypot(x - G.x, z - G.z) > 0.57), [x, z] = Q[Q.length - 1] ?? [G.x, G.z], d = Math.hypot(G.x - x, G.z - z) || 1; return { x: G.x - ((G.x - x) / d) * Math.min(0.57, d), z: G.z - ((G.z - z) / d) * Math.min(0.57, d) }; };
 /** One body: as it is and goes, or where it will stand and work, waited for. */
 const figure: Maker = { sizes: ['figure'], *find(s, f) {
-  const r = f.who(s.who); if (!r) return null; const A = s.ahead;
+  const r = f.who(s.who); if (!r) return null; let A = s.ahead; const G = r.goal; if (A && G && !G.none && Math.hypot(G.tx - A.x, G.tz - A.z) < 0.3) A = { ...A, ...(r.task?.arrived ? { x: r.pos.x, z: r.pos.z } : short(r, G)) };   // (where it stands, or will stand)
   if (!A) {
     // (ashore the lens stands still: beside its way, or before it as it works or rests. cam2.ts's own goes along with one in the water, one asleep, and
     //  where no such place is to be had)
@@ -203,7 +205,7 @@ const figure: Maker = { sizes: ['figure'], *find(s, f) {
   for (const b of look.best) { const p = look.place(b); if (!p || same(f, s, p, at) || T.hid(p, { ...at, y: y + headOf(will) }) > 1) continue; if (n++ > 9) break;
     const to = aim(b, will, 0), c: Stand = { eye: p, fov: Math.min(b.fov, Math.max(20, lensFor(headOf(will) + 0.1, dist(p, at), 0.42))), at: [Math.sign(to.yaw) * 0.17, 0.1], score: 0, aim: () => at, ok: () => true }, V2 = yield* T.view(c, at, 60);
     // (what stands before the lens, and a wall or a trunk that is half of it)
-    c.score = Math.min(1, 0.3 + b.score / 6) - 1.5 * share(V2, (q) => q.at < 0.6 * b.d && q.what !== 'own' && q.what !== 'land') - 0.8 * smooth(0.25, 0.55, share(V2, (q) => q.what === 'thing' && q.at < 6)) - (T.hid(p, { ...at, y: y + 0.12 }) > 1 ? 0.25 : 0) - (T.hid(p, { ...at, y: y + headOf(will) * 0.62 }) > 1 ? 0.4 : 0) - 0.35 * smooth(0.5, 1.6, p.y - y - headOf(will)) - 0.2 * posts(T, p, { ...at, y: y + headOf(will) * 0.8 }) - again(f, s, way(p, at)); if (!best || c.score > best.score) best = c; }   // (not from high over it: what it does is under its hands and over its head)
+    c.score = Math.min(1, 0.42 + b.score / 6) - 1.5 * share(V2, (q) => q.at < 0.6 * b.d && q.what !== 'own' && q.what !== 'land') - 0.8 * smooth(0.25, 0.55, share(V2, (q) => q.what === 'thing' && q.at < 6)) - (T.hid(p, { ...at, y: y + 0.12 }) > 1 ? 0.25 : 0) - (T.hid(p, { ...at, y: y + headOf(will) * 0.62 }) > 1 ? 0.4 : 0) - 0.35 * smooth(0.5, 1.6, p.y - y - headOf(will)) - 0.2 * posts(T, p, { ...at, y: y + headOf(will) * 0.8 }) - again(f, s, way(p, at)); if (!best || c.score > best.score) best = c; }   // (not from high over it: what it does is under its hands and over its head)
   if (!best) return null; let age = 0, shut = 0, been = false; const p = best.eye, isHead = (k: Box) => HEADS.test(k.what);
   let q2: V | undefined, n2 = 0; best.aim = () => { if (n2++ % 6 === 0) q2 = f.who(r.id) && drawn(f, r); const q = q2; return q && far(q, will.pos) < 1.5 ? { x: q.x, y: q.y + up, z: q.z } : at; };
   best.ok = () => { const o = f.who(r.id)?.pos, away = o ? far(o, will.pos) : 99; been ||= away < 1.5; if (been && o && away > 1.5 && (away > 9 || apart(p, at, { x: o.x, y: at.y, z: o.z }) > Math.atan(Math.tan(best!.fov * Math.PI / 360) * 16 / 9) * 0.8)) return false; const h = faces();   // (it has been there and gone)
@@ -432,9 +434,9 @@ export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Le
       if (go(h.shot.who, s.eye) && !skyShot(h.shot) && !skyShot(was)) stats.far++; return true;
     },
     look(dt, budget = 0.5) {
-      // (what is held of one on its way goes along with it, off the air as on it)
+      // (what is held of one on its way goes along with it, off the air as on it; a place that was too poor is looked for again, as where there was none)
       t += dt; for (const h of held.values()) if (h.stand && h.stand !== air?.stand) h.stand.move?.(dt);
-      if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && h.stand !== air?.stand && (h.stand ? !h.stand.ok() || like(h) : t - h.asked > 3)) begin(h); if (air) air.lost = air.stand.done?.() ? Math.max(air.lost, 4) : air.stand.ok() ? 0 : air.lost + 0.5; }
+      if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && h.stand !== air?.stand && (h.stand && h.stand.score >= GOOD ? !h.stand.ok() || like(h) : t - h.asked > 3)) begin(h); if (air) air.lost = air.stand.done?.() ? Math.max(air.lost, 4) : air.stand.ok() ? 0 : air.lost + 0.5; }
       const end = performance.now() + budget; let n = STEPS;
       for (const h of held.values()) while (h.work) { const s = h.work.next(); if (!s.done && s.value) break; if (s.done) { h.work = null; h.stand = s.value; h.asked = t; stats.searches++; if (!s.value || s.value.score < GOOD) stats.none++; } if (--n <= 0 || performance.now() >= end) return; }
     },
