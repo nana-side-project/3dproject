@@ -1,0 +1,70 @@
+// What a hand points at, and where the piece in it would lie: one aim, two turns, nothing else asked. Pure sums on what the View shows. All the
+// ease there is for the hand is here and in the world's own ten centimetres: whether a thing then holds is nowhere told.
+import type { Pose, SeenPiece, V3, View } from '../isle/types';
+import { between, endOf, forkEnd, gapXZ, isFork, turned, wayOf } from './hand';
+
+export interface Hit { p: V3; id: string | null; /** how far along the piece from its middle, m */ x: number; /** the end it is near, if it is */ end: 0 | 1 | null }
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], at = (p: V3, u: V3, t: number): V3 => [p[0] + u[0] * t, p[1] + u[1] * t, p[2] + u[2] * t], len = (a: V3) => Math.hypot(...a);
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const thick = (x: SeenPiece) => (x.shape === 'rod' || x.shape === 'cord' ? Math.max(x.d0, x.d1) : x.d1), FAR = 12;
+/** What the ray from `eye` along `way` meets first: a piece (a little beside it will do), or the ground. What lies nearer than the body is looked past. */
+export function look(v: View, eye: V3, way: V3, not: string | null): Hit | null {
+  const u = unit(way), past = Math.max(0, Math.hypot(eye[0] - v.me.p[0], eye[2] - v.me.p[2]) - v.me.spec.r - 0.35); let g: number | null = null;
+  const under = (t: number) => { const q = at(eye, u, t); return q[1] - v.ground(q[0], q[2]).h; };
+  for (let t = 0.1, was = under(0); t <= FAR; t += 0.15) { const h = under(t); if (h <= 0 && was > 0) { let a = t - 0.15, b = t; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (under(m) > 0) a = m; else b = m; } g = b; break; } was = h; }
+  let best: { t: number; near: number; x: SeenPiece; s: number } | null = null;
+  for (const x of v.pieces) {
+    if (x.id === not || x.at.on === 'held') continue;
+    const c = x.at.pose.p, w = wayOf(x.at.pose.q), m = sub(c, eye), b = dot(u, w), d = 1 - b * b, half = x.shape === 'rod' || x.shape === 'bundle' ? x.len / 2 : 0;
+    let s = d < 1e-6 ? 0 : (b * dot(m, u) - dot(m, w)) / d; s = Math.max(-half, Math.min(half, s)); const q = at(c, w, s), t = dot(sub(q, eye), u); if (t < past || t > FAR) continue;
+    const r = x.shape === 'rod' ? thick(x) / 2 : x.shape === 'bundle' ? x.d0 / 2 : 0.05, miss = len(sub(q, at(eye, u, t))) - r; if (miss > 0.03 + t * 0.012) continue;
+    if (g !== null && t > g + 0.3) continue;
+    const near = t + Math.max(0, miss) * 6; if (!best || near < best.near) best = { t, near, x, s };
+  }
+  if (best) { const { x, s } = best, e = x.len / 2 - Math.abs(s) < Math.min(0.2, x.len / 4) ? (s > 0 ? 1 : 0) : null; return { p: at(x.at.pose.p, wayOf(x.at.pose.q), s), id: x.id, x: s, end: e }; }
+  return g === null ? null : { p: at(eye, u, g), id: null, x: 0, end: null };
+}
+/** A place on the ground farther off than the hand reaches, brought in to where it does. */
+export function within(v: View, p: V3): V3 { const m = v.me, most = m.spec.r + m.spec.out - 0.04, d = gapXZ(p, m.p); if (d <= most) return p; const x = m.p[0] + (p[0] - m.p[0]) * most / d, z = m.p[2] + (p[2] - m.p[2]) * most / d; return [x, v.ground(x, z).h, z]; }
+
+export interface Turn { /** to the left and right of where one looks, rad */ swing: number; /** the far end up from where it would lie, rad */ tilt: number; /** the end at the aim */ end: 0 | 1 }
+export interface Offer { pose: Pose; foot?: string }
+const HALF = Math.PI / 2, near = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+/** Where a fork's mouth is, if it stands: what is laid in it lies there, a little under the tips. */
+const mouth = (x: SeenPiece): V3 | null => (isFork(x) && Math.abs(wayOf(x.at.pose.q)[1]) > 0.7 && endOf(x, forkEnd(x))[1] > x.at.pose.p[1] ? sub(endOf(x, forkEnd(x)), [0, 0.05, 0]) : null);
+
+/** The pose a piece would be offered in. Its near end goes to the aim (a post's fork then takes a pole that goes to left and right); its far end lies where it would come to lie, and is lifted from there by
+ *  `tilt`. Close to a fork, a hole or upright it goes there exactly: a hand feels such things. */
+export function offer(v: View, x: SeenPiece, hit: Hit, yaw: number, t: Turn): Offer {
+  const on = hit.id ? v.pieces.find((p) => p.id === hit.id) ?? null : null, h = yaw + t.swing, ground = (q: V3) => v.ground(q[0], q[2]).h;
+  if (x.shape !== 'rod') return { pose: flat(v, x, hit, on, h, t.tilt) };
+  const half = thick(x) / 2, hole = v.holes.filter((q) => gapXZ(q.p, hit.p) < 0.28).sort((a, b) => gapXZ(a.p, hit.p) - gapXZ(b.p, hit.p))[0];
+  const stand = (foot: V3, up: number, over: number): Pose => { const w: V3 = [Math.sin(h) * Math.cos(up), Math.sin(up), Math.cos(h) * Math.cos(up)], a = at(foot, w, -over), b = at(foot, w, x.len - over); const side: V3 = [Math.cos(h), 0, -Math.sin(h)]; return t.end ? between(b, a, side) : between(a, b, side); };
+  if (hole && !on && t.tilt > 0.6) { const up = near(t.tilt, HALF) < 0.35 ? HALF : t.tilt; return { pose: stand([hole.p[0], hole.p[1] - hole.deep, hole.p[2]], up, 0), foot: hole.id }; }
+  if (!on) { const p: V3 = [hit.p[0], ground(hit.p), hit.p[2]]; if (t.tilt > 1.2) return { pose: stand(p, HALF, 0) }; const low: V3 = [p[0], p[1] + half * Math.cos(t.tilt), p[2]]; return rest(v, x, low, h, t, half, 0, null, stand); }
+  const m = mouth(on), inFork = m && len(sub(m, hit.p)) < 0.28 ? m : null, top: V3 = inFork ?? [hit.p[0], hit.p[1] + (Math.abs(wayOf(on.at.pose.q)[1]) > 0.9 ? 0 : thick(on) / 2 + half), hit.p[2]];
+  return rest(v, x, top, h, t, half, Math.min(0.15, x.len / 5), on.id, stand);
+}
+/** The far end: onto a fork or a pole it points at (within ten degrees), else down to the sand, and up from there by tilt. */
+function rest(v: View, x: SeenPiece, from: V3, h: number, t: Turn, half: number, over: number, not: string | null, stand: (f: V3, up: number, over: number) => Pose): Offer {
+  const run = x.len - over, lie = () => { let up = 0; for (let k = 0; k < 4; k++) { const b = at(from, [Math.sin(h) * Math.cos(up), 0, Math.cos(h) * Math.cos(up)], run), y = v.ground(b[0], b[2]).h + half; up = Math.asin(Math.max(-1, Math.min(1, (y - from[1]) / run))); } return up; };
+  const up = Math.min(HALF, lie() + t.tilt); let best: { off: number; to: V3 } | null = null;
+  for (const y of v.pieces) {
+    if (y.id === x.id || y.id === not || y.shape !== 'rod' || y.at.on === 'held' || y.at.on === 'ground') continue;
+    const m = mouth(y), spots = m ? [m] : [cross2(from, h, y, half)].filter((q): q is V3 => !!q);
+    for (const q of spots) { const d = gapXZ(q, from); if (d < 0.25 || d > run + 0.02) continue; const off = Math.max(near(Math.atan2(q[0] - from[0], q[2] - from[2]), h), near(Math.atan2(q[1] - from[1], d), up)); if (off < 0.2 && (!best || off < best.off)) best = { off, to: q }; }
+  }
+  if (best) { const w = unit(sub(best.to, from)), a = at(from, w, -over), b = at(from, w, run); return { pose: t.end ? between(b, a) : between(a, b) }; }
+  return { pose: stand(from, up, over) };
+}
+/** Where a pole that goes from `a` along heading h passes over the lying or leaning rod y: the point on top of it. */
+function cross2(a: V3, h: number, y: SeenPiece, half: number): V3 | null {
+  const w = wayOf(y.at.pose.q), c = y.at.pose.p, sx = Math.sin(h), sz = Math.cos(h), d = w[0] * sz - w[2] * sx; if (Math.abs(d) < 0.25) return null;
+  const s = ((a[0] - c[0]) * sz - (a[2] - c[2]) * sx) / d; if (Math.abs(s) > y.len / 2 - 0.02) return null; const q = at(c, w, s); return [q[0], q[1] + thick(y) / 2 + half, q[2]];
+}
+/** A bundle of leaves, a shell, a stone: flat on what is there, along the slope of the pole it is laid on. */
+function flat(v: View, x: SeenPiece, hit: Hit, on: SeenPiece | null, h: number, tilt: number): Pose {
+  const w = on && on.shape === 'rod' ? wayOf(on.at.pose.q) : null, lean = w && Math.hypot(w[0], w[2]) > 0.3 ? (w[1] < 0 ? [-w[0], -w[1], -w[2]] as V3 : w) : null;
+  const slope = lean && Math.abs(lean[1]) > 0.15 ? lean : unit([Math.sin(h), Math.tan(Math.min(1.3, tilt)), Math.cos(h)]), side = unit(cross([0, 1, 0], slope)), up = cross(slope, side);
+  const lift = (on ? thick(on) / 2 : 0) + x.d1 / 2, p = on ? hit.p : [hit.p[0], v.ground(hit.p[0], hit.p[2]).h, hit.p[2]] as V3; return { p: at(p, up, lift), q: turned(side, up, slope) };
+}
