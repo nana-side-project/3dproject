@@ -29,13 +29,14 @@ const about = (a: Act) => ('id' in a ? a.id : 'a' in a ? a.a : 'hole' in a ? a.h
 export const makeWorld: MakeWorld = (land, hold, from) => {
   const isle = typeof from === 'string' ? read(from) : fresh(from.seed, from.opening), w = new Core(isle, land, hold), log = new Log(), drives: Record<ActorId, Drive> = {}; let air = '';
   const may = (who: ActorId, a: Act): Felt => (a?.do === 'stop' ? { ok: true, took: 0 } : sound(a) ? DEEDS[a.do].may(w, who, a) : no('not-a-deed'));
-  const stop = (who: ActorId) => { if (!isle.deeds[who]) return; isle.deeds[who] = null; w.tell('stopped', [], isle.bodies[who].p, who); };
+  const stop = (who: ActorId) => { const d = isle.deeds[who]; if (!d) return; isle.deeds[who] = null; const j = DEEDS[d.act.do].making?.(w, d.act); if (j) w.stir(j.a, j.b);   // (left half made it has to hold as it is)
+    w.tell('stopped', [], isle.bodies[who].p, who); };
   const finish = (who: ActorId, a: Act, ids: string[]) => { isle.deeds[who] = null; w.tell('done', ids.filter(Boolean), isle.bodies[who].p, who); };
   /** The thing itself is changed by each step of work: a hole deeper, a cut farther. Before each, whether it still may be. */
   function goOn(who: ActorId) {
     const d = isle.deeds[who]!, deed = DEEDS[d.act.do]; if (!deed) return stop(who);
     if (!deed.work) { const took = (d as { took?: number }).took ?? 1; d.share = Math.round(Math.min(1, d.share + (took > 0 ? DT / took : 1)) * 1e6) / 1e6; return; }
-    if (d.share > 0 && deed.stands && !deed.stands(w, d.act)) return stop(who); const now = deed.may(w, who, d.act); if (!now.ok) return stop(who); const part = Math.min(1, DT / Math.max(DT, now.took));
+    if (d.share > 0 && deed.making && !deed.making(w, d.act)) return stop(who); const now = deed.may(w, who, d.act); if (!now.ok) return stop(who); const part = Math.min(1, DT / Math.max(DT, now.took));
     const id = now.id ?? about(d.act), end = deed.work(w, who, d.act, part); d.share = Math.round((d.share + (1 - d.share) * part) * 1e6) / 1e6; if (end) finish(who, d.act, [id]);
   }
   function near(who: ActorId, a: Act) { const x = w.piece(about(a)), b = isle.bodies[who]; return x ? w.farOf(b, x) : 0; }
@@ -75,7 +76,7 @@ export const makeWorld: MakeWorld = (land, hold, from) => {
         if (d.pace > 0) { stop(id); walk(w, b, d); } else if (isle.deeds[id] && d.keep) { goOn(id); const l = isle.deeds[id]; if (l && !DEEDS[l.act.do].work && l.share >= 1 - 1e-5) ready.push([near(id, l.act), id]); }
       }
       for (const [, id] of ready.sort((p, q) => p[0] - q[0] || (p[1] < q[1] ? -1 : 1))) { const a = isle.deeds[id]!.act, r = DEEDS[a.do].may(w, id, a); if (!r.ok) { stop(id); continue; } DEEDS[a.do].done!(w, id, a, r); finish(id, a, r.id ? [r.id] : []); }
-      weather(w); judge(w); return w.happened;
+      weather(w); judge(w, new Set(Object.values(isle.deeds).flatMap((d) => (d && DEEDS[d.act.do].making?.(w, d.act)?.id) || []))); return w.happened;
     },
     save: () => write(isle), log: () => log.rows,
   };

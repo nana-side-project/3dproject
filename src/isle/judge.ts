@@ -5,7 +5,7 @@ import type { Joint, Piece, PieceId, Sky, V3 } from './types';
 import type { Core } from './core';
 import { AT_WORK, LATE, STEPS, WIND } from './limits';
 import { layDown, layFree, loosen } from './hands';
-import { half, mm, poseOf } from './turns';
+import { gapOf, half, mm, poseOf, wayOf } from './turns';
 import { clear } from './walk';
 
 const solid = (x: Piece) => x.shape !== 'cord' && x.shape !== 'litter';
@@ -14,7 +14,7 @@ export function blowing(sky: Sky, extra = 0, from = sky.from): Sky {
   const v = Math.max(WIND.least, Math.ceil(Math.max(sky.gustMs, sky.windMs) * AT_WORK / WIND.step) * WIND.step, extra), t = 2 * Math.PI / WIND.turns;
   return { rainMmH: 0, windMs: v, gustMs: v, from: mm((((Math.round(from / t) % WIND.turns) + WIND.turns) % WIND.turns) * t), sun: [0, 1, 0] };
 }
-const jointsIn = (w: Core, ids: ReadonlySet<string>): Joint[] => Object.values(w.isle.joints).filter((j) => ids.has(j.a) || ids.has(j.b));
+const jointsIn = (w: Core, ids: ReadonlySet<string>): Joint[] => Object.values(w.isle.joints).filter((j) => (ids.has(j.a) || ids.has(j.b)) && !w.making.has(j.id));
 function ask(w: Core, ids: PieceId[], again: boolean, air: Sky) {
   const set = new Set(ids), joints = jointsIn(w, set), pieces = ids.map((i) => w.piece(i)!).filter((x) => x && solid(x) && x.at.on !== 'held'); if (!pieces.length || (!joints.length && pieces.every((x) => x.at.on !== 'work'))) return null;
   const r = w.hold.settle(pieces, joints, air), gave = r.gave.filter((j) => w.isle.joints[j] && !w.isle.joints[j].gave), parted = r.parted.filter((j) => w.isle.joints[j]), free = r.free.filter((i) => w.piece(i)?.at.on === 'work');
@@ -35,6 +35,7 @@ function comesDown(w: Core, free: PieceId[]) {
   const ids = new Set(l.map((x) => x.id)), rest = w.pieces().filter((x) => !ids.has(x.id) && solid(x) && x.at.on !== 'held' && l.some((y) => Math.hypot(x.at.pose.p[0] - y.at.pose.p[0], x.at.pose.p[2] - y.at.pose.p[2]) < half(x) + half(y) + 2)), to = w.hold.fall(l, rest, w.land);
   for (const x of l) {
     const f = to[x.id], was = x.at.pose, twice = !!x.fell && w.isle.tick - x.fell.tick < 2 * STEPS; loosen(w, x); if (!f) { x.at = { on: 'ground', pose: was }; w.stirred.delete(x.id); continue; }
+    if (gapOf(f.pose.p, was.p) < 0.02 && Math.abs(wayOf(f.pose)[1] - wayOf(was)[1]) < 0.03) { layFree(w, x, was); w.stirred.delete(x.id); continue; }   // (it lay already)
     // (freed a second time at once, it is left to lie)
     x.fell = { pose: was, tick: w.isle.tick, ticks: Math.round(f.ticks) }; (twice ? layFree : layDown)(w, x, poseOf(f.pose)); w.stirred.delete(x.id); w.tell('fell', [x.id], x.at.pose.p, undefined, was.p[1] - x.at.pose.p[1]);
   }
@@ -53,8 +54,9 @@ function pushed(w: Core, { id, way, kg }: { id: PieceId; way: V3; kg: number }, 
   const l = w.structure(id), area = l.reduce((a, i) => { const x = w.piece(i)!; return a + (solid(x) ? x.len * Math.max(x.d0, x.d1) : 0); }, 0) || 0.1, v = Math.min(20, Math.sqrt(2 * 0.15 * kg * 9.8 / (1.2 * 1.1 * area)));
   const r = ask(w, l, false, blowing({ ...air, gustMs: 0, windMs: 0 }, Math.max(v, air.gustMs), Math.atan2(-way[0], -way[2]))), x = w.piece(id)!; w.tell('swayed', [id], x.at.pose.p, undefined, Math.round(Math.min(1, Math.max(0, ...Object.values(r?.use ?? {}))) * 5) / 5);
 }
-/** At the end of every step. */
-export function judge(w: Core) {
+/** At the end of every step. making: joints that hands are at, and that bear nothing yet. */
+export function judge(w: Core, making: ReadonlySet<string>) {
+  w.making = making;
   const air = blowing(w.sky), key = `${air.gustMs} ${air.from}`; if (w.pushed) { if (w.piece(w.pushed.id)) pushed(w, w.pushed, air); w.pushed = null; }
   // (another wind: asked of all that stands. What hands did not change does not put an answer off)
   if (w.isle.tick % STEPS === 0 && key !== w.air) { w.air = key; for (const x of w.pieces()) if (x.at.on === 'work' && solid(x)) w.soaked.add(x.id); }

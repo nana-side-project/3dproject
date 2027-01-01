@@ -8,7 +8,7 @@ export type Felt = Answer & { pose?: Pose; touches?: { p: V3; what: string }[] }
 export const no = (why: Why, by?: number): Answer & { ok: false } => ({ ok: false, why, ...(by === undefined ? {} : { by: Math.max(0.001, mm(by)) }) });
 /** One kind of deed. `may` changes nothing. With `work`, each step does `part` of what is still to do, on
  *  the thing itself (so to stop keeps it), and says whether it is at an end. */
-export interface Deed<A extends Act = any> { may(w: Core, who: ActorId, a: A): Felt; /** What it has begun is still there. */ stands?(w: Core, a: A): boolean; work?(w: Core, who: ActorId, a: A, part: number): boolean; done?(w: Core, who: ActorId, a: A, now: Felt & { ok: true }): void }
+export interface Deed<A extends Act = any> { may(w: Core, who: ActorId, a: A): Felt; /** The joint it is making, if it has begun one: not judged while a hand is at it. */ making?(w: Core, a: A): Joint | undefined; work?(w: Core, who: ActorId, a: A, part: number): boolean; done?(w: Core, who: ActorId, a: A, now: Felt & { ok: true }): void }
 
 /** How far its crook may stand out of its middle line, m. */
 export const bow = (x: Piece) => (x.shape === 'rod' ? Math.abs(x.bend) * x.len : 0);
@@ -21,6 +21,7 @@ export class Core {
   /** The wind all that stands was last asked in (not saved: asked once more after opening, to the same answer). */
   air = '';
   readonly stirred = new Set<PieceId>();
+  making: ReadonlySet<string> = new Set();
   /** A hand pushes at a work in this step, kg. */
   pushed: { id: PieceId; way: V3; kg: number } | null = null;
   constructor(readonly isle: Isle, readonly land: Land, readonly hold: Hold) {}

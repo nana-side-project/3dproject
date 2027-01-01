@@ -5,6 +5,7 @@ import { no, type Core, type Deed, type Felt } from './core';
 import { HOLE, PRESS, SECONDS, SOFT } from './limits';
 import { add, along, at3, between, endOf, gapOf, half, lying, mm, on, poseOf, unit, wayOf } from './turns';
 import { kg, thick, thickAt } from './stuff';
+import { pressed as pressedIn } from './touch';
 
 export type Of<D extends Act['do']> = Act extends infer A ? A extends { do: Act['do'] } ? D extends A['do'] ? A : never : never : never;
 const body = (w: Core, who: ActorId) => w.isle.bodies[who], deg = (v: number) => v * 180 / Math.PI;
@@ -122,6 +123,7 @@ const letGo: Deed<Of<'let'>> = {
 function stood(w: Core, b: BodyState, x: Piece, end: 0 | 1): Pose { const d = b.spec.r + 0.2, px = b.p[0] + Math.sin(b.head) * d, pz = b.p[2] + Math.cos(b.head) * d; return along([px, w.land.h(px, pz) + x.len / 2, pz], [0, end ? -1 : 1, 0]); }
 const pressed = (w: Core, x: Piece): Joint | undefined => w.jointsOf(x.id).find((j) => j.kind === 'earth' && j.a === x.id);
 const press: Deed<Of<'press'>> = {
+  making: (w, a) => { const x = w.piece(a.id); return x ? pressed(w, x) : undefined; },
   may(w, who, a) {
     const b = body(w, who), g = w.get(who, a.id); if ('ok' in g) return g; const { x } = g; if (!w.free(b, x.id) || b.drags) return no('hands-full'); if (x.shape !== 'rod') return no('too-thick');
     const d = thickAt(x, a.end ? x.len / 2 : -x.len / 2), pose = x.at.on === 'held' ? stood(w, b, x, a.end) : x.at.pose, p = endOf(x, a.end, pose), j = pressed(w, x), u = wayOf(pose); if (d > PRESS.thick) return no('too-thick', d - PRESS.thick); if (x.len < 3 * PRESS.deep) return no('too-short');
@@ -131,10 +133,10 @@ const press: Deed<Of<'press'>> = {
   },
   work(w, who, a, part) {
     const b = body(w, who), x = w.piece(a.id)!; if (x.at.on === 'held') { const pose = poseOf(stood(w, b, x, a.end)); x.at = { on: 'set', pose, by: who }; w.join({ kind: 'hand', a: x.id, b: `hand:${who}`, p: w.spot(x, b), n: [0, 1, 0], tight: 1, lim: b.spec.lift }); }
-    let j = pressed(w, x); const p = endOf(x, a.end), h = w.land.h(p[0], p[2]), u = wayOf(x.at.pose), down = Math.abs(u[1]), was = j?.deep ?? 0;
-    if (!j) { for (const o of w.jointsOf(x.id)) if (o.a === x.id && o.b === 'ground') w.part(o); j = w.join({ kind: 'earth', a: x.id, b: 'ground', p: [p[0], h, p[2]], n: [0, 1, 0], tight: PRESS.tight, deep: 0 }); }
-    const deep = was + (PRESS.deep - was) * part; j.deep = Math.round(deep * 1e5) / 1e5;
-    const go = (h - j.deep - p[1]) / down; if (go < 0) { const q = add(x.at.pose.p, [u[0] * (a.end ? 1 : -1), u[1] * (a.end ? 1 : -1), u[2] * (a.end ? 1 : -1)], -go); x.at.pose = { p: at3(q), q: x.at.pose.q }; }
+    // (so deep along its own way: a slanting rib goes in aslant)
+    let j = pressed(w, x); if (!j) { const t = pressedIn(x, a.end, w.land); if (!t) return true; for (const o of w.jointsOf(x.id)) if (o.a === x.id && o.b === 'ground') w.part(o); j = w.join({ kind: 'earth', a: x.id, b: 'ground', p: t.touch.p, n: t.touch.n, tight: PRESS.tight, deep: 0 }); }
+    const was = j.deep ?? 0, deep = was + (PRESS.deep - was) * part, u = wayOf(x.at.pose), down: V3 = a.end ? u : [-u[0], -u[1], -u[2]], e = endOf(x, a.end), in0 = (e[0] - j.p[0]) * down[0] + (e[1] - j.p[1]) * down[1] + (e[2] - j.p[2]) * down[2]; j.deep = Math.round(deep * 1e5) / 1e5;
+    x.at.pose = { p: at3(add(x.at.pose.p, down, j.deep - in0)), q: x.at.pose.q };
     if (deep < PRESS.deep - 1e-6) return false;
     // (it has slid along itself: what it crossed it still crosses, unless its end has come past it)
     j.deep = PRESS.deep; w.stir(x.id); for (const o of w.jointsOf(x.id)) { const y = o.kind === 'rest' || o.kind === 'fork' ? w.piece(o.a === x.id ? o.b : o.a) : null; if (y && between(x, y).gap > 0.02) w.part(o); } return true;
