@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { quietly } from '../core/quietly';
 import { look2Movers } from '../render/light2';
 import type { Isle, Joint, Land, Piece, PieceId, Pose, V3 } from '../isle/types';
-import { formKey, formOf, lash, pit, woodOf, type Form, type Mat, type Part } from './shapes';
+import { formKey, formOf, lash, openOf, pit, woodOf, type Form, type Mat, type Part } from './shapes';
 import { casterOf, empty, geoOf, meshOf, outline, pour, type Bulk } from './bulk';
 
 /** The scenery's own logs (ocean/shore.ts): where each lies, and taking one out of it. */
@@ -55,7 +55,7 @@ export function makeLook(group: THREE.Group, b: Bulk, land: Land, logs: Logs | n
     const by = new Map<Mat, Part>(), q = (m: Mat) => by.get(m) ?? (by.set(m, empty(m)), by.get(m)!), lay = (f: Form, m: THREE.Matrix4) => { for (const p of f) pour(q(p.mat), p, m); };
     for (const o of rest) lay(form(o.x, o.key), mat4(o.x.at.pose, M));
     for (const j of Object.values(isle.joints)) if (j.kind === 'tie') { const t = tied(j, isle); if (t) lay(t.f, t.m); }
-    for (const h of Object.values(isle.holes)) lay(pit(h.r, Math.min(h.deep, h.loose / 1.6e9 / (Math.PI * h.r * h.r)), h.loose / 1.6e9 / (Math.PI * 1.2 * (h.r + 0.09) * 2), (x, z) => land.h(h.p[0] + x, h.p[2] + z) - h.p[1], h.id.length * 97 + Math.round(h.p[0] * 100)), M.makeTranslation(h.p[0], h.p[1], h.p[2]));
+    for (const h of Object.values(isle.holes)) lay(pit(h.r, openOf(h), h.loose / 1.6e9 / (Math.PI * 1.2 * (h.r + 0.09) * 2), (x, z) => land.h(h.p[0] + x, h.p[2] + z) - h.p[1], h.id.length * 97 + Math.round(h.p[0] * 100)), M.makeTranslation(h.p[0], h.p[1], h.p[2]));
     quietly(() => {
       for (const o of still) { o.removeFromParent(); (o as THREE.Mesh).geometry.dispose(); (o as THREE.InstancedMesh).dispose?.(); } still = [];
       const cast = empty('sand'); for (const p of by.values()) if (p.i.length) { still.push(meshOf(geoOf(p), b.of(p.mat))); if (p.mat !== 'sand') pour(cast, p, M.identity()); }

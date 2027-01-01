@@ -1739,18 +1739,19 @@ function wxCloud() {
   cloudT = now; cloudKey = wxFixed;
   return cloudE;
 }
-const liveWeather = () => wxFixed ? WX[wxFixed] : (clock.season === 'now' && Math.abs(clock.ms - Date.now()) < 12 * 3600000 && wx.ok ? wx : FAIR);
+const dayWeather = () => wxFixed ? WX[wxFixed] : (clock.season === 'now' && Math.abs(clock.ms - Date.now()) < 12 * 3600000 && wx.ok ? wx : FAIR);
+const liveWeather = () => playHost ? playHost.hours.blend(dayWeather()) : dayWeather();   // (?play=1: an hour of the record called for by hand comes before it: src/play/hours.ts)
 async function refreshWeather(loc: Sea) {
   // (Dot's world: the Earth's past weather replayed on the island's calendar, not today's — ADR 0006/0007)
   if (loc.world === 'planet') {
     await loadIslandWeather();
-    const own = islandWeather(Date.now()), iw = playHost?.hours.blend(own ?? FAIR as never) ?? own;   // (?play=1: an hour of the record called for by hand, src/play/hours.ts)
+    const iw = islandWeather(Date.now());
     // (how murky the lagoon is: the rain of the past island day washed in from the land, and the bottom stirred by
     // big waves — it clears again as the record turns fair)
     { let rain = 0, wave = 0; const step = islandWait(2 * 3.6e6);
       for (let k = 0; k < 12; k++) { const p = islandWeather(Date.now() - k * step); if (p) { rain += p.rain / 12; wave = Math.max(wave, p.wave ?? 0); } }
       U.uMurk.value = clamp(rain / 4 + Math.max(0, wave - 1.5) / 3, 0, 1); }
-    if (cur && cur.loc === loc) { wx = iw ?? FAIR; cur.residents?.setWeather(iw); applySky(loc); updateTimeUi(); }
+    if (cur && cur.loc === loc) { wx = iw ?? FAIR; cur.residents?.setWeather(iw && playHost ? playHost.hours.blend(iw) : iw); applySky(loc); updateTimeUi(); }
     return;
   }
   const w = await fetchWeather(loc.id, loc.lat, loc.lon);

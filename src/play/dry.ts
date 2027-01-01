@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { U } from '../render/common';
 import { rain2Made } from '../ocean/rain2';
+import { OPEN, openOf } from './shapes';
 import type { Hold, Isle, Land, Sky } from '../isle/types';
 
 const N = 32, C = 0.25, TILE = 8, PITS = 12, SLOW = 240;
@@ -30,7 +31,7 @@ export function makeDry(group: THREE.Group, land: Land, felt: Hold['felt']): Dry
   return {
     cells, at, patched,
     tick(dt, isle, sky) {
-      let i = 0; for (const h of Object.values(isle.holes)) if (i < PITS && h.deep * h.loose > 0) pits[i++].set(h.p[0], h.p[2], h.r * 1.05, 0); for (; i < PITS; i++) pits[i].z = -1;
+      let i = 0; for (const h of Object.values(isle.holes)) if (i < PITS && openOf(h) > OPEN) pits[i++].set(h.p[0], h.p[2], h.r * 1.05, 0); for (; i < PITS; i++) pits[i].z = -1;
       const roof = Object.values(isle.pieces).filter((x) => x.shape !== 'cord' && x.at.on === 'work' && (x.shape === 'bundle' || x.at.pose.p[1] > land.h(x.at.pose.p[0], x.at.pose.p[2]) + 0.4)), leaves = roof.filter((x) => x.shape === 'bundle'); if (!leaves.length) { at.z = 0; return; }
       const mx = leaves.reduce((s, x) => s + x.at.pose.p[0], 0) / leaves.length, mz = leaves.reduce((s, x) => s + x.at.pose.p[2], 0) / leaves.length, ox = Math.round(mx - N * C / 2), oz = Math.round(mz - N * C / 2), raining = (U.uS2Air?.value as THREE.Vector4 | undefined)?.y ?? 0;
       if (!at.z || Math.abs(ox - at.x) > 1 || Math.abs(oz - at.y) > 1) { at.set(ox, oz, 1, 0); wet.fill(1); dry.fill(0); cells.fill(127); fresh = 0; } at.w = Math.max(...leaves.map((x) => x.at.pose.p[1])) + 0.15;

@@ -7,12 +7,14 @@ export const SITE = { x: -111, z: -332, r: 35 } as const;
 /** Nobody's name: what the one who came is called in the isle, in the log and in the save. */
 export const GUEST = 'guest';
 
-interface Ground { h(x: number, z: number): number; landCover(x: number, z: number): { can: number; sand: number }; solids?: Solids; logs?: { list: readonly { x: number; z: number; s: number; ry: number; m?: unknown }[] } }
+interface Ground { h(x: number, z: number): number; drawn?(x: number, z: number): number; landCover(x: number, z: number): { can: number; sand: number }; solids?: Solids; logs?: { list: readonly { x: number; z: number; s: number; ry: number; m?: unknown }[] } }
 /** sea: how high the water stands at a place now (ocean/air.ts waterTopAt), m. */
 export function landOf(T: Ground, sea: (x: number, z: number) => number): Land {
+  // (the ground as it is drawn, flat between its points, where there is a picture: by the island's own curve things stood up to 13 cm over the sand near the water)
+  const h = (x: number, z: number) => (T.drawn ? T.drawn(x, z) : T.h(x, z));
   return {
-    h: T.h, soft: (x, z) => { const c = T.landCover(x, z); return Math.max(0, Math.min(1, c.sand * (1 - c.can))); },
-    water: (x, z) => Math.max(0, sea(x, z) - T.h(x, z)),
+    h, soft: (x, z) => { const c = T.landCover(x, z); return Math.max(0, Math.min(1, c.sand * (1 - c.can))); },
+    water: (x, z) => Math.max(0, sea(x, z) - h(x, z)),
     // (rocks, trunks, what was built. Not the driftwood near the place: that is the isle's own, as pieces; the logs beyond are the scenery's)
     blocks(x, z, r, y0, y1, step) {
       let got: ReturnType<Land['blocks']> = null, worst = 0;
