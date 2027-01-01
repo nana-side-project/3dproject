@@ -3,7 +3,7 @@
 import type { Door, SeenPiece, V3, View } from '../isle/types';
 import { free, light } from './build';
 import { endOf, gapXZ, nearOf } from './hand';
-import { open, stops } from './path';
+import { stops } from './path';
 
 /** The free pieces, those that `worth` rates lowest first; Infinity: not at all. A metre of way counts as 1. */
 export function best(v: View, worth: (x: SeenPiece) => number, not: ReadonlySet<string> = new Set()): SeenPiece | null {
@@ -20,8 +20,9 @@ export function place(v: View, from: V3, way: V3, long: number, wide: number, le
   }
   return got;
 }
-/** Where to stand for a deed at p: of `ways` the first from which the hand gets there and where the body finds room. */
-export function standBy(door: Door, p: V3, ways: readonly V3[], near = 0.12, but?: string): V3 | null {
-  const v = door.view(), s = v.me.spec, list = stops(v, but, 8);
-  for (let d = Math.max(0.05, s.r + near); d <= s.r + s.out - 0.05; d += 0.1) for (const w of ways) { const l = Math.hypot(w[0], w[2]) || 1, c: V3 = [p[0] + w[0] / l * d, 0, p[2] + w[2] / l * d]; if (open(list, c, [c[0] + 1e-3, 0, c[2]], s.r + 0.02) && v.ground(c[0], c[2]).water < 0.1) return c; } return null;
+/** Where one could stand for a deed at p, the likeliest first: along `ways` from it and a little aside of them, wherever the body finds room. */
+export function standBy(door: Door, p: V3, ways: readonly V3[], but?: string): V3[] {
+  const v = door.view(), s = v.me.spec, list = stops(v, but, 8), out: { c: V3; d: number }[] = [];
+  ways.forEach((w, i) => { const a = Math.atan2(w[0], w[2]); for (const b of [0, 0.5, -0.5]) for (let d = s.r + 0.05; d <= s.r + s.out + 0.25; d += 0.1) { const c: V3 = [p[0] + Math.sin(a + b) * d, 0, p[2] + Math.cos(a + b) * d]; if (v.ground(c[0], c[2]).water < 0.1 && list.every(([x, z, q]) => Math.hypot(x - c[0], z - c[2]) > q + s.r + 0.03)) { out.push({ c, d: Math.abs(d - s.r - 0.1) + Math.abs(b) * 0.3 + i * 0.12 }); break; } } });
+  return out.sort((a, b) => a.d - b.d).map((o) => o.c);
 }

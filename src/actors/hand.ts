@@ -22,6 +22,8 @@ export function between(a: V3, b: V3, side: V3 = [0, 0, 1]): Pose {
 /** The way of a rod from its end 0 to its end 1. */
 export const wayOf = ([x, y, z, w]: Q4): V3 => [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)];
 type Rod = Pick<SeenPiece, 'len' | 'at'>;
+/** A point of its middle line, t 0..1 from one end to the other: a crooked one bows to its own +z, most in the middle. */
+export function onLine(x: Rod & { bend: number }, t: number): V3 { const a = endOf(x, 0), b = endOf(x, 1), [i, j, k, w] = x.at.pose.q, c = 4 * t * (1 - t) * x.bend * x.len; return [a[0] + (b[0] - a[0]) * t + 2 * (i * k + w * j) * c, a[1] + (b[1] - a[1]) * t + 2 * (j * k - w * i) * c, a[2] + (b[2] - a[2]) * t + (1 - 2 * (i * i + j * j)) * c]; }
 export function endOf(x: Rod, end: 0 | 1, pose: Pose = x.at.pose): V3 { const u = wayOf(pose.q), t = (end ? 1 : -1) * x.len / 2; return [pose.p[0] + u[0] * t, pose.p[1] + u[1] * t, pose.p[2] + u[2] * t]; }
 export const gapXZ = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const headTo = (a: V3, b: V3) => Math.atan2(b[0] - a[0], b[2] - a[2]);
