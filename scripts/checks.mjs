@@ -4,6 +4,7 @@
 //   node scripts/checks.mjs slow --shard 1/4
 //   node scripts/checks.mjs all --only worlds,science-integration --out /tmp/checks
 //   node scripts/checks.mjs --list
+//   node scripts/checks.mjs isle          (being made: fails until its parts are there; not in CI)
 import { spawn } from 'node:child_process';
 import { appendFile, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { closeSync, openSync, writeSync } from 'node:fs';
@@ -19,7 +20,7 @@ export async function validateManifest(directory = path.join(root, 'scripts'), m
   const duplicates = [...new Set(files.filter((file, i) => files.indexOf(file) !== i))];
   const missing = actual.filter((file) => !files.includes(file));
   const stale = files.filter((file) => !actual.includes(file));
-  const invalid = manifest.filter((check) => !['fast', 'slow'].includes(check.group)
+  const invalid = manifest.filter((check) => !['fast', 'slow', 'isle'].includes(check.group)
     || !['assertion', 'diagnostic'].includes(check.kind)
     || !Number.isFinite(check.timeoutSeconds) || check.timeoutSeconds <= 0
     || check.file !== `scripts/${check.name}-check.ts`);
@@ -32,7 +33,7 @@ function options(args) {
   const opts = { group: 'fast', only: null, shard: null, list: false, out: null };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (['fast', 'slow', 'all'].includes(arg)) opts.group = arg;
+    if (['fast', 'slow', 'isle', 'all'].includes(arg)) opts.group = arg;
     else if (arg === '--list') opts.list = true;
     else if (['--only', '--shard', '--out'].includes(arg)) {
       const value = args[++i];
@@ -119,7 +120,7 @@ async function main() {
   await validateManifest();
   const selected = selectChecks(opts);
   if (opts.list) {
-    console.log(`Manifest valid: ${checks.length} TypeScript checks (${checks.filter((check) => check.group === 'fast').length} fast, ${checks.filter((check) => check.group === 'slow').length} slow). Browser checks are separate.`);
+    console.log(`Manifest valid: ${checks.length} TypeScript checks (${checks.filter((check) => check.group === 'fast').length} fast, ${checks.filter((check) => check.group === 'slow').length} slow, ${checks.filter((check) => check.group === 'isle').length} isle, being made). Browser checks are separate.`);
     for (const check of selected) console.log(`${check.group}\t${check.kind}\t${check.timeoutSeconds}s\t${check.file}`);
     return;
   }

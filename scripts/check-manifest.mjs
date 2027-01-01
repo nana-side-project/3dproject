@@ -25,7 +25,12 @@ const fast = [
   'science-fired-pot-assembly', 'science-firewood', 'science-integration',
   'science-oil-lamp', 'science-pit-fire', 'science-pottery', 'science-vessel',
   'save-migration', 'settle', 'social', 'storm-watch', 'status-labels', 'values', 'wall', 'wear', 'words', 'world-switch', 'worlds',
+  'isle-wall', 'isle-off',
 ];
+
+// The isle of ?play=1 (src/isle, src/actors, src/play), while it is being made: these fail until their part is there. None runs in CI. Each
+// moves to `fast` when it passes with no stand-in in force (src/isle/index.ts).
+const isle = ['isle-book', 'isle-no', 'isle-same', 'isle-hold', 'isle-feel', 'isle-felt', 'isle-play'];
 
 const slow = [
   'acting',   // (known failures: it fails when a test fails more often than scripts/fixtures/acting/known.json says)
@@ -51,4 +56,5 @@ const diagnostics = new Set([
 export const checks = Object.freeze([
   ...fast.map((name) => ({ name, group: 'fast', kind: diagnostics.has(name) ? 'diagnostic' : 'assertion', timeoutSeconds: 120 })),
   ...slow.map((name) => ({ name, group: 'slow', kind: diagnostics.has(name) ? 'diagnostic' : 'assertion', timeoutSeconds: 1200 })),
+  ...isle.map((name) => ({ name, group: 'isle', kind: 'assertion', timeoutSeconds: 600 })),
 ].map((check) => Object.freeze({ ...check, file: `scripts/${check.name}-check.ts` })));

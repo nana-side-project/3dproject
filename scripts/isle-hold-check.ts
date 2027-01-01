@@ -1,0 +1,36 @@
+// What holds and what falls: pieces and joints in, numbers out (world-build.md 5.3). Known cases, each from a sum made before (craft-trial/hold.mjs,
+// judge-trial/frame.mjs, check-trial/lean.mjs); how they should order; and that neither the numbering nor the place on the island matters.
+import { hold } from '../src/isle';
+import type { Joint, Piece } from '../src/isle/types';
+import { between, check, end, endOf, flat, frame, joint, rod, sky } from './isle-kit';
+
+const DIRS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => k * Math.PI / 4);
+/** Who falls in this wind, from the worst side. */
+const falls = (f: { pieces: Piece[]; joints: Joint[] }, wind = 0) => { const s = new Set<string>(); for (const a of wind ? DIRS : [0]) for (const id of hold.settle(f.pieces, f.joints, sky(wind, a)).free) s.add(id); return [...s].sort(); };
+/** The least wind it falls in, m/s (80: none). */
+const limit = (f: { pieces: Piece[]; joints: Joint[] }) => { let lo = 0, hi = 80; if (falls(f, 0).length) return 0; if (!falls(f, 80).length) return 80; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (falls(f, m).length) hi = m; else lo = m; } return hi; };
+const says = (l: string[]) => (l.length ? `falls: ${l.join(', ')}` : 'stands');
+
+{ const p = rod('log', [-1, 0.05, 0], [1, 0.05, 0], 0.1), f = { pieces: [p], joints: [joint('a', 'rest', 'log', 'ground', [-0.9, 0, 0]), joint('b', 'rest', 'log', 'ground', [0.9, 0, 0])] }; check('a log lying on the sand lies, in 10 m/s too', !falls(f).length && !falls(f, 10).length, says(falls(f, 10))); }
+check('what touches nothing falls', falls({ pieces: [rod('a', [0, 1, 0], [1, 1, 0], 0.05)], joints: [] }).join() === 'a');
+{ const f = { pieces: [rod('stick', [0, 0, 0], [0, 1.3, 0], 0.06)], joints: [joint('a', 'rest', 'stick', 'ground', [0, 0, 0])] }; check('a stick of 1.3 m stood on its end falls in still air', falls(f).join() === 'stick', says(falls(f))); }
+{ const f = { pieces: [rod('stone', [-0.1, 0.075, 0], [0.1, 0.075, 0], 0.15, { stuff: 'stone', shape: 'stone', d0: 0.2, d1: 0.15, mg: 14e6 })], joints: [joint('a', 'rest', 'stone', 'ground', [0, 0, 0])] }; check('a stone stands', !falls(f).length, says(falls(f))); }
+{ const f = frame({ tight: 0 }); check('posts in holes that were not trodden in: down in still air', falls(f).length > 0, says(falls(f))); }
+{ const f = frame({ one: true }); check('a pole on one post: the pole falls in still air', falls(f).includes('beam'), says(falls(f))); }
+{ const f = frame(); check('two forked posts 35 cm deep and a pole: stand in still air, and in 8 m/s from eight sides', !falls(f).length && !falls(f, 8).length, says(falls(f, 8))); }
+{ const l = [0.15, 0.2, 0.35].map((deep) => limit(frame({ deep }))); check('deeper holds more', l[0] > 0 && l[0] < l[1] && l[1] < l[2], `falls at ${l.map((v) => v.toFixed(0)).join(', ')} m/s for 15, 20, 35 cm (the sums said about 11, 16, 33)`); check('and no frame of sticks stands in everything', l[2] < 60, `${l[2].toFixed(0)} m/s`); }
+{ const a = frame({ deep: 0.2 }), b = frame({ deep: 0.2, order: (l) => [...l].reverse() }), other = (s: string) => `z${9 - s.length}${s}`; const c = { pieces: a.pieces.map((p) => ({ ...p, id: other(p.id) })), joints: a.joints.map((j) => ({ ...j, id: `q${j.id}`, a: other(j.a), b: a.pieces.some((p) => p.id === j.b) ? other(j.b) : j.b })) };
+  const l = [a, b, c].map(limit); check('the order and the names of the pieces do not matter', l[0] > 0 && l[0] < 80 && l.every((v) => Math.abs(v - l[0]) < 1e-6), l.map((v) => v.toFixed(2)).join(', ')); }
+{ const a = frame({ deep: 0.2 }), far = (v: readonly number[]) => [v[0] - 111, v[1] + 1.6, v[2] - 332] as const, b = { pieces: a.pieces.map((p) => ({ ...p, at: { ...p.at, pose: { ...p.at.pose, p: far(p.at.pose.p) } } })), joints: a.joints.map((j) => ({ ...j, p: far(j.p) })) }, l = [limit(a), limit(b)]; check('nor where on the island it is', l[0] > 0 && l[0] < 80 && Math.abs(l[0] - l[1]) < 0.5, l.map((v) => v.toFixed(2)).join(', ')); }
+{ const f = frame(), before = JSON.stringify(f); hold.settle(f.pieces, f.joints, sky(8)); check('asking changes nothing', JSON.stringify(f) === before); }
+
+/* where it falls to */
+{ const land = flat({ h: 1.6 }), p = rod('p', [0, 2.4, 0], [1.2, 2.9, 0], 0.05), got = hold.fall([p], [], land).p; const q = got && { ...p, at: { ...p.at, pose: got.pose } }, off = q ? [0, 1].map((e) => endOf(q, e as 0 | 1)[1] - 1.6 - 0.025) : [];
+  check('what falls comes to lie on the sand, with both ends', !!got && got.ticks > 0 && got.ticks < 60 && off.every((v) => Math.abs(v) < 0.02), got ? off.map((v) => v.toFixed(3)).join(', ') : 'nothing is said of it'); }
+
+/* where it is laid */
+{ const land = flat(), low = rod('low', [-1, 0.05, 0], [1, 0.05, 0], 0.1), x = rod('x', [0, 0, 0], [1, 0, 0], 0.05, { at: { on: 'held', pose: between([0, 0, 0], [1, 0, 0]) } });
+  const at = (y: number) => hold.lay(x, between([0, y, -0.5], [0, y, 0.5]), [low], [], land);
+  const ok = at(0.18), on = ok?.touches.find((t) => t.with === 'low'); check('laid 5 cm over a log it goes down to it', !!ok && !!on && Math.abs(on.p[1] - 0.1) < 0.011, ok ? `touches ${ok.touches.map((t) => t.with).join(', ')} at ${ok.touches.map((t) => t.p[1].toFixed(3)).join(', ')}` : 'no place');
+  check('half a metre up in the air there is no place', at(0.7) === null); }
+end();
