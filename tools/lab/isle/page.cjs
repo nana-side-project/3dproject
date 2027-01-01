@@ -8,6 +8,7 @@
 //   SHOTS f.js   several scenes in one run, after DO: module.exports = [{ name, do: 'js', secs, views: { name: 'js giving [x,y,z,tx,ty,tz] in the world' } }]; a
 //               view that gives null is the page's own camera (look-shots.cjs has the trial's). In do and views: s as above, w the isle, g(x, z) the ground
 //   SAVE 1      what the isle holds at the end, written to OUT/TAG-isle.json with the log
+//   LOOK 1      today's look
 //   PLAY 0      without the switch, for comparison
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), http = require('http'); const { chromium } = require('playwright'); const E = process.env;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
@@ -24,7 +25,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await p.addInitScript(`window.__start = ${JSON.stringify(start)}; window.__paint = false;`); await p.addInitScript({ path: path.join(here, 'app-clock.js') });
     const quiet = async () => { for (let k = 0; k < 2;) { await p.evaluate('__guard.settle()'); k = onWay ? 0 : k + 1; if (onWay) await new Promise((ok) => setTimeout(ok, 20)); } };
     const real = () => p.evaluate(() => { const own = Object.getOwnPropertyNames(localStorage).filter((k) => !k.startsWith('play:')).sort(); return JSON.stringify(own.map((k) => [k, localStorage[k]])); });   // (by name and not by getItem, which the trial has turned to its copy)
-    await p.goto(`${base}/?${E.PLAY === '0' ? '' : 'play=1&'}look=2&debug&lab&nopip&nointro&tier=${E.TIER || 'high'}&time=${E.TIME || '12:00'}&wx=${E.WX || 'clear'}${E.EXTRA || ''}#planet`, { waitUntil: 'load' }); await quiet();
+    await p.goto(`${base}/?${E.PLAY === '0' ? '' : 'play=1&'}look=${E.LOOK || 2}&debug&lab&nopip&nointro&tier=${E.TIER || 'high'}&time=${E.TIME || '12:00'}&wx=${E.WX || 'clear'}${E.EXTRA || ''}#planet`, { waitUntil: 'load' }); await quiet();
     const stop = await p.evaluate(() => document.getElementById('playStop')?.innerText); if (stop) { await p.screenshot({ path: `${OUT}/${TAG}-stop.png` }); said('not started: ' + stop.replace(/\n+/g, ' / ')); return; }
     const was = JSON.stringify(start.store.slice().sort((x, y) => (x[0] < y[0] ? -1 : 1)));
     for (let k = 0; !(await p.evaluate("!!(window.seaglass?.cur?.residents && document.body.classList.contains('mode-ocean'))")); k++) { if (k > 2000) throw Error('the island was not reached: ' + [...errs].join(' | ')); await p.evaluate(`__guard.step(${MS})`); await quiet(); }

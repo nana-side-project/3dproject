@@ -7,13 +7,13 @@ import * as THREE from 'three';
 import { quietly } from '../core/quietly';
 import { look2Movers } from '../render/light2';
 import type { Isle, Joint, Land, Piece, PieceId, Pose, V3 } from '../isle/types';
-import { formKey, formOf, lash, openOf, pit, woodOf, type Form, type Mat, type Part } from './shapes';
+import { formKey, formOf, lash, OPEN, openOf, pit, woodOf, type Form, type Mat, type Part } from './shapes';
 import { casterOf, empty, geoOf, meshOf, outline, pour, type Bulk } from './bulk';
 
 /** The scenery's own logs (ocean/shore.ts): where each lies, and taking one out of it. */
 export interface Logs { readonly list: readonly { x: number; z: number; m?: THREE.Matrix4 }[]; hide(i: number): void }
 interface Own { key: string; group: THREE.Group; geos: THREE.BufferGeometry[]; }
-interface One { x: Piece; key: string; was: Pose; now: Pose; since: number; own: Own | null; log: number; rel: THREE.Matrix4 | null }
+interface One { x: Piece; key: string; first: Pose; was: Pose; now: Pose; since: number; own: Own | null; log: number; rel: THREE.Matrix4 | null }
 const QUIET = 8;   // (steps a piece has to be still before it is poured in with the rest)
 const same = (a: Pose, b: Pose) => a.p[0] === b.p[0] && a.p[1] === b.p[1] && a.p[2] === b.p[2] && a.q[0] === b.q[0] && a.q[1] === b.q[1] && a.q[2] === b.q[2] && a.q[3] === b.q[3];
 const copy = (a: Pose): Pose => ({ p: [...a.p], q: [...a.q] });
@@ -55,7 +55,7 @@ export function makeLook(group: THREE.Group, b: Bulk, land: Land, logs: Logs | n
     const by = new Map<Mat, Part>(), q = (m: Mat) => by.get(m) ?? (by.set(m, empty(m)), by.get(m)!), lay = (f: Form, m: THREE.Matrix4) => { for (const p of f) pour(q(p.mat), p, m); };
     for (const o of rest) lay(form(o.x, o.key), mat4(o.x.at.pose, M));
     for (const j of Object.values(isle.joints)) if (j.kind === 'tie') { const t = tied(j, isle); if (t) lay(t.f, t.m); }
-    for (const h of Object.values(isle.holes)) lay(pit(h.r, openOf(h), h.loose / 1.6e9 / (Math.PI * 1.2 * (h.r + 0.09) * 2), (x, z) => land.h(h.p[0] + x, h.p[2] + z) - h.p[1], h.id.length * 97 + Math.round(h.p[0] * 100)), M.makeTranslation(h.p[0], h.p[1], h.p[2]));
+    for (const h of Object.values(isle.holes)) if (openOf(h) > OPEN) lay(pit(h.r, openOf(h), h.loose / 1.6e9 / (Math.PI * 1.2 * (h.r + 0.09) * 2), (x, z) => land.h(h.p[0] + x, h.p[2] + z) - h.p[1], h.id.length * 97 + Math.round(h.p[0] * 100)), M.makeTranslation(h.p[0], h.p[1], h.p[2]));
     quietly(() => {
       for (const o of still) { o.removeFromParent(); (o as THREE.Mesh).geometry.dispose(); (o as THREE.InstancedMesh).dispose?.(); } still = [];
       const cast = empty('sand'); for (const p of by.values()) if (p.i.length) { still.push(meshOf(geoOf(p), b.of(p.mat))); if (p.mat !== 'sand') pour(cast, p, M.identity()); }
@@ -71,7 +71,7 @@ export function makeLook(group: THREE.Group, b: Bulk, land: Land, logs: Logs | n
     /** After every step of the isle. */
     stepped(isle: Isle) {
       for (const id in isle.pieces) {
-        const x = isle.pieces[id], o = all.get(id); if (!o) { const p = copy(x.at.pose), log = logOf(x); all.set(id, { x, key: formKey(x), was: p, now: p, since: -99, own: null, log, rel: null }); continue; }
+        const x = isle.pieces[id], o = all.get(id); if (!o) { const p = copy(x.at.pose), log = logOf(x); all.set(id, { x, key: formKey(x), first: p, was: p, now: p, since: -99, own: null, log, rel: null }); continue; }
         o.x = x; o.key = formKey(x); if (!same(o.now, x.at.pose)) { o.was = o.now; o.now = copy(x.at.pose); o.since = isle.tick; } else o.was = o.now;
       }
       for (const [id, o] of all) if (!isle.pieces[id]) { hide(o.log); drop(o.own); all.delete(id); }
@@ -81,7 +81,7 @@ export function makeLook(group: THREE.Group, b: Bulk, land: Land, logs: Logs | n
       const rest: One[] = []; let w = '';
       for (const o of all.values()) {
         const x = o.x, fall = x.fell && isle.tick - 1 + k < x.fell.tick + x.fell.ticks, offered = aim?.id === x.id;
-        if (o.log >= 0 && !gone.has(o.log)) { const l = logs!.list[o.log]; if (!isle.taken[x.from] && o.since < 0 && x.at.on === 'ground' && !x.cut) continue; if (b.log && l.m && o.since >= 0) o.rel = mat4(o.was, new THREE.Matrix4()).invert().multiply(l.m); hide(o.log); }
+        if (o.log >= 0 && !gone.has(o.log)) { const l = logs!.list[o.log]; if (!isle.taken[x.from] && o.since < 0 && x.at.on === 'ground' && !x.cut) continue; if (b.log && l.m && o.since >= 0) o.rel = mat4(o.first, new THREE.Matrix4()).invert().multiply(l.m); hide(o.log); }
         const whole = o.rel && !x.cut && !x.made, busy = fall || offered || lent?.id === x.id || x.at.on === 'held' || x.at.on === 'set' || isle.tick - o.since < QUIET || !!whole;
         if (!busy) { o.own = drop(o.own); rest.push(o); w += `${o.key}@${x.at.pose.p},${x.at.pose.q};`; continue; }
         const key = whole ? 'log' : o.key; if (o.own?.key !== key) { drop(o.own); o.own = whole ? beached(o) : own(x, key, false); } const g = o.own!.group; g.visible = !(offered && !aim!.touches);

@@ -137,17 +137,17 @@ export function lash(ra: number, rb: number, cross_: number, tight: number, gave
 }
 
 /* ---------- the sand where it is dug: metres, about the hole's middle, y over the ground there ---------- */
-const SAND: V = [0.66, 0.475, 0.325];
+const SAND: V = [0.74, 0.55, 0.385];
 /** How deep a hole still stands open (m): what sand lies beside it came out of it, and goes back as it is trodden in. Less than OPEN is no hole to be seen. */
 export const openOf = (h: { r: number; deep: number; loose: number }) => Math.min(h.deep, h.loose / 1.6e9 / (Math.PI * h.r * h.r)), OPEN = 0.012;
 /** open: 1 as dug .. 0 trodden full. post: how thick what stands in it is. ground: how high the sand lies at a place beside it. */
 export function pit(r: number, deep: number, heap: number, ground: (x: number, z: number) => number, seed: number): Form {
-  const q = part('sand'), S = 26, rnd = mulberry32(seed | 0), ph = [rnd() * 6, rnd() * 6, rnd() * 6], dmp: V = mul(SAND, 0.62);
+  const q = part('sand'), S = 40, rnd = mulberry32(seed | 0), ph = [rnd() * 6, rnd() * 6, rnd() * 6], dmp: V = mul(SAND, 0.62);
   const rows: [number, (a: number) => number, V, number][] = [];   // (how far out, how high, its colour, how open)
-  if (deep <= OPEN) rows.push([0.001, () => 0.004, mix(dmp, SAND, 0.5), 1], [r * 0.9, () => 0.005, mix(dmp, SAND, 0.6), 1]); else rows.push([0.001, () => -deep, mul(dmp, 0.8), 0.12], [r * 0.82, () => -deep, mul(dmp, 0.8), 0.15], [r * 0.95, () => -deep * 0.55, dmp, 0.4], [r * 1.0, () => -0.012, mix(dmp, SAND, 0.4), 0.8]);
+  rows.push([0.001, () => -deep, mul(dmp, 0.8), 0.12], [r * 0.82, () => -deep, mul(dmp, 0.8), 0.15], [r * 0.95, () => -deep * 0.55, dmp, 0.4], [r * 1.0, () => -0.012, mix(dmp, SAND, 0.4), 0.8]);
   const H = Math.sqrt(Math.max(0, heap)), up = (a: number) => H * (1 + 0.38 * Math.sin(a + ph[0]) + 0.16 * Math.sin(a * 3 + ph[1]) + 0.07 * Math.sin(a * 7 + ph[2]));
   rows.push([r * 1.10 + H * 0.1, (a) => 0.006 + up(a) * 0.55, mix(dmp, SAND, 0.55), 1], [r * 1.15 + H * 0.9, (a) => up(a) * 0.98, mix(dmp, SAND, 0.75), 1], [r * 1.2 + H * 1.9, (a) => up(a) * 0.5, SAND, 1], [r * 1.25 + H * 3.1, () => -0.008, mul(SAND, 1.0), 1]);
-  for (const [d, h, c, o] of rows) for (let j = 0; j <= S; j++) { const a = (j % S) / S * 6.283, w = d * (1 + (d > r ? 0.10 * Math.sin(a * 2 + ph[1]) : 0)), px = Math.cos(a) * w, pz = Math.sin(a) * w; put(q, [px, ground(px, pz) + h(a) + (d > r ? 0.004 * Math.sin(j * 5.3 + d * 90) : 0), pz], [0, 1, 0], mul(c, 0.95 + 0.1 * Math.sin(j * 9.7 + d * 31)), px * 4, pz * 4, o); }
+  for (const [d, h, c, o] of rows) for (let j = 0; j <= S; j++) { const a = (j % S) / S * 6.283, w = d * (1 + (d > r ? 0.10 * Math.sin(a * 2 + ph[1]) + (d > r * 1.2 + H ? 0.06 * Math.sin(a * 5 + ph[0]) + 0.05 * Math.sin(a * 11 + ph[2]) : 0) : 0)), px = Math.cos(a) * w, pz = Math.sin(a) * w; put(q, [px, ground(px, pz) + h(a) + (d > r ? 0.004 * Math.sin(j * 5.3 + d * 90) : 0), pz], [0, 1, 0], mul(c, 0.95 + 0.1 * Math.sin(j * 9.7 + d * 31)), px * 4, pz * 4, o); }
   for (let k = 0; k < rows.length - 1; k++) for (let j = 0; j < S; j++) { const a = k * (S + 1) + j, b = a + S + 1; q.i.push(a, a + 1, b, a + 1, b + 1, b); } smooth(q); return [q];
 }
 

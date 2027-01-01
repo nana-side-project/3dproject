@@ -4,22 +4,30 @@ import * as THREE from 'three';
 import { mat as plain, U } from '../render/common';
 import { bank, models2Ready, MODELS2, type Model } from '../render/models2';
 import { castStuff, stuffMat, type Stuff } from '../render/models2-mat';
+import { mulberry32 } from '../core/math';
 import { quietly } from '../core/quietly';
 import type { Form, Mat, Part } from './shapes';
 
 const FROM: Partial<Record<Mat, [string, string]>> = { drift: ['ryuboku', 'drift'], bark: ['takigi', 'bark'], end: ['takigi', 'end'], pand: ['adan-ha', 'pand'], husk: ['nawa', 'husk'], shell: ['kai', 'shell'], rock: ['ishi', 'rock'] };
 const GREY: Record<Mat, [number, number, number]> = { bark: [0.26, 0.21, 0.16], drift: [0.46, 0.42, 0.36], end: [0.55, 0.42, 0.27], pand: [0.42, 0.33, 0.2], husk: [0.36, 0.28, 0.18], shell: [0.8, 0.77, 0.7], rock: [0.5, 0.48, 0.44], sand: [1, 1, 1] };
 const SAND: Stuff = { name: 'isle-sand', map: null, nrm: null, rmap: null, emap: null, ns: 0, rough: 0.95, spec: 0.1, trans: 0, tri: 0, both: false, cut: 0, nb: false, sway: false, pbr: false };
+/** Grains, as the dug sand has them: a small picture of our own, light and slope, laid on by metres. */
+function grains(): { map: THREE.Texture; nrm: THREE.Texture } {
+  const N = 128, r = mulberry32(0x73616e64), h = new Float32Array(N * N), a = new Uint8Array(N * N * 4), b = new Uint8Array(N * N * 4), at = (x: number, y: number) => h[((y + N) % N) * N + ((x + N) % N)];
+  for (const [cell, k] of [[32, 0.5], [8, 0.45], [3, 0.6], [1, 0.5]]) { const M = Math.ceil(N / cell), g = Float32Array.from({ length: M * M }, () => r() - 0.5), q = (x: number, y: number) => g[(y % M) * M + x % M]; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * M, v = y / N * M, i = Math.floor(u), j = Math.floor(v), f = u - i, e = v - j; h[y * N + x] += k * ((q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - e) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * e); } }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = (y * N + x) * 4, l = Math.max(150, Math.min(255, 226 + 60 * at(x, y))); a[o] = l; a[o + 1] = l * 0.985; a[o + 2] = l * 0.96; a[o + 3] = 255; b[o] = 128 + 90 * (at(x - 1, y) - at(x + 1, y)); b[o + 1] = 128 + 90 * (at(x, y - 1) - at(x, y + 1)); b[o + 2] = 235; b[o + 3] = 255; }
+  const t = (d: Uint8Array) => { const o = new THREE.DataTexture(d, N, N); o.wrapS = o.wrapT = THREE.RepeatWrapping; o.magFilter = THREE.LinearFilter; o.minFilter = THREE.LinearMipmapLinearFilter; o.generateMipmaps = true; o.needsUpdate = true; return o; }; return { map: t(a), nrm: t(b) };
+}
 /** Every material: as it is, and pale (what touches nothing yet). */
 export interface Bulk { of(m: Mat, pale?: boolean): THREE.Material; cast: THREE.Material | null; log: Model | null; real: boolean }
 const ALL: Mat[] = ['bark', 'drift', 'end', 'pand', 'husk', 'shell', 'rock', 'sand'];
 
 /** (without the made models: a flat colour in the page's old light) */
 const flat = (m: Mat, pale: boolean) => plain('attribute vec4 color; varying vec3 vWp, vN, vC; void main(){ mat4 mm = modelMatrix;\n#ifdef USE_INSTANCING\n mm = mm * instanceMatrix;\n#endif\n vec4 w = mm * vec4(position, 1.0); vWp = w.xyz; vN = normalize(mat3(mm) * normal); vC = color.rgb * 4.0; gl_Position = projectionMatrix * viewMatrix * w; }',
-  'uniform vec3 uTone; varying vec3 vWp, vN, vC; void main(){ gl_FragColor = vec4(shade(sqrt(vC * uTone), vWp, normalize(vN), 0.0), 1.0); }', { uniforms: { ...U, uTone: { value: new THREE.Vector3(...GREY[m]).multiplyScalar(pale ? 1.8 : 1) } }, opts: { side: THREE.DoubleSide } });
+  'uniform vec3 uTone; varying vec3 vWp, vN, vC; void main(){ gl_FragColor = vec4(shade(sqrt(vC * uTone), vWp, normalize(vN), 0.0), 1.0); }', { uniforms: { ...U, uTone: { value: new THREE.Vector3(...GREY[m]).multiplyScalar(pale ? 1 : 0.5) } }, opts: { side: THREE.DoubleSide } });
 
 export function bulkOf(then: (b: Bulk) => void) {
-  const stuffs = new Map<Mat, Stuff>([['sand', SAND]]), made = new Map<string, THREE.Material>(); let log: Model | null = null;
+  const stuffs = new Map<Mat, Stuff>([['sand', MODELS2 ? { ...SAND, ...quietly(grains), ns: 0.9, tri: 2.6 } : SAND]]), made = new Map<string, THREE.Material>(); let log: Model | null = null;
   const done = () => {
     const b: Bulk = { real: MODELS2, log, cast: MODELS2 ? castStuff(false) : null, of(m, pale = false) { const k = m + (pale ? '~' : ''); let o = made.get(k); if (!o) { const s = stuffs.get(m); o = quietly(() => (s ? stuffMat(pale ? { ...s, name: `isle-${s.name}` } : s, pale ? { plant: true, key: 'isle', tint: new THREE.Color(1.75, 1.8, 1.85) } : {}) : flat(m, pale))); made.set(k, o); } return o; } };
     if (!MODELS2) return then(b);

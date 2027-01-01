@@ -9,7 +9,7 @@ import { BODIES, type Who } from '../actors/bodies';
 import { quietly } from '../core/quietly';
 import { U } from '../render/common';
 import type { Weather } from '../time/weather';
-import { SITE, GUEST, landOf } from './land';
+import { SITE, GUEST, asSolids, landOf } from './land';
 import { bulkOf } from './bulk';
 import { makeLook, type Logs, type Look } from './look';
 import { makeFigure, type Figure } from './figure';
@@ -32,7 +32,7 @@ export interface Host {
 /** ?body= one of the five; the newcomer without it. Each has its own row in the isle, so that one kept there is not taken for another. */
 const asked = (): Who => { const w = new URLSearchParams(location.search).get('body'); return w && Object.hasOwn(BODIES, w) ? w as Who : 'newcomer'; };
 export function makeHost(T: Parameters<typeof landOf>[0] & { logs?: Logs }, sea: (x: number, z: number) => number, page: Page, who: Who = asked()): Host {
-  const me = who === 'newcomer' ? GUEST : `${GUEST}-${who}`, land = landOf(T, sea), world = makeWorld(land, hold, { seed: 1, opening: opening(land, SITE.x, SITE.z) }), door = world.enter(me, BODIES[who], [SITE.x, 0, SITE.z]), isle = world.isle;
+  const me = who === 'newcomer' ? GUEST : `${GUEST}-${who}`, land = landOf(T, sea), world = makeWorld(land, hold, { seed: 1, opening: opening(land, SITE.x, SITE.z) }), door = world.enter(me, BODIES[who], [SITE.x, 0, SITE.z]), isle = world.isle; T.solids?.source(asSolids(isle, land.h));
   const hours = makeHours(), eyes = makeEyeCam(land), last = quietly(() => ({ cam: new THREE.PerspectiveCamera(), p: new THREE.Vector3() })); let owed = 0, look: Look | null = null, figure: Figure | null = null, dry: Dry | null = null, was: V3 = [...isle.bodies[me].p], now = was, h0 = isle.bodies[me].head, h1 = h0;
   bulkOf((b) => quietly(() => { look = makeLook(page.group, b, land, T.logs ?? null); look.stepped(isle); figure = makeFigure(page.group, b, land, who); dry = makeDry(page.group, land, hold.felt); }));
   void hoursReady;
