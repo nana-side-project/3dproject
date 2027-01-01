@@ -9,7 +9,7 @@ import { between, deed, endOf, face, forkEnd, gapXZ, isFork, onLine, pieceOf, tu
 
 export interface HabitWay { wind: () => number; /** frame and ribs alone, no leaves */ bare?: boolean }
 interface Work { /** what it digs and how high it goes now; changed by each fall */ deep: number; high: number; falls: number; round: number }
-const WIDE = 0.4, LAP = 0.27, SLOPE = 0.85;   // m the roof goes past the body; m from one row of leaves to the next; rad: how steep the ribs lie
+const WIDE = 0.4, LAP = 0.27, SLOPE = 0.78;   // m the roof goes past the body; m from one row of leaves to the next; rad: how steep the ribs lie
 const thick = (x: SeenPiece) => Math.max(x.d0, x.d1), rod = (x: SeenPiece) => x.shape === 'rod';
 
 function* shelter(door: Door, o: HabitWay, w: Work, say: (s: string) => void, lying: () => void): Steps<string> {

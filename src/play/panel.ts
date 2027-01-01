@@ -52,7 +52,8 @@ export function makePanel(o: PanelFrom) {
   const bLet = btn('手を離す', () => o.keys.press('let')), bDown = btn('下ろす', () => o.keys.press('down')), bEnds = btn('反対の端', () => o.keys.press('ends')), bPush = btn('押す', () => o.keys.press('push')), bLie = btn('寝る', () => o.keys.press('lie')); touch.append(work, bLet, bDown, bEnds, bPush, bLie);
 
   /* ---------- the menu ---------- */
-  const open = (on: boolean) => { menu.hidden = !on; if (on) { o.keys.loose(); fill(); (menu.querySelector('button') as HTMLElement | null)?.focus(); } };
+  let wasLocked = false;   // (the mouse goes back to looking about when the menu is shut, if it did so before)
+  const open = (on: boolean) => { if (on === !menu.hidden) return; menu.hidden = !on; if (!on && wasLocked && onIt) o.keys.lockAgain(); if (on) { wasLocked = o.keys.locked; o.keys.loose(); fill(); (menu.querySelector('button') as HTMLElement | null)?.focus(); } };
   const line = (t: string) => { const p = document.createElement('p'); p.textContent = t; return p; }, head = (t: string) => { const h = document.createElement('h3'); h.textContent = t; return h; }, row = (...b: HTMLElement[]) => { const r = el('row'); r.append(...b); return r; };
   let sure: '' | 'again' | 'clear' = '';
   function fill() {
@@ -76,6 +77,7 @@ export function makePanel(o: PanelFrom) {
       dot.hidden = k.touch || (!k.locked && !document.pointerLockElement && k.free);
       const d = show.goesOn ? me.doing : null; doing.hidden = !d; if (d) { (doing.firstElementChild as HTMLElement).textContent = depth(v, d.do) || DOING[d.do] || ''; ((doing.lastElementChild as HTMLElement).firstElementChild as HTMLElement).style.width = `${Math.round(d.share * 100)}%`; }
       const s = JSON.stringify([show.works, show.chosen, k.touch]); if (s !== drawn) { drawn = s; works.replaceChildren(...show.works.map((w, n) => { const b = btn('', () => k.press(`w${n + 1}` as 'w1')); b.append(...(k.touch ? [] : [Object.assign(document.createElement('kbd'), { textContent: String(n + 1) })]), WORK[w.name] + (w.act ? '' : `（${WHY[w.no!] ?? ''}）`)); b.classList.toggle('no', !w.act); b.setAttribute('aria-pressed', String(n === show.chosen)); return b; })); }
+      works.hidden = k.touch && show.works.length === 1 && !!show.works[0].act;   // (the one broad button says it already)
       const w = show.word, p = w && o.project(w.at); word.hidden = !(w && p && p.front); if (w && p) { word.textContent = WHY[w.why] ?? ''; word.style.transform = `translate(${Math.round(Math.max(60, Math.min(innerWidth - 60, p.x)))}px,${Math.round(Math.max(40, Math.min(innerHeight - 60, p.y - 30)))}px) translateX(-50%)`; }
       const a = show.aim, x = !me.hold && !d ? v.pieces.find((q) => q.id === a?.id) : undefined, c = a && x ? o.project(a.at) : null; name.hidden = !(c && c.front); if (c && x) { name.textContent = named(x); name.style.transform = `translate(${Math.round(Math.max(70, Math.min(innerWidth - 70, c.x)))}px,${Math.round(Math.max(40, Math.min(innerHeight - 90, c.y + 16)))}px) translateX(-50%)`; }
       touch.hidden = !k.touch; root.classList.toggle('touch', k.touch); if (k.touch) { work.textContent = show.works[show.chosen] ? `${WORK[show.works[show.chosen].name]}（押す間）` : '作業'; bLet.disabled = bDown.disabled = bEnds.disabled = !me.hold && !me.drags; bLie.textContent = me.lies ? '起きる' : '寝る'; for (const b of [bLet, bDown, bEnds]) b.style.opacity = b.disabled ? '.4' : ''; }

@@ -5,7 +5,7 @@ export const STEPS = 20, DT = 1 / STEPS;
 /** m: how far anyone sees. Steps: how late the answer comes, half a second. */
 export const SEE = 35, LATE = 10;
 /** The most pieces on the isle, and in one structure: ours, not nature's. Rows of the log that are kept. */
-export const PIECES = 600, STRUCTURE = 150, ROWS = 20000;
+export const PIECES = 600, STRUCTURE = 150, ROWS = 60000;
 
 /** Seconds of work at factor 1. */
 export const SECONDS = { hand: 1, leaves: 6, snap: 3, pack: 15, press: 8, lie: 1, push: 1, tieMetre: 8 } as const;

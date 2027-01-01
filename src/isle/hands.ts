@@ -1,11 +1,11 @@
 // The deeds of the hands: take, drag, set, raise, press, let, put down (world-build.md 3, 5.1). Each asks first (`may`: nothing changes) and is
 // done when its seconds are paid. What is in reach sticks to any hand; how far, how high and how heavy is the body's row.
 import type { Act, ActorId, BodyState, Joint, Piece, Pose, V3 } from './types';
-import { bow, no, type Core, type Deed, type Felt } from './core';
+import { no, type Core, type Deed, type Felt } from './core';
 import { HOLE, PRESS, SECONDS, SOFT } from './limits';
-import { add, along, at3, between, endOf, gapOf, half, lying, mm, on, poseOf, unit, wayOf } from './turns';
+import { add, along, at3, endOf, gapOf, half, lying, mm, on, poseOf, unit, wayOf } from './turns';
 import { kg, thick, thickAt } from './stuff';
-import { pressed as pressedIn } from './touch';
+import { leaned, pressed as pressedIn, touching } from './touch';
 
 export type Of<D extends Act['do']> = Act extends infer A ? A extends { do: Act['do'] } ? D extends A['do'] ? A : never : never : never;
 const body = (w: Core, who: ActorId) => w.isle.bodies[who], deg = (v: number) => v * 180 / Math.PI;
@@ -138,8 +138,13 @@ const press: Deed<Of<'press'>> = {
     const was = j.deep ?? 0, deep = was + (PRESS.deep - was) * part, u = wayOf(x.at.pose), down: V3 = a.end ? u : [-u[0], -u[1], -u[2]], e = endOf(x, a.end), in0 = (e[0] - j.p[0]) * down[0] + (e[1] - j.p[1]) * down[1] + (e[2] - j.p[2]) * down[2]; j.deep = Math.round(deep * 1e5) / 1e5;
     x.at.pose = { p: at3(add(x.at.pose.p, down, j.deep - in0)), q: x.at.pose.q };
     if (deep < PRESS.deep - 1e-6) return false;
-    // (it has slid along itself: what it crossed it still crosses, unless its end has come past it)
-    j.deep = PRESS.deep; w.stir(x.id); for (const o of w.jointsOf(x.id)) { const y = o.kind === 'rest' || o.kind === 'fork' ? w.piece(o.a === x.id ? o.b : o.a) : null; if (y && between(x, y).gap > 0.02 + bow(x) + bow(y)) w.part(o); } return true;
+    // (it has gone down its own way: it leans back on what it crossed; where that has been passed, or is out of reach of that, it crosses it no more)
+    j.deep = PRESS.deep; w.stir(x.id); let lies = false;
+    for (const o of w.jointsOf(x.id)) {
+      const y = o.a === x.id && (o.kind === 'rest' || o.kind === 'fork') ? w.piece(o.b) : null; if (!y) continue; const l = !lies && o.kind === 'rest' ? leaned(x, j.p, y) : null, t = l?.touch ?? touching(x, y); if (!t) { w.part(o); continue; }
+      if (l) { lies = true; x.at.pose = l.pose; const v = wayOf(l.pose); j.n = a.end ? [-v[0], -v[1], -v[2]] : v; } o.p = at3(t.p); o.n = t.n;
+    }
+    return true;
   },
 };
 export const HANDS = { take, drag, drop, set, raise, let: letGo, press };

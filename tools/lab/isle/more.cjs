@@ -24,7 +24,7 @@ const SCENES = {
     const walk = async (g, near) => { for (let k = 0; k < 12; k++) { const m = await p.me(), d = p.gap(m, g); if (d < near) return true; await look(g); await h.finger(W * 0.2, H * 0.72, 0, -60, 0.2, Math.min(5, Math.max(0.05, (d - near * 0.8) / 0.8 - 0.3))); } return false; };
     const id = process.env.ID || 'p33', g = await p.pos(id); h.say('walked', await walk(g, 0.95)); await look(g); await h.live(0.3); await h.shot('there'); let t = await at(g); h.say('it is at', t); await tap(...t); await h.live(1.2); await p.wait(); h.say('has', (await h.now()).hold, (await h.now()).word); await h.shot('has');
     const c = await p.me(); await walk(await p.gr(c[0] + 1.5, c[2] + 2), 0.4); await h.shot('carries'); t = await at('下ろす'); h.say('the button', t); await tap(...t); await p.wait(); await h.live(1); h.say('put down', (await p.P(id)).at);
-    const m = await p.me(), hole = await p.gr(m[0] - Math.sin(m[3]) * 0.5, m[2] - Math.cos(m[3]) * 0.5); await look(hole); await h.live(0.3); t = await at(hole); await tap(...t); await h.live(0.2); h.say('works', (await h.now()).works); t = await at('掘る') ?? await at('作業'); h.say('the button', t); await h.finger(...t, 0, 0, 0.1, 20); h.say('hole', await h.js('Object.values(w.holes).map(q=>q.deep)')); await h.shot('dug');
+    const m = await p.me(), hole = await p.gr(m[0] - Math.sin(m[3]) * 0.5, m[2] - Math.cos(m[3]) * 0.5); await look(hole); await h.live(0.3); t = await at(hole); await tap(...t); await h.live(0.2); h.say('works', (await h.now()).works); t = await at('掘る'); h.say('the button', t); await h.finger(...t, 0, 0, 0.1, 24); h.say('hole', await h.js('Object.values(w.holes).map(q=>q.deep)')); await h.shot('dug');
   },
 };
 module.exports = (h) => SCENES[process.env.SCENE](h, player(h));

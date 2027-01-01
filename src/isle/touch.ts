@@ -214,3 +214,12 @@ export function pressed(x: Piece, end: 0 | 1, land: Land, deep = 0.15): { pose: 
   const pose = x.at.pose, w = wayOf(pose), down = end ? w : mul(w, -1); if (down[1] > -0.4) return null; const e = onLine(x, pose, (end ? 1 : -1) * x.len / 2), high = (e[1] - land.h(e[0], e[2])) / -down[1]; if (high > NEAR) return null;
   const go = Math.max(0, high) + deep, p = add(pose.p, mul(down, go)); return { pose: roundPose({ p, q: pose.q }), touch: { p: along(e, down, high), n: mul(down, -1), with: 'ground', kind: 'earth' } };
 }
+/** Leaned about its foot till it lies on o again (a rod that has gone down its own way is a little off what it crossed). Null: o is not within `most` of it any more. */
+export function leaned(x: Piece, foot: V3, o: Piece, most = NEAR): { pose: Pose; touch: Touch } | null {
+  const local = bits(x), t = rod(x, o, null); let { p, q } = x.at.pose;
+  for (let k = 0; k < 8; k++) {
+    const n = now(local, { p, q }), r = t.rows(n)[0], got = r && t.touch(n); if (!got || Math.abs(r.g) > most) return null; if (Math.abs(r.g) < SKIN / 2) return { pose: roundPose({ p, q }), touch: got };
+    const arm = sub(got.p, foot), l = size(arm); if (l < 0.2) return null; const w = mul(cross(arm, r.n), -r.g / (l * l)); p = add(foot, turn(spin([0, 0, 0, 1], w), sub(p, foot))); q = spin(q, w);
+  }
+  return null;
+}

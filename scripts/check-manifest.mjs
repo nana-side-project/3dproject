@@ -25,12 +25,12 @@ const fast = [
   'science-fired-pot-assembly', 'science-firewood', 'science-integration',
   'science-oil-lamp', 'science-pit-fire', 'science-pottery', 'science-vessel',
   'save-migration', 'settle', 'social', 'storm-watch', 'status-labels', 'values', 'wall', 'wear', 'words', 'world-switch', 'worlds',
-  'isle-wall', 'isle-off', 'isle-no', 'isle-same', 'isle-deeds', 'isle-hold', 'isle-felt', 'isle-hands',
+  'isle-wall', 'isle-off', 'isle-no', 'isle-same', 'isle-deeds', 'isle-hold', 'isle-felt', 'isle-hands', 'isle-play',
 ];
 
-// The isle of ?play=1 (src/isle, src/actors, src/play), while it is being made: these fail until their part is there. None runs in CI. Each
-// moves to `fast` when it passes with no stand-in in force (src/isle/index.ts).
-const isle = ['isle-book', 'isle-feel', 'isle-play', 'isle-habit'];
+// The isle of ?play=1 (src/isle, src/actors, src/play): the long ones, 3 to 7 minutes each, over the 120 s of a fast check. `npm run check:isle` runs
+// them; not in CI.
+const isle = ['isle-book', 'isle-feel', 'isle-habit'];
 
 const slow = [
   'acting',   // (known failures: it fails when a test fails more often than scripts/fixtures/acting/known.json says)
