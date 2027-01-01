@@ -103,7 +103,7 @@ export function makeFigure(group: THREE.Group, b: Bulk, land: Land, who: string)
         for (const i of [0, 1]) grips[i] = on(q, radius(x, near[i]), near[i]);
       };
       if (two && !s.lies) {
-        if (held) { const q = piece(s.hold!); if (q) both(q, held); } else if (pulled) { const q = piece(s.drags!); if (q) { const a = local(pointOf(q, -pulled.len / 2)), c = local(pointOf(q, pulled.len / 2)), e = a.lengthSq() < c.lengthSq() ? -1 : 1; [0.08, 0.24].forEach((d, i) => { const t = e * (pulled.len / 2 - d); grips[i] = on(q, radius(pulled, t), t); }); } }
+        if (held) { const q = piece(s.hold!); if (q) both(q, held); } else if (pulled) { const q = piece(s.drags!); if (q) { const a = local(pointOf(q, -pulled.len / 2)), c = local(pointOf(q, pulled.len / 2)), e = a.lengthSq() < c.lengthSq() ? -1 : 1; [0.05, 0.16].forEach((d, i) => { const t = e * (pulled.len / 2 - d); grips[i] = on(q, radius(pulled, t), t); }); } }
         const swing = (f: number, w: number) => Math.sin(time * f) * w, at = (t: string, x: number): [Pose, number, number] | null => { const q = piece(t), o = isle.pieces[t]; return q && o ? [q, x, radius(o, x)] : null; };
         if (act) {
           if (act.do === 'snap') { const a = at(act.id, act.x); if (a) [1, -1].forEach((h, i) => { grips[i] = on(a[0], a[2], clamp(act.x + h * 0.13, -isle.pieces[act.id].len / 2, isle.pieces[act.id].len / 2)); }); }
@@ -121,7 +121,7 @@ export function makeFigure(group: THREE.Group, b: Bulk, land: Land, who: string)
       }
       /* how low and how far forward it has to bend to get there */
       const arm = (K.arm * 2 + 0.045) * T * 0.97, hipY = K.hip * H; let needLow = 0, needLean = 0;
-      if (two) { const targets = grips.filter(Boolean) as Grip[]; for (let q = 0; q <= 10; q++) { needLow = q / 10 * 0.62; needLean = q / 10 * 1.2; const ok = targets.every((t, i) => { const h = shoulders[i], y = hipY * (1 - needLow) + (h.y - hipY) * Math.cos(needLean), z = (h.y - hipY) * Math.sin(needLean) + (needLean - 0.5 > 0 ? (needLean - 0.5) * 0.30 : -0.09 * needLow) * T; return Math.hypot(h.x - t.at.x, y - t.at.y, z - t.at.z) < arm + t.r * 0.3; }); if (ok) break; } if (!targets.length) needLow = needLean = 0; if (held && walk > 0.1) needLean += 0.02; if (pulled) needLean -= 0.10 * walk; }
+      if (two) { const targets = grips.filter(Boolean) as Grip[], behind = targets.length > 0 && targets.every((t) => t.at.z < 0); for (let q = 0; q <= 10; q++) { needLow = q / 10 * 0.62; needLean = q / 10 * (behind ? -0.3 : 1.2); const ok = targets.every((t, i) => { const h = shoulders[i], y = hipY * (1 - needLow) + (h.y - hipY) * Math.cos(needLean), z = (h.y - hipY) * Math.sin(needLean) + (needLean - 0.5 > 0 ? (needLean - 0.5) * 0.30 : -0.09 * needLow) * T; return Math.hypot(h.x - t.at.x, y - t.at.y, z - t.at.z) < arm + t.r * 0.3; }); if (ok) break; } if (!targets.length) needLow = needLean = 0; if (held && walk > 0.1) needLean += 0.02; if (pulled) needLean += 0.16 * walk; }
       low += (needLow - low) * clamp(dt * 6); lean += (needLean + 0.05 * walk - lean) * clamp(dt * 6); if (first) { low = needLow; lean = needLean; }
       /* lying: on its back (the low ones on their bellies as ever) */
       const back = two ? 0.11 * T : 0; body.identity(); if (two && L > 0) body.makeRotationX(-Math.PI / 2 * L).setPosition(0, back * L, L * H * 0.47); const P = (v: THREE.Vector3) => v.applyMatrix4(body), D = (v: THREE.Vector3) => v.transformDirection(body);
