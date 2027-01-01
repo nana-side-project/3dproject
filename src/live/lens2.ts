@@ -149,9 +149,11 @@ function* standing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait',
   const clear = (p: V, k: V, most = 0.7) => T.hid(p, k, 0.15) <= most && !T.self(p, k, (b) => b.what !== 'thing', 0.12);
   const heads = (p: V, k: V) => { const a = way(p, k), x = Math.cos(a) * H * 0.55, z = -Math.sin(a) * H * 0.55; return [[0, 0], [1, 0], [-1, 0], [0, 0.35], [0, -0.35]].every(([u, v]) => { const g = { x: k.x + x * u, y: k.y + H * v, z: k.z + z * u }; return T.hid(p, g, 0.15) <= 0.7 && !T.self(p, g, isHead, 0.1); }); };
   // (drawn aside from where it is, in a movement: it comes back there, and no post before it then either)
-  const back = { x: r.pos.x - p0.x, y: 0, z: r.pos.z - p0.z }, off = Math.hypot(back.x, back.z) > 0.12 ? back : null;
+  const back = { x: r.pos.x - p0.x, y: 0, z: r.pos.z - p0.z }, off = Math.hypot(back.x, back.z) > 0.12 ? back : null, busy = !/^(look|idle|stand)$/.test(r.act ?? '');
   for (const da of [0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 0.2, -0.2, 1.4, -1.4]) for (const d of [2.3, 3, 3.9, 5]) for (const up of [1.05, 1.4, 0.75, 1.8]) {
     yield; const a = to + da, k = Math.max(0.75, tall), wish = { x: p0.x + Math.sin(a) * d * k, y: y + up * k, z: p0.z + Math.cos(a) * d * k }, p = T.stand(wish, 0.3); if (!p || Math.abs(p.y - wish.y) > 0.4 || same(f, s, p, q0)) { no('no room'); continue; }
+    // (one that only looks steps aside as it does)
+    if (!busy && [0.3, -0.3, 0.6, -0.6].some((k) => T.hid(p, { x: p0.x + Math.cos(a) * k, y: e.at.y, z: p0.z - Math.sin(a) * k }, 0.15) >= 9)) { no('post beside'); continue; }
     if (!heads(p, e.at) || (off && (T.hid(p, plus(e.at, off), 0.15) > 0.7 || T.hid(p, plus(chest, off), 0.15) > 0.7))) { no('head hid'); continue; } const see = (clear(p, chest) ? 0.18 : -0.22) + (clear(p, hip) ? 0.1 : -0.05) + (['l', 'r'] as const).reduce((n, i) => { const h = f.hand(r.id, i); return n + (h && clear(p, h) ? 0.08 : 0); }, 0);
     C.push({ ...p, a, fov: clamp(lensFor(girth(r, tall) + 0.12, dist(p, q0), 0.62), 15, 46), score: 0.54 + see + 0.14 * light(f, a) - 0.4 * smooth(0.7, 1.3, Math.abs(da)) - 0.1 * smooth(0.45, 0.1, Math.abs(da)) - 0.1 * Math.abs(up - 1.2) - 0.03 * d - 0.26 * posts(T, p, chest, 0.8) - again(f, s, a) });
   }
