@@ -2,6 +2,8 @@
 // judge-trial/frame.mjs, check-trial/lean.mjs); how they should order; and that neither the numbering nor the place on the island matters.
 import { hold } from '../src/isle';
 import type { Joint, Piece } from '../src/isle/types';
+import { into, leanTo, bench } from './isle-bench';
+import { slump } from '../src/isle/fall';
 import { between, check, end, endOf, flat, frame, joint, rod, sky } from './isle-kit';
 
 const DIRS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => k * Math.PI / 4);
@@ -33,4 +35,17 @@ check('what touches nothing falls', falls({ pieces: [rod('a', [0, 1, 0], [1, 1, 
   const at = (y: number) => hold.lay(x, between([0, y, -0.5], [0, y, 0.5]), [low], [], land);
   const ok = at(0.18), on = ok?.touches.find((t) => t.with === 'low'); check('laid 5 cm over a log it goes down to it', !!ok && !!on && Math.abs(on.p[1] - 0.1) < 0.011, ok ? `touches ${ok.touches.map((t) => t.with).join(', ')} at ${ok.touches.map((t) => t.p[1].toFixed(3)).join(', ')}` : 'no place');
   check('half a metre up in the air there is no place', at(0.7) === null); }
+/* a whole lean-to, set by a hand that misses by 2 cm; on a sloping, rippled beach */
+{ const G = (o: Parameters<typeof leanTo>[0]) => { const l = leanTo({ err: 0.02, ...o }); return { l, still: l.b.would(), back: l.b.gust(Math.PI / 2), mouth: l.b.gust(-Math.PI / 2) }; }, say = (g: ReturnType<typeof G>) => `${g.still.length ? `falls in still air: ${g.still.join(', ')}` : 'stands'}; first goes at ${g.back.toFixed(0)} m/s on its back, ${g.mouth.toFixed(0)} into its mouth`;
+  const pressed = G({ press: true }), bare = G({ press: true, rows: 0 }), tied = G({ press: true, rows: 0, tie: true }), steep = G({ press: true, h: 0.95, run: 0.6 });
+  check('ribs pressed into the sand, leaves on them: stands, and a wind into its mouth takes it sooner than one on its back', !pressed.still.length && pressed.mouth > 2 && pressed.mouth < pressed.back, say(pressed));
+  check('what goes first in it are leaves: the frame stays', (() => { const f = pressed.l.b.would(sky(pressed.mouth + 0.5, -Math.PI / 2)); return f.length > 0 && f.every((id) => id[0] === 'l'); })()); check('ribs tied to the pole hold more', tied.mouth > bare.mouth + 2, `${say(bare)}. Tied: ${say(tied)}`);
+  check('on a slope of 57 degrees leaves do not stay', steep.still.some((id) => id[0] === 'l'), say(steep));
+  const off = G({ press: true, rows: 0 }).l; off.b.pieces.splice(off.b.pieces.indexOf(off.posts[1]), 1); check('one post taken away: the pole comes down', off.b.would().includes('pole')); }
+/* and when it comes down */
+for (const [what, o, w] of [['leaves off a steep roof', { press: true, h: 0.95, run: 0.6 }, 0], ['a shallow one in a blow of 14 m/s', { press: true, deep: 0.15 }, 14], ['resting ribs in 20 m/s', {}, 20]] as const) {
+  const l = leanTo({ err: 0.02, ...o }), n = l.b.pieces.length, t = l.b.letGo(sky(w, -Math.PI / 2)), deep = into(l.b.pieces);
+  check(`${what}: it falls, and comes to rest in a few goes`, t.length > 0 && t.length < 7 && t[t.length - 1][0] !== 'again and again' && !l.b.would(sky(w, -Math.PI / 2)).length, t.map((g) => g.length).join(', then ')); check('   nothing is lost and no stick lies in another', l.b.pieces.length === n && deep.by < 0.015, `${(deep.by * 100).toFixed(1)} cm ${deep.who}`);
+}
+{ const land = flat(), log = rod('log', [-1, 0.06, 0], [1, 0.06, 0], 0.12, { at: { on: 'ground', pose: between([-1, 0.06, 0], [1, 0.06, 0]) } }), b = bench(land); b.pieces.push(log); const x = rod('x', [0, 0, 0], [1, 0, 0], 0.05); b.set(x, between([0, 0.14, -0.5], [0, 0.14, 0.5])); b.letGo(); const on = x.at.pose, got = slump([{ ...x, at: { on: 'ground', pose: on } }], [], land).x; check('the log under a stick is taken: the stick comes down', !!got && got.pose.p[1] < on.p[1] && Math.abs(got.pose.p[1] - 0.025) < 0.02, got ? `${on.p[1]} to ${got.pose.p[1]}` : 'it stays in the air'); }
 end();
