@@ -36,7 +36,7 @@ if (script) {
     for (; t < STEPS * 1800 && !a.done; t++) { a.step(d, 1 / STEPS); w.step(sky()); off ||= gap(w.isle); } return { w, a, off, s: t / STEPS, laid, why: a.done ? frameStands(w.isle, land, hold, o.top ?? 0.7) : `not done after ${t / STEPS} s: ${a.says}` };
   };
   for (const s of seeds) { const r = go(s), from = traced(r.w.isle, r.laid); check(`seed ${s}: the frame stands`, !r.why && !r.off && !from && !r.w.isle.book.in.length && !r.w.isle.book.out.length, `${r.s.toFixed(0)} s. ${r.why || r.off || from || r.a.says}`); }
-  for (const who of ['dot', 'rakko', 'kame', 'lantern'] as const) { const top = 0.8 * BODIES[who].up, r = go(1, who, { top }); check(`${who}'s numbers: a frame ${top.toFixed(2)} m high stands`, !r.why, `${r.s.toFixed(0)} s. ${r.why}`); }
+  for (const who of ['dot', 'rakko', 'kame', 'lantern'] as const) { const top = 0.8 * BODIES[who].up, r = go(1, who, { top }); check(`${who}'s numbers: a frame ${top.toFixed(2)} m high stands`, !r.why, `${r.s.toFixed(0)} s. ${r.why} (${r.a.says})`); }
   for (const [what, o] of [['no holes', { holes: false }], ['holes not trodden in', { pack: false }], ['one post only', { posts: 1 }]] as const) { const r = go(1, 'newcomer', o), b = r.w.log().length > 0 && Object.values(r.w.isle.pieces).some((p) => p.fell); check(`${what}: it comes down in still air`, !!r.why && b, r.why || 'it stands'); }
 }
 end();

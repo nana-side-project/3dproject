@@ -23,12 +23,12 @@ export function* bring(door: Door, id: string, to: V3, near = 0.3): Steps<string
 /** Cuts a piece lying near to `len`, keeping its end `keep`; gives the id of what is kept. An edge must be in reach of where one stands. */
 export function* cutTo(door: Door, id: string, len: number, keep: 0 | 1, out: { id: string }): Steps<string> {
   const x = pieceOf(door.view(), id); if (!x) return 'gone'; const at = mm(keep ? x.len / 2 - len : -x.len / 2 + len), kept = endOf(x, keep), d = Math.max(x.d0, x.d1);
-  const act: Act = d <= 0.025 ? { do: 'snap', id, x: at } : { do: 'cut', id, x: at };
+  const there = new Set(door.view().pieces.map((p) => p.id)), act: Act = d <= 0.025 ? { do: 'snap', id, x: at } : { do: 'cut', id, x: at };
   const edge = () => { const v = door.view(), e = v.pieces.filter((p) => p.edge).sort((a, b) => gapXZ(a.at.pose.p, v.me.p) - gapXZ(b.at.pose.p, v.me.p))[0]; return e ? e.at.pose.p : null; };
   const spot = (): V3 | null => { const e = edge(), q = pieceOf(door.view(), id); return e && q && act.do === 'cut' ? [(e[0] + endAt(q, at)[0]) / 2, 0, (e[2] + endAt(q, at)[2]) / 2] : q ? endAt(q, at) : null; };
   for (let k = 0; k < 4; k++) {   // (let go of in the middle, a cut stays begun: so one goes on with it)
     const r = yield* reachAnd(door, act, spot); if (!r.ok) return `${act.do}: ${why(r)}`;
-    const v = door.view(), got = v.pieces.filter((p) => p.shape === 'rod' && Math.abs(p.len - len) < 0.06 && Math.min(gapXZ(endOf(p, 0), kept), gapXZ(endOf(p, 1), kept)) < 0.15).sort((a, b) => Math.abs(a.len - len) - Math.abs(b.len - len))[0];
+    const v = door.view(), got = v.pieces.filter((p) => (p.id === id || !there.has(p.id)) && p.shape === 'rod' && Math.abs(p.len - len) < 0.06 && Math.min(gapXZ(endOf(p, 0), kept), gapXZ(endOf(p, 1), kept)) < 0.15).sort((a, b) => Math.abs(a.len - len) - Math.abs(b.len - len))[0];
     if (got) { out.id = got.id; return ''; }
   }
   return 'the cut was not done';
@@ -61,7 +61,7 @@ const inBoth = (v: View, id: string, p: string, q: string) => [p, q].every((o) =
  *  second: null, and it is only laid up at one end and then lifted level and let go of (so one sees what a single post is worth). */
 export function* pole(door: Door, id: string, first: { id: string; top: V3 }, second: { id: string; top: V3 } | null, to: V3, from: V3): Steps<string> {
   const no = yield* take(door, id); if (no) return no;
-  const x = pieceOf(door.view(), id)!, half = Math.max(x.d0, x.d1) / 2, flat = Math.max(0.3, gapXZ(first.top, to)), over = Math.min(0.2, Math.max(0.05, (x.len - flat) / 2)), g = (q: V3) => door.view().ground(q[0], q[2]).h;
+  const x = pieceOf(door.view(), id)!, half = Math.max(x.d0, x.d1) / 2, flat = Math.max(0.3, gapXZ(first.top, to)), over = Math.min(0.2, Math.max(0.05, (x.len - flat) / 2)), g = (q: V3) => door.view().ground(q[0], q[2]).h, off = door.view().me.spec.r + 0.2;
   const out = (px: number, pz: number): V3 => { const l = Math.hypot(px, pz) || 1; return [px / l, 0, pz / l]; }, line = out(to[0] - first.top[0], to[2] - first.top[2]), aside = out(from[0] - (first.top[0] + to[0]) / 2, from[2] - (first.top[2] + to[2]) / 2);
   /* the low end lies on the side where one stands, clear of the second post */
   const turn = 0.5, way = out(line[0] * Math.cos(turn) + aside[0] * Math.sin(turn), line[2] * Math.cos(turn) + aside[2] * Math.sin(turn)), up = first.top;
@@ -69,14 +69,14 @@ export function* pole(door: Door, id: string, first: { id: string; top: V3 }, se
     const y = up[1] + lift, run = x.len - over; let b: V3 = [up[0] + way[0] * run, 0, up[2] + way[2] * run], gy = g(b) + half; const h = Math.sqrt(Math.max(0.01, run * run - (y - gy) ** 2)); b = [up[0] + way[0] * h, gy, up[2] + way[2] * h];
     const u: V3 = [(b[0] - up[0]) / run, (b[1] - y) / run, (b[2] - up[2]) / run]; return { a: [up[0] - u[0] * over, y - u[1] * over, up[2] - u[2] * over], b };
   };
-  if (!(yield* walk(door, [up[0] + aside[0] * 0.5, 0, up[2] + aside[2] * 0.5], 0.12, { but: id }))) return 'the way to the first post was not found'; yield* face(door, up);
+  if (!(yield* walk(door, [up[0] + aside[0] * off, 0, up[2] + aside[2] * off], 0.15, { but: id }))) return 'the way to the first post was not found'; yield* face(door, up);
   let laid = false, no2 = '';
   for (const lift of [0, half, -0.04, 0.05, -0.08]) { const e = at(lift), act: Act = { do: 'set', pose: between(e.a, e.b) }, f = door.feel(act); if (!f.ok) { no2 = why(f); continue; } if (!f.touches?.some((t) => t.what === first.id)) { no2 = 'it would not touch the post'; continue; } const r = yield* deed(door, act); if (r.ok && onIt(door.view(), id, first.id)) { laid = true; break; } }
   if (!laid) { yield* deed(door, { do: 'drop' }); return `the pole on the first post: ${no2}`; }
   yield* deed(door, { do: 'let' }); yield* wait(door, 1.5); if (!onIt(door.view(), id, first.id)) return 'the pole slid off the first post';
   const low = () => { const q = pieceOf(door.view(), id)!; return endOf(q, 1); }, goal = (lift: number): V3 => { const t = second?.top ?? [to[0], first.top[1], to[2]], y = t[1] + lift, dx = t[0] - first.top[0], dz = t[2] - first.top[2], l = Math.hypot(dx, dz) || 1; return [mm(t[0] + dx / l * over), mm(y + (y - first.top[1]) / l * over), mm(t[2] + dz / l * over)]; };
   const across = (lift: number) => { const t = second!.top, u: V3 = [t[0] - up[0], t[1] - up[1], t[2] - up[2]], l = Math.hypot(...u), k = (x.len - l) / 2 / l; return { a: [up[0] - u[0] * k, up[1] - u[1] * k - 0.05 + lift, up[2] - u[2] * k] as V3, b: [t[0] + u[0] * k, t[1] + u[1] * k - 0.05 + lift, t[2] + u[2] * k] as V3 }; };
-  if (!(yield* walk(door, () => { const p = low(); return [p[0] + aside[0] * 0.35, 0, p[2] + aside[2] * 0.35]; }, 0.15))) return 'the way to the low end was not found';
+  if (!(yield* walk(door, () => { const p = low(); return [p[0] + aside[0] * off, 0, p[2] + aside[2] * off]; }, 0.2))) return 'the way to the low end was not found';
   for (const lift of [0, half, 0.05, -0.04, -0.08]) { const r = yield* reachAnd(door, { do: 'raise', id, end: 1, to: goal(lift) }, () => second?.top ?? to, { but: id }); if (!r.ok) { no2 = why(r); continue; } if (!second) { yield* deed(door, { do: 'let' }); return ''; }
     // (the hand is on it: it is moved until it lies in both, as one would feel it does not)
     for (const down of [0, 0.03, -0.03, 0.06]) { if (inBoth(door.view(), id, first.id, second.id)) break; const e = across(lift - down); yield* deed(door, { do: 'set', pose: between(e.a, e.b) }); }

@@ -30,7 +30,7 @@ const fast = [
 
 // The isle of ?play=1 (src/isle, src/actors, src/play), while it is being made: these fail until their part is there. None runs in CI. Each
 // moves to `fast` when it passes with no stand-in in force (src/isle/index.ts).
-const isle = ['isle-book', 'isle-no', 'isle-same', 'isle-hold', 'isle-feel', 'isle-felt', 'isle-play'];
+const isle = ['isle-book', 'isle-no', 'isle-same', 'isle-hold', 'isle-feel', 'isle-felt', 'isle-play', 'isle-hands'];
 
 const slow = [
   'acting',   // (known failures: it fails when a test fails more often than scripts/fixtures/acting/known.json says)

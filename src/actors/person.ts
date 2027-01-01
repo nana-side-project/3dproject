@@ -42,7 +42,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     if (mine && set) {
       const f = endOf(mine, low), hole = v.holes.find((h) => gapXZ(h.p, f) < h.r + 0.05); if (hole) add('pack', { do: 'pack', hole: hole.id });
       for (const o of touching(v, mine)) add('tie', { do: 'tie', a: mine.id, b: o }, ['needs-cord']);
-      if (!hole) add('press', { do: 'press', id: mine.id, end: low }, ['too-thick']); return l;
+      if (!hole && Math.abs(endOf(mine, 1)[1] - endOf(mine, 0)[1]) > mine.len * 0.6) add('press', { do: 'press', id: mine.id, end: low }, ['too-thick']); return l;
     }
     if (mine) return l;
     const x = hit?.id ? pieceOf(v, hit.id) : null;
