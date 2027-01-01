@@ -16,12 +16,14 @@ import { makeFigure, type Figure } from './figure';
 import { makeEyeCam } from './eye-cam';
 import { makeHours, hoursReady, skyOf, type Call } from './hours';
 import { makeDry, type Dry } from './dry';
+import { isleSave } from './own-save';
+import { makeRider } from './asker';
 
 /** Where the one who steers looks, and what it offers to a place. yaw: a heading, as the body's. touches false: drawn pale. */
 export interface Sight { yaw: number; pitch: number; aim: { id: PieceId; pose: Pose; touches: boolean } | null; at: PieceId | null }
 /** Whoever moves the body. Without a sight (a habit, a script) the camera follows by itself. */
 export interface Rider extends Actor { readonly sight?: Sight; /** once a picture, when the camera is set */ frame?(dt: number): void }
-interface Page { group: THREE.Group; weather: () => Weather; again: () => void; ghosts: () => { cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null): void } | undefined }
+interface Page { canvas: HTMLCanvasElement; group: THREE.Group; weather: () => Weather; again: () => void; ghosts: () => { cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null): void } | undefined }
 type Hours = ReturnType<typeof makeHours>;
 export interface Host {
   world: World; door: Door; standIn: typeof STAND_IN; readonly hours: Hours; /** in the body: the camera is its */ on: boolean; readonly who: Who; readonly look: Look | null; readonly figure: Figure | null; readonly dry: Dry | null; rider: Rider | null;
@@ -32,7 +34,7 @@ export interface Host {
 /** ?body= one of the five; the newcomer without it. Each has its own row in the isle, so that one kept there is not taken for another. */
 const asked = (): Who => { const w = new URLSearchParams(location.search).get('body'); return w && Object.hasOwn(BODIES, w) ? w as Who : 'newcomer'; };
 export function makeHost(T: Parameters<typeof landOf>[0] & { logs?: Logs }, sea: (x: number, z: number) => number, page: Page, who: Who = asked()): Host {
-  const me = who === 'newcomer' ? GUEST : `${GUEST}-${who}`, land = landOf(T, sea), world = makeWorld(land, hold, { seed: 1, opening: opening(land, SITE.x, SITE.z) }), door = world.enter(me, BODIES[who], [SITE.x, 0, SITE.z]), isle = world.isle; T.solids?.source(asSolids(isle, land.h));
+  const me = who === 'newcomer' ? GUEST : `${GUEST}-${who}`, land = landOf(T, sea), world = makeWorld(land, hold, isleSave.read() ?? { seed: 1, opening: opening(land, SITE.x, SITE.z) }), door = world.enter(me, BODIES[who], [SITE.x, 0, SITE.z]), isle = world.isle; T.solids?.source(asSolids(isle, land.h));
   const hours = makeHours(), eyes = makeEyeCam(land), last = quietly(() => ({ cam: new THREE.PerspectiveCamera(), p: new THREE.Vector3() })); let owed = 0, look: Look | null = null, figure: Figure | null = null, dry: Dry | null = null, was: V3 = [...isle.bodies[me].p], now = was, h0 = isle.bodies[me].head, h1 = h0;
   bulkOf((b) => quietly(() => { look = makeLook(page.group, b, land, T.logs ?? null); look.stepped(isle); figure = makeFigure(page.group, b, land, who); dry = makeDry(page.group, land, hold.felt); }));
   void hoursReady;
@@ -51,5 +53,6 @@ export function makeHost(T: Parameters<typeof landOf>[0] & { logs?: Logs }, sea:
       host.rider?.frame?.(dt);
     },
   };
-  let face = h0; return host;
+  // (the one at the keys: src/play/asker.ts. Into the body at once; its camera is there before its figure is)
+  let face = h0; const rider = makeRider(host, page.canvas, who); rider.look(h0); host.ride(rider); rider.enter(); return host;
 }

@@ -2697,7 +2697,7 @@ function enterOcean(oc: Ocean, writeUrl = true) {
   if (cur && cur !== oc) cur.group.visible = false;
   cur = oc; oc.group.visible = true;
   // (?play=1: no AI for the four, then the isle beside them: src/play/host.ts)
-  if (playing && oc.residents) { oc.residents.setBrain(null); if (!playHost) import('./play/host').then((m) => { playHost ??= m.makeHost(oc.T as any, waterTopAt, { group: oc.group, weather: liveWeather, again: () => void refreshWeather(oc.loc), ghosts: () => oc.T.ghosts }); }); }
+  if (playing && oc.residents) { oc.residents.setBrain(null); if (!playHost) import('./play/host').then((m) => { playHost ??= m.makeHost(oc.T as any, waterTopAt, { canvas: renderer.domElement, group: oc.group, weather: liveWeather, again: () => void refreshWeather(oc.loc), ghosts: () => oc.T.ghosts }); }); }
   useWater(oc.water ?? null);   // (the swell where the sea reaches, not in the pools: src/ocean/water.ts)
   sea2Enter(oc);   // (look 2's sea, or the old one: render/sea2.ts)
   applyWater(oc.loc);
