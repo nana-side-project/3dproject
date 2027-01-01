@@ -336,7 +336,7 @@ export function makeStory(ctx: StoryCtx) {
     if (x && S && ofSky(S) && age >= S.max) { const v = views(x); if (cut([v.goes, v.face, v.sees, v.wide], x, 'back from the sea')) return; }
     if (x && (!S || age >= S.max * 1.3 || lost || by || age > END_S)) { x.had.clear(); const v = views(x); cut([v.goes, v.sees, v.comes, v.face, v.made, W[0] && wish(W[0], gap)], x, why, '', true); }
   }
-  const wish = (w: Wish, gap: number): Shot => ({ id: w.id, size: w.size, about: w.about, min: w.min, max: Math.max(w.min, Math.min(w.max * (wAir < 0.85 * WORLD ? 1.9 : 1), gap - 1)), until: 'time' });
+  const wish = (w: Wish, gap: number): Shot => ({ id: w.id, size: w.size, about: w.about, min: w.min, max: Math.max(w.min, Math.min(w.max < 30 && active(lead) && lead!.deed ? Math.min(w.max, 18) : w.max * (wAir < 0.85 * WORLD ? 1.9 : 1), gap - 1)), until: 'time' });   // (by day, with somebody's matter under way, a look up and no more)
   /** Round the fire: a line, those who hear it, what they look into, all of them. */
   function company(q: T, W: readonly Wish[]) {
     const on = lens.on(), S = on?.shot, age = on?.age ?? 0, here = list.filter((x) => q.who.includes(x.id)), sp = here.find((x) => x.saying && t - lineAt < 14), lost = gone(on), fresh = !!sp && t - lineAt < 2;
