@@ -17,9 +17,10 @@ async function open(search: string, l: Store, session = new Store()) {
   class Own extends Store {} ; Object.setPrototypeOf(l, Own.prototype); for (const k of ['getItem', 'setItem', 'removeItem'] as const) Own.prototype[k] = Store.prototype[k] as any;
   const said: string[] = [], el = () => ({ style: {}, setAttribute() {}, append(...x: any[]) { for (const e of x) if (e.textContent) said.push(e.textContent); } });
   Object.assign(G, { Storage: Own }); for (const [k, value] of Object.entries({ localStorage: l, sessionStorage: session, location: { search }, document: { createElement: el, body: { append() {} } } })) Object.defineProperty(G, k, { configurable: true, writable: true, value });
+  const ears: ((e: any) => void)[] = []; Object.defineProperty(G, 'addEventListener', { configurable: true, writable: true, value: (k: string, f: any) => { if (k === 'storage') ears.push(f); } });
   const before = { ...Object.fromEntries((['getItem', 'setItem', 'removeItem'] as const).map((k) => [k, Own.prototype[k]])) };
   let m: typeof import('../src/play/own-save') | null = null, error = ''; try { m = await import(`../src/play/own-save.ts?${++n}`); } catch (e) { error = (e as Error).message; }
-  return { m, error, said, same: Object.entries(before).every(([k, f]) => (Own.prototype as any)[k] === f) };
+  return { m, error, said, ears, same: Object.entries(before).every(([k, f]) => (Own.prototype as any)[k] === f) };
 }
 const REAL: [string, string][] = [['seaglass.residents.v1', '{"v":1,"day":9}'], ['seaglass.island.epoch', '1792000000000'], ['seaglass.view', 'fpv'], ['seaglass.aikey', 'secret'], ['seaglass.log.kayama.2026-11-12', '[1,2]'], ['another.site', 'x']];
 const store = (limit?: number) => { const l = new Store(limit); for (const [k, v] of REAL) l.m.set(k, v); return l; };
@@ -39,6 +40,20 @@ for (const q of ['', '?look=2', '?play=0', '?play', '?live&look=2', '?display=1'
   const l = store(1 << 20), r = await open('?play=1', l); check('3 no room for the copy and 1 MB more: not started, all as it was', !r.m && realOf(l) === WAS && !mineOf(l).length && r.said.length === 2, r.said.join(' / '));
   const size = [...store().m].reduce((a, [k, v]) => a + k.length + v.length, 0), t = store((1 << 20) + 2 * size + 400), q = await open('?play=1', t); let refused = false; try { G.localStorage.setItem('seaglass.residents.v1', 'x'.repeat(5000)); } catch { refused = true; }
   check('3 a later write that would take the room: refused, the last good one kept, and said', !!q.m && refused && q.m.ownSave.full && G.localStorage.getItem('seaglass.residents.v1') === REAL[0][1] && realOf(t) === WAS, q.error);
+  { // the isle's own text
+    const u = store(), o = (await open('?play=1', u)).m!; check('3 the isle: nothing kept yet reads as nothing', o.isleSave.read() === null);
+    o.isleSave.write('{"v":1,"n":1}'); o.isleSave.write('{"v":1,"n":2}'); u.m.set('play:seaglass.isle.v1', '{"v":1,"n"'); check('3 the isle: a text cut short is passed over for the good one before it', (await open('?play=1', u)).m!.isleSave.read() === '{"v":1,"n":1}');
+    u.limit = [...u.m].reduce((a, [k, v]) => a + k.length + v.length, 0) + (1 << 20) + 50; const o2 = (await open('?play=1', u)).m!; o2.isleSave.write('{"v":1,"n":3}'); const no = o2.isleSave.write(JSON.stringify({ v: 1, n: 'x'.repeat(9999) })); check('3 the isle: a write refused is told and the last good one stays', !no && o2.ownSave.full && o2.isleSave.read() === '{"v":1,"n":3}' && realOf(u) === WAS);
+    o2.clearOwnSave(); G.localStorage.setItem('seaglass.residents.v1', 'as the page is left'); o2.isleSave.write('{"v":1}'); check('3 left and cleared: the last save of the page that is left brings nothing back', !mineOf(u).length && realOf(u) === WAS, mineOf(u).join(', '));
+    check('3 without the switch the isle reads and writes nothing', await (async () => { const v = store(), q = (await open('', v)).m!; return q.isleSave.read() === null && !q.isleSave.write('{"v":1}') && realOf(v) === WAS && !mineOf(v).length; })());
+  }
+  for (const late of [false, true]) { // THE REAL ISLAND COMES FIRST: a store full to the last letter, with the trial's copy lying in it, never costs the real one a save
+    const u = store(), a = late ? await open('', u) : null; if (!late) { await open('?play=1', u); } else for (const [k, v] of REAL) u.m.set('play:' + k, v), u.m.set('play:begun', 'x');
+    const r = a ?? await open('?look=2', u); if (late) for (const f of r.ears) f({ key: 'play:begun', newValue: 'x' });
+    u.limit = [...u.m].reduce((n, [k, v]) => n + k.length + v.length, 0); const big = '{"v":1,"day":10,"more":true}'; let threw = false; try { G.localStorage.setItem('seaglass.residents.v1', big); } catch { threw = true; }
+    check(`3 the store is full and the real island saves all the same${late ? ' (its page was open before the trial began)' : ''}`, !threw && u.m.get('seaglass.residents.v1') === big && !mineOf(u).length);
+    u.limit = 0; let still = false; try { G.localStorage.setItem('seaglass.residents.v1', big + ' '); } catch { still = true; } check('3 and full with nothing of the trial in it: the page is told as ever', still);
+  }
   const c = store(); c.m.set('play:seaglass.view', 'half'); await open('?play=1', c); check('3 a copy cut short is made anew', G.localStorage.getItem('seaglass.view') === 'fpv');
 }
 for (const w of ['live', 'film=1', 'lantern-study', 'newisland=2026-11-12']) { const l = store(), r = await open(`?play=1&${w}`, l); check(`3 together with ${w}: refused, nothing started`, !r.m && r.said.length === 2 && realOf(l) === WAS && !mineOf(l).length, r.said[1]); }
