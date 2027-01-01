@@ -25,12 +25,12 @@ const fast = [
   'science-fired-pot-assembly', 'science-firewood', 'science-integration',
   'science-oil-lamp', 'science-pit-fire', 'science-pottery', 'science-vessel',
   'save-migration', 'settle', 'social', 'storm-watch', 'status-labels', 'values', 'wall', 'wear', 'words', 'world-switch', 'worlds',
-  'isle-wall', 'isle-off', 'isle-no', 'isle-same', 'isle-deeds',
+  'isle-wall', 'isle-off', 'isle-no', 'isle-same', 'isle-deeds', 'isle-hold', 'isle-felt', 'isle-hands',
 ];
 
 // The isle of ?play=1 (src/isle, src/actors, src/play), while it is being made: these fail until their part is there. None runs in CI. Each
 // moves to `fast` when it passes with no stand-in in force (src/isle/index.ts).
-const isle = ['isle-book', 'isle-hold', 'isle-feel', 'isle-felt', 'isle-play', 'isle-hands'];
+const isle = ['isle-book', 'isle-feel', 'isle-play', 'isle-habit'];
 
 const slow = [
   'acting',   // (known failures: it fails when a test fails more often than scripts/fixtures/acting/known.json says)

@@ -14,7 +14,7 @@ const SKIN = 0.003;
 export interface Row { at: V3; n: V3; g: number }
 interface Now { pose: Pose; way: V3; bits: Bit[] }
 /** Something it may touch. rows: what has to be nothing for it to touch; soft: it draws but does not push out (a fork's seat, a hole). */
-interface Thing { key: string; draws: number; soft?: true; rows(n: Now): Row[]; touch(n: Now): Touch | null }
+interface Thing { key: string; of?: string; draws: number; soft?: true; rows(n: Now): Row[]; touch(n: Now): Touch | null }
 
 export const now = (local: readonly Bit[], pose: Pose): Now => ({ pose, way: wayOf(pose), bits: placed(local, pose) });
 const off = (rows: readonly Row[]) => { let m = 0; for (const r of rows) m += r.g * r.g; return Math.sqrt(m); };
@@ -26,11 +26,12 @@ export const onLine = (x: Piece, pose: Pose, s: number): V3 => add(pose.p, turn(
 /** The ground, under one half of it: so a lying rod gets a touch near each end. */
 function ground(x: Piece, k: 0 | 1, land: Land, but?: Hole): Thing {
   const list = marks(x, k), f = fork(x, k);
-  const low = (n: Now) => {
-    let g = Infinity, p: V3 = n.pose.p, lie = 0; const flat = Math.sqrt(Math.max(0, 1 - n.way[1] ** 2));
-    const ask = (c: V3, r: number) => { if (but && Math.hypot(c[0] - but.p[0], c[2] - but.p[2]) < but.r + 0.02) return; const v = c[1] - r * flat - land.h(c[0], c[2]); if (v < g - 1e-4) { g = v; p = c; lie = r * flat; } };
-    for (const s of list) ask(onLine(x, n.pose, s), half(x, s)); if (f) for (const b of n.bits) if (b.prong !== undefined && (b.sb > 0) === !!k) ask(b.b, b.rb);
-    return { g, p, lie };
+  const low = (n: Now) => {   // (sand gives a centimetre: of points nearly as low the outermost bears, or a stick would balance on every ripple)
+    const flat = Math.sqrt(Math.max(0, 1 - n.way[1] ** 2)), got: { g: number; p: V3; lie: number }[] = []; let m = Infinity;
+    const ask = (c: V3, r: number) => { if (but && Math.hypot(c[0] - but.p[0], c[2] - but.p[2]) < but.r + 0.02) return; const g = c[1] - r * flat - land.h(c[0], c[2]); m = Math.min(m, g); got.push({ g, p: c, lie: r * flat }); };
+    if (f) { const [a, b] = n.bits.filter((b) => b.prong !== undefined && (b.sb > 0) === !!k); if (Math.abs(a.b[1] - b.b[1]) < 0.04) ask(mul(add(a.b, b.b), 0.5), f.r); else { ask(a.b, f.r); ask(b.b, f.r); } }   // (lying flat, a fork bears on both its tips)
+    for (const s of list) ask(onLine(x, n.pose, s), half(x, s));
+    return got.find((v) => v.g <= m + 0.008) ?? { g: Infinity, p: n.pose.p, lie: 0 };
   };
   return { key: `ground${k}`, draws: NEAR, rows: (n) => { const l = low(n); return Number.isFinite(l.g) ? [{ at: l.p, n: UP, g: l.g }] : []; }, touch: (n) => { const l = low(n); return { p: [l.p[0], l.p[1] - l.lie, l.p[2]], n: UP, with: 'ground', kind: 'rest' }; } };
 }
@@ -51,7 +52,7 @@ function rod(x: Piece, o: Piece, part: 0 | 1 | null): Thing {
     }
     return { g, a, b, rb, m };
   };
-  return { key: `rod ${o.id} ${part ?? ''}`, draws: NEAR, rows: (n) => { const l = best(n); return Number.isFinite(l.g) ? [{ at: l.a, n: l.m, g: l.g }] : []; }, touch: (n) => { const l = best(n); return Number.isFinite(l.g) ? { p: along(l.b, l.m, l.rb), n: l.m, with: o.id, kind: 'rest' } : null; } };
+  return { key: `rod ${o.id} ${part ?? ''}`, of: o.id, draws: NEAR, rows: (n) => { const l = best(n); return Number.isFinite(l.g) ? [{ at: l.a, n: l.m, g: l.g }] : []; }, touch: (n) => { const l = best(n); return Number.isFinite(l.g) ? { p: along(l.b, l.m, l.rb), n: l.m, with: o.id, kind: 'rest' } : null; } };
 }
 const up = (v: V3): V3 => (v[1] < 0 ? mul(v, -1) : v);
 
@@ -78,7 +79,7 @@ function seats(x: Piece, o: Piece): Thing[] {
           if (!got) return null; const P = seat(f, half(x, got.s), got.b); if (!P) return null;
           const a = dot(sub(P, got.q), got.b), s = clamp(got.s + a, -x.len / 2 + 0.03, x.len / 2 - 0.03); return { P, q: along(got.q, got.b, s - got.s), b: got.b, over: a - (s - got.s), r: half(x, s) };
         };
-        out.push({ key: `fork ${o.id}`, draws: FORK_NEAR, soft: true, rows: (n) => { const l = at(n); if (!l) return []; const d = sub(l.q, l.P); return [{ at: l.q, n: f.k, g: dot(d, f.k) }, { at: l.q, n: f.t, g: dot(d, f.t) }, ...(Math.abs(l.over) > 1e-6 ? [{ at: l.q, n: l.b, g: -l.over }] : [])]; },
+        out.push({ key: `fork ${o.id}`, of: o.id, draws: FORK_NEAR, soft: true, rows: (n) => { const l = at(n); if (!l) return []; const d = sub(l.q, l.P); return [{ at: l.q, n: f.k, g: dot(d, f.k) }, { at: l.q, n: f.t, g: dot(d, f.t) }, ...(Math.abs(l.over) > 1e-6 ? [{ at: l.q, n: l.b, g: -l.over }] : [])]; },
           touch: (n) => { const l = at(n); return l && { p: along(l.P, f.k, -l.r), n: f.k, with: o.id, kind: 'fork' }; } });
       }
     }
@@ -89,7 +90,7 @@ function seats(x: Piece, o: Piece): Thing[] {
         for (const p of other) { const w = sub(p.b, p.a), t = clamp(dot(sub(mid, p.a), w) / dot(w, w), 0, 1), r = p.ra + (p.rb - p.ra) * t, q = along(p.a, w, t), v = size(sub(q, mid)); if (v >= d) continue; const P = seat(f, r, unit(w)); if (!P) continue; d = v; got = { P, q: along(p.a, w, clamp(dot(sub(P, p.a), w) / dot(w, w), 0, 1)), r }; }
         return got && { ...got, f };
       };
-      out.push({ key: `prop ${o.id}`, draws: FORK_NEAR, soft: true, rows: (n) => { const l = at(n); if (!l) return []; const d = sub(l.P, l.q); return [{ at: l.P, n: l.f.k, g: dot(d, l.f.k) }, { at: l.P, n: l.f.t, g: dot(d, l.f.t) }]; }, touch: (n) => { const l = at(n); return l && { p: along(l.q, l.f.k, -l.r), n: mul(l.f.k, -1), with: o.id, kind: 'fork' }; } });
+      out.push({ key: `prop ${o.id}`, of: o.id, draws: FORK_NEAR, soft: true, rows: (n) => { const l = at(n); if (!l) return []; const d = sub(l.P, l.q); return [{ at: l.P, n: l.f.k, g: dot(d, l.f.k) }, { at: l.P, n: l.f.t, g: dot(d, l.f.t) }]; }, touch: (n) => { const l = at(n); return l && { p: along(l.q, l.f.k, -l.r), n: mul(l.f.k, -1), with: o.id, kind: 'fork' }; } });
     }
   }
   return out;
@@ -124,12 +125,12 @@ export function least(rows: readonly Row[], c: V3, L: number): { t: V3; w: V3 } 
   const v = [0, 0, 0, 0, 0, 0]; for (let d = 0; d < 6; d++) for (let i = 0; i < n; i++) v[d] += W[d] * J[i][d] * y[i];
   const cut = (a: V3, most: number): V3 => { const l = size(a); return l > most ? mul(a, most / l) : a; }; return { t: cut([v[0], v[1], v[2]], 0.15), w: cut([v[3], v[4], v[5]], 0.35) };
 }
-/** From `pose` on until it touches all of `touch` and is in none of `all`; null if that cannot be. */
+/** From `pose` on until it touches all of `touch` and is in none of `all` (going into a fork, its prongs do not push it back out; lay() looks at the end); null if that cannot be. */
 function bring(x: Piece, local: readonly Bit[], pose: Pose, touch: readonly Thing[], all: readonly Thing[]): Pose | null {
   for (let i = 0; i < 24; i++) {
     const n = now(local, pose), rows: Row[] = []; let worst = 0;
     for (const t of touch) { const r = t.rows(n); if (!r.length) return null; for (const q of r) { rows.push(q); worst = Math.max(worst, Math.abs(q.g) * 4); } }
-    for (const t of all) if (!t.soft && !touch.includes(t)) for (const q of t.rows(n)) if (q.g < -0.0004) { rows.push(q); worst = Math.max(worst, -q.g); }
+    for (const t of all) if (!t.soft && !touch.includes(t) && !touch.some((s) => s.soft && s.of && s.of === t.of)) for (const q of t.rows(n)) if (q.g < -0.0004) { rows.push(q); worst = Math.max(worst, -q.g); }
     if (worst < SKIN * 0.7) return pose; const d = least(rows, pose.p, x.len); pose = { p: add(pose.p, d.t), q: spin(pose.q, d.w) };
   }
   return null;
@@ -149,11 +150,12 @@ export function things(x: Piece, pose: Pose, near: readonly Piece[], land: Land,
   return [...out, ...fixed(x, land, pose)];
 }
 /** One way of taking the offer: nearest things first, each kept only if all that came before still touch. */
-function offer(x: Piece, local: readonly Bit[], from: Pose, all: readonly Thing[], first: Thing[] = []): { pose: Pose; held: Thing[] } | null {
+function offer(x: Piece, local: readonly Bit[], from: Pose, all: readonly Thing[], first: Thing[] = [], eager = true): { pose: Pose; held: Thing[] } | null {
   const ends = first.length > 0, start = now(local, from), held = [...first]; let pose = first.length ? bring(x, local, from, first, all) : from; if (!pose) return null;
-  const list = all.filter((t) => !held.includes(t)).map((t) => ({ t, g: off(t.rows(start)), some: t.rows(start).length > 0 })).filter((l) => l.some && l.g < (l.t.soft ? l.t.draws : 0.35)).sort((a, b) => (a.g - (a.t.soft ? 0.1 : 0)) - (b.g - (b.t.soft ? 0.1 : 0)) || (a.t.key < b.t.key ? -1 : 1));
-  for (const { t } of list) {
-    const r = t.rows(now(local, pose)), g = off(r); if (!r.length || (r.some((q) => q.g > 0) && g > (held.length >= 2 && !t.soft ? THIRD : t.draws)) || held.length >= 4) continue;
+  // (what bears it from below first; what it would only lean against from the side, or a rod lying alongside, draws it little once something bears it)
+  const list = all.filter((t) => !held.includes(t)).flatMap((t) => { const r = t.rows(start), g = off(r), side = !t.soft && r.length > 0 && Math.abs(r[0].n[1]) < 0.35; return r.length && g < (t.soft ? t.draws : 0.35) ? [{ t, side, by: g - (eager && t.soft ? 0.1 : 0) + (side ? 0.1 : 0) }] : []; }).sort((a, b) => a.by - b.by || (a.t.key < b.t.key ? -1 : 1));
+  for (const { t, side } of list) {
+    const r = t.rows(now(local, pose)), g = off(r); if (!r.length || (r.some((q) => q.g > 0) && g > (!t.soft && (held.length >= 2 || (side && held.length)) ? (side ? 0.01 : THIRD) : t.draws)) || held.length >= 4) continue;
     const next: Pose | null = bring(x, local, pose, [...held, t], all); if (next && (ends || moved(x, from, next) <= AWAY)) { pose = next; held.push(t); }
   }
   return held.length ? { pose, held } : null;
@@ -184,12 +186,18 @@ export function lay(x: Piece, want: Pose, near: readonly Piece[], holes: readonl
   };
   const pit = foot(x, want, holes, land);
   if (pit) { const at = face(x, pit.pose, near), all = things(x, at, near, land, 0.35, pit.hole), got = offer(x, local, at, all, [pit.pin]); if (got) return end(got.pose, [pit.pin, ...all], [pit.pin]); }
+  { const all = things(x, want, near, land), n = now(local, want); if (!all.some((t) => { const r = t.rows(n), g = off(r); return t.soft ? r.length > 0 && g > SKIN && g < t.draws : r.some((q) => q.g < -SKIN * 2); })) { const as = end(want, all); if (as.touches.length > 1) return as; } }   // (it lies well as offered, and no fork is near that would bear it better: so it stays)
   const sunk = [ground(x, 0, land), ground(x, 1, land)], dry = bring(x, local, face(x, want, near), [], sunk); if (!dry) return null;
-  let best: { pose: Pose; all: Thing[]; cost: number } | null = null;
+  let best: { pose: Pose; all: Thing[]; cost: number; good: boolean } | null = null;
   for (const lift of [0, 0.06, 0.12]) {
-    const from: Pose = { p: along(dry.p, UP, lift), q: dry.q }, all = things(x, from, near, land), got = offer(x, local, from, all); if (!got) continue;
-    const into = all.some((t) => !t.soft && t.rows(now(local, got.pose)).some((q) => q.g < -SKIN * 2)), far = moved(x, dry, got.pose); if (into || far > AWAY) continue;
-    const cost = far - got.held.length * 0.01; if (!best || cost < best.cost) best = { pose: got.pose, all, cost }; if (!lift && best) break;
+    const from: Pose = { p: along(dry.p, UP, lift), q: dry.q }, all = things(x, from, near, land);
+    for (const eager of all.some((t) => t.soft) ? [true, false] : [false]) {   // (a fork first and then what else it meets, or the nearest first: whichever bears it better)
+      const got = offer(x, local, from, all, [], eager); if (!got) continue; const n = now(local, got.pose), far = moved(x, dry, got.pose);
+      if (far > AWAY || all.some((t) => !t.soft && t.rows(n).some((q) => q.g < -SKIN * 2))) continue;
+      const under = got.held.some((t) => t.touch(n)!.n[1] < -0.05 && !t.key.startsWith('prop')), cost = far + (under ? 0.15 : 0) - (got.held.length > 1 ? 0.12 : 0) - got.held.filter((t) => t.soft).length * 0.1;   // (rather over a thing than pushed up against it from below; rather on two than on one)
+      if (!best || cost < best.cost - 1e-6) best = { pose: got.pose, all, cost, good: !under };
+    }
+    if (best?.good) break;
   }
   if (!best) return null; const got = end(best.pose, best.all); return got.touches.length ? got : null;
 }

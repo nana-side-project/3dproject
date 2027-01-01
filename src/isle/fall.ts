@@ -43,10 +43,23 @@ export function fall(free: readonly Piece[], rest: readonly Piece[], land: Land)
 }
 /** A flat thing: down; and if it would lie on a slope too steep for it or on one side only, off that way and down again. */
 function slip(x: Piece, was: Pose, lie: readonly Piece[], land: Land): Pose {
-  let at = was; for (let i = 0; i < 14; i++) {
+  let at = was; for (let i = 0; i < 24; i++) {
     const got = dropFlat(x, at, lie, land, 99); if (!got) return at; const n = turn(got.pose.q, UP), c = got.touches.reduce<V3>((s, t) => add(s, mul(t.p, 1 / got.touches.length)), [0, 0, 0]), ground = got.touches.every((t) => t.with === 'ground');
-    if (ground || (got.touches.length > 2 && n[1] > 0.8)) return got.pose;
+    if (ground || (got.touches.length > 2 && n[1] > 0.92)) return got.pose;   // (23 degrees: what slid once slides on till it is flatter than that)
     const d = got.touches.length > 2 ? n : sub(got.pose.p, c), a = Math.hypot(d[0], d[2]) > 0.01 ? Math.atan2(d[0], d[2]) : (x.seed * 2.399963) % (2 * Math.PI); at = { p: add(got.pose.p, [Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12]), q: swing(got.pose.q, n, unit([n[0], n[1] + 0.3, n[2]])) };
   }
   const g = land.h(at.p[0], at.p[2]); return dropFlat(x, { p: [at.p[0], g + 0.05, at.p[2]], q: [0, 0, 0, 1] }, lie, land, 99)?.pose ?? at;
+}
+
+/** Whether a fallen piece has come to rest in `pose`: it lies on the ground or low on what lies there; or falling went nowhere (let down without
+ *  friction it stays: that is rest). Such a piece is `on: 'ground'` and has no joints, and settle takes it as lying. */
+export function lies(x: Piece, land: Land, pose: Pose): boolean {
+  if (size(sub(pose.p, x.at.pose.p)) < 0.02 && (!isRod(x) || size(sub(endAt(x, 1, pose), endAt(x, 1))) < 0.03)) return true;
+  const low = (p: V3, most: number) => p[1] - land.h(p[0], p[2]) < most; return isRod(x) ? low(endAt(x, 0, pose), 0.12) && low(endAt(x, 1, pose), 0.12) : low(pose.p, 0.25) && turn(pose.q, UP)[1] > 0.85;
+}
+/** When something was taken from a heap: those that lay on it (and have no joints) come down to where they now lie. */
+export function slump(lying: readonly Piece[], rest: readonly Piece[], land: Land): Record<PieceId, { pose: Pose; ticks: number }> {
+  const out: Record<PieceId, { pose: Pose; ticks: number }> = {}; let all = [...rest, ...lying];
+  for (const x of [...lying].sort((a, b) => a.at.pose.p[1] - b.at.pose.p[1] || (a.id < b.id ? -1 : 1))) { const got = fall([x], all, land)[x.id]; if (size(sub(got.pose.p, x.at.pose.p)) < 0.015 || got.pose.p[1] > x.at.pose.p[1] - 0.005) continue; out[x.id] = got; all = all.map((o) => (o.id === x.id ? { ...o, at: { ...o.at, pose: got.pose } } : o)); }
+  return out;
 }
