@@ -63,7 +63,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
   return { show, step(door: Door) {
     const i = input(), v = door.view(), me = v.me, moving = Math.hypot(...i.walk) > 0.05, still = (keep: boolean) => { const at = Math.round(i.yaw / TURNS) * TURNS; door.drive({ go: mine && me.hold || keep ? at : me.head, pace: 0, keep }); };
     const mine = me.hold ?? me.drags ? pieceOf(v, (me.hold ?? me.drags)!) ?? null : null, pressed = (p: Press) => i.press.includes(p);
-    if (mine?.id !== held) { held = mine?.id ?? null; turn.swing = 0; turn.tilt = 0; turn.end = mine?.ends[0] === 'fork' ? 1 : 0; if (mine && show.grasp?.id !== mine.id) show.grasp = null; lastOffer = null; }
+    if ((mine?.id ?? null) !== held) { held = mine?.id ?? null; liked = null; turn.swing = 0; turn.tilt = 0; turn.end = mine?.ends[0] === 'fork' ? 1 : 0; if (mine && show.grasp?.id !== mine.id) show.grasp = null; lastOffer = null; }
     turn.swing = Math.atan2(Math.sin(turn.swing + i.swing), Math.cos(turn.swing + i.swing)); turn.tilt = clamp(turn.tilt + i.tilt, 0, Math.PI * 0.75);
     if (pressed('ends')) turn.end = turn.end ? 0 : 1;
     if (show.word && v.tick - show.word.tick > 50) show.word = null;
@@ -82,7 +82,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     if (now !== workAt || v.tick % 10 === 0 || i.keep && down === 1) { workAt = now; seen = works(door, v, hit, mine); } show.works = seen;
     for (let k = 0; k < 4; k++) if (pressed(`w${k + 1}` as Press) && seen[k]) liked = seen[k].name; show.chosen = Math.max(0, seen.findIndex((w) => w.name === liked));
     const begin = i.keep && down === 1, w = seen[show.chosen];
-    if (begin && !moving) { const at = hit?.p ?? me.p; if (!w) show.word = { why: 'not-a-deed', at, tick: v.tick }; else if (!w.act) show.word = { why: w.no!, at, tick: v.tick }; else if (w.name === 'raise') { const a = w.act as Act & { do: 'raise' }; show.grasp = { id: a.id, end: a.end }; if (ask(door, v, a, at)) return still(true); } else if (ask(door, v, w.act, at)) return still(true); }
+    if (begin && !moving) { const at = hit?.p ?? me.p; if (!w) show.word = { why: 'not-a-deed', at, tick: v.tick }; else if (!w.act) show.word = { why: w.no!, at, tick: v.tick }; else if (w.name === 'raise') { const a = w.act as Act & { do: 'raise' }; show.grasp = { id: a.id, end: a.end }; if (ask(door, v, a, at)) return still(true); } else if (ask(door, v, w.act, at)) { liked = w.name; return still(true); } }   // (what was begun stays the chosen work until something else is in the hand)
 
     // where the thing in hand would lie
     show.offer = null;
