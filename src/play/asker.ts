@@ -1,8 +1,8 @@
 // One person at the isle, whole: keys and fingers, the hands (actors/person.ts), the words on the screen, and the isle's own save. The page gives
 // its camera's rays and the weather, and asks here where one looks and what is in hand. Nothing in it touches the isle but through the Door.
-import type { Door, V3, World } from '../isle/types';
+import type { Door, PieceId, V3, World } from '../isle/types';
 import type { Who } from '../actors/bodies';
-import { person, type Input } from '../actors/person';
+import { person, type Input, type Show } from '../actors/person';
 import { makeKeys, type Ray } from './keys';
 import { makePanel, type Weather } from './panel';
 import { clearOwnSave, isleSave, ownSave } from './own-save';
@@ -30,7 +30,7 @@ export function makeAsker(o: AskerFrom) {
     /** Looks that way; as one comes in. */ look(yaw: number, pitch = keys.pitch) { keys.yaw = yaw; keys.pitch = pitch; },
     enter: () => hold(true), leave: () => hold(false),
     /** Once a step of the isle, before the isle's own. */
-    step(dt: number) { if (!on || panel.menuOpen) { o.door.drive({ go: o.door.view().me.head, pace: 0, keep: false }); if (on) keys.take(dt); return; } input = keys.take(dt); hands.step(o.door, dt); },
+    step(door: Door, dt: number) { if (!on || panel.menuOpen) { door.drive({ go: door.view().me.head, pace: 0, keep: false }); if (on) keys.take(dt); return; } input = keys.take(dt); hands.step(door, dt); },
     /** Once a frame, when the camera is set. */
     frame(dt: number) { panel.draw(on ? o.door.view() : null, hands.show, dt); since += dt; if (since >= EVERY) save(); },
   };
@@ -49,5 +49,5 @@ export function makeRider(host: Seat, canvas: HTMLCanvasElement, who: Who) {
     return z < 0.05 ? null : { x: r.left + (d(q, x) / z / d(x, x) + 1) / 2 * r.width, y: r.top + (1 - d(q, y) / z / d(y, y)) / 2 * r.height, front: true };
   };
   const me = makeAsker({ canvas, door: host.door, world: host.world, who, ray, project, sky: (k) => host.call(k), into: (on) => { host.on = on; } });
-  return Object.assign(me, { get sight() { const s = me.show; return { yaw: me.yaw, pitch: me.pitch, aim: s.offer, at: s.aim?.id ?? null }; } });
+  return Object.defineProperty(me, 'sight', { get() { const s = me.show; return { yaw: me.yaw, pitch: me.pitch, aim: s.offer, at: s.aim?.id ?? null }; } }) as typeof me & { readonly sight: { yaw: number; pitch: number; aim: Show['offer']; at: PieceId | null } };
 }
