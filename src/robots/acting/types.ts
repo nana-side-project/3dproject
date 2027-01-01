@@ -84,6 +84,8 @@ export interface Character {
   gesture(g: Gesture, age: number, s: Snap, c: Chan, h: Hands): void;
   react(e: Ev, s: Snap, c: Chan, h: Hands): void;
   rest(s: Snap, c: Chan): void;
+/** A hand was moved clear of the head after the reach, by this move of the world: what it alone holds goes along. far: how far (m), 0 for a hand nobody sent. True: the thing went along. */
+  pushed?(side: 0 | 1, by: { elements: ArrayLike<number> }, far: number): boolean;
   apply(c: Chan, rig: Rig): void;     // channels to joints; the only place that sets nodes
   ground?(g: Ground, s: Snap, c: Chan): void;   // (added) after layers 1 and 2, before the task: the walk's own swing of arms, tail, chest
   half?(name: string): number;        // (added) the half-life of one of its own channels, if not by its name (actor.ts halfOf)

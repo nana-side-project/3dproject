@@ -11,6 +11,7 @@ import type { Body, Limb } from './rig';
 import { Fade, clamp, exact, frameOf, lerp, sm5, twoBone, wrap, sm } from './math';
 import { Planter } from './feet';
 import { Stance } from './stance';
+import { keepOut } from './clear';
 import { LEGS, leg as ownLeg, type NodeLike, type Q4 } from './lantern-body';
 
 /** The seconds in which one act gives way to another. */
@@ -171,6 +172,12 @@ export class Actor {
       if (arm >= 0) { this.hand(arm, this.armOf[arm], goals[arm], s, jump); armDone[arm] = true; }
     }
     for (let i = 0; i < 2; i++) if (!armDone[i]) this.hand(i, this.armOf[i], goals[i], s, jump);
+    if (this.ch.id === 'dot') for (let i = 0; i < 2; i++) this.clear(i, this.armOf[i]);
+  }
+  /** His arms stay out of his own head. What the one hand holds goes along with it. */
+  private clear(i: number, L: Limb) {
+    const A = Actor; L.mark.updateWorldMatrix(true, false); A.m.copy(L.mark.matrixWorld); L.mark.getWorldPosition(A.g); if (!keepOut(this.body, i)) return;
+    const far = this.parts.hands.goals[i].w > 0.99 ? L.mark.getWorldPosition(A.h).distanceTo(A.g) : 0; if (!this.ch.pushed?.(i as 0 | 1, A.m.invert().premultiply(L.mark.matrixWorld), far)) this.miss[i] += far;
   }
   // (the chain below up brought to its place: the joints' own world turns are made up here, not read back)
   private toe = 0; private heldOff = false;
