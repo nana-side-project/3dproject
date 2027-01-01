@@ -35,7 +35,7 @@ export function* cutTo(door: Door, id: string, len: number, keep: 0 | 1, out: { 
 }
 const endAt = (x: SeenPiece, at: number): V3 => { const a = endOf(x, 0), u = wayOf(x.at.pose.q), t = at + x.len / 2; return [a[0] + u[0] * t, a[1] + u[1] * t, a[2] + u[2] * t]; };
 
-export interface PostWay { deep: number; /** which end goes up */ up: 0 | 1; hole?: boolean; pack?: boolean }
+export interface PostWay { deep: number; /** which end goes up */ up: 0 | 1; /** the way a pole in its fork will go */ along: V3; hole?: boolean; pack?: boolean }
 /** Stands a post at `at` (its height is the ground's): a hole, its foot in, the earth trodden, hands off. `out.top`: where its top came to be. */
 export function* post(door: Door, id: string, at: V3, w: PostWay, out: { top: V3 }): Steps<string> {
   let v = door.view(); const s = v.me.spec, g = v.ground(at[0], at[2]).h; let foot: string | undefined, low = g;
@@ -45,7 +45,7 @@ export function* post(door: Door, id: string, at: V3, w: PostWay, out: { top: V3
     v = door.view(); const h = [...v.holes].sort((a, b) => gapXZ(a.p, at) - gapXZ(b.p, at))[0]; if (!h || gapXZ(h.p, at) > 0.15) return 'no hole was made'; foot = h.id; low = h.p[1] - h.deep; at = h.p;
   }
   const no = yield* take(door, id); if (no) return no; if (!(yield* walk(door, at, s.r + 0.3, { but: id }))) return 'the way to the hole was not found'; yield* face(door, at);
-  const x = pieceOf(door.view(), id)!, a: V3 = [at[0], low, at[2]], b: V3 = [at[0], low + x.len, at[2]], pose: Pose = w.up ? between(a, b) : between(b, a);
+  const x = pieceOf(door.view(), id)!, a: V3 = [at[0], low, at[2]], b: V3 = [at[0], low + x.len, at[2]], pose: Pose = w.up ? between(a, b, w.along) : between(b, a, w.along);
   const r = yield* reachAnd(door, { do: 'set', pose, ...(foot ? { foot } : {}) }, () => at, { but: id }); if (!r.ok) return `set: ${why(r)}`;
   if (foot && w.pack !== false) { const p = yield* reachAnd(door, { do: 'pack', hole: foot }, () => at, { but: id }); if (!p.ok) return `pack: ${why(p)}`; }
   out.top = endOf(pieceOf(door.view(), id)!, w.up); yield* deed(door, { do: 'let' }); return '';
@@ -53,6 +53,9 @@ export function* post(door: Door, id: string, at: V3, w: PostWay, out: { top: V3
 /** Whether a post still stands as it was set, seen with the eye: its top where it was. */
 export const stands = (v: View, id: string, up: 0 | 1, top: V3, off = 0.12) => { const x = pieceOf(v, id); if (!x || x.at.on === 'ground') return false; const t = endOf(x, up); return Math.hypot(t[0] - top[0], t[1] - top[1], t[2] - top[2]) < off; };
 const onIt = (v: View, a: string, b: string) => v.joints.some((j) => ((j.a === a && j.b === b) || (j.a === b && j.b === a)) && (j.kind === 'fork' || j.kind === 'rest' || j.kind === 'tie'));
+
+/** It lies in the fork of both, or on both where they have none. */
+const inBoth = (v: View, id: string, p: string, q: string) => [p, q].every((o) => v.joints.some((j) => ((j.a === id && j.b === o) || (j.a === o && j.b === id)) && (j.kind === 'fork' || !pieceOf(v, o)?.ends.includes('fork'))));
 
 /** Lays a pole from the top of one post to another: one end up, the other on the sand to one side, hands off; round to that end; up with it.
  *  second: null, and it is only laid up at one end and then lifted level and let go of (so one sees what a single post is worth). */
@@ -72,7 +75,11 @@ export function* pole(door: Door, id: string, first: { id: string; top: V3 }, se
   if (!laid) { yield* deed(door, { do: 'drop' }); return `the pole on the first post: ${no2}`; }
   yield* deed(door, { do: 'let' }); yield* wait(door, 1.5); if (!onIt(door.view(), id, first.id)) return 'the pole slid off the first post';
   const low = () => { const q = pieceOf(door.view(), id)!; return endOf(q, 1); }, goal = (lift: number): V3 => { const t = second?.top ?? [to[0], first.top[1], to[2]], y = t[1] + lift, dx = t[0] - first.top[0], dz = t[2] - first.top[2], l = Math.hypot(dx, dz) || 1; return [mm(t[0] + dx / l * over), mm(y + (y - first.top[1]) / l * over), mm(t[2] + dz / l * over)]; };
+  const across = (lift: number) => { const t = second!.top, u: V3 = [t[0] - up[0], t[1] - up[1], t[2] - up[2]], l = Math.hypot(...u), k = (x.len - l) / 2 / l; return { a: [up[0] - u[0] * k, up[1] - u[1] * k - 0.05 + lift, up[2] - u[2] * k] as V3, b: [t[0] + u[0] * k, t[1] + u[1] * k - 0.05 + lift, t[2] + u[2] * k] as V3 }; };
   if (!(yield* walk(door, () => { const p = low(); return [p[0] + aside[0] * 0.35, 0, p[2] + aside[2] * 0.35]; }, 0.15))) return 'the way to the low end was not found';
-  for (const lift of [0, half, 0.05, -0.04, -0.08]) { const r = yield* reachAnd(door, { do: 'raise', id, end: 1, to: goal(lift) }, () => second?.top ?? to, { but: id }); if (!r.ok) { no2 = why(r); continue; } if (!second || onIt(door.view(), id, second.id)) { yield* deed(door, { do: 'let' }); return ''; } no2 = 'it does not lie on the second post'; }
+  for (const lift of [0, half, 0.05, -0.04, -0.08]) { const r = yield* reachAnd(door, { do: 'raise', id, end: 1, to: goal(lift) }, () => second?.top ?? to, { but: id }); if (!r.ok) { no2 = why(r); continue; } if (!second) { yield* deed(door, { do: 'let' }); return ''; }
+    // (the hand is on it: it is moved until it lies in both, as one would feel it does not)
+    for (const down of [0, 0.03, -0.03, 0.06]) { if (inBoth(door.view(), id, first.id, second.id)) break; const e = across(lift - down); yield* deed(door, { do: 'set', pose: between(e.a, e.b) }); }
+    if (onIt(door.view(), id, second.id) && onIt(door.view(), id, first.id)) { yield* deed(door, { do: 'let' }); return ''; } no2 = 'it does not lie on the second post'; }
   yield* deed(door, { do: 'let' }); return `raising the pole: ${no2}`;
 }

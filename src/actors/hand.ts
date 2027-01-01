@@ -4,10 +4,19 @@ import type { Act, Answer, Door, End, Pose, Q4, SeenPiece, V3, View } from '../i
 
 /* ---------- where things are ---------- */
 const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-/** The pose of a rod whose end 0 is at a and end 1 at b. */
-export function between(a: V3, b: V3): Pose {
-  const u = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), w = 1 + u[0], q = w < 1e-6 ? [0, 0, 1, 0] : [0, -u[2], u[1], w], l = Math.hypot(...q);
-  return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], q: [q[0] / l, q[1] / l, q[2] / l, q[3] / l] };
+/** A turn out of three ways at right angles: where x, y and z go. */
+export function turned(x: V3, y: V3, z: V3): Q4 {
+  const t = x[0] + y[1] + z[2]; let q: [number, number, number, number];
+  if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; }
+  else if (x[0] > y[1] && x[0] > z[2]) { const s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; q = [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; }
+  else if (y[1] > z[2]) { const s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; q = [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; }
+  else { const s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; q = [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s]; }
+  return q;
+}
+/** The pose of a rod whose end 0 is at a and end 1 at b, not rolled: what lies flat in it lies flat. Upright, a pole in its fork goes along `side`. */
+export function between(a: V3, b: V3, side: V3 = [0, 0, 1]): Pose {
+  const u = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), r: V3 = Math.abs(u[1]) > 0.995 ? side : [0, 1, 0], k = r[0] * u[0] + r[1] * u[1] + r[2] * u[2], y = unit([r[0] - u[0] * k, r[1] - u[1] * k, r[2] - u[2] * k]);
+  return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], q: turned(u, y, [u[1] * y[2] - u[2] * y[1], u[2] * y[0] - u[0] * y[2], u[0] * y[1] - u[1] * y[0]]) };
 }
 /** The way of a rod from its end 0 to its end 1. */
 export const wayOf = ([x, y, z, w]: Q4): V3 => [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)];

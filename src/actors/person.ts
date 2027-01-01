@@ -3,7 +3,7 @@
 // the aim is meant, a hand is put where it reaches, a thing out of reach is walked up to, work once begun goes on. Whether a thing will hold is never said.
 import type { Act, Actor, Answer, Door, PieceId, Pose, SeenPiece, V3, View, Why } from '../isle/types';
 import { look, offer, within, type Hit, type Turn } from './aim';
-import { endOf, gapXZ, nearOf, pieceOf, why } from './hand';
+import { between, endOf, gapXZ, nearOf, pieceOf, why } from './hand';
 
 /** hand: take, or offer to the place. down: put it down beside me. let: hands off. ends: the other end. push. lie: lie down, get up. w1..w4: which work. */
 export type Press = 'hand' | 'down' | 'let' | 'ends' | 'push' | 'lie' | 'w1' | 'w2' | 'w3' | 'w4';
@@ -132,4 +132,4 @@ function graspTo(v: View, x: SeenPiece, end: 0 | 1, hit: Hit, tilt: number): V3 
   return at3(p);
 }
 /** A piece with one end moved and the other where it was. */
-const raised = (x: SeenPiece, end: 0 | 1, to: V3): Pose => { const a = endOf(x, end ? 0 : 1), d = [to[0] - a[0], to[1] - a[1], to[2] - a[2]], l = Math.hypot(...d) || 1, m: V3 = [a[0] + d[0] / l * x.len / 2, a[1] + d[1] / l * x.len / 2, a[2] + d[2] / l * x.len / 2], k = end ? 1 : -1, u = [d[0] / l * k, d[1] / l * k, d[2] / l * k], w = 1 + u[0], q = w < 1e-6 ? [0, 0, 1, 0] : [0, -u[2], u[1], w], n = Math.hypot(...q); return { p: m, q: [q[0] / n, q[1] / n, q[2] / n, q[3] / n] }; };
+const raised = (x: SeenPiece, end: 0 | 1, to: V3): Pose => { const a = endOf(x, end ? 0 : 1), d: V3 = [to[0] - a[0], to[1] - a[1], to[2] - a[2]], k = x.len / (Math.hypot(...d) || 1), b: V3 = [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + d[2] * k]; return end ? between(a, b) : between(b, a); };

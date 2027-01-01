@@ -30,7 +30,7 @@ function* go(door: Door, o: ScriptWay, say: (s: string) => void): Steps<string> 
   if (!A) return 'no free place for two holes';
   const P = [A, B].slice(0, forks.length).map((at, i) => ({ id: forks[i], at, top: at, up: forkEnd(pieceOf(door.view(), forks[i])!) }));
   for (const [i, p] of P.entries()) {
-    say(`post ${i + 1}`); no = yield* post(door, p.id, p.at, { deep: DEEP, up: p.up, hole: o.holes, pack: o.pack }, p); if (no) return `post ${i + 1}: ${no}`; yield* wait(door, 2);
+    say(`post ${i + 1}`); no = yield* post(door, p.id, p.at, { deep: DEEP, up: p.up, along: [(B[0] - A[0]) / wide, 0, (B[2] - A[2]) / wide], hole: o.holes, pack: o.pack }, p); if (no) return `post ${i + 1}: ${no}`; yield* wait(door, 2);
     if (!stands(door.view(), p.id, p.up, p.top)) return `post ${i + 1} came down`;
   }
   say('the pole up'); no = yield* pole(door, beam, P[0], P[1] ?? null, B, side); if (no) return no;
