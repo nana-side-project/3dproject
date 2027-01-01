@@ -1744,7 +1744,7 @@ async function refreshWeather(loc: Sea) {
   // (Dot's world: the Earth's past weather replayed on the island's calendar, not today's — ADR 0006/0007)
   if (loc.world === 'planet') {
     await loadIslandWeather();
-    const iw = islandWeather(Date.now());
+    const own = islandWeather(Date.now()), iw = playHost?.hours.blend(own ?? FAIR as never) ?? own;   // (?play=1: an hour of the record called for by hand, src/play/hours.ts)
     // (how murky the lagoon is: the rain of the past island day washed in from the land, and the bottom stirred by
     // big waves — it clears again as the record turns fair)
     { let rain = 0, wave = 0; const step = islandWait(2 * 3.6e6);
@@ -2696,7 +2696,7 @@ function enterOcean(oc: Ocean, writeUrl = true) {
   if (cur && cur !== oc) cur.group.visible = false;
   cur = oc; oc.group.visible = true;
   // (?play=1: no AI for the four, then the isle beside them: src/play/host.ts)
-  if (playing && oc.residents) { oc.residents.setBrain(null); if (!playHost) import('./play/host').then((m) => { playHost ??= m.makeHost(oc.T as any, waterTopAt); }); }
+  if (playing && oc.residents) { oc.residents.setBrain(null); if (!playHost) import('./play/host').then((m) => { playHost ??= m.makeHost(oc.T as any, waterTopAt, { group: oc.group, weather: liveWeather, again: () => void refreshWeather(oc.loc), ghosts: () => oc.T.ghosts }); }); }
   useWater(oc.water ?? null);   // (the swell where the sea reaches, not in the pools: src/ocean/water.ts)
   sea2Enter(oc);   // (look 2's sea, or the old one: render/sea2.ts)
   applyWater(oc.loc);
@@ -3982,7 +3982,9 @@ function frameBody(ts: number) {
     if ((globeTimer += dt) > 1) { globeTimer = 0; updateGlobeTimes(); aheadByView(now); }
   } else if (cur) {
     if ((skyTimer += dt) > (clock.speed > 1 && !clock.live ? 0.05 : 0.5)) { skyTimer = 0; applySky(cur.loc); }
-    if (shotHold) { camera.position.copy(drone.pos); camera.rotation.set(drone.pitch, drone.yaw, 0); } else { cam2Back(); updateDrone(dt, now); cam2Take(dt, now / 1000); }   // (drawing a photograph: held exactly where its eyes were)
+    if (playHost) { const in_ = playHost.on && !shotHold; if (in_) cam2Back(); playHost.frame(dt, in_ ? camera : null); }   // (?play=1: the isle lives its steps; in the body the camera is its own: src/play/host.ts)
+    if (playHost?.on && !shotHold) { drone.pos.copy(camera.position); drone.vel.set(0, 0, 0); drone.yaw = camera.rotation.y; drone.pitch = camera.rotation.x; drone.sky = true; }
+    else if (shotHold) { camera.position.copy(drone.pos); camera.rotation.set(drone.pitch, drone.yaw, 0); } else { cam2Back(); updateDrone(dt, now); cam2Take(dt, now / 1000); }   // (drawing a photograph: held exactly where its eyes were)
     syncBackCruise();
     updateCaption(dt);
     updateCapRing(dt);
@@ -4020,12 +4022,12 @@ function frameBody(ts: number) {
       // and open up the forest roof over it, so it can be seen from above
       const cut = U.uCut.value; if (watch.r && !watch.pov) cut.set(watch.r.pos.x, watch.r.pos.y, watch.r.pos.z, Math.max(9, watch.dist * 1.6)); else cut.w = 0; }
     // the plants in the way of the camera to it, each seen through as a whole (ocean/ghost.ts: viewer design D27, plan 1)
-    cur.T.ghosts?.update(camera.position, fleet.bridge ? null : ghostAsk(watch.r), dt);
+    cur.T.ghosts?.update(camera.position, playHost?.on ? playHost.marks : fleet.bridge ? null : ghostAsk(watch.r), dt);
     const fl = hyp(LIFE_FWD.x, LIFE_FWD.z) || 1, fx = LIFE_FWD.x / fl, fz = LIFE_FWD.z / fl;   // (what lives about the camera goes by today's)
     cur.residents?.focus(watch.r);
     cur.residents?.setStudyWeather(wx.cloud, wx.ok ? 'live' : 'simulation');
     // The review mode's island follows real world time, independent of viewing presets (ADR 0001).
-    profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos, noPip ? [camera.position] : [camera.position, pipCam.position]); profEnd('住人'); cur.things?.update(); if (playHost) playHost.frame(dt);
+    profBegin('住人'); cur.residents?.update(dt, cur.residents.study ? Date.now() : clock.ms, drone.pos, noPip ? [camera.position] : [camera.position, pipCam.position]); profEnd('住人'); cur.things?.update();
     const lamp = U.uLamp.value; if (cam2?.shot && overSea(cam2.was.position) > 0) U.uLamp.value = 0;   // (look 2's lens may have its lamp on under the water, today's is over it: the crabs run from today's)
     if (cur.residents) cur.crabs?.update(dt, cur.residents.worldTime, camera.position);   // (the night beach's crabs, by the island's clock)
     U.uLamp.value = lamp;

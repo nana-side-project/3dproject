@@ -487,9 +487,9 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
         for (const t of natives) if ((t.it.x - x) ** 2 + (t.it.z - z) ** 2 < r * r) { const c = beachCast(t.kind, t.v); put(c.geo, c.mat, t.m.elements, 0); }
         for (const k of kinds) {
           const M = made[k.kind], st = MADE[k.kind]?.state, by = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } | null>();
-          for (const it of k.list) if ((it.x - x) ** 2 + (it.z - z) ** 2 < r * r) {
+          for (const it of k.list) if (it.m && (it.x - x) ** 2 + (it.z - z) ** 2 < r * r) {
             const n = typeof st === 'function' ? st(0, it.x, it.z) : st ?? ''; if (M && !by.has(n)) by.set(n, M.caster(n)); const c = by.get(n);
-            put(c?.geo ?? k.geo, c?.mat ?? plantMat, it.m!.elements, 0);
+            put(c?.geo ?? k.geo, c?.mat ?? plantMat, it.m.elements, 0);
           }
         }
       },
@@ -507,12 +507,17 @@ ${l2 ? CANOPY2 : `       // leafy texture: clumps of light and shade at the scal
   for (const p of lists.rock) solids.add({ kind: 'rock', x: p.x, z: p.z, r: 1.05 * p.s, y0: p.y - 0.3, y1: p.y - 0.1 + 0.7 * p.s });
   for (const p of lists.casuarina) solids.add({ kind: 'trunk', x: p.x, z: p.z, r: Math.max(0.12, 0.03 * p.s), y0: p.y - 0.3, y1: p.y + p.s * 0.8 });
   for (const p of lists.pandanus) solids.add({ kind: 'trunk', x: p.x, z: p.z, r: 0.14 * p.s, y0: p.y - 0.3, y1: p.y + p.s });
-  for (const p of lists.drift) {
+  for (const [log, p] of lists.drift.entries()) {
     // (a log: discs along it, its length s along its own x, turned by ry; the root plate at one end. g: stepped over,
     // or not, by the ground under it: robots/solids.ts hit)
     const ux = Math.cos(p.ry), uz = -Math.sin(p.ry), w = Math.max(0.08, 0.06 * 0.45 * p.s), n = Math.ceil(p.s / (w * 2));
-    for (let k = 0; k <= n; k++) { const t = -0.5 + k / n, x = p.x + ux * p.s * t, z = p.z + uz * p.s * t; solids.add({ kind: 'driftwood', x, z, g: f(x, z), r: k === 0 ? Math.max(w, 0.055 * p.s) : w, y0: p.y - 0.3, y1: p.y - 0.1 + 0.12 * 0.45 * p.s * (k === 0 ? 2 : 1) }); }
+    for (let k = 0; k <= n; k++) { const t = -0.5 + k / n, x = p.x + ux * p.s * t, z = p.z + uz * p.s * t; solids.add({ kind: 'driftwood', log, x, z, g: f(x, z), r: k === 0 ? Math.max(w, 0.055 * p.s) : w, y0: p.y - 0.3, y1: p.y - 0.1 + 0.12 * 0.45 * p.s * (k === 0 ? 2 : 1) }); }
   }
+  // (the beach's logs, for one who takes one up: play/look.ts. hide: gone from the picture, from its shadow and from what stands in the way. Called only with ?play=1)
+  T.logs = { list: lists.drift, hide(i: number) {
+    const L = lists.drift, it = L[i], o = meshOf.drift; if (!it?.m) return; it.m = undefined; madeN++; solids.drop((s) => s.log === i); if (!o) return;
+    const none = new THREE.Matrix4().makeScale(0, 0, 0); L.forEach((p, k) => o.setMatrixAt(k, p.m ?? none.setPosition(p.x, p.y - 50, p.z))); o.count = L.length; o.instanceMatrix.needsUpdate = true; cull.refill(o);
+  } };
   // (the residents fell trees: robots/residents.ts. What they have cleared opens the canopy above it, too)
   T.forest = {
     standingNear: (x: number, z: number, r: number) => forest.standingNear(x, z, r),

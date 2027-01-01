@@ -1,14 +1,55 @@
-// The page's side of the trial (?play=1 only; main.ts brings this file in by import() when the island is there). DAY 0: it makes the isle and lets
-// its time run, and draws nothing. To come here: the figure and the pieces on the screen, the camera, keys, the isle's own save, the weather on call.
-// Whatever makes three.js objects does it inside quietly() (core/quietly.ts): they draw their ids from the residents' chance.
+// The page's side of the trial (?play=1 only; main.ts brings this file in by import() when the island is there). It makes the isle, lets its time run
+// in steps, tells it the page's weather, and shows it: the figure, the pieces, the dry ground, the camera. What is true is the isle's (src/isle); nothing is
+// decided here. Who moves the body is set from outside (ride): an Actor, and where it looks. Whatever makes three.js objects does it inside quietly()
+// (core/quietly.ts): they draw their ids from the residents' chance.
+import * as THREE from 'three';
 import { makeWorld, hold, opening, STAND_IN, STEPS, MOST } from '../isle';
-import type { Door, Sky, World } from '../isle/types';
+import type { Actor, Door, PieceId, Pose, V3, World } from '../isle/types';
 import { BODIES, type Who } from '../actors/bodies';
+import { quietly } from '../core/quietly';
+import { U } from '../render/common';
+import type { Weather } from '../time/weather';
 import { SITE, GUEST, landOf } from './land';
+import { bulkOf } from './bulk';
+import { makeLook, type Logs, type Look } from './look';
+import { makeFigure, type Figure } from './figure';
+import { makeEyeCam } from './eye-cam';
+import { makeHours, hoursReady, skyOf, type Call } from './hours';
+import { makeDry, type Dry } from './dry';
 
-export interface Host { world: World; door: Door; standIn: typeof STAND_IN; /** right after residents.update */ frame(dt: number): void }
-export function makeHost(T: Parameters<typeof landOf>[0], sea: (x: number, z: number) => number, who: Who = 'newcomer'): Host {
-  const land = landOf(T, sea), world = makeWorld(land, hold, { seed: 1, opening: opening(land, SITE.x, SITE.z) }), door = world.enter(GUEST, BODIES[who], [SITE.x, 0, SITE.z]);
-  const sky: Sky = { rainMmH: 0, windMs: 0, gustMs: 0, from: 0, sun: [0, 1, 0] }; let owed = 0;
-  return { world, door, standIn: STAND_IN, frame(dt) { owed += Math.min(dt, MOST); while (owed >= 1 / STEPS) { owed -= 1 / STEPS; world.step(sky); } } };
+/** Where the one who steers looks, and what it offers to a place. yaw: a heading, as the body's. touches false: drawn pale. */
+export interface Sight { yaw: number; pitch: number; aim: { id: PieceId; pose: Pose; touches: boolean } | null; at: PieceId | null }
+/** Whoever moves the body. Without a sight (a habit, a script) the camera follows by itself. */
+export interface Rider extends Actor { readonly sight?: Sight; /** once a picture, when the camera is set */ frame?(dt: number): void }
+interface Page { group: THREE.Group; weather: () => Weather; again: () => void; ghosts: () => { cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null): void } | undefined }
+type Hours = ReturnType<typeof makeHours>;
+export interface Host {
+  world: World; door: Door; standIn: typeof STAND_IN; readonly hours: Hours; /** in the body: the camera is its */ on: boolean; readonly who: Who; readonly look: Look | null; readonly figure: Figure | null; readonly dry: Dry | null; rider: Rider | null;
+  ride(r: Rider | null): void; /** an hour of the record, for three minutes */ call(c: Call | null): void;
+  /** From the camera through a point of the screen (-1..1, y up). */ ray(nx: number, ny: number): { from: V3; way: V3 };
+  /** Before the page's own camera is moved; camera: null, it is not ours now. */ frame(dt: number, camera: THREE.PerspectiveCamera | null): void; marks: () => THREE.Vector3[];
+}
+/** ?body= one of the five; the newcomer without it. Each has its own row in the isle, so that one kept there is not taken for another. */
+const asked = (): Who => { const w = new URLSearchParams(location.search).get('body'); return w && Object.hasOwn(BODIES, w) ? w as Who : 'newcomer'; };
+export function makeHost(T: Parameters<typeof landOf>[0] & { logs?: Logs }, sea: (x: number, z: number) => number, page: Page, who: Who = asked()): Host {
+  const me = who === 'newcomer' ? GUEST : `${GUEST}-${who}`, land = landOf(T, sea), world = makeWorld(land, hold, { seed: 1, opening: opening(land, SITE.x, SITE.z) }), door = world.enter(me, BODIES[who], [SITE.x, 0, SITE.z]), isle = world.isle;
+  const hours = makeHours(), eyes = makeEyeCam(land), last = quietly(() => ({ cam: new THREE.PerspectiveCamera(), p: new THREE.Vector3() })); let owed = 0, look: Look | null = null, figure: Figure | null = null, dry: Dry | null = null, was: V3 = [...isle.bodies[me].p], now = was, h0 = isle.bodies[me].head, h1 = h0;
+  bulkOf((b) => quietly(() => { look = makeLook(page.group, b, land, T.logs ?? null); look.stepped(isle); figure = makeFigure(page.group, b, land, who); dry = makeDry(page.group, land, hold.felt); }));
+  void hoursReady;
+  const host: Host = {
+    world, door, standIn: STAND_IN, hours, on: true, who, rider: null, get look() { return look; }, get figure() { return figure; }, get dry() { return dry; },
+    ride(r) { host.rider = r; }, call(c) { hours.call(c); page.again(); },
+    ray(nx, ny) { const c = last.cam, v = last.p.set(nx, ny, 0.5).unproject(c).sub(c.position).normalize(); return { from: [c.position.x, c.position.y, c.position.z], way: [v.x, v.y, v.z] }; },
+    marks: () => figure?.marks() ?? [],
+    frame(dt, camera) {
+      if (hours.tick(dt)) page.again();
+      const sun = U.uAirSun.value as THREE.Vector3, sky = skyOf(page.weather(), [sun.x, sun.y, sun.z]); owed += Math.min(dt, MOST);
+      while (owed >= 1 / STEPS) { owed -= 1 / STEPS; host.rider?.step(door, 1 / STEPS); world.step(sky); const b = isle.bodies[me]; was = now; now = [...b.p]; h0 = h1; h1 = b.head; look?.stepped(isle); }
+      const k = owed * STEPS, b = isle.bodies[me], p: V3 = [was[0] + (now[0] - was[0]) * k, was[1] + (now[1] - was[1]) * k, was[2] + (now[2] - was[2]) * k], turn = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)), head = h0 + turn * k, sight = host.rider?.sight ?? null;
+      quietly(() => { if (!look || !figure) return; look.offer(sight?.aim ?? null); face += Math.atan2(Math.sin(head - face), Math.cos(head - face)) * (1 - Math.exp(-dt * 9)); figure.draw(b, p, face, dt, isle, me, look, k); look.draw(isle, k); dry?.tick(dt, isle, sky); });
+      if (camera) { const x = isle.pieces[b.hold ?? b.drags ?? '']; eyes.put(camera, p, b.lies ? b.spec.low : b.spec.tall, head, x?.len ?? 0, Math.min(1, Math.hypot(now[0] - was[0], now[2] - was[2]) * STEPS / b.spec.walk), sight, isle, dt); camera.updateMatrixWorld(); last.cam.copy(camera); }
+      host.rider?.frame?.(dt);
+    },
+  };
+  let face = h0; return host;
 }

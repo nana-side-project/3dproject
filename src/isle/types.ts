@@ -60,7 +60,7 @@ export type Act =
   | { do: 'tie'; a: PieceId; b: PieceId } | { do: 'undo'; joint: JointId }
   | { do: 'push'; id: PieceId; way: V3 } | { do: 'stop' };
 export type Why = 'gone' | 'out-of-reach' | 'hands-full' | 'hands-empty' | 'too-heavy' | 'too-wide' | 'touches-nothing' | 'no-room'
-  | 'too-hard-here' | 'needs-edge' | 'needs-cord' | 'too-thick' | 'too-short' | 'others-hand' | 'not-dry-land' | 'full' | 'not-a-deed';
+  | 'too-hard-here' | 'needs-edge' | 'needs-cord' | 'too-thick' | 'too-short' | 'others-hand' | 'not-dry-land' | 'full' | 'tied' | 'not-a-deed';   // tied: a cord holds it; undo that first
 export type Answer = { ok: true; took: number; id?: string } | { ok: false; why: Why; by?: number };   // took: seconds of work it will need (0: done); by: how much too far or too heavy
 export type Happening = { tick: number; who?: ActorId; what: 'began' | 'stopped' | 'done' | 'swayed' | 'sagged' | 'slid' | 'parted' | 'snapped' | 'fell' | 'wetted'; ids: string[]; p: V3; much?: number };
 
@@ -80,6 +80,7 @@ export interface Actor { step(door: Door, dt: number): void }                   
 export interface Land {                           // given by the host; the same for page and check
   h(x: number, z: number): number; soft(x: number, z: number): number; water(x: number, z: number): number;   // soft 0..1: sand one can dig; water: m over the ground
   blocks(x: number, z: number, r: number, y0: number, y1: number, step: number): { x: number; z: number; r: number; y1: number } | null;   // trunks, rocks, old work (never the isle's own)
+  logs?(x: number, z: number, r: number): readonly { x: number; z: number; len: number; turn: number; d0: number; d1: number }[];   // the beach's own logs, for the stock: turn about the upright, d0 the thicker end (at -x), d1 the other
 }
 export interface Sky { rainMmH: number; windMs: number; gustMs: number; from: number; sun: V3 }                 // from: where the wind comes from, rad
 export interface Isle { v: 1; seed: number; tick: number; next: number; pieces: Record<PieceId, Piece>; joints: Record<JointId, Joint>; holes: Record<HoleId, Hole>;

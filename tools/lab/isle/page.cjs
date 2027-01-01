@@ -5,6 +5,8 @@
 //   SECS 5      island seconds to live once it is there        AT 0,2.5,5   stills at these seconds (default: the last)
 //   KEYS f.json a recording (keys.js says how one is made)     VIEW x,y,z,tx,ty,tz   the camera held there, y and ty over the ground (else the page's own)
 //   DO 'js'     run in the page once it is there, s = window.seaglass, a promise is waited for; what it gives back is printed
+//   SHOTS f.js   several scenes in one run, after DO: module.exports = [{ name, do: 'js', secs, views: { name: 'js giving [x,y,z,tx,ty,tz] in the world' } }]; a
+//               view that gives null is the page's own camera (look-shots.js has the trial's). In do and views: s as above, w the isle, g(x, z) the ground
 //   SAVE 1      what the isle holds at the end, written to OUT/TAG-isle.json with the log
 //   PLAY 0      without the switch, for comparison
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), http = require('http'); const { chromium } = require('playwright'); const E = process.env;
@@ -34,6 +36,11 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     said(`the island is there; the isle: ${await p.evaluate(() => { const q = window.seaglass.play; return q ? `${Object.keys(q.world.isle.pieces).length} pieces, tick ${q.world.isle.tick}, stand-ins ${JSON.stringify(q.standIn)}` : 'none'; })}`);
     if (E.DO) said(JSON.stringify(await p.evaluate(`(async (s) => { ${E.DO} })(window.seaglass)`)));
     const shoot = async (name) => { if (view) await aim(); const url = await p.evaluate(async () => { __guard.paint = true; for (let k = 0; k < 3; k++) await __guard.step(1); const s = window.seaglass, src = s.renderer.domElement; s.hold(true); s.advance(1, 0.001); const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); s.hold(false); __guard.paint = false;   /* (read at once: the canvas is empty again after the frame) */ return c.toDataURL('image/png').split(',')[1]; }); fs.writeFileSync(`${OUT}/${TAG}-${name}.png`, Buffer.from(url, 'base64')); said(`still ${OUT}/${TAG}-${name}.png (the picture alone, without the page's words)`); };
+    if (E.SHOTS) for (const q of require(path.resolve(E.SHOTS))) {
+      if (E.ONLY && !E.ONLY.split(',').some((o) => q.name.startsWith(o))) continue; const run = (js) => p.evaluate(`(async (s, w, g) => { ${js} })(window.seaglass, window.seaglass.play.world.isle, (x, z) => window.seaglass.cur.T.h(x, z))`);
+      if (q.do) { const r = await run(q.do); if (r !== undefined) said(JSON.stringify(r)); } for (let k = 0; k < Math.round((q.secs ?? 1) * 20); k++) await p.evaluate(`__guard.step(${MS})`); await quiet();
+      for (const [n, js] of Object.entries(q.views)) { const v = await run(`return (${js})`); await p.evaluate((v) => { const s = window.seaglass; if (!v) return s.aim(null); const d = [v[3] - v[0], v[4] - v[1], v[5] - v[2]]; s.aim(v.slice(0, 3), Math.atan2(-d[0], -d[2]), Math.asin(d[1] / Math.hypot(...d))); }, v); await shoot(`${q.name}-${n}`); await p.evaluate(() => window.seaglass.aim(null)); }
+    }
     const frames = Math.round(secs * 1000 / MS); let i = 0; keys.sort((x, y) => x.t - y.t);
     for (let f = 0; f <= frames; f++) {
       const t = f * MS / 1000; for (const a of at) if (Math.round(a * 1000 / MS) === f) await shoot(String(a).replace('.', '_')); if (f === frames) break;
