@@ -16,7 +16,7 @@ export interface AskerFrom {
 const EVERY = 20;   // s between two saves
 export function makeAsker(o: AskerFrom) {
   let on = false, since = 0, told = false; const url = (f: (u: URL) => void) => { const u = new URL(location.href); f(u); return u.toString(); };
-  const near = (x: number, y: number) => { const f = hands.show.offer, p = f && o.project(f.pose.p); return !!p && p.front && Math.hypot(p.x - x, p.y - y) < 64; };
+  const near = (x: number, y: number) => { const v = o.door.view(), f = hands.show.offer?.pose ?? v.pieces.find((q) => q.id === v.me.hold && q.at.on === 'set')?.at.pose, p = f && o.project(f.p); return !!p && p.front && Math.hypot(p.x - x, p.y - y) < 64; };
   const keys = makeKeys({ canvas: o.canvas, ray: o.ray, onPiece: near, menu: () => panel.toggle(), esc: () => { if (panel.menuOpen) panel.toggle(); } });
   let input: Input; const hands = person(() => input);
   const save = () => { since = 0; if (ownSave.gone) return; const ok = isleSave.write(o.world.save()); if (ok) told = false; else if (!told) { told = true; panel.say('保存の空きが足りません。最後に残せた所までは残っています。', 12); } };

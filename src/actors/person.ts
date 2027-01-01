@@ -20,10 +20,10 @@ export interface Work { name: WorkName; act: Act | null; /** why not now */ no?:
 /** What the page may show of the hand. */
 export interface Show {
   offer: { id: PieceId; pose: Pose; touches: boolean } | null; aim: { id: PieceId; end: 0 | 1 | null } | null;
-  works: readonly Work[]; chosen: number; word: { why: Why; at: V3; tick: number } | null; goesOn: boolean; grasp: { id: PieceId; end: 0 | 1 } | null;
+  works: readonly Work[]; chosen: number; word: { why: Why; at: V3; tick: number } | null; /** work is going on now (and not only begun) */ goesOn: boolean; grasp: { id: PieceId; end: 0 | 1 } | null;
 }
 
-const HAND = new Set<Act['do']>(['take', 'drag', 'set', 'raise', 'let', 'drop', 'lie', 'up', 'push']), TAP = 5, DIG = 0.6;   // (HAND: done to the end by themselves. TAP: steps a short press lasts at most)
+const HAND = new Set<Act['do']>(['take', 'drag', 'set', 'raise', 'let', 'drop', 'lie', 'up', 'push']), TAP = 5, DIG = 0.6, TURNS = Math.PI / 18;   // (HAND: done to the end by themselves. TAP: steps a short press lasts at most. TURNS: a body with something in hand turns to where one looks, by so much at a time)
 const mm = (v: number) => Math.round(v * 1000) / 1000, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const at3 = (p: V3): V3 => [mm(p[0]), mm(p[1]), mm(p[2])];
 
@@ -61,7 +61,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
   }
 
   return { show, step(door: Door) {
-    const i = input(), v = door.view(), me = v.me, moving = Math.hypot(...i.walk) > 0.05, still = (keep: boolean) => door.drive({ go: me.head, pace: 0, keep });
+    const i = input(), v = door.view(), me = v.me, moving = Math.hypot(...i.walk) > 0.05, still = (keep: boolean) => { const at = Math.round(i.yaw / TURNS) * TURNS; door.drive({ go: mine && me.hold || keep ? at : me.head, pace: 0, keep }); };
     const mine = me.hold ?? me.drags ? pieceOf(v, (me.hold ?? me.drags)!) ?? null : null, pressed = (p: Press) => i.press.includes(p);
     if (mine?.id !== held) { held = mine?.id ?? null; turn.swing = 0; turn.tilt = 0; turn.end = mine?.ends[0] === 'fork' ? 1 : 0; if (mine && show.grasp?.id !== mine.id) show.grasp = null; lastOffer = null; }
     turn.swing = Math.atan2(Math.sin(turn.swing + i.swing), Math.cos(turn.swing + i.swing)); turn.tilt = clamp(turn.tilt + i.tilt, 0, Math.PI * 0.75);
@@ -70,7 +70,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     const hit = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), over = hit?.id ? pieceOf(v, hit.id) ?? null : null; show.aim = hit?.id ? { id: hit.id, end: hit.end } : null;
 
     // a hand's own deed goes on by itself; walking off only breaks a long one
-    if (me.doing && auto) { down = i.keep ? down + 1 : 0; return still(true); } if (!me.doing) auto = false;
+    if (me.doing && auto) { down = i.keep ? down + 1 : 0; show.goesOn = true; return still(true); } if (!me.doing) auto = false;
 
     // the work key: held, or tapped once to begin and once to stop
     const was = down; down = i.keep ? down + 1 : 0; const tapped = !i.keep && was > 0 && was <= TAP; if (moving || i.press.length) latch = false; if (tapped) latch = !latch && !!me.doing;

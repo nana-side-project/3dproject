@@ -25,11 +25,12 @@ const CSS = `
 .pl-word{position:absolute;left:0;top:0;padding:2px 10px;border-radius:8px;background:rgba(5,29,37,.72);white-space:nowrap}
 .pl-keys{position:absolute;left:16px;bottom:16px;font-size:12.5px;line-height:1.95}.pl-keys p{margin:0}
 .pl-top{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px}.pl-say{position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:min(560px,92vw);text-align:center;padding:6px 14px;border-radius:10px;background:rgba(5,29,37,.66)}
-.pl-touch{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(74px,calc(env(safe-area-inset-bottom) + 74px));display:grid;grid-template-columns:repeat(2,minmax(72px,auto));gap:8px}.pl-touch .wide{grid-column:1/3;min-height:58px}
+.pl-touch{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(72px,auto));gap:8px}.pl-touch .wide{grid-column:1/3;min-height:58px}
 .pl-stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid rgba(243,247,239,.5);background:rgba(5,29,37,.25)}.pl-stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(243,247,239,.6)}
 .pl-menu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,22,29,.55);pointer-events:auto;text-shadow:none}.pl-menu>div{width:min(520px,92vw);max-height:88vh;overflow:auto;padding:18px 20px;border-radius:14px;background:#0a2a33;border:1px solid rgba(214,238,233,.2)}
 .pl-menu h2{font-size:17px;margin:0 0 8px;font-weight:600}.pl-menu h3{font-size:13px;margin:14px 0 6px;font-weight:500;opacity:.8}.pl-menu p{margin:4px 0;font-size:13px}.pl-menu .row{display:flex;flex-wrap:wrap;gap:8px}.pl-menu button{touch-action:manipulation}
 body.in-body :is(.hud,#reveal,#minimap,#pip,#newMark,#capRing,#tapRing,#caption){display:none!important}body.in-body canvas#scene{cursor:crosshair}
+.pl.touch .pl-works{left:40%;max-width:38vw}.pl.touch .pl-do{left:40%}
 @media (pointer:coarse),(max-width:720px){.pl-keys{display:none}}
 `;
 const el = (cls: string, tag = 'div') => { const d = document.createElement(tag); d.className = cls; return d; };
@@ -70,10 +71,10 @@ export function makePanel(o: PanelFrom) {
     draw(v: View | null, show: Show, dt: number) {
       if (sayT > 0 && (sayT -= dt) <= 0) said.hidden = true; if (!onIt || !v) return; const k = o.keys, me = v.me, set = v.pieces.find((p) => p.id === me.hold)?.at.on === 'set';
       dot.hidden = k.touch || (!k.locked && !document.pointerLockElement && k.free);
-      const d = me.doing; doing.hidden = !d; if (d) { (doing.firstElementChild as HTMLElement).textContent = depth(v, d.do) || DOING[d.do] || ''; ((doing.lastElementChild as HTMLElement).firstElementChild as HTMLElement).style.width = `${Math.round(d.share * 100)}%`; }
+      const d = show.goesOn ? me.doing : null; doing.hidden = !d; if (d) { (doing.firstElementChild as HTMLElement).textContent = depth(v, d.do) || DOING[d.do] || ''; ((doing.lastElementChild as HTMLElement).firstElementChild as HTMLElement).style.width = `${Math.round(d.share * 100)}%`; }
       const s = JSON.stringify([show.works, show.chosen, k.touch]); if (s !== drawn) { drawn = s; works.replaceChildren(...show.works.map((w, n) => { const b = btn('', () => k.press(`w${n + 1}` as 'w1')); b.append(...(k.touch ? [] : [Object.assign(document.createElement('kbd'), { textContent: String(n + 1) })]), WORK[w.name] + (w.act ? '' : `（${WHY[w.no!] ?? ''}）`)); b.classList.toggle('no', !w.act); b.setAttribute('aria-pressed', String(n === show.chosen)); return b; })); }
       const w = show.word, p = w && o.project(w.at); word.hidden = !(w && p && p.front); if (w && p) { word.textContent = WHY[w.why] ?? ''; word.style.transform = `translate(${Math.round(Math.max(60, Math.min(innerWidth - 60, p.x)))}px,${Math.round(Math.max(40, Math.min(innerHeight - 60, p.y - 30)))}px) translateX(-50%)`; }
-      touch.hidden = !k.touch; if (k.touch) { work.textContent = show.works[show.chosen] ? WORK[show.works[show.chosen].name] : '作業'; bLet.disabled = bDown.disabled = bEnds.disabled = !me.hold && !me.drags; bLie.textContent = me.lies ? '起きる' : '寝る'; for (const b of [bLet, bDown, bEnds]) b.style.opacity = b.disabled ? '.4' : ''; }
+      touch.hidden = !k.touch; root.classList.toggle('touch', k.touch); if (k.touch) { work.textContent = show.works[show.chosen] ? `${WORK[show.works[show.chosen].name]}（押す間）` : '作業'; bLet.disabled = bDown.disabled = bEnds.disabled = !me.hold && !me.drags; bLie.textContent = me.lies ? '起きる' : '寝る'; for (const b of [bLet, bDown, bEnds]) b.style.opacity = b.disabled ? '.4' : ''; }
       stick.hidden = !k.stick; if (k.stick) { stick.style.left = `${k.stick.x0}px`; stick.style.top = `${k.stick.y0}px`; (stick.firstElementChild as HTMLElement).style.transform = `translate(${k.stick.x - k.stick.x0}px,${k.stick.y - k.stick.y0}px)`; }
       keys.hidden = !hintsOn || k.touch; const rows = hints(!!me.hold, set, !!me.drags, me.lies, show, k), t = JSON.stringify(rows); if (t !== drawnKeys) { drawnKeys = t; keys.replaceChildren(...rows.map(([key, what]) => { const q = document.createElement('p'), b = document.createElement('kbd'); b.textContent = key; q.append(b, what); return q; })); }
     },
