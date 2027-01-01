@@ -250,7 +250,9 @@ ${FILM ? `  // (?film=1: the light in the water comes from all about: most from 
   // bright surface and its light: with none it was a hole)
   { float in2 = 1.0 - step(uSeaH, uCamPos.y), dp = max(top - vWp.y, 0.0), dv = length(uCamPos - vWp); vec3 day = mix(vec3(0.80, 1.0, 1.04), 0.5 + 0.5 * uEve.rgb, uEve.w);
     vec3 E = day * (0.5 + 0.5 * n.y) * 0.42 + day * vec3(0.94, 1.0, 1.0) * 0.26 + day * vec3(1.06, 1.0, 0.86) * max(-n.y, 0.0) * 0.20;
-    sea += l2Enc(A) * mix(0.6, 1.0, occ) * E * in2 * uAmb * (1.0 - 0.8 * uNight) * mix(0.35, 0.72, uEve.w) * exp(-dp * uAbs * vec3(0.5, 0.78, 1.0)) * exp(-uFogDen * vec3(1.4, 1.0, 0.78) * dv);
+    // (a low sun's red is mostly gone from light that came in flat and was scattered: it left a brown coat near the surface burning orange)
+    vec3 own = l2Enc(A); sea = mix(sea, own * (dot(sea, vec3(0.3, 0.55, 0.15)) / max(dot(own, vec3(0.3, 0.55, 0.15)), 0.02)), 0.75 * uEve.w * in2);
+    sea += own * mix(0.6, 1.0, occ) * E * in2 * uAmb * (1.0 - 0.8 * uNight) * mix(0.35, 0.72, uEve.w) * exp(-dp * uAbs * vec3(0.5, 0.78, 1.0)) * exp(-uFogDen * vec3(1.4, 1.0, 0.78) * dv);
     #ifdef EYES
     vec3 sd = normalize(vec3(V.z, 0.0, -V.x) + 1e-4), rf = reflect(-V, n0); float g = smoothstep(0.90, 0.93, dot(n0, normalize(V + vec3(0.0, 0.42, 0.0) + sd * 0.34)));
     sea += eye * in2 * (g * 0.95 + 0.16 * smoothstep(0.0, 0.9, rf.y)) * day * (0.15 + 0.75 * uAmb);

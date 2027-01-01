@@ -597,8 +597,8 @@ const place: Act = (s, c, h, props, w, m) => {
     lean(c, (4 * sh + 2) * lift); hipAt(c, 0, -0.062 * under - 0.088 * lift * (1 - sh) * (1 - sm(4.5, 4.75, t)) + 0.012 * lift * sh - 0.012 * lift, -0.03 * lift); hips(c, 6 * under + 7 * lift * (1 - sh) * (1 - sm(4.5, 4.75, t))); chest(c, 6 * under - 9 * lift - 6 * sh); knock(c, sh > 0.9 ? 0.05 : 9, 0.4); for (const q of BOTH) if (lift > 0) elbow(c, q, 1, 0.35, -0.1, lift);
     const tie = span(t, 5.84, 5.97, 6.68, 6.82); if (tie > 0) { const p = 0.07 * Math.max(0, Math.sin((t - 6.1) / 0.45 * 2 * Math.PI)) * (t > 6.1 && t < 6.55 ? 1 : 0), X = x * 0.8, over = sm(5.95, 6.12, t) * (1 - sm(6.54, 6.68, t)), b = 0.06 * Math.sin(over * Math.PI);
       for (const q of BOTH) grip(c, h, q, X, 0.6 - p - (q < 0 ? 0.13 : 0), 0.34, 0, 1, 0.05, -q * 0.5, 0, 0.85, tie);
-      // (the cord is paid out of his closed hands: its end goes up over the piece, two pulls, and it comes down into his hands again)
-      if (over > 0.01) rope(props, 0, [[X, lerp(0.47, 0.30, over) - p, 0.33], [X, 0.47 - p, 0.34], [X, 0.6 - p, 0.34], [lerp(X, x, over), lerp(0.6 - p, slot.p.y, over) + b, lerp(0.34, slot.p.z, over) - b, 0.02 * over]], 0.009 * Math.min(1, over * 5)); lean(c, -(3 + 45 * p) * tie); }
+      // (the cord is paid out of his closed hands: its end goes up over the piece and hangs down behind it, two pulls, and it comes down into his hands again)
+      if (over > 0.01) rope(props, 0, [[X, lerp(0.47, 0.30, over) - p, 0.33], [X, 0.47 - p, 0.34], [X, 0.6 - p, 0.34], [lerp(X, x, over), lerp(0.6 - p, slot.p.y, over) + b, lerp(0.34, slot.p.z, over) - b, 0.02 * over], [lerp(X, x, over) + 0.03 * over, lerp(0.6 - p, slot.p.y, over) + b - 0.17 * over, lerp(0.34, slot.p.z, over) - b + 0.07 * over, 0.02 * over]], 0.009 * Math.min(1, over * 5)); lean(c, -(3 + 45 * p) * tie); }
     lookAt(c, x + 0.6 * span(t, 6.55, 6.8, 9, 9.1), lerp(0.7, slot.p.y, Math.max(sm(2, 2.6, t), 0)), slot.p.z + 0.1, sm(0, 0.4, t));
   } else {
     // the stake stands in his right hand, six blows of the hammer; the hand is away before the third
