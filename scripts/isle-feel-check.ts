@@ -10,13 +10,13 @@ import { anyAct, between, check, end, endOf, flat, rod, sky, turn, wander } from
 
 const ONLY = new Set(['ok', 'took', 'id', 'why', 'by', 'pose', 'touches']), tells = new Set<string>(), land = flat();
 let differs = '', sets = 0, n = 0;
-for (let s = 1; s <= 4; s++) {
+for (let s = 1; s <= 8; s++) {
   const R = mulberry32(50 + s), w = makeWorld(land, hold, { seed: s, opening: opening(land, 0, 0) }), d = w.enter('a', BODIES.newcomer, [0, 0, 0]);
   for (let k = 0; k < 2500; k++) {
     const a: Act = anyAct(d, R), f = d.feel(a), before = d.view(), r = d.ask(a); n++;
     for (const key of Object.keys(f)) if (!ONLY.has(key)) tells.add(key); for (const t of f.touches ?? []) for (const key of Object.keys(t)) if (key !== 'p' && key !== 'what') tells.add(`touches.${key}`);
     const { pose, touches: _t, ...plain } = f; if (JSON.stringify(Object.entries(plain).sort()) !== JSON.stringify(Object.entries(r).sort())) differs ||= `${JSON.stringify(a)}: felt ${JSON.stringify(plain)}, asked ${JSON.stringify(r)}`;
-    for (let t = 0; t < 41; t++) { d.drive({ go: 0, pace: 0, keep: true }); w.step(sky()); }
+    for (let t = 0, till = Math.max(41, (r.ok ? r.took : 0) * 20 + 21); t < till; t++) { d.drive({ go: 0, pace: 0, keep: true }); w.step(sky()); if (!d.view().me.doing && t > 40) break; }   // (a post goes into its hole in six seconds: so long as the answer says, it is waited for)
     if (a.do === 'set' && r.ok) { sets++; const x = d.view().pieces.find((p) => p.id === before.me.hold)!; if (JSON.stringify(x.at.pose) !== JSON.stringify(pose)) differs ||= `set lies at ${JSON.stringify(x.at.pose.p)}, felt ${JSON.stringify(pose?.p)}`; }
     if (R() < 0.2) for (let t = 0, go = wander(d, R); t < 30; t++) { d.drive({ go, pace: 1, keep: false }); w.step(sky()); }
   }
