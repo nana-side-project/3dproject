@@ -1,12 +1,16 @@
 // Walking, crawling, wading, swimming at the surface, with what is carried or dragged (world-build.md 4). A body is an upright round: it slides along
 // what it meets, steps over what is low for it, and never goes through. The heading and the pace are wishes.
-import type { BodyState, Drive, V3 } from './types';
+import type { BodyState, Drive, Piece, Pose, V3 } from './types';
 import type { Core } from './core';
 import { CRAWL, DT, SWIMS, WADES } from './limits';
 import { carry, gripOf, trail } from './hands';
-import { half, wayOf } from './turns';
+import { half } from './turns';
+import { type Round, rounds } from './shape';
 import { floats, kg } from './stuff';
 
+/** The same upright rounds the island's own solids are made of (shape.ts): one wall for all. Kept while it lies so. */
+const kept = new WeakMap<Pose, Round[]>();
+function roundsOf(x: Piece) { let r = kept.get(x.at.pose); if (!r) kept.set(x.at.pose, r = rounds(x)); return r; }
 const fine = (v: number) => Math.round(v * 1e4) / 1e4;   // (a tenth of a millimetre: the slowest walks 11 mm a step)
 interface Hit { x: number; z: number; over: number }
 /** What a body standing at (x, z) with its feet at y would be in, the worst of it: rock, trunk, old work, or a piece. */
@@ -14,13 +18,8 @@ export function inside(w: Core, b: BodyState, x: number, z: number, y: number): 
   const s = b.spec, tall = b.lies ? s.low : s.tall, own = b.hold ?? b.drags; let worst = 0.002, got: Hit | null = null;
   const t = w.land.blocks(x, z, s.r, y, y + tall, s.step); if (t) { const over = t.r + s.r - Math.hypot(x - t.x, z - t.z); if (over > worst) { worst = over; got = { x: t.x, z: t.z, over }; } }
   for (const id in w.isle.pieces) {
-    const p = w.isle.pieces[id], c = p.at.pose.p; if (id === own || p.at.on === 'held' || p.shape === 'cord' || p.shape === 'litter') continue; const A = half(p); if (Math.abs(c[0] - x) > A + s.r + 0.2 || Math.abs(c[2] - z) > A + s.r + 0.2) continue;
-    const rod = p.shape === 'rod', r = (rod ? Math.max(p.d0, p.d1) : p.d1) / 2; if (c[1] + A + r < y + s.step) continue;
-    // (only the stretch of it between what is stepped over and the crown of the head)
-    const u = wayOf(p.at.pose); let lo = -A, hi = A; const a = y + s.step - r - c[1], e = y + tall + r - c[1];
-    if (Math.abs(u[1]) < 1e-3) { if (a > 0 || e < 0) continue; } else { const s0 = a / u[1], s1 = e / u[1]; lo = Math.max(lo, Math.min(s0, s1)); hi = Math.min(hi, Math.max(s0, s1)); if (lo >= hi) continue; }
-    const h = u[0] ** 2 + u[2] ** 2, m = Math.max(lo, Math.min(hi, h < 1e-6 ? (lo + hi) / 2 : ((x - c[0]) * u[0] + (z - c[2]) * u[2]) / h)), px = c[0] + u[0] * m, pz = c[2] + u[2] * m, over = r + s.r - Math.hypot(x - px, z - pz);
-    if (over > worst) { worst = over; got = { x: px, z: pz, over }; }
+    const p = w.isle.pieces[id], c = p.at.pose.p; if (id === own || p.at.on === 'held' || p.shape === 'cord' || p.shape === 'litter') continue; const A = half(p); if (Math.abs(c[0] - x) > A + s.r + 0.3 || Math.abs(c[2] - z) > A + s.r + 0.3) continue;
+    for (const o of roundsOf(p)) { if (o.y1 <= y + s.step || o.y0 >= y + tall) continue; const over = o.r + s.r - Math.hypot(x - o.x, z - o.z); if (over > worst) { worst = over; got = { x: o.x, z: o.z, over }; } }
   }
   return got;
 }

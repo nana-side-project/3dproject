@@ -35,7 +35,7 @@ export const makeWorld: MakeWorld = (land, hold, from) => {
   function goOn(who: ActorId) {
     const d = isle.deeds[who]!, deed = DEEDS[d.act.do]; if (!deed) return stop(who);
     if (!deed.work) { const took = (d as { took?: number }).took ?? 1; d.share = Math.round(Math.min(1, d.share + (took > 0 ? DT / took : 1)) * 1e6) / 1e6; return; }
-    const now = deed.may(w, who, d.act); if (!now.ok) return stop(who); const part = Math.min(1, DT / Math.max(DT, now.took));
+    if (d.share > 0 && deed.stands && !deed.stands(w, d.act)) return stop(who); const now = deed.may(w, who, d.act); if (!now.ok) return stop(who); const part = Math.min(1, DT / Math.max(DT, now.took));
     const id = now.id ?? about(d.act), end = deed.work(w, who, d.act, part); d.share = Math.round((d.share + (1 - d.share) * part) * 1e6) / 1e6; if (end) finish(who, d.act, [id]);
   }
   function near(who: ActorId, a: Act) { const x = w.piece(about(a)), b = isle.bodies[who]; return x ? w.farOf(b, x) : 0; }

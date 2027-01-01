@@ -3,6 +3,7 @@
 // After that nothing comes. A stock that has not wood enough for a frame is laid anew from the next number.
 import type { End, Land, Piece, V3 } from './types';
 import { between, chance } from './chance';
+import { bow } from './core';
 import { between as gap, lying, mm } from './turns';
 import { STUFF, volume } from './stuff';
 
@@ -19,7 +20,7 @@ function lay(land: Land, cx: number, cz: number, seed: number): Piece[] {
   const place = (x: Piece, kinds: Spot[], r: number, least = KEEP) => {
     for (const kind of [...kinds, any]) for (let n = 0; n < 1500; n++) {
       const a = R(x.id, 'way', n) * 2 * Math.PI, d = least + ((kind === any ? Math.min(r, 10) : r) - least) * Math.sqrt(R(x.id, 'far', n)), px = cx + Math.sin(a) * d, pz = cz + Math.cos(a) * d; if (R(x.id, 'keep', n) > 1.6 - d / 25 || !dry(px, pz) || !kind(px, pz)) continue;
-      const pose = lying(land, x, px, pz, R(x.id, 'turn', n) * 2 * Math.PI), u = x.len / 2; if (land.blocks(px, pz, u, pose.p[1] - 0.2, pose.p[1] + 0.3, 0) || out.some((y) => y.shape !== 'cord' && Math.hypot(y.at.pose.p[0] - px, y.at.pose.p[2] - pz) < (y.len + x.len) / 2 + 0.1 && gap(x, y, pose).gap < 0.03)) continue; return put(x, pose);
+      const pose = lying(land, x, px, pz, R(x.id, 'turn', n) * 2 * Math.PI), u = x.len / 2; if (land.blocks(px, pz, u, pose.p[1] - 0.2, pose.p[1] + 0.3, 0) || out.some((y) => y.shape !== 'cord' && Math.hypot(y.at.pose.p[0] - px, y.at.pose.p[2] - pz) < (y.len + x.len) / 2 + 0.1 && gap(x, y, pose).gap < 0.03 + bow(x) + bow(y))) continue; return put(x, pose);
     }
   };
   const rod = (id: string, stuff: string, from: string, len: number, d0: number, d1: number, ends: readonly [End, End], bend: number): Piece => ({ id, stuff, shape: 'rod', mg: Math.round(STUFF[stuff].kgM3 * volume(len, d0, d1) * 1e6), water: 0, len: mm(len), d0: mm(d0), d1: mm(d1), bend: mm(bend), ends, seed: Math.floor(R(id, 'looks') * 1e6), from, at: { on: 'ground', pose: { p: [0, 0, 0], q: [0, 0, 0, 1] } } });

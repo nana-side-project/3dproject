@@ -27,12 +27,18 @@ function beside(w: Core, b: BodyState, x: Piece): Pose {
     const a = b.head + side * 0.4, d = b.spec.r + Math.min(wide, b.spec.out) + thick(x) / 2, px = b.p[0] + Math.sin(a) * d, pz = b.p[2] + Math.cos(a) * d, pose = lying(w.land, x, px, pz, a + t * 0.35);
     if (!w.through(x, pose, near)) return pose;
   }
-  return lying(w.land, x, b.p[0] + Math.sin(b.head) * (b.spec.r + 0.25), b.p[2] + Math.cos(b.head) * (b.spec.r + 0.25), b.head);
+  // (no free ground: it is let down on what lies there)
+  const p = lying(w.land, x, b.p[0] + Math.sin(b.head) * (b.spec.r + 0.25), b.p[2] + Math.cos(b.head) * (b.spec.r + 0.25), b.head), f = w.hold.fall([{ ...x, at: { on: 'ground', pose: { p: add(p.p, [0, 1, 0], Math.min(0.6, b.spec.up)), q: p.q } } }], near, w.land)[x.id]; return f ? poseOf(f.pose) : p;
 }
 /** It lies at this pose, by itself: on the ground or afloat. */
 export function layFree(w: Core, x: Piece, pose: Pose) {
   if (w.afloat(x, pose)) { const [px, , pz] = pose.p, u = wayOf(pose); x.at = { on: 'afloat', pose: poseOf(along([px, w.land.h(px, pz) + w.land.water(px, pz), pz], unit([u[0], 0, u[2] || (u[0] ? 0 : 1)]))) }; }
   else x.at = { on: 'ground', pose };
+}
+/** The same for what may have come to lie on other pieces: then it rests on them, and they carry it. */
+export function layDown(w: Core, x: Piece, pose: Pose) {
+  layFree(w, x, pose); if (x.at.on !== 'ground' || x.shape === 'cord' || x.shape === 'litter') return; const p = x.at.pose, off = (s: number) => { const q = on(p, s); return q[1] - w.land.h(q[0], q[2]) - thick(x) / 2; }; if (Math.max(off(-half(x)), off(half(x))) < 0.04) return;
+  const t = w.hold.lay(x, p, w.near(p.p, half(x) + 0.5, x.id), [], w.land); if (!t || gapOf(t.pose.p, p.p) > 0.03 || !t.touches.some((c) => w.piece(c.with))) return; x.at = { on: 'work', pose: t.pose }; w.touch(x, t.touches);
 }
 
 /* ---------- take, drag, put down ---------- */
@@ -67,7 +73,7 @@ export function trail(w: Core, b: BodyState, x: Piece, end: 0 | 1): Pose | null 
 const drop: Deed<Of<'drop'>> = {
   may(w, who) { const b = body(w, who), x = w.held(b); return !x ? no('hands-empty') : tied(w, x) ? no('tied') : { ok: true, took: b.drags ? 0 : mm(SECONDS.hand / b.spec.fine), id: x.id }; },
   done(w, who) {
-    const b = body(w, who), x = w.held(b)!, was = b.drags; loosen(w, x); b.hold = b.drags = null; if (!was) return layFree(w, x, beside(w, b, x));
+    const b = body(w, who), x = w.held(b)!, was = b.drags; loosen(w, x); b.hold = b.drags = null; if (!was) return layDown(w, x, beside(w, b, x));
     const u = wayOf(x.at.pose); layFree(w, x, lying(w.land, x, x.at.pose.p[0], x.at.pose.p[2], Math.atan2(-u[2], u[0])));
   },
 };
@@ -77,7 +83,7 @@ const drop: Deed<Of<'drop'>> = {
 function offer(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string): Felt {
   const b = body(w, who), h = foot === undefined ? null : w.hole(foot); if (foot !== undefined) { if (!h) return no('gone'); const d = w.far(b, h.p); if (d > 0) return no('out-of-reach', d); if (x.shape !== 'rod') return no('no-room'); if (thick(x) > 2 * h.r) return no('too-wide', thick(x) - 2 * h.r); }
   const near = w.near(want.p, half(x) + 0.5, x.id), l = w.hold.lay(x, poseOf(want), near, h ? [h] : Object.values(w.isle.holes), w.land); if (!l) return no('touches-nothing');
-  const pose = poseOf(l.pose), d = w.farOf(b, x, pose); if (d > 0) return no('out-of-reach', d);
+  const pose = l.pose, d = w.farOf(b, x, pose); if (d > 0) return no('out-of-reach', d);
   for (const t of l.touches) if (w.piece(t.with)) { const up = t.p[1] - b.p[1] - w.high(b); if (up > 0) return no('out-of-reach', up); }   // (where one thing is laid on another the hand must get to)
   if (w.through(x, pose)) return no('no-room'); if (tied(w, x, pose)) return no('tied'); if (w.full([x.id, ...l.touches.map((t) => t.with)])) return no('full');
   return { ok: true, took: mm((x.shape === 'bundle' ? SECONDS.leaves : SECONDS.hand) / b.spec.fine), id: x.id, pose, touches: l.touches.map((t) => ({ p: at3(t.p), what: t.with })) };
@@ -85,7 +91,7 @@ function offer(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string): Felt
 /** It is there now, and the hand still on it. */
 function place(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string) {
   const b = body(w, who), h = foot === undefined ? null : w.hole(foot), l = w.hold.lay(x, poseOf(want), w.near(want.p, half(x) + 0.5, x.id), h ? [h] : Object.values(w.isle.holes), w.land)!;
-  w.took(x); loosen(w, x, true); b.hold = x.id; b.drags = null; x.at = { on: 'set', pose: poseOf(l.pose), by: who }; delete x.fell; w.touch(x, l.touches);
+  w.took(x); loosen(w, x, true); b.hold = x.id; b.drags = null; x.at = { on: 'set', pose: l.pose, by: who }; delete x.fell; w.touch(x, l.touches);
   w.join({ kind: 'hand', a: x.id, b: `hand:${who}`, p: w.spot(x, b), n: [0, 1, 0], tight: 1, lim: b.spec.lift });
 }
 const set: Deed<Of<'set'>> = {

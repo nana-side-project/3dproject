@@ -1,10 +1,11 @@
 // What the sky does to things and bodies, once a second: rain wets what drinks it, wind and sun dry it, water lifts what has come to float; and what
-// reaches a body, in fifths (world-build.md 5.4): nobody gets a finer number than a wet back tells. It is asked of the hold by the body's own size.
+// reaches a body, in fifths (world-build.md 5.4): nobody gets a finer number than a wet back tells. It is asked of the hold by the body's own size
+// (what lies flat about its feet keeps nothing off, and is not asked).
 import type { BodyState, Felt, Piece, V3 } from './types';
 import type { Core } from './core';
 import { AT_WORK, DRY, SKY_FAST, STEPS } from './limits';
 import { water } from './book';
-import { half } from './turns';
+import { half, wayOf } from './turns';
 import { layFree } from './hands';
 import { stuffOf } from './stuff';
 import { swims } from './walk';
@@ -20,7 +21,7 @@ function wetting(w: Core, x: Piece) {
 }
 /** The body as it stands or lies, in squares one behind the other (a lying one is longer than wide). */
 function felt(w: Core, b: BodyState): Felt {
-  const s = b.spec, wide = 2 * s.r, n = b.lies ? Math.max(1, Math.min(3, Math.round(s.long / wide))) : 1, size: V3 = b.lies ? [wide, s.low, s.long / n] : [wide, s.tall, wide], r = { rain: 0, wind: 0, sun: 0 }, near = w.near(b.p, 6), sky = { ...w.sky, windMs: w.sky.windMs * AT_WORK, gustMs: w.sky.gustMs * AT_WORK };
+  const s = b.spec, wide = 2 * s.r, n = b.lies ? Math.max(1, Math.min(3, Math.round(s.long / wide))) : 1, size: V3 = b.lies ? [wide, s.low, s.long / n] : [wide, s.tall, wide], r = { rain: 0, wind: 0, sun: 0 }, near = w.near(b.p, 6).filter((x) => x.at.pose.p[1] + half(x) * Math.abs(wayOf(x.at.pose)[1]) > b.p[1] + 0.15), sky = { ...w.sky, windMs: w.sky.windMs * AT_WORK, gustMs: w.sky.gustMs * AT_WORK };
   for (let k = 0; k < n; k++) { const d = (k - (n - 1) / 2) * s.long / n, f = w.hold.felt([b.p[0] + Math.sin(b.head) * d, b.p[1], b.p[2] + Math.cos(b.head) * d], size, near, w.land, sky); r.rain += f.rain / n; r.wind += f.wind / n; r.sun += f.sun / n; }
   const fifth = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 5) / 5; return { rain: fifth(r.rain), wind: fifth(r.wind), sun: fifth(r.sun) };
 }

@@ -8,7 +8,10 @@ export type Felt = Answer & { pose?: Pose; touches?: { p: V3; what: string }[] }
 export const no = (why: Why, by?: number): Answer & { ok: false } => ({ ok: false, why, ...(by === undefined ? {} : { by: Math.max(0.001, mm(by)) }) });
 /** One kind of deed. `may` changes nothing. With `work`, each step does `part` of what is still to do, on
  *  the thing itself (so to stop keeps it), and says whether it is at an end. */
-export interface Deed<A extends Act = any> { may(w: Core, who: ActorId, a: A): Felt; work?(w: Core, who: ActorId, a: A, part: number): boolean; done?(w: Core, who: ActorId, a: A, now: Felt & { ok: true }): void }
+export interface Deed<A extends Act = any> { may(w: Core, who: ActorId, a: A): Felt; /** What it has begun is still there. */ stands?(w: Core, a: A): boolean; work?(w: Core, who: ActorId, a: A, part: number): boolean; done?(w: Core, who: ActorId, a: A, now: Felt & { ok: true }): void }
+
+/** How far its crook may stand out of its middle line, m. */
+export const bow = (x: Piece) => (x.shape === 'rod' ? Math.abs(x.bend) * x.len : 0);
 
 export class Core {
   happened: Happening[] = []; sky: Sky = { rainMmH: 0, windMs: 0, gustMs: 0, from: 0, sun: [0, 1, 0] };
@@ -87,10 +90,9 @@ export class Core {
   through(x: Piece, pose: Pose, others: readonly Piece[] = []) {
     const A = half(x), n = Math.max(1, Math.ceil(A / 0.12)), r = Math.max(0.001, thick(x) / 2 - 0.01);
     for (let k = -n; k <= n; k++) { const p = on(pose, A * k / n); if (this.land.blocks(p[0], p[2], r, p[1] - r, p[1] + r, 0)) return true; if (!A) break; }
-    return others.some((y) => between(x, y, pose).gap < -0.01);
+    return others.some((y) => between(x, y, pose).gap < -0.01 + bow(x) + bow(y));
   }
   /** Where hand and piece meet, for an event. */
   spot(x: Piece, b: BodyState): V3 { return on(x.at.pose, nearestOn(x, b.p)); }
   view<T>(v: T): T { return copy(v); }
 }
-export { kg };

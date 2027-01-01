@@ -1,11 +1,14 @@
 // The deeds that take time: dig, tread in, snap, cut, point, tie, undo; and push, lie, up (world-build.md 5.1, 5.2). What is done so far sits on
 // the thing (a hole's depth, a cut's share, a joint's tightness), so whoever walks off leaves it half done, and anyone may go on with it.
 // A cut shares out whole milligrams: piece + offcut + chips = before.
-import type { Act, ActorId, Answer, End, Hole, Joint, Piece, V3 } from './types';
+import type { Act, ActorId, Answer, End, Hole, Joint, Piece, Pose, V3 } from './types';
 import { no, type Core, type Deed } from './core';
 import { layFree, litres, sandOf, type Of } from './hands';
 import { HOLE, PIECES, SAW, SECONDS, SHORT, SNAP, SOFT, STRUCTURE, TIE } from './limits';
 import { add, at3, between, endOf, half, lying, mm, on, poseOf, unit, wayOf } from './turns';
+import { crook } from './shape';
+import { touching } from './touch';
+import { spin, turn } from './vec';
 import { areaAt, kg, shares, thick, thickAt, volume } from './stuff';
 
 const body = (w: Core, who: ActorId) => w.isle.bodies[who], fine = (v: number) => Math.round(v * 1e6) / 1e6;
@@ -52,9 +55,10 @@ const inside = (x: Piece, at: number) => Math.abs(at) <= x.len / 2 - SHORT;
 function split(w: Core, who: ActorId, x: Piece, at: number, end: End, wide: number) {
   const A = x.len / 2, keep = at >= 0 ? 0 : 1, was = { ...x }, pose = x.at.pose, L0 = at + A - wide / 2, L1 = A - at - wide / 2, d = thickAt(x, at), v = [volume(L0, x.d0, d), volume(L1, d, x.d1), wide ? Math.max(volume(wide, d, d), volume(x.len, x.d0, x.d1) * SAW.share) : 0];
   const [m0, m1, chips] = shares(x.mg, v), [w0, w1, wc] = shares(x.water, v), root = x.id.startsWith('n') ? x.from : x.id, id = w.fresh('n'), from = root, half0 = { mg: m0, water: w0, len: mm(L0), d1: fine(d), bend: fine(x.bend * L0 / was.len), ends: [x.ends[0], end] as const }, half1 = { mg: m1, water: w1, len: mm(L1), d0: fine(d), bend: fine(x.bend * L1 / was.len), ends: [end, x.ends[1]] as const };
-  const p0 = at3(on(pose, -A + L0 / 2)), p1 = at3(on(pose, A - L1 / 2)); delete x.cut; delete x.fell; w.took(x);
-  const other: Piece = { ...x, ...(keep ? half0 : half1), id, from, made: who, seed: x.seed + 1, at: { on: 'work', pose: { p: keep ? p0 : p1, q: pose.q } } };
-  Object.assign(x, keep ? half1 : half0, { made: who }); x.at = { ...x.at, pose: { p: keep ? p1 : p0, q: pose.q } }; w.isle.pieces[id] = other;
+  // (each half runs from its old end to where its crook was there: a bent stick cut in two is two sticks at an angle)
+  const z = crook(x, at), part = (e: number): Pose => { const a = e * A, t = Math.atan2(z, Math.abs(at - a)) * -e, m = (at + e * wide / 2 + a) / 2; return poseOf({ p: add(pose.p, turn(pose.q, [m, 0, z / 2])), q: spin(pose.q, turn(pose.q, [0, -t, 0])) }); }, q0 = part(-1), q1 = part(1); delete x.cut; delete x.fell; w.took(x);
+  const other: Piece = { ...x, ...(keep ? half0 : half1), id, from, made: who, seed: x.seed + 1, at: { on: 'work', pose: keep ? q0 : q1 } };
+  Object.assign(x, keep ? half1 : half0, { made: who }); x.at = { ...x.at, pose: keep ? q1 : q0 }; w.isle.pieces[id] = other;
   const u = wayOf(pose); for (const j of w.jointsOf(x.id)) { const s = (j.p[0] - pose.p[0]) * u[0] + (j.p[1] - pose.p[1]) * u[1] + (j.p[2] - pose.p[2]) * u[2]; if (j.kind !== 'hand' && (s > at) === (keep === 0)) { if (j.a === x.id) j.a = id; else j.b = id; } }
   w.stir(x.id, id); if (!w.jointsOf(id).length && (x.at.on === 'held' || was.at.on === 'ground' || was.at.on === 'afloat')) { const q = other.at.pose, v = wayOf(q); layFree(w, other, lying(w.land, other, q.p[0], q.p[2], Math.atan2(-v[2], v[0]))); w.stirred.delete(id); }
   if (chips + wc > 0) litter(w, x, chips, wc, on(pose, at)); return other;
@@ -94,20 +98,24 @@ const point: Deed<Of<'point'>> = {
 /* ---------- cord ---------- */
 const cordOf = (w: Core, who: ActorId) => { const b = body(w, who); return w.pieces().filter((x) => x.shape === 'cord' && !w.tying(x.id) && x.len >= TIE.least && (x.at.by === undefined || x.at.by === who) && w.farOf(b, x) <= 0).sort((p, q) => q.len - p.len)[0] ?? null; };
 const tieOf = (w: Core, a: string, b: string) => w.jointsOf(a).find((j) => j.kind === 'tie' && (j.a === b || j.b === b));
-const cross = (w: Core, a: Piece, b: Piece) => { const c = between(a, b); return { ...c, p: [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2] as V3 }; };
+/** Where the two truly meet, or are a cord's thickness or two apart. */
+const cross = (a: Piece, b: Piece): { p: V3; n: V3 } | null => { const t = touching(a, b, TIE.gap); if (t) return t; const c = between(a, b); return c.gap < 0 ? { p: c.b, n: c.n } : null; };
 const tie: Deed<Of<'tie'>> = {
+  stands: (w, a) => !!tieOf(w, a.a, a.b),
   may(w, who, a) {
     const b = body(w, who), g = w.piece(a.a), h = w.piece(a.b); if (!g || !h) return no('gone'); const x = w.held(b); if (x && x.at.on !== 'set' && x.shape !== 'cord') return no('hands-full');
     if (g === h || !half(g) || !half(h)) return no('touches-nothing'); if (g.at.on === 'held' || h.at.on === 'held') return no((g.at.on === 'held' ? g : h).at.by === who ? 'hands-full' : 'others-hand');
-    const c = cross(w, g, h), d = w.far(b, c.p), t = tieOf(w, a.a, a.b); if (d > 0) return no('out-of-reach', d); if (!t && c.gap > TIE.gap) return no('touches-nothing'); if (t && t.tight >= 1) return no('full'); if (!t && !cordOf(w, who)) return no('needs-cord');
+    const t = tieOf(w, a.a, a.b), p = t?.p ?? cross(g, h)?.p; if (!p) return no('touches-nothing'); const d = w.far(b, p); if (d > 0) return no('out-of-reach', d); if (t && t.tight >= 1) return no('full'); if (!t && !cordOf(w, who)) return no('needs-cord');
     if (!t && (!room(w, 1) || w.structure(g.id).length + w.structure(h.id).length > STRUCTURE)) return no('full'); return { ok: true, took: mm(SECONDS.tieMetre * TIE.cord / b.spec.fine * (1 - (t?.tight ?? 0))), id: a.a };
   },
   work(w, who, a, part) {
     let t = tieOf(w, a.a, a.b); if (!t) {
-      const g = w.piece(a.a)!, h = w.piece(a.b)!, c = cross(w, g, h), coil = cordOf(w, who); if (!coil || c.gap > TIE.gap) return true;   // (gone in between: nothing is tied)
+      const g = w.piece(a.a)!, h = w.piece(a.b)!, c = cross(g, h), coil = cordOf(w, who); if (!coil || !c) return true;   // (gone in between: nothing is tied)
       w.ground(g); w.ground(h); const at = { on: 'work' as const, pose: poseOf({ p: c.p, q: g.at.pose.q }) }; let cord = coil;
       if (coil.len - TIE.cord > 0.01) { const [mg, rest] = shares(coil.mg, [TIE.cord, coil.len - TIE.cord]), id = w.fresh('n'); coil.mg = rest; coil.len = mm(coil.len - TIE.cord); cord = w.isle.pieces[id] = { ...coil, id, mg, len: TIE.cord, from: coil.id.startsWith('n') ? coil.from : coil.id, made: who, at }; }
       else { const b = body(w, who); if (b.hold === coil.id) b.hold = null; coil.at = at; }
+      // (they may have come to touch by chance: then they rest on each other besides)
+      const rest = w.jointsOf(a.a).some((j) => j.a === a.b || j.b === a.b) ? null : touching(g, h, 0.01); if (rest) w.join({ kind: rest.kind, a: a.a, b: a.b, p: rest.p, n: rest.n, tight: 1 });
       t = w.join({ kind: 'tie', a: a.a, b: a.b, p: c.p, n: c.n, tight: 0, cord: cord.id });
       for (const x of [g, h]) if (x.at.on === 'ground') x.at = { on: 'work', pose: x.at.pose };
     }

@@ -4,9 +4,8 @@
 import type { Joint, Piece, PieceId, Sky, V3 } from './types';
 import type { Core } from './core';
 import { AT_WORK, LATE, STEPS, WIND } from './limits';
-import { layFree, loosen } from './hands';
+import { layDown, layFree, loosen } from './hands';
 import { half, mm, poseOf } from './turns';
-import { thick } from './stuff';
 import { clear } from './walk';
 
 const solid = (x: Piece) => x.shape !== 'cord' && x.shape !== 'litter';
@@ -36,11 +35,8 @@ function comesDown(w: Core, free: PieceId[]) {
   const ids = new Set(l.map((x) => x.id)), rest = w.pieces().filter((x) => !ids.has(x.id) && solid(x) && x.at.on !== 'held' && l.some((y) => Math.hypot(x.at.pose.p[0] - y.at.pose.p[0], x.at.pose.p[2] - y.at.pose.p[2]) < half(x) + half(y) + 2)), to = w.hold.fall(l, rest, w.land);
   for (const x of l) {
     const f = to[x.id], was = x.at.pose, twice = !!x.fell && w.isle.tick - x.fell.tick < 2 * STEPS; loosen(w, x); if (!f) { x.at = { on: 'ground', pose: was }; w.stirred.delete(x.id); continue; }
-    x.fell = { pose: was, tick: w.isle.tick, ticks: Math.round(f.ticks) }; layFree(w, x, poseOf(f.pose)); w.stirred.delete(x.id); w.tell('fell', [x.id], x.at.pose.p, undefined, was.p[1] - x.at.pose.p[1]);
-    // (it came to lie on other pieces: then it rests on them, and they carry it. Freed a second time at once, it is left to lie)
-    if (!twice && x.at.on === 'ground' && x.at.pose.p[1] - thick(x) / 2 - w.land.h(x.at.pose.p[0], x.at.pose.p[2]) > 0.04) {
-      const t = w.hold.lay(x, x.at.pose, w.near(x.at.pose.p, half(x) + 0.5, x.id), [], w.land); if (t && Math.hypot(...t.pose.p.map((v, i) => v - x.at.pose.p[i])) < 0.02) { x.at = { on: 'work', pose: x.at.pose }; w.touch(x, t.touches); }
-    }
+    // (freed a second time at once, it is left to lie)
+    x.fell = { pose: was, tick: w.isle.tick, ticks: Math.round(f.ticks) }; (twice ? layFree : layDown)(w, x, poseOf(f.pose)); w.stirred.delete(x.id); w.tell('fell', [x.id], x.at.pose.p, undefined, was.p[1] - x.at.pose.p[1]);
   }
   for (const id in w.isle.bodies) clear(w, w.isle.bodies[id]);
 }

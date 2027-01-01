@@ -1,12 +1,14 @@
-// Points and turns, for the world's own use. Kept numbers are rounded: a place to the millimetre, a turn to a thousandth.
+// Points and turns, for the world's own use. Kept numbers are rounded: a place to the millimetre, a turn to a ten-thousandth.
 import type { Land, Piece, Pose, Q4, V3 } from './types';
-import { thick } from './stuff';
+import { thick, thickAt } from './stuff';
+import { fork } from './shape';
 
 export const mm = (v: number) => Math.round(v * 1000) / 1000 || 0;
 export const at3 = (p: V3): V3 => [mm(p[0]), mm(p[1]), mm(p[2])];
+const fine = (v: number) => Math.round(v * 1e4) / 1e4 || 0;
 /** As it is kept. Of the two ways to write a turn always the same one. */
 export function poseOf({ p, q }: Pose): Pose {
-  const l = (Math.hypot(...q) || 1) * (q[3] < 0 ? -1 : 1); return { p: at3(p), q: [mm(q[0] / l), mm(q[1] / l), mm(q[2] / l), mm(q[3] / l)] };
+  const l = (Math.hypot(...q) || 1) * (q[3] < 0 ? -1 : 1); return { p: at3(p), q: [fine(q[0] / l), fine(q[1] / l), fine(q[2] / l), fine(q[3] / l)] };
 }
 export const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -40,7 +42,8 @@ export function between(a: Piece, b: Piece, pa = a.at.pose, pb = b.at.pose): { a
 }
 /** Lying on the ground at (x, z), turned so: along the slope, and nowhere under it. */
 export function lying(land: Land, p: Piece, x: number, z: number, turn: number): Pose {
-  const u = Math.cos(turn), v = -Math.sin(turn), L = half(p), t = thick(p) / 2; if (!L) return poseOf({ p: [x, land.h(x, z) + t, z], q: [0, Math.sin(turn / 2), 0, Math.cos(turn / 2)] });
-  const g = (s: number) => land.h(x + u * s, z + v * s) + t, a = g(-L), b = g(L); let up = 0; for (const s of [-0.6, -0.2, 0.2, 0.6]) up = Math.max(up, g(s * L) - (a + b) / 2 - (b - a) / 2 * s);
+  const u = Math.cos(turn), v = -Math.sin(turn), L = half(p); if (!L) return poseOf({ p: [x, land.h(x, z) + thick(p) / 2, z], q: [0, Math.sin(turn / 2), 0, Math.cos(turn / 2)] });
+  // (each end as thick as it is there; a forked one lies on its prongs)
+  const e = [0, 1].map((k) => (p.shape !== 'rod' ? thick(p) / 2 : fork(p, k as 0 | 1)?.r ?? thickAt(p, k ? L : -L) / 2)), g = (s: number) => land.h(x + u * s, z + v * s) + (e[0] + e[1]) / 2 + (e[1] - e[0]) / 2 * s / L, a = g(-L), b = g(L); let up = 0; for (const s of [-0.6, -0.2, 0.2, 0.6]) up = Math.max(up, g(s * L) - (a + b) / 2 - (b - a) / 2 * s);
   return poseOf(joined([x - u * L, a + up, z - v * L], [x + u * L, b + up, z + v * L]));
 }
