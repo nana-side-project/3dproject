@@ -12,7 +12,7 @@ export const WORK: Record<WorkName, string> = { dig: '掘る', pack: '踏み固�
 const DOING: Record<string, string> = { take: '持つ', drag: '引く', set: '置く', let: '手を離す', drop: '下ろす', lie: '寝る', up: '起きる', push: '押す', ...WORK };
 export const WHO: Record<Who, string> = { newcomer: '木の人形', kame: 'カメマルの大きさと力', rakko: 'ラッコの大きさと力', dot: 'ドットの大きさと力', lantern: 'ランタンの大きさと力' };
 export type Weather = 'shower' | 'blow' | 'storm';
-export interface PanelFrom { keys: Keys; who: Who; project(p: V3): { x: number; y: number; front: boolean } | null; sky(k: Weather | null): void; body(w: Who): void; again(): void; leave(keep: boolean): void; /** into the body again */ enter(): void }
+export interface PanelFrom { keys: Keys; who: Who; project(p: V3): { x: number; y: number; front: boolean } | null; sky(k: Weather | null): void; beside?: { on(): boolean; set(on: boolean): void }; body(w: Who): void; again(): void; leave(keep: boolean): void; /** into the body again */ enter(): void }
 
 const CSS = `
 .pl{position:fixed;inset:0;z-index:40;pointer-events:none;font:14px/1.7 var(--f-body);color:#f3f7ef;text-shadow:0 1px 3px rgba(0,20,26,.75)}
@@ -60,6 +60,7 @@ export function makePanel(o: PanelFrom) {
     b.append(h, row(btn(onIt ? 'つづける' : '体に戻る', shut(() => { if (!onIt) o.enter(); })), btn(hintsOn ? '操作の説明を消す' : '操作の説明を出す', () => { hintsOn = !hintsOn; fill(); })),
       head('天気（記録から。試し）'), row(btn('雨', shut(() => o.sky('shower'))), btn('風', shut(() => o.sky('blow'))), btn('嵐', shut(() => o.sky('storm'))), btn('今日の空に戻す', shut(() => o.sky(null)))),
       head('体'), row(...(Object.keys(WHO) as Who[]).map((w) => { const q = btn(WHO[w], shut(() => o.body(w))); q.setAttribute('aria-pressed', String(w === o.who)); return q; })), line('大きさ、速さ、力だけを借りた人形です。四人本人ではありません。'),
+      ...(o.beside ? [head('となり'), row(btn(o.beside.on() ? 'もう一人を休ませる' : 'もう一人を呼ぶ', shut(() => o.beside!.set(!o.beside!.on())))), line('考えず、覚えず、決まった手順だけで、雨を避ける所を作る人形です。あなたと同じ枝と葉を使います。')] : []),
       head('この浜のこと'), line('枝、落ち葉、縄12m、刃になる貝と石は、試しのために最初に一度だけ置きました。なくなれば終わりです。'), line('四人もこの島で暮らしていますが、まだこれらの物は見えていません。'), line('物の強さは、まだ仮の数字です。いつもの島の保存には触れません。'),
       head('終わる'), row(btn(sure === 'again' ? '本当に浜をやり直す' : '浜をやり直す', () => { if (sure === 'again') o.again(); else { sure = 'again'; fill(); } }), btn('体から出る', shut(() => o.leave(true))), btn(sure === 'clear' ? '本当に消して、いつもの島へ' : '消して、いつもの島へ', () => { if (sure === 'clear') o.leave(false); else { sure = 'clear'; fill(); } })), line(sure ? '作ったものは消えます。' : 'やり直すと、いつもの島をもう一度写して始めます。'));
     menu.replaceChildren(b);
