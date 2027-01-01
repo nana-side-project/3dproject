@@ -43,7 +43,7 @@ const take: Deed<Of<'take'>> = {
     let t = SECONDS.hand / s.fine; for (const j of w.jointsOf(x.id)) if (j.kind === 'earth' && j.a === x.id) t += j.tight * litres(j.deep ?? 0) / HOLE.litres / s.dig / 2;   // (out of trodden earth: half the digging)
     return { ok: true, took: mm(t), id: x.id };
   },
-  done(w, who, a) { const b = body(w, who), x = w.piece(a.id)!; loosen(w, x); b.hold = x.id; x.at = { on: 'held', pose: x.at.pose, by: who }; delete x.fell; carry(b, x); },
+  done(w, who, a) { const b = body(w, who), x = w.piece(a.id)!; w.took(x); loosen(w, x); b.hold = x.id; x.at = { on: 'held', pose: x.at.pose, by: who }; delete x.fell; carry(b, x); },
 };
 export const litres = (deep: number, r: number = HOLE.r) => Math.PI * r * r * deep * 1000;
 
@@ -53,7 +53,7 @@ const drag: Deed<Of<'drag'>> = {
     if (d > 0) return no('out-of-reach', d); if (tied(w, x) || w.jointsOf(x.id).some((j) => j.kind === 'earth' && j.a === x.id)) return no('tied');
     return kg(x) > b.spec.drag && !w.afloat(x) ? no('too-heavy', kg(x) - b.spec.drag) : { ok: true, took: mm(SECONDS.hand / b.spec.fine), id: x.id };
   },
-  done(w, who, a) { const b = body(w, who), x = w.piece(a.id)!; loosen(w, x); b.drags = x.id; x.at = { on: 'held', pose: x.at.pose, by: who }; delete x.fell; const p = trail(w, b, x, a.end); if (p) x.at.pose = p; },
+  done(w, who, a) { const b = body(w, who), x = w.piece(a.id)!; w.took(x); loosen(w, x); b.drags = x.id; x.at = { on: 'held', pose: x.at.pose, by: who }; delete x.fell; const p = trail(w, b, x, a.end); if (p) x.at.pose = p; },
 };
 /** Which end the hand has: the nearer. */
 export const gripOf = (b: BodyState, x: Piece): 0 | 1 => (Math.hypot(endOf(x, 0)[0] - b.p[0], endOf(x, 0)[2] - b.p[2]) <= Math.hypot(endOf(x, 1)[0] - b.p[0], endOf(x, 1)[2] - b.p[2]) ? 0 : 1);
@@ -85,7 +85,7 @@ function offer(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string): Felt
 /** It is there now, and the hand still on it. */
 function place(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string) {
   const b = body(w, who), h = foot === undefined ? null : w.hole(foot), l = w.hold.lay(x, poseOf(want), w.near(want.p, half(x) + 0.5, x.id), h ? [h] : Object.values(w.isle.holes), w.land)!;
-  loosen(w, x, true); b.hold = x.id; b.drags = null; x.at = { on: 'set', pose: poseOf(l.pose), by: who }; delete x.fell; w.touch(x, l.touches);
+  w.took(x); loosen(w, x, true); b.hold = x.id; b.drags = null; x.at = { on: 'set', pose: poseOf(l.pose), by: who }; delete x.fell; w.touch(x, l.touches);
   w.join({ kind: 'hand', a: x.id, b: `hand:${who}`, p: w.spot(x, b), n: [0, 1, 0], tight: 1, lim: b.spec.lift });
 }
 const set: Deed<Of<'set'>> = {

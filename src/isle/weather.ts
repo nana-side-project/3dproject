@@ -20,8 +20,8 @@ function wetting(w: Core, x: Piece) {
 }
 /** The body as it stands or lies, in squares one behind the other (a lying one is longer than wide). */
 function felt(w: Core, b: BodyState): Felt {
-  const s = b.spec, wide = 2 * s.r, n = b.lies ? Math.max(1, Math.min(3, Math.round(s.long / wide))) : 1, size: V3 = b.lies ? [wide, s.low, s.long / n] : [wide, s.tall, wide], r = { rain: 0, wind: 0, sun: 0 }, near = w.near(b.p, 6);
-  for (let k = 0; k < n; k++) { const d = (k - (n - 1) / 2) * s.long / n, f = w.hold.felt([b.p[0] + Math.sin(b.head) * d, b.p[1], b.p[2] + Math.cos(b.head) * d], size, near, w.land, w.sky); r.rain += f.rain / n; r.wind += f.wind / n; r.sun += f.sun / n; }
+  const s = b.spec, wide = 2 * s.r, n = b.lies ? Math.max(1, Math.min(3, Math.round(s.long / wide))) : 1, size: V3 = b.lies ? [wide, s.low, s.long / n] : [wide, s.tall, wide], r = { rain: 0, wind: 0, sun: 0 }, near = w.near(b.p, 6), sky = { ...w.sky, windMs: w.sky.windMs * AT_WORK, gustMs: w.sky.gustMs * AT_WORK };
+  for (let k = 0; k < n; k++) { const d = (k - (n - 1) / 2) * s.long / n, f = w.hold.felt([b.p[0] + Math.sin(b.head) * d, b.p[1], b.p[2] + Math.cos(b.head) * d], size, near, w.land, sky); r.rain += f.rain / n; r.wind += f.wind / n; r.sun += f.sun / n; }
   const fifth = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 5) / 5; return { rain: fifth(r.rain), wind: fifth(r.wind), sun: fifth(r.sun) };
 }
 export function weather(w: Core) {

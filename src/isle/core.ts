@@ -77,6 +77,8 @@ export class Core {
   full(ids: Iterable<string>) { const all = new Set<string>(); for (const i of ids) if (this.piece(i)) for (const k of this.structure(i)) all.add(k); return all.size >= STRUCTURE; }
 
   /* ---------- lying about ---------- */
+  /** A hand has been on it: what the scenery had, it has no more. */
+  took(x: Piece) { if (x.from.includes('@')) this.isle.taken[x.from] = 1; }
   /** Whether water carries it there. */
   afloat(x: Piece, pose = x.at.pose) { return floats(x) && this.land.water(pose.p[0], pose.p[2]) > AFLOAT * thick(x); }
   /** Cord that has come loose lies on the ground under the place it was. */

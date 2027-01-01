@@ -52,7 +52,7 @@ const inside = (x: Piece, at: number) => Math.abs(at) <= x.len / 2 - SHORT;
 function split(w: Core, who: ActorId, x: Piece, at: number, end: End, wide: number) {
   const A = x.len / 2, keep = at >= 0 ? 0 : 1, was = { ...x }, pose = x.at.pose, L0 = at + A - wide / 2, L1 = A - at - wide / 2, d = thickAt(x, at), v = [volume(L0, x.d0, d), volume(L1, d, x.d1), wide ? Math.max(volume(wide, d, d), volume(x.len, x.d0, x.d1) * SAW.share) : 0];
   const [m0, m1, chips] = shares(x.mg, v), [w0, w1, wc] = shares(x.water, v), root = x.id.startsWith('n') ? x.from : x.id, id = w.fresh('n'), from = root, half0 = { mg: m0, water: w0, len: mm(L0), d1: fine(d), bend: fine(x.bend * L0 / was.len), ends: [x.ends[0], end] as const }, half1 = { mg: m1, water: w1, len: mm(L1), d0: fine(d), bend: fine(x.bend * L1 / was.len), ends: [end, x.ends[1]] as const };
-  const p0 = at3(on(pose, -A + L0 / 2)), p1 = at3(on(pose, A - L1 / 2)); delete x.cut; delete x.fell;
+  const p0 = at3(on(pose, -A + L0 / 2)), p1 = at3(on(pose, A - L1 / 2)); delete x.cut; delete x.fell; w.took(x);
   const other: Piece = { ...x, ...(keep ? half0 : half1), id, from, made: who, seed: x.seed + 1, at: { on: 'work', pose: { p: keep ? p0 : p1, q: pose.q } } };
   Object.assign(x, keep ? half1 : half0, { made: who }); x.at = { ...x.at, pose: { p: keep ? p1 : p0, q: pose.q } }; w.isle.pieces[id] = other;
   const u = wayOf(pose); for (const j of w.jointsOf(x.id)) { const s = (j.p[0] - pose.p[0]) * u[0] + (j.p[1] - pose.p[1]) * u[1] + (j.p[2] - pose.p[2]) * u[2]; if (j.kind !== 'hand' && (s > at) === (keep === 0)) { if (j.a === x.id) j.a = id; else j.b = id; } }
@@ -136,7 +136,7 @@ function unwind(w: Core, who: ActorId, c: Piece, p: V3) {
 const push: Deed<Of<'push'>> = {
   may(w, who, a) { const b = body(w, who), g = w.get(who, a.id); if ('ok' in g) return g; if (!w.free(b)) return no('hands-full'); const { x } = g; return Math.hypot(a.way[0], a.way[2]) < 1e-6 ? no('no-room') : x.at.on !== 'work' && kg(x) > b.spec.drag && !w.afloat(x) ? no('too-heavy', kg(x) - b.spec.drag) : { ok: true, took: mm(SECONDS.push / b.spec.fine), id: x.id }; },
   done(w, who, a) {
-    const x = w.piece(a.id)!, u = unit([a.way[0], 0, a.way[2]]), l = w.jointsOf(x.id); if (x.at.on === 'work' || l.length) { w.pushed = { id: x.id, way: u, kg: body(w, who).spec.lift }; return; }
+    const x = w.piece(a.id)!, u = unit([a.way[0], 0, a.way[2]]), l = w.jointsOf(x.id); w.took(x); if (x.at.on === 'work' || l.length) { w.pushed = { id: x.id, way: u, kg: body(w, who).spec.lift }; return; }
     const p = add(x.at.pose.p, u, 0.15), v = wayOf(x.at.pose), pose = lying(w.land, x, p[0], p[2], Math.atan2(-v[2], v[0])); if (!w.through(x, pose, w.near(p, half(x) + 0.5, x.id))) layFree(w, x, pose);   // (what lies by itself is shoved a little way)
   },
 };
