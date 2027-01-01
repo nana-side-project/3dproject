@@ -48,7 +48,8 @@ function press(this: J, n: number, t: number, m: number) {
   const a = 1 / this.kt, c = 1 / this.kr, { mu, wide } = this; let N = n; for (const [s, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { N = (n * a + s * mu * t * a + b * wide * m * c) / (a + s * mu * mu * a + b * wide * wide * c); if (N <= 0) continue; if ((t > mu * N + 1e-12) === !!s && (m > wide * N + 1e-15) === !!b) return N; } return Math.max(0, N);
 }
 function jointOf(j: Joint, B: readonly Body[], at: ReadonlyMap<PieceId, number>): J | null {
-  const i = at.get(j.a); if (i === undefined || B[i].held) return null; let k = at.get(j.b) ?? -1; if (k >= 0 && B[k].held) k = -1; if (k === i) return null;
+  const i = at.get(j.a); if (i === undefined || B[i].held || (!at.has(j.b) && j.kind !== 'earth' && j.b !== 'ground' && !j.b.startsWith('fixed:') && !j.b.startsWith('hand:'))) return null;   // (what it lay on is not there any more)
+  let k = at.get(j.b) ?? -1; if (k >= 0 && B[k].held) k = -1; if (k === i) return null;
   const a = B[i].x, other = at.get(j.b), b = other === undefined ? null : B[other].x, n = unit(j.n), base = { id: j.id, i, k, at: j.p, ax: frameOf(n), kind: j.kind, kt: 2e5, kr: 2000, turn: 0, wide: 0, mu: 0, pull: Infinity, side: Infinity, gave: false, parted: false, use: 0, p: new Float64Array(6), rows: [], press };
   if (j.kind === 'tie') return { ...base, turn: LIMITS.tie.turn * j.tight, pull: LIMITS.tie.pull * j.tight, side: LIMITS.tie.pull * j.tight };
   if (j.kind === 'hand') return { ...base, turn: (j.lim ?? 0) * G * LIMITS.hand, pull: (j.lim ?? 0) * G, side: (j.lim ?? 0) * G };

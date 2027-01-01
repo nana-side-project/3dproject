@@ -152,9 +152,10 @@ export function things(x: Piece, pose: Pose, near: readonly Piece[], land: Land,
 /** One way of taking the offer: nearest things first, each kept only if all that came before still touch. */
 function offer(x: Piece, local: readonly Bit[], from: Pose, all: readonly Thing[], first: Thing[] = [], eager = true): { pose: Pose; held: Thing[] } | null {
   const ends = first.length > 0, start = now(local, from), held = [...first]; let pose = first.length ? bring(x, local, from, first, all) : from; if (!pose) return null;
-  const list = all.filter((t) => !held.includes(t)).map((t) => ({ t, g: off(t.rows(start)), some: t.rows(start).length > 0 })).filter((l) => l.some && l.g < (l.t.soft ? l.t.draws : 0.35)).sort((a, b) => (a.g - (eager && a.t.soft ? 0.1 : 0)) - (b.g - (eager && b.t.soft ? 0.1 : 0)) || (a.t.key < b.t.key ? -1 : 1));
-  for (const { t } of list) {
-    const r = t.rows(now(local, pose)), g = off(r); if (!r.length || (r.some((q) => q.g > 0) && g > (held.length >= 2 && !t.soft ? THIRD : t.draws)) || held.length >= 4) continue;
+  // (what bears it from below first; what it would only lean against from the side, or a rod lying alongside, draws it little once something bears it)
+  const list = all.filter((t) => !held.includes(t)).flatMap((t) => { const r = t.rows(start), g = off(r), side = !t.soft && r.length > 0 && Math.abs(r[0].n[1]) < 0.35; return r.length && g < (t.soft ? t.draws : 0.35) ? [{ t, side, by: g - (eager && t.soft ? 0.1 : 0) + (side ? 0.1 : 0) }] : []; }).sort((a, b) => a.by - b.by || (a.t.key < b.t.key ? -1 : 1));
+  for (const { t, side } of list) {
+    const r = t.rows(now(local, pose)), g = off(r); if (!r.length || (r.some((q) => q.g > 0) && g > (!t.soft && (held.length >= 2 || (side && held.length)) ? (side ? 0.01 : THIRD) : t.draws)) || held.length >= 4) continue;
     const next: Pose | null = bring(x, local, pose, [...held, t], all); if (next && (ends || moved(x, from, next) <= AWAY)) { pose = next; held.push(t); }
   }
   return held.length ? { pose, held } : null;
@@ -185,6 +186,7 @@ export function lay(x: Piece, want: Pose, near: readonly Piece[], holes: readonl
   };
   const pit = foot(x, want, holes, land);
   if (pit) { const at = face(x, pit.pose, near), all = things(x, at, near, land, 0.35, pit.hole), got = offer(x, local, at, all, [pit.pin]); if (got) return end(got.pose, [pit.pin, ...all], [pit.pin]); }
+  { const all = things(x, want, near, land), n = now(local, want); if (!all.some((t) => { const r = t.rows(n), g = off(r); return t.soft ? r.length > 0 && g > SKIN && g < t.draws : r.some((q) => q.g < -SKIN * 2); })) { const as = end(want, all); if (as.touches.length > 1) return as; } }   // (it lies well as offered, and no fork is near that would bear it better: so it stays)
   const sunk = [ground(x, 0, land), ground(x, 1, land)], dry = bring(x, local, face(x, want, near), [], sunk); if (!dry) return null;
   let best: { pose: Pose; all: Thing[]; cost: number; good: boolean } | null = null;
   for (const lift of [0, 0.06, 0.12]) {
