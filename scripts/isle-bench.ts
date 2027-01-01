@@ -1,6 +1,7 @@
 // A work bench for the checks of touch and hold: pieces, joints and holes with no world about them. Hands set, press, tie and let go; the hold
 // answers and things fall, as the world does it (world-build.md 5.3), but at once.
 import { hold } from '../src/isle';
+import { lies } from '../src/isle/fall';
 import { pressed, touching } from '../src/isle/touch';
 import type { Hole, Joint, Land, Piece, Pose, Sky, Touch } from '../src/isle/types';
 import { sky } from './isle-kit';
@@ -19,7 +20,7 @@ export function bench(land: Land) {
     /** Who would fall. */
     would(air: Sky = sky()) { return hold.settle(pieces, joints, air).free; },
     /** Hands off: what falls falls, until nothing more does. How many times. */
-    letGo(air: Sky = sky()) { const gone: string[][] = []; for (let i = 0; i < 12; i++) { const s = hold.settle(pieces, joints, air); joints = joints.filter((j) => !s.parted.includes(j.id)); if (!s.free.length) return gone; gone.push(s.free); const free = pieces.filter((p) => s.free.includes(p.id)), to = hold.fall(free, pieces.filter((p) => !free.includes(p)), land); joints = joints.filter((j) => !s.free.includes(j.a) && !s.free.includes(j.b)); for (const x of free) x.at = { on: 'work', pose: to[x.id].pose }; for (const x of free) for (const t of hold.lay(x, x.at.pose, pieces.filter((p) => p !== x), [], land)?.touches ?? []) joints.push(join(x, t)); } gone.push(['again and again']); return gone; },
+    letGo(air: Sky = sky()) { const gone: string[][] = []; for (let i = 0; i < 12; i++) { const s = hold.settle(pieces, joints, air); joints = joints.filter((j) => !s.parted.includes(j.id)); if (!s.free.length) return gone; gone.push(s.free); const free = pieces.filter((p) => s.free.includes(p.id)), to = hold.fall(free, pieces.filter((p) => !free.includes(p)), land); joints = joints.filter((j) => !s.free.includes(j.a) && !s.free.includes(j.b)); for (const x of free) x.at = { on: lies(x, land, to[x.id].pose) ? 'ground' : 'work', pose: to[x.id].pose }; for (const x of free) if (x.at.on !== 'ground') for (const t of hold.lay(x, x.at.pose, pieces.filter((p) => p !== x), [], land)?.touches ?? []) joints.push(join(x, t)); } gone.push(['again and again']); return gone; },
     /** The least gust at the work it does not stand, m/s, from one side (60: none under that). */
     gust(from: number, hit = (free: string[]) => free.length > 0) { let lo = 0, hi = 60; if (hit(b.would(sky(0, from)))) return 0; if (!hit(b.would(sky(60, from)))) return 60; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (hit(b.would(sky(m, from)))) hi = m; else lo = m; } return hi; },
   };

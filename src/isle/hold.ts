@@ -29,7 +29,7 @@ function bare(pieces: readonly Piece[]): Map<PieceId, number> {
 }
 function bodyOf(x: Piece, wind: number, to: V3, bareShare: number): Body {
   const { p, q } = x.at.pose, w = kg(x) * G, u = wayOf(x.at.pose), press = 0.6 * wind * wind; let load: V3 = [0, -w, 0], t: V3 = [0, 0, 0];
-  if (isRod(x)) { const across = size(cross(u, to)); load = add(load, mul(to, press * 1.1 * (x.d0 + x.d1) / 2 * x.len * across)); }
+  if (isRod(x)) { const across = size(cross(u, to)); load = add(load, mul(to, bareShare * press * 1.1 * (x.d0 + x.d1) / 2 * x.len * across)); }
   else if (x.shape === 'bundle') { const n = turn(q, UP), c = dot(n, to), cp = c < 0 ? 0.8 * Math.max(0.3, -c) : -0.9 * Math.max(0.3, c); load = add(load, mul(n, -press * cp * x.len * x.d0 * bareShare)); }   // (pushed where it faces the wind, drawn up where it turns away)
   else if (x.shape !== 'cord') { const [a, b, c] = box(x); load = add(load, mul(to, press * b * Math.max(a, c))); }
   if (isRod(x) && x.d0 !== x.d1) { const s = x.len * (x.d1 - x.d0) / (x.d0 + x.d1) / 6; t = cross(mul(u, s), load); }   // (heavier at its thick end)
@@ -65,6 +65,12 @@ function jointOf(j: Joint, B: readonly Body[], at: ReadonlyMap<PieceId, number>)
 /** Pieces that lie on the ground and say nothing of it: held up by it near each end. */
 function lying(x: Piece): Joint[] { const u = wayOf(x.at.pose); return (isRod(x) ? [-0.45, 0.45] : [-0.3, 0.3]).map((s, i) => ({ id: `~${x.id}${i}`, kind: 'rest', a: x.id, b: 'ground', p: add(along(x.at.pose.p, u, s * x.len), [0, -bears(x, 0), 0]), n: UP, tight: 1 })); }
 
+/** What lies low, out of the wind: what the ground bears at two places or flat, and leaves that lie on nothing else. */
+function low(pieces: readonly Piece[], joints: readonly Joint[]): Set<PieceId> {
+  const out = new Set<PieceId>(), on = new Map<PieceId, Joint[]>(); for (const j of joints) on.set(j.a, [...(on.get(j.a) ?? []), j]);
+  for (const x of pieces) { const l = on.get(x.id); if (!l ? x.at.on === 'ground' : l.filter((j) => j.b === 'ground' && j.kind === 'rest').length > (isRod(x) ? 1 : 2)) out.add(x.id); }
+  for (let more = true; more;) { more = false; for (const x of pieces) { const l = on.get(x.id); if (x.shape === 'bundle' && !out.has(x.id) && l?.every((j) => j.b === 'ground' || out.has(j.b))) { out.add(x.id); more = true; } } } return out;
+}
 /** One lot of joined pieces, solved. */
 class Lot {
   n: number; first: Int32Array; K: Float64Array[] = []; x: Float64Array; was: Float64Array; private left: Float64Array; private u = new Float64Array(6); private f = new Float64Array(6); private t = new Float64Array(6);
@@ -131,8 +137,8 @@ function lots(n: number, js: readonly J[]): number[][] {
 const SIDES: V3[] = [[0, 0, 0], ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): V3 => [Math.cos(k * Math.PI / 4), 0, Math.sin(k * Math.PI / 4)])];
 
 function settle(pieces: readonly Piece[], joints: readonly Joint[], load: Sky): ReturnType<Hold['settle']> {
-  const wind = Math.max(CALM, load.gustMs), to: V3 = [-Math.sin(load.from), 0, -Math.cos(load.from)], open = bare(pieces), use: Record<JointId, number> = {}, gave = new Set<JointId>(), parted = new Set<JointId>(), free = new Set<PieceId>(); for (const j of joints) use[j.id] = 0;
-  const said = new Set(joints.map((j) => j.a)), all = [...pieces].sort((a, b) => (a.id < b.id ? -1 : 1)).map((x) => bodyOf(x, wind, to, open.get(x.id) ?? 1)), held = [...joints, ...pieces.filter((x) => x.at.on === 'ground' && !said.has(x.id)).flatMap(lying)].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const wind = Math.max(CALM, load.gustMs), to: V3 = [-Math.sin(load.from), 0, -Math.cos(load.from)], open = bare(pieces), down = low(pieces, joints), use: Record<JointId, number> = {}, gave = new Set<JointId>(), parted = new Set<JointId>(), free = new Set<PieceId>(); for (const j of joints) use[j.id] = 0;
+  const said = new Set(joints.map((j) => j.a)), all = [...pieces].sort((a, b) => (a.id < b.id ? -1 : 1)).map((x) => bodyOf(x, wind, to, down.has(x.id) ? 0 : open.get(x.id) ?? 1)), held = [...joints, ...pieces.filter((x) => x.at.on === 'ground' && !said.has(x.id)).flatMap(lying)].sort((a, b) => (a.id < b.id ? -1 : 1));
   for (let again = true, guard = 0; again && guard <= pieces.length; guard++) {
     again = false; const B = all.filter((b) => !free.has(b.x.id)), at = new Map(B.map((b, i) => [b.x.id, i])), js = held.filter((j) => !parted.has(j.id) && !free.has(j.b)).map((j) => jointOf(j, B, at)).filter((j): j is J => !!j);
     for (const lot of lots(B.length, js)) {
