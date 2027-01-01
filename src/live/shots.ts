@@ -50,6 +50,7 @@ export interface Stand {
   /** Where in the picture that lies: −1..1 to the right, −1..1 up. */ at?: [number, number];
   /** 0..1 and over; under GOOD it is none. */ score: number;
   /** Whether it is still good (asked twice a second, on the air and off). */ ok(): boolean;
+  /** Whether it is over at once (on the air, asked as often): it has come too near. */ done?(): boolean;
   /** Going along with `who`: the picture is cam2.ts's own for it (on land, under the water, afloat, at the fire). */ rig?: true;
   /** One that goes along with a body on its way: where the lens is now (each frame, held or on the air, before `aim`). */ move?(dt: number): V;
 }
