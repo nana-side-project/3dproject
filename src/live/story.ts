@@ -191,8 +191,8 @@ export function makeStory(ctx: StoryCtx) {
       // (somewhere on its way: it comes into the picture, and goes out of it)
       passes: q.mid && k && !k.arrived && q.phase === 'go' && !r.wet ? { ...base, id: id('passes') + `#${q.mid.n}`, size: 'place', ahead: { x: q.mid.x, z: q.mid.z, head: null, kind: 'walk' }, min: 6, max: 40, until: 'leave' } as Shot : null,
       arrives: ahead && q.deed ? { ...base, id: id('arrives') + spot(q), size: 'figure', ahead, min: 5, max: Math.max(40, Math.min(END_S, q.due + 12)), until: 'outcome' } as Shot : null,
-      // (what it goes to; what it has come of)
-      target: p && !r.talk && (q.deed || after(q)) ? { ...base, id: id('target') + spot(q), size: 'seen', about: after(q) && (k?.data?.of || (k?.kind === 'review' && k.data)) ? { x: k.data.x, y: k.data.y, z: k.data.z } : { x: p.x, y: p.y + 0.2, z: p.z }, min: 4, max: 8, until: 'time' } as Shot : null,
+      // (what it goes to; what it has come of. What was found is picked up: nothing of it lies there)
+      target: p && !r.talk && (q.deed || after(q)) && !(after(q) && q.id.startsWith('find:')) ? { ...base, id: id('target') + spot(q), size: 'seen', about: after(q) && (k?.data?.of || (k?.kind === 'review' && k.data)) ? { x: k.data.x, y: k.data.y, z: k.data.z } : { x: p.x, y: p.y + 0.2, z: p.z }, min: 4, max: 8, until: 'time' } as Shot : null,
       peer: o ? { who: o.id, id: id(`peer:${o.id}`), size: 'face', min: 4, max: 9, until: 'time' } as Shot : null,
       sees: g ? { ...base, id: id(`sees#${g.n}`), size: 'seen', about: g.at, min: rest ? 6 : 4, max: rest ? 22 * slow : 8, until: 'time' } as Shot : null,
       face: { ...base, id: id('face'), size: 'face', min: rest ? 6 : 4, max: rest ? 20 * slow : 12, until: 'gaze' } as Shot,
@@ -272,7 +272,7 @@ export function makeStory(ctx: StoryCtx) {
     // (the face is kept for the answer from some while before it. The whole of it, its hands, its face, what it has under them; each the one not seen the longest, and the whole from another side when it comes round to it)
     const turned = moved(r), ago = (n: View) => q.ago[n] ?? -1, turns = (l: View[]) => l.filter((n) => n !== 'face' || L > 14).sort((a, b) => ago(a) - ago(b)); if (turned && age >= 4 && L > 12 && (S!.size === 'figure' || S!.size === 'face') && go(['sees'], 'its gaze')) return;
     const most = S!.size === 'figure' || S!.size === 'place' ? (v.hands && ago('hands') < 0 && lens.answer(v.hands.id).state === 'good' ? 5 : q.had.has('hands') && age < WORK_S ? WORK_S : 8) : S!.size === 'hands' ? S!.max - 3 : S!.size === 'face' ? 6 : 4; if (age < most && L > 11) return;
-    if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? [L > 11 && 'hands', L > 10 && keys[keys.length - 2] !== `seen ${r.id}` && 'target', L > 8 && age >= WORK_S - 1 && 'face'].filter(Boolean) as View[] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
+    if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? [L > 13 && 'hands', L > 10 && keys[keys.length - 2] !== `seen ${r.id}` && 'target', L > 8 && age >= WORK_S - 1 && 'face'].filter(Boolean) as View[] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
     if (S!.size === 'hands') { go(turns(['face', 'goes']), 'at it'); return; } if (S!.size === 'face') { go(turns(['hands', 'target', 'goes']), 'at it'); return; }
     if (S!.size === 'seen') { go(turns(['hands', 'goes', 'arrives']), 'at it'); return; }
     if (v.hands && age < WORK_S + 3 && turns(['hands', 'face'])[0] === 'hands' && lens.answer(v.hands.id).state === 'looking') return; go(turns(['hands', 'face', 'target']), 'at it');   // (hands move: they take a few seconds to find a place for)
