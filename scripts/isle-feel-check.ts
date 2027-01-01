@@ -10,7 +10,7 @@ import { anyAct, between, check, end, endOf, flat, rod, sky, turn, wander } from
 
 const ONLY = new Set(['ok', 'took', 'id', 'why', 'by', 'pose', 'touches']), tells = new Set<string>(), land = flat();
 let differs = '', sets = 0, n = 0;
-for (let s = 1; s <= 8; s++) {
+for (let s = 1; s <= 10; s++) {
   const R = mulberry32(50 + s), w = makeWorld(land, hold, { seed: s, opening: opening(land, 0, 0) }), d = w.enter('a', BODIES.newcomer, [0, 0, 0]);
   for (let k = 0; k < 2500; k++) {
     const a: Act = anyAct(d, R), f = d.feel(a), before = d.view(), r = d.ask(a); n++;
