@@ -11,7 +11,7 @@ import { lay } from './touch';
 import type { Hold, Joint, JointId, Piece, PieceId, Sky, V3 } from './types';
 import { add, along, clamp, cross, dot, mul, size, sub, turn, unit, UP } from './vec';
 
-const G = 9.81, LEAN = 0.05, CALM = 2, ROUNDS = 400, LEFT = 0.015, FAR = 20, SEEN = 40;   // LEFT: what may stay unborne, of a piece's own weight
+const G = 9.81, LEAN = 0.05, CALM = 2, ROUNDS = 250, LEFT = 0.015, FAR = 20, SEEN = 40;   // LEFT: what may stay unborne, of a piece's own weight
 /** Starting numbers, all of them guesses but the earth (Broms). N, N m. */
 export const LIMITS = { sand: 0.5, wood: 0.35, leaves: 1.2, fork: { turn: 3, up: 60, side: 2000 }, tie: { turn: 20, pull: 1500 }, hand: 0.2, earth: 0.5 * 16000 * 3.4, rawEnd: 0.3 } as const;
 /** The record's hour as it is felt at the work, near the ground: gusts x 0.6, assumed (science has not said). Once, before settle and felt. */
@@ -60,7 +60,7 @@ function jointOf(j: Joint, B: readonly Body[], at: ReadonlyMap<PieceId, number>)
     const deep = j.deep ?? 0, s = dot(sub(j.p, B[i].c), wayOf(B[i].x.at.pose)), m = LIMITS.earth * 2 * (isRod(a) ? bears(a, s) : 0.05) * deep ** 3 * j.tight; return { ...base, at: along(j.p, n, -deep), turn: m, pull: 100 * deep / 0.35 * j.tight, side: 5000, kr: Math.max(20, m / 0.03) };
   }
   const leaf = a.shape === 'bundle' || b?.shape === 'bundle', ground = k < 0 && !at.has(j.b) && !j.b.startsWith('fixed:'), limp = (w: number) => (leaf ? Math.max(w, 0.1) : w);   // (leaves are limp: they hang over what they lie on. Earth that was not trodden in is a foot on the sand with walls about it: it cannot slide, it can topple)
-  return { ...base, kr: 20, wide: j.kind === 'earth' ? broad(a, j.p, n) : limp(Math.min(broad(a, j.p, n), b ? broad(b, j.p, n) : Infinity)), mu: j.kind === 'earth' ? 99 : leaf && !ground ? LIMITS.leaves : ground ? LIMITS.sand : LIMITS.wood };
+  const wide = j.kind === 'earth' ? broad(a, j.p, n) : limp(Math.min(broad(a, j.p, n), b ? broad(b, j.p, n) : Infinity)); return { ...base, kr: Math.max(20, 2e5 * wide * wide), wide, mu: j.kind === 'earth' ? 99 : leaf && !ground ? LIMITS.leaves : ground ? LIMITS.sand : LIMITS.wood };
 }
 /** Pieces that lie on the ground and say nothing of it: held up by it near each end. */
 function lying(x: Piece): Joint[] { const u = wayOf(x.at.pose); return (isRod(x) ? [-0.45, 0.45] : [-0.3, 0.3]).map((s, i) => ({ id: `~${x.id}${i}`, kind: 'rest', a: x.id, b: 'ground', p: add(along(x.at.pose.p, u, s * x.len), [0, -bears(x, 0), 0]), n: UP, tight: 1 })); }
@@ -108,7 +108,7 @@ class Lot {
 /** Guesses from the last rounds where the handing on is going, and goes there at once (Anderson's way); on its own it would need hundreds of rounds. */
 class Leap {
   private P: Float64Array[] = []; private R: Float64Array[] = []; private D: number[][] = []; private p0: Float64Array | null = null; private r0: Float64Array | null = null; private best = Infinity; private root: Float64Array;
-  constructor(readonly js: readonly J[], readonly deep = 8) { this.root = new Float64Array(js.length * 6); js.forEach((j, i) => { for (let q = 0; q < 6; q++) this.root[i * 6 + q] = Math.sqrt(j.rows[q].k); }); }
+  constructor(readonly js: readonly J[], private deep = 5) { this.root = new Float64Array(js.length * 6); js.forEach((j, i) => { for (let q = 0; q < 6; q++) this.root[i * 6 + q] = Math.sqrt(j.rows[q].k); }); }
   /** was: p before the last cut; left: what stayed unborne then. Sets the joints' p for the next round. */
   next(was: Float64Array, left: number) {
     const { js, P, R, D, root } = this, n = root.length, r = new Float64Array(n), by = (a: Float64Array, b: Float64Array) => { let s = 0; for (let i = 0; i < n; i++) s += a[i] * b[i]; return s; }; for (let i = 0, a = 0; i < js.length; i++) { const p = js[i].p; for (let q = 0; q < 6; q++, a++) r[a] = (p[q] - was[a]) * root[a]; }
@@ -141,7 +141,8 @@ function settle(pieces: readonly Piece[], joints: readonly Joint[], load: Sky): 
       const L = new Lot(lot.map((v) => B[v]), mine); let falls: number[] = [], worst = 0; const g = new Set<JointId>(), pt = new Set<JointId>(); L.factor(); let keep = mine.map(() => new Float64Array(6));
       // (first upright under its load, then from there a little to each side; down already without: no need to ask the sides)
       for (const side of SIDES) {
-        mine.forEach((j, i) => j.p.set(keep[i])); let left = 1, r = 0; const leap = new Leap(mine); for (; r < ROUNDS; r++) { const was = new Float64Array(mine.length * 6); mine.forEach((j, i) => was.set(j.p, i * 6)); L.solve(side); left = L.cut(); if (left < LEFT || L.far() > FAR) break; if (r < ROUNDS - 3) leap.next(was, left); }
+        mine.forEach((j, i) => j.p.set(keep[i])); let left = 1; const go = (deep: number) => { const leap = new Leap(mine, deep); for (let r = 0; r < ROUNDS; r++) { const was = new Float64Array(mine.length * 6); mine.forEach((j, i) => was.set(j.p, i * 6)); L.solve(side); left = L.cut(); if (left < LEFT || L.far() > FAR) return; leap.next(was, left); } };
+        go(5); if (left >= LEFT) { mine.forEach((j, i) => j.p.set(keep[i])); go(3); }   // (a leap may miss: what seems to fall is asked once more, with shorter ones)
         if (left >= LEFT && left > worst) { worst = left; const wild = L.far() > FAR, n = wild ? SEEN * 5 : SEEN * 2; if (wild) mine.forEach((j, i) => j.p.set(keep[i])); for (let k = 0; k < n; k++) { if (k === n - SEEN) L.was.set(L.x); L.solve(side); L.cut(); } const w = L.ways(), most = Math.max(...w); falls = lot.filter((_, i) => w[i] > most * 0.25);   // (without leaps, what goes on moving is what falls)
           pt.clear(); for (const j of mine) if (j.parted) pt.add(j.id); }
         if (side === SIDES[0]) keep = mine.map((j) => j.p.slice());
