@@ -36,3 +36,18 @@ export function makeAsker(o: AskerFrom) {
   };
 }
 export type Asker = ReturnType<typeof makeAsker>;
+
+/** The same, sat on the page's host as it offers itself (src/play/host.ts): the one who moves the body, with what the camera and the drawing want to
+ *  know of it (sight). The host calls step() once a step of the isle and frame() once a frame, when its camera is set. */
+export interface Seat { world: World; door: Door; ray(nx: number, ny: number): { from: V3; way: V3 }; call(k: Weather | null): void; on: boolean }
+export function makeRider(host: Seat, canvas: HTMLCanvasElement, who: Who) {
+  const ray = (x: number, y: number): Ray => { const r = host.ray(x, y); return { eye: r.from, way: r.way }; };
+  // (where a place is on the screen, worked out of three rays of the camera, so that the host need give nothing more)
+  const project = (p: V3) => {
+    const o = ray(0, 0), X = ray(1, 0).way, Y = ray(0, 1).way, d = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], l = Math.hypot(...o.way), f: V3 = [o.way[0] / l, o.way[1] / l, o.way[2] / l];
+    const side = (w: V3): V3 => { const k = d(w, f); return [w[0] / k - f[0], w[1] / k - f[1], w[2] / k - f[2]]; }, x = side(X), y = side(Y), q: V3 = [p[0] - o.eye[0], p[1] - o.eye[1], p[2] - o.eye[2]], z = d(q, f), r = canvas.getBoundingClientRect();
+    return z < 0.05 ? null : { x: r.left + (d(q, x) / z / d(x, x) + 1) / 2 * r.width, y: r.top + (1 - d(q, y) / z / d(y, y)) / 2 * r.height, front: true };
+  };
+  const me = makeAsker({ canvas, door: host.door, world: host.world, who, ray, project, sky: (k) => host.call(k), into: (on) => { host.on = on; } });
+  return Object.assign(me, { get sight() { const s = me.show; return { yaw: me.yaw, pitch: me.pitch, aim: s.offer, at: s.aim?.id ?? null }; } });
+}
