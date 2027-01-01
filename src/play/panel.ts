@@ -23,7 +23,7 @@ const CSS = `
 .pl-works button{min-height:40px;padding:2px 12px}.pl-works button.no{opacity:.62}
 .pl-do{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:200px;text-align:center}.pl-do i{display:block;height:4px;border-radius:2px;background:rgba(255,253,242,.28)}.pl-do i b{display:block;height:100%;border-radius:2px;background:#fffdf2}
 .pl-word{position:absolute;left:0;top:0;padding:2px 10px;border-radius:8px;background:rgba(5,29,37,.72);white-space:nowrap}
-.pl-keys{position:absolute;left:16px;bottom:16px;font-size:12.5px;line-height:1.95}.pl-keys p{margin:0}
+.pl-keys{position:absolute;left:16px;bottom:16px;font-size:12.5px;line-height:1.95;padding:6px 12px;border-radius:10px;background:rgba(18,32,38,.42)}.pl-keys p{margin:0}
 .pl-top{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px}.pl-say{position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:min(560px,92vw);text-align:center;padding:6px 14px;border-radius:10px;background:rgba(5,29,37,.66)}
 .pl-touch{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(72px,auto));gap:8px}.pl-touch .wide{grid-column:1/3;min-height:58px}
 .pl-stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid rgba(243,247,239,.5);background:rgba(5,29,37,.25)}.pl-stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(243,247,239,.6)}
