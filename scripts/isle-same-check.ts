@@ -20,7 +20,7 @@ for (const at of [1, 137, 1000, 2503, N - 1]) {
 }
 check('saved and opened in the middle: the same end', !cut, cut);
 { // in the middle of a tie
-  const lay = (id: string, a: V3, b: V3) => rod(id, a, b, 0.05, { at: { on: 'ground', pose: between(a, b) } }), cord = rod('cord', [0.3, 0, 0.3], [0.31, 0, 0.3], 0.006, { stuff: 'cord', shape: 'cord', len: 12 }), o = { seed: 1, opening: [lay('p', [-0.5, 0.025, 0.4], [0.5, 0.025, 0.4]), lay('q', [0, 0.1, 0.3], [0, 0.025, 1.3]), cord] };
+  const lay = (id: string, a: V3, b: V3) => rod(id, a, b, 0.05, { at: { on: 'ground', pose: between(a, b) } }), cord = rod('cord', [0.3, 0, 0.3], [0.31, 0, 0.3], 0.006, { stuff: 'cord', shape: 'cord', len: 12 }), o = { seed: 1, opening: [lay('p', [-0.5, 0.025, 0.4], [0.5, 0.025, 0.4]), lay('q', [0, 0.081, 0.3], [0, 0.025, 1.3]), cord] };
   const w = makeWorld(land, hold, o), d = w.enter('one', BODIES.newcomer, [0, 0, 0]), r = d.ask({ do: 'tie', a: 'p', b: 'q' }); check('a tie is begun', r.ok, r.ok ? '' : r.why);
   const on = (v: typeof w, e: typeof d, n: number) => { for (let t = 0; t < n; t++) { e.drive({ go: 0, pace: 0, keep: true }); v.step(calm); } };
   if (r.ok) { on(w, d, 100); const v = makeWorld(land, hold, w.save()); on(w, d, 400); on(v, v.enter('one', BODIES.newcomer, [0, 0, 0]), 400); check('saved and opened in the middle of a tie: the same end, and it is tied', v.save() === w.save() && Object.values(w.isle.joints).some((j) => j.kind === 'tie' && j.tight === 1)); }

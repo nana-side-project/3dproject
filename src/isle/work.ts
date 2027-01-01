@@ -101,7 +101,7 @@ const tieOf = (w: Core, a: string, b: string) => w.jointsOf(a).find((j) => j.kin
 /** Where the two truly meet, or are a cord's thickness or two apart. */
 const cross = (a: Piece, b: Piece): { p: V3; n: V3 } | null => { const t = touching(a, b, TIE.gap); if (t) return t; const c = between(a, b); return c.gap < 0 ? { p: c.b, n: c.n } : null; };
 const tie: Deed<Of<'tie'>> = {
-  stands: (w, a) => !!tieOf(w, a.a, a.b),
+  making: (w, a) => tieOf(w, a.a, a.b),
   may(w, who, a) {
     const b = body(w, who), g = w.piece(a.a), h = w.piece(a.b); if (!g || !h) return no('gone'); const x = w.held(b); if (x && x.at.on !== 'set' && x.shape !== 'cord') return no('hands-full');
     if (g === h || !half(g) || !half(h)) return no('touches-nothing'); if (g.at.on === 'held' || h.at.on === 'held') return no((g.at.on === 'held' ? g : h).at.by === who ? 'hands-full' : 'others-hand');

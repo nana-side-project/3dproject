@@ -35,15 +35,19 @@ function pace(w: Core, b: BodyState) {
 }
 export function walk(w: Core, b: BodyState, d: Drive) {
   const s = b.spec, x = w.held(b), set = x?.at.on === 'set', v = pace(w, b) * d.pace * DT; b.head = d.go;
-  let nx = b.p[0] + Math.sin(d.go) * v, nz = b.p[2] + Math.cos(d.go) * v, y = feet(w, b, nx, nz), hit: Hit | null = null; if (y === null) return settle();
-  for (let k = 0; k < 5; k++) { hit = inside(w, b, nx, nz, y); if (!hit) break; if (k === 4) break; const l = Math.hypot(nx - hit.x, nz - hit.z); if (l < 1e-6) break; nx += (nx - hit.x) / l * (hit.over + 1e-4); nz += (nz - hit.z) / l * (hit.over + 1e-4); y = feet(w, b, nx, nz); if (y === null) return settle(); }
-  // (shut in, or something has come to lie where it stands: it may go wherever that is less so)
-  if (hit) { const was = inside(w, b, b.p[0], b.p[2], b.p[1]); if (!was || hit.over >= was.over) return settle(); }
-  if (Math.hypot(nx - b.p[0], nz - b.p[2]) > 3 * v + 0.02 || (y - b.p[1] > s.step && !swims(w, b))) return settle();
+  let nx = b.p[0] + Math.sin(d.go) * v, nz = b.p[2] + Math.cos(d.go) * v, y = feet(w, b, nx, nz), hit: Hit | null = null; if (y === null) return stay();
+  const in0 = inside(w, b, b.p[0], b.p[2], b.p[1]); if (in0) {
+    // (something was set or has come to lie where it stands: it may go wherever that is less so, and if its way is no such way it is eased out)
+    hit = inside(w, b, nx, nz, y); if (hit && hit.over >= in0.over) { const l = Math.hypot(b.p[0] - in0.x, b.p[2] - in0.z), a = l < 1e-3 ? d.go : Math.atan2(b.p[0] - in0.x, b.p[2] - in0.z); nx = b.p[0] + Math.sin(a) * v; nz = b.p[2] + Math.cos(a) * v; y = feet(w, b, nx, nz); if (y === null) return stay(); hit = inside(w, b, nx, nz, y); if (hit && hit.over >= in0.over) return stay(); }
+  } else {
+    for (let k = 0; k < 5; k++) { hit = inside(w, b, nx, nz, y); if (!hit || k === 4) break; const l = Math.hypot(nx - hit.x, nz - hit.z); if (l < 1e-6) break; nx += (nx - hit.x) / l * (hit.over + 1e-4); nz += (nz - hit.z) / l * (hit.over + 1e-4); y = feet(w, b, nx, nz); if (y === null) return stay(); }
+    if (hit) return stay();
+  }
+  if (Math.hypot(nx - b.p[0], nz - b.p[2]) > 3 * v + 0.02 || (y - b.p[1] > s.step && !swims(w, b))) return stay();
   const was = b.p; b.p = [fine(nx), Math.round(y * 1000) / 1000, fine(nz)];
   if (set && w.farOf(b, x!) > Math.max(0, w.farOf({ ...b, p: was }, x!))) { b.p = was; return; }   // (a hand is on it: no farther than the arm)
   if (b.drags && x) { const p = trail(w, b, x, gripOf({ ...b, p: was }, x)); if (!p || (kg(x) > s.drag && !w.afloat(x, p))) { b.p = was; return; } x.at.pose = p; } else if (x && !set) carry(b, x);
-  function settle() { if (x && !set && !b.drags) carry(b, x); }
+  function stay() { if (x && !set && !b.drags) carry(b, x); }
 }
 /** Something has come down on it: it is set to the nearest free place. One who lies stays where it lies. */
 export function clear(w: Core, b: BodyState) {
