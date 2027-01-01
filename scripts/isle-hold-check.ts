@@ -1,5 +1,6 @@
 // What holds and what falls: pieces and joints in, numbers out (world-build.md 5.3). Known cases, each from a sum made before (craft-trial/hold.mjs,
 // judge-trial/frame.mjs, check-trial/lean.mjs); how they should order; and that neither the numbering nor the place on the island matters.
+import { readFileSync } from 'node:fs';
 import { hold } from '../src/isle';
 import type { Joint, Piece } from '../src/isle/types';
 import { into, leanTo, bench } from './isle-bench';
@@ -48,4 +49,7 @@ for (const [what, o, w] of [['leaves off a steep roof', { press: true, h: 0.95, 
   check(`${what}: it falls, and comes to rest in a few goes`, t.length > 0 && t.length < 7 && t[t.length - 1][0] !== 'again and again' && !l.b.would(sky(w, -Math.PI / 2)).length, t.map((g) => g.length).join(', then ')); check('   nothing is lost and no stick lies in another', l.b.pieces.length === n && deep.by < 0.015, `${(deep.by * 100).toFixed(1)} cm ${deep.who}`);
 }
 { const land = flat(), log = rod('log', [-1, 0.06, 0], [1, 0.06, 0], 0.12, { at: { on: 'ground', pose: between([-1, 0.06, 0], [1, 0.06, 0]) } }), b = bench(land); b.pieces.push(log); const x = rod('x', [0, 0, 0], [1, 0, 0], 0.05); b.set(x, between([0, 0.14, -0.5], [0, 0.14, 0.5])); b.letGo(); const on = x.at.pose, got = slump([{ ...x, at: { on: 'ground', pose: on } }], [], land).x; check('the log under a stick is taken: the stick comes down', !!got && got.pose.p[1] < on.p[1] && Math.abs(got.pose.p[1] - 0.025) < 0.02, got ? `${on.p[1]} to ${got.pose.p[1]}` : 'it stays in the air'); }
+/* leaves that slide off take nothing with them that stands: a lean-to as it was once built by hand, a bundle on it that lies on the edge of one rib (it once brought all down, in some winds, with no joint giving way) */
+{ const f = JSON.parse(readFileSync(new URL('./fixtures/isle/leaf-slides.json', import.meta.url), 'utf8')) as { pieces: Piece[]; joints: Joint[] }, went = new Set<string>(); for (const v of [1, 2, 3, 4, 5]) for (const a of DIRS) for (const id of hold.settle(f.pieces, f.joints, sky(v, a)).free) went.add(id);
+  check('a bundle that slides off a rib brings down no stick, in 1 to 5 m/s from eight sides', went.has('p76') && f.pieces.every((x) => x.shape === 'bundle' || !went.has(x.id)), [...went].join(', ')); }
 end();

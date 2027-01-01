@@ -3,7 +3,7 @@
 import type { Pose, SeenPiece, V3, View } from '../isle/types';
 import { between, endOf, forkEnd, gapXZ, isFork, turned, wayOf } from './hand';
 
-export interface Hit { p: V3; id: string | null; /** how far along the piece from its middle, m */ x: number; /** the end it is near, if it is */ end: 0 | 1 | null }
+export interface Hit { p: V3; id: string | null; /** how far along the piece from its middle, m */ x: number; /** the end it is near, if it is */ end: 0 | 1 | null; /** leaves between it and what is laid there, m */ over?: number }
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], at = (p: V3, u: V3, t: number): V3 => [p[0] + u[0] * t, p[1] + u[1] * t, p[2] + u[2] * t], len = (a: V3) => Math.hypot(...a);
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const thick = (x: SeenPiece) => (x.shape === 'rod' || x.shape === 'cord' ? Math.max(x.d0, x.d1) : x.d1), FAR = 12;
@@ -24,6 +24,20 @@ export function look(v: View, eye: V3, way: V3, not: string | null): Hit | null 
   if (best) { const { x, s } = best, e = x.len / 2 - Math.abs(s) < Math.min(0.2, x.len / 4) ? (s > 0 ? 1 : 0) : null; return { p: at(x.at.pose.p, wayOf(x.at.pose.q), s), id: x.id, x: s, end: e }; }
   return g === null ? null : { p: at(eye, u, g), id: null, x: 0, end: null };
 }
+/** Leaves in the hand are wide: pointed between two leaning sticks, or at leaves that lie on them, they go there, over the nearest stick's slope, as far aside of it as one points. Nothing is moved to where it
+ *  would hold better: laid over one stick alone they lie on one, and slide. */
+export function over(v: View, x: SeenPiece, eye: V3, way: V3, hit: Hit | null): Hit | null {
+  const on = hit?.id ? v.pieces.find((p) => p.id === hit.id) : null; if (x.shape !== 'bundle' || on?.at.on === 'ground') return hit;
+  const u = unit(way), most = hit ? dot(sub(hit.p, eye), u) + 0.4 : FAR; let best: Hit | null = null, near = x.len / 2;
+  for (const y of v.pieces) {
+    if (!leans(y) || y.at.on !== 'work' && y.at.on !== 'set') continue;
+    const w = wayOf(y.at.pose.q), side = unit(cross([0, 1, 0], w)), n = cross(w, side), d = dot(u, n); if (Math.abs(d) < 0.1) continue;
+    const t = dot(sub(y.at.pose.p, eye), n) / d, p = at(eye, u, t), s = dot(sub(p, y.at.pose.p), w), off = Math.abs(dot(sub(p, y.at.pose.p), side)); if (t <= 0 || t > most || Math.abs(s) > y.len / 2 || off >= near) continue;
+    near = off; best = { p, id: y.id, x: s, end: null, over: on?.shape === 'bundle' ? on.d1 : 0 };
+  }
+  return best ?? hit;
+}
+const leans = (y: SeenPiece) => { const u = Math.abs(wayOf(y.at.pose.q)[1]); return y.shape === 'rod' && u > 0.15 && u < 0.95; };
 /** A place on the ground farther off than the hand reaches, brought in to where it does. */
 export function within(v: View, p: V3): V3 { const m = v.me, most = m.spec.r + m.spec.out - 0.04, d = gapXZ(p, m.p); if (d <= most) return p; const x = m.p[0] + (p[0] - m.p[0]) * most / d, z = m.p[2] + (p[2] - m.p[2]) * most / d; return [x, v.ground(x, z).h, z]; }
 
@@ -70,5 +84,5 @@ function cross2(a: V3, h: number, y: SeenPiece, half: number): V3 | null {
 function flat(v: View, x: SeenPiece, hit: Hit, on: SeenPiece | null, h: number, tilt: number): Pose {
   const w = on && on.shape === 'rod' ? wayOf(on.at.pose.q) : null, lean = w && Math.hypot(w[0], w[2]) > 0.3 ? (w[1] < 0 ? [-w[0], -w[1], -w[2]] as V3 : w) : null;
   const slope = lean && Math.abs(lean[1]) > 0.15 ? lean : unit([Math.sin(h), Math.tan(Math.min(1.3, tilt)), Math.cos(h)]), side = unit(cross([0, 1, 0], slope)), up = cross(slope, side);
-  const lift = (on ? thick(on) / 2 : 0) + x.d1 / 2, p = on ? hit.p : [hit.p[0], v.ground(hit.p[0], hit.p[2]).h, hit.p[2]] as V3; return { p: at(p, up, lift), q: turned(side, up, slope) };
+  const lift = (on ? thick(on) / 2 : 0) + (hit.over ?? 0) + x.d1 / 2, p = on ? hit.p : [hit.p[0], v.ground(hit.p[0], hit.p[2]).h, hit.p[2]] as V3; return { p: at(p, up, lift), q: turned(side, up, slope) };
 }

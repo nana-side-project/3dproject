@@ -1,8 +1,10 @@
 // A person's hands (src/actors/person.ts) reach the frame by what is pressed and pointed at alone, and nobody can tell from the world who did it:
 //  1 the same Inputs again, the same world   2 the log under another name with an equal row, the same world: a person's, and the script's
 //  3 opened in the middle and lived on, the same end   4 a tap begins work and a tap stops it, walking off leaves half a hole, a refusal changes nothing
+import { readFileSync } from 'node:fs';
+import { over } from '../src/actors/aim';
 import { makeWorld, hold, opening, STEPS } from '../src/isle';
-import type { Door, Land, Piece, V3, World } from '../src/isle/types';
+import type { Door, Land, Piece, SeenPiece, V3, View, World } from '../src/isle/types';
 import { BODIES } from '../src/actors/bodies';
 import { endOf } from '../src/actors/hand';
 import { played } from '../src/actors/log';
@@ -44,4 +46,7 @@ check('2 a person\'s log lived by another with an equal row: the same world but 
 { const u = start(), q = new Sitter(u, u.enter('a', BODIES.newcomer, [0, 0, 0])), p = g(0, 0.5), deep = () => Object.values(u.isle.holes)[0]?.deep ?? 0; q.look(p, 0.1); q.look(p, 0.1, { keep: true }); q.look(p, 10); const a = deep(); q.look(p, 0.1, { keep: true }); q.look(p, 3); const b = deep(); q.look(p, 2); check('4 half a hole: to dig on is still the chosen work', q.who.show.works[q.who.show.chosen]?.name === 'dig', q.who.show.works.map((w) => w.name).join()); check('4 a tap begins to dig, a tap stops', a > 0.05 && deep() === b && b < a + 0.01, `${a.toFixed(3)} m, then ${b.toFixed(3)}`);
   q.look(p, 5, { keep: true }); for (let k = 0; k < 20; k++) q.step({ yaw: Math.PI, walk: [0, 1] }); const c = deep(); q.look(g(0, -3), 3); check('4 walking off leaves the hole as deep as it was dug', c > b + 0.02 && c < 0.3 && deep() === c, `${c.toFixed(3)} m`);
   const x = u.isle.pieces.f1.at.pose.p; q.go(x[0], x[2] - 0.45); q.look(x, 0.2); const was = now(u).replace(/"tick":\d+/, ''); q.step(q.at(x, { keep: true })); check('4 no edge at hand: it says so, and nothing is changed', q.who.show.word?.why === 'needs-edge' && now(u).replace(/"tick":\d+/, '') === was, q.who.show.word?.why ?? 'nothing said'); }
+// 5 leaves pointed into the gap between two ribs go over both; pointed past the last rib they go to the sand as anything would
+{ const f = JSON.parse(readFileSync(new URL('./fixtures/isle/leaf-slides.json', import.meta.url), 'utf8')) as { pieces: Piece[] }, v = { pieces: f.pieces.filter((x) => x.shape === 'rod') } as unknown as View, leaf = f.pieces.find((x) => x.shape === 'bundle') as unknown as SeenPiece, eye: V3 = [-116.8, 3, -324], to = (x: number): V3 => [x - eye[0], 1.6 - eye[1], -326.6 - eye[2]];
+  const mid = over(v, leaf, eye, to(-116.8), null), past = over(v, leaf, eye, to(-118.1), null); check('5 leaves between two ribs: offered there, half way between', !!mid?.id && Math.abs(mid.p[0] + 116.8) < 0.06, mid ? `${mid.id} ${mid.p.map((q) => q.toFixed(2)).join()}` : 'nothing'); check('5 beside them all: not drawn to them', past === null); }
 end();

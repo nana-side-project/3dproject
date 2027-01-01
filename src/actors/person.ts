@@ -2,7 +2,7 @@
 // recorded list of Inputs lives the same again. It has what every asker has: the Door. What is easy here is only ease of hand: the thing nearest to
 // the aim is meant, a hand is put where it reaches, a thing out of reach is walked up to, work once begun goes on. Whether a thing will hold is never said.
 import type { Act, Actor, Answer, Door, PieceId, Pose, SeenPiece, V3, View, Why } from '../isle/types';
-import { look, offer, within, type Hit, type Turn } from './aim';
+import { look, offer, over as over_, within, type Hit, type Turn } from './aim';
 import { between, endOf, gapXZ, nearOf, pieceOf, why } from './hand';
 
 /** hand: take, or offer to the place. down: put it down beside me. let: hands off. ends: the other end. push. lie: lie down, get up. w1..w4: which work. */
@@ -31,7 +31,7 @@ const at3 = (p: V3): V3 => [mm(p[0]), mm(p[1]), mm(p[2])];
 
 export function person(input: () => Input): Actor & { readonly show: Show } {
   const show: Show = { offer: null, aim: null, works: [], chosen: 0, word: null, goesOn: false, grasp: null }, turn: Turn = { swing: 0, tilt: 0, end: 0 };
-  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number; to?: V3 } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '', gaveAt = -999, gaveT = 0, gaveWhy: Gave | null = null, gaveP: V3 = [0, 0, 0];
+  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number; to?: V3; /** the nearest it has come, and for how many steps no nearer */ near?: number; still?: number } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '', gaveAt = -999, gaveT = 0, gaveWhy: Gave | null = null, gaveP: V3 = [0, 0, 0];
   const say = (v: View, r: Answer, at: V3) => { const w = why(r) as Why; if (w) show.word = { why: w, at, tick: v.tick }; return r.ok; };
 
   /** Asks; what is a matter of the hand alone goes on by itself till it is done. */
@@ -79,7 +79,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
         if (known || loose) { gaveAt = v.tick; show.word = { why: known ? gaveWhy! : 'sand-gave', at: known ? gaveP : loose!.p, tick: v.tick }; }
       }
     }
-    const hit = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), over = hit?.id ? pieceOf(v, hit.id) ?? null : mine ? null : atFeet(v, hit); show.aim = over ? { id: over.id, end: hit!.id ? hit!.end : null, at: hit!.id ? hit!.p : nearOf(over, me.p) } : null;
+    const seen0 = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), hit = mine && me.hold ? over_(v, mine, i.eye, i.way, seen0) : seen0, over = hit?.id ? pieceOf(v, hit.id) ?? null : mine ? null : atFeet(v, hit); show.aim = over ? { id: over.id, end: hit!.id ? hit!.end : null, at: hit!.id ? hit!.p : nearOf(over, me.p) } : null;
 
     // a hand's own deed goes on by itself; walking off only breaks a long one
     if (me.doing && auto) { down = i.keep ? down + 1 : 0; show.goesOn = true; return still(true); } if (!me.doing) auto = false;
@@ -128,7 +128,10 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
 
     // on one's feet
     if (moving) { go = null; const n = Math.min(1, Math.hypot(...i.walk)); return door.drive({ go: i.yaw - Math.atan2(i.walk[0], i.walk[1]), pace: n, keep: false }); }
-    if (go) { const x = pieceOf(v, go.id); if (!x || go.left-- <= 0) go = null; else if (why(door.feel(go.act)) === 'out-of-reach') { const p = go.to ?? nearOf(x, me.p); return door.drive({ go: Math.atan2(p[0] - me.p[0], p[2] - me.p[2]), pace: clamp(gapXZ(p, me.p) / me.spec.walk, 0.2, 1), keep: false }); } else { const { act: a, to } = go; go = null; if (ask(door, v, a, to ?? nearOf(x, me.p))) return still(true); } }
+    if (go) { const x = pieceOf(v, go.id), p = go.to ?? (x && nearOf(x, me.p)), d = p ? gapXZ(p, me.p) : 0; if (go.near === undefined || d < go.near - 0.02) { go.near = d; go.still = 0; } else go.still = (go.still ?? 0) + 1;
+      if (!x || !p) go = null; else if (why(door.feel(go.act)) === 'out-of-reach') {
+        if (go.left-- <= 0 || go.still > 16) { go = null; show.word = { why: 'out-of-reach', at: p, tick: v.tick }; return still(false); }   // (something stands in the way: it is said, not tried for ever)
+        return door.drive({ go: Math.atan2(p[0] - me.p[0], p[2] - me.p[2]), pace: clamp(gapXZ(p, me.p) / me.spec.walk, 0.2, 1), keep: false }); } else { const { act: a, to } = go; go = null; if (ask(door, v, a, to ?? nearOf(x, me.p))) return still(true); } }
     still(false);
   } };
 }

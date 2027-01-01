@@ -150,7 +150,10 @@ function settle(pieces: readonly Piece[], joints: readonly Joint[], load: Sky): 
       for (const side of SIDES) {
         mine.forEach((j, i) => j.p.set(keep[i])); let left = 1; const go = (deep: number) => { const leap = new Leap(mine, deep); for (let r = 0; r < ROUNDS; r++) { const was = new Float64Array(mine.length * 6); mine.forEach((j, i) => was.set(j.p, i * 6)); L.solve(side); left = L.cut(); if (left < LEFT || L.far() > FAR) return; leap.next(was, left); } };
         go(5); if (left >= LEFT) { mine.forEach((j, i) => j.p.set(keep[i])); go(3); }   // (a leap may miss: what seems to fall is asked once more, with shorter ones)
-        if (left >= LEFT && left > worst) { worst = left; const wild = L.far() > FAR, n = wild ? SEEN * 5 : SEEN * 2; if (wild) mine.forEach((j, i) => j.p.set(keep[i])); for (let k = 0; k < n; k++) { if (k === n - SEEN) L.was.set(L.x); L.solve(side); L.cut(); } const w = L.ways(), most = Math.max(...w); falls = lot.filter((_, i) => w[i] > most * 0.25);   // (without leaps, what goes on moving is what falls)
+        if (left >= LEFT && left > worst) { worst = left; const wild = L.far() > FAR, n = wild ? SEEN * 5 : SEEN * 2; if (wild) mine.forEach((j, i) => j.p.set(keep[i])); for (let k = 0; k < n; k++) { if (k === n - SEEN) L.was.set(L.x); L.solve(side); L.cut(); } let w = L.ways(); const goes = () => { const most = Math.max(...w); return lot.map((_, i) => i).filter((i) => w[i] > most * 0.25); };   // (without leaps, what goes on moving is what falls)
+          // What only settles moves less and less; what falls goes on at the same pace. A leaf that slides off must not bring down a frame that was still finding its rest.
+          if (!wild) for (let more = 0, was = w, l = goes(); more < 12 && l.length > 1; more++) { L.was.set(L.x); for (let k = 0; k < SEEN; k++) { L.solve(side); L.cut(); } w = L.ways(); l = goes(); if (l.every((i) => w[i] > was[i] * 0.9)) break; was = w; }
+          falls = goes().map((i) => lot[i]);
           pt.clear(); for (const j of mine) if (j.parted) pt.add(j.id); }
         if (side === SIDES[0]) keep = mine.map((j) => j.p.slice());
         for (const j of mine) { if (j.gave && j.kind !== 'hand') g.add(j.id); if (j.id in use) use[j.id] = Math.max(use[j.id], Math.round(Math.min(1, j.use) * 1000) / 1000); }
