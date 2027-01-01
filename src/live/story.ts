@@ -217,10 +217,12 @@ export function makeStory(ctx: StoryCtx) {
     if (k !== keys[n - 1] && keys[n - 2] === k && keys[n - 3] === keys[n - 1] && lens.on()!.age < TURNS_S && !gone(lens.on())) return false;   // (but one that is no picture any more is left for whatever there is)
     if (hard) return k !== keys[n - 1]; return on.who !== s.who || on.size === 'seen' && s.size !== 'seen' || s.size === 'seen' && on.size !== 'seen' || Math.abs(WIDE[on.size] - WIDE[s.size]) >= 1.5;
   }
+  /** Whether nobody would be in it for a good while yet: a place waited at is empty for some seconds, not for a quarter of a minute. */
+  const early = (s: Shot, q: T) => { if (!s.ahead || q.phase !== 'go') return false; const b = beat(s), r = q.r; return b === 'arrives' ? q.to > 9 : b === 'comes' ? q.to > 24 : b === 'passes' ? Math.hypot(r.pos.x - s.ahead.x, r.pos.z - s.ahead.z) > 11 * ((r.wet ? r.sp?.swimSpeed : r.sp?.speed) || 0.5) : false; };
   /** The first of them that can be taken. */
   function cut(l: (Shot | null | undefined | false)[], q: T, why: string, join: Join | '' = '', hard = false): boolean {
     for (const s of l) {
-      if (!s || !follows(s, hard) || lens.answer(s.id).state !== 'good' || !lens.take(s.id)) continue;
+      if (!s || early(s, q) || !follows(s, hard) || lens.answer(s.id).state !== 'good' || !lens.take(s.id)) continue;
       keys.push(kindOf(s)); if (keys.length > 8) keys.shift(); joined = join; look0 = s.who ? spells[s.who]?.at ?? null : null;
       const p = s.ahead ?? list.find((x) => x.id === s.who)?.pos ?? s.about; if (p && !ofSky(s)) { if (stood && Math.hypot(p.x - stood.x, p.z - stood.z) > FAR_M) hop = t; stood = { x: p.x, y: 0, z: p.z }; }
       const island = ofSky(s), c: Cut = { at: world.clockMs(), thread: island ? s.id : q.id, phase: island ? 'sky' : q.phase, size: s.size, who: s.who ?? '', due: Math.round(Math.min(q.due, 1e5)), join, why }; log.push(c); if (log.length > 5000) log.shift();
@@ -244,7 +246,8 @@ export function makeStory(ctx: StoryCtx) {
     if (q.kind === 'talk') { talk(q, ripe); return; }
     if (after(q)) {
       // (it has turned away and sets out: the picture goes with its first steps, and stays on no empty place)
-      const off = r.task && !r.task.arrived && !r.talk; if (off && S!.ahead && age >= 2 && Math.hypot(r.pos.x - S!.ahead.x, r.pos.z - S!.ahead.z) > 0.5) { fill(planned, 1e3); return; }
+      const since0 = (n: string) => (q.ago[n] ?? -1e9) < q.came - 0.6, off = r.task && !r.task.arrived && !r.talk; if (off && S!.ahead && age >= 2 && Math.hypot(r.pos.x - S!.ahead.x, r.pos.z - S!.ahead.z) > 0.5) { fill(planned, 1e3); return; }
+      if (off && !S!.ahead && S!.size === 'figure' && age >= 4 && !since0('face')) { fill(planned, 1e3); return; }
       // (the answer is let be seen; then the face that sees it, and what it sees; and last it and what it has made, in one picture)
       const left = q.phase === 'after' ? q.due : AFTER_S - (t - q.came);
       const big = r.task?.data?.of || r.task?.kind === 'review', gone1 = !big && r.task?.kind === 'after' && !!r.task.data && !r.task.data.of, since = (n: string) => (q.ago[n] ?? -1e9) < q.came - 0.6;   // (not shown yet, since it was done)
@@ -267,9 +270,9 @@ export function makeStory(ctx: StoryCtx) {
     const L = q.due; if (lost) { go(['goes', 'arrives', 'face', 'hands'], 'lost', true); return; } if (!ripe) return;
     if (L < 8) { if (S!.size === 'face' || S!.size === 'seen') go(['arrives', 'goes', 'hands'], 'for the answer'); return; }
     // (the face is kept for the answer from some while before it. The whole of it, its hands, its face, what it has under them; each the one not seen the longest, and the whole from another side when it comes round to it)
-    const turned = moved(r), ago = (n: View) => q.ago[n] ?? -1, turns = (l: View[]) => l.filter((n) => n !== 'face' || L > 24).sort((a, b) => ago(a) - ago(b)); if (turned && age >= 4 && L > 12 && (S!.size === 'figure' || S!.size === 'face') && go(['sees'], 'its gaze')) return;
+    const turned = moved(r), ago = (n: View) => q.ago[n] ?? -1, turns = (l: View[]) => l.filter((n) => n !== 'face' || L > 14).sort((a, b) => ago(a) - ago(b)); if (turned && age >= 4 && L > 12 && (S!.size === 'figure' || S!.size === 'face') && go(['sees'], 'its gaze')) return;
     const most = S!.size === 'figure' || S!.size === 'place' ? (v.hands && ago('hands') < 0 && lens.answer(v.hands.id).state === 'good' ? 5 : q.had.has('hands') && age < WORK_S ? WORK_S : 8) : S!.size === 'hands' ? S!.max - 3 : S!.size === 'face' ? 6 : 4; if (age < most && L > 11) return;
-    if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? ['hands', L > 10 && keys[keys.length - 2] !== `seen ${r.id}` && 'target'].filter(Boolean) as View[] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
+    if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? ['hands', L > 10 && keys[keys.length - 2] !== `seen ${r.id}` && 'target', L > 9 && age >= WORK_S && 'face'].filter(Boolean) as View[] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
     if (S!.size === 'hands') { go(turns(['face', 'goes']), 'at it'); return; } if (S!.size === 'face') { go(turns(['hands', 'target', 'goes']), 'at it'); return; }
     if (S!.size === 'seen') { go(turns(['hands', 'goes', 'arrives']), 'at it'); return; }
     if (v.hands && age < WORK_S && turns(['hands', 'face'])[0] === 'hands' && lens.answer(v.hands.id).state === 'looking') return; go(turns(['hands', 'face', 'target']), 'at it');   // (hands move: they take a few seconds to find a place for)

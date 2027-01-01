@@ -191,17 +191,17 @@ const figure: Maker = { sizes: ['figure'], *find(s, f) {
     // (ashore the lens stands still: beside its way, or before it as it works or rests. cam2.ts's own goes along with one in the water, one asleep, and
     //  where no such place is to be had)
     if (!r.wet) { const b = yield* (going(r) ? passing : standing)(s, f, r); if (b === 'none') return null; if (b && b.score >= GOOD) return b; }
-    let n = 0; const mine = () => { const O = f.airing?.(); return O?.size === 'figure' && O.who === r.id; }; return { eye: { ...r.pos }, fov: 46, aim: () => null, score: f.sees(r.id) ? 0.6 : 0.31, ok: () => !!r.wet || r.act === 'sleep' || mine() || ++n < 8, rig: true };   // (ashore: looked for again after a while)
+    let n = 0, on = 0; const mine = () => { const O = f.airing?.(); return O?.size === 'figure' && O.who === r.id; }; return { eye: { ...r.pos }, fov: 46, aim: () => null, score: f.sees(r.id) ? 0.6 : 0.31, ok: () => (mine() ? !!r.wet || !going(f.who(r.id) ?? r) || ++on < 20 : !!r.wet || r.act === 'sleep' || ++n < 8), rig: true };   // (one that walks is not gone along with for more than ten seconds)   // (ashore: looked for again after a while)
   }
   const W = f.world(); if (!W) return null; yield;
   const key = spot(r, A, A.kind), y = W.h(A.x, A.z), here = () => { const q = f.who(r.id); return q && Math.hypot(q.pos.x - A.x, q.pos.z - A.z) < 0.6 && q.task?.arrived ? q : null; }, faces = () => { const e = here() && f.eye(r.id); return e ? Math.atan2(e.dir.x, e.dir.z) : null; };
   const head = faces() ?? A.head ?? stood.get(key) ?? Math.atan2(A.x - r.pos.x, A.z - r.pos.z), will = { id: r.id, sp: r.sp, pos: { x: A.x, y, z: A.z }, head, act: A.kind };
   const look = new Search(W, landAt(W, A.x, A.z, f.clockMs() / 1000), will, 0); while (!look.work(0.25)) yield;
   const up = headOf(will) * 0.55, at: V = { x: A.x, y: y + up, z: A.z }, T = new About(f, W, at, 9, r.id); let best: Stand | null = null, n = 0;
-  for (const b of look.best) { const p = look.place(b); if (!p || same(f, s, p, at) || T.hid(p, { ...at, y: y + headOf(will) }) > 1) continue; if (n++ > 3) break;
+  for (const b of look.best) { const p = look.place(b); if (!p || same(f, s, p, at) || T.hid(p, { ...at, y: y + headOf(will) }) > 1) continue; if (n++ > 9) break;
     const to = aim(b, will, 0), c: Stand = { eye: p, fov: Math.min(b.fov, Math.max(20, lensFor(headOf(will) + 0.1, dist(p, at), 0.42))), at: [Math.sign(to.yaw) * 0.17, 0.1], score: 0, aim: () => at, ok: () => true }, V2 = yield* T.view(c, at, 60);
     // (what stands before the lens, and a wall or a trunk that is half of it)
-    c.score = Math.min(1, 0.3 + b.score / 6) - 1.5 * share(V2, (q) => q.at < 0.6 * b.d && q.what !== 'own' && q.what !== 'land') - 0.8 * smooth(0.25, 0.55, share(V2, (q) => q.what === 'thing' && q.at < 6)) - (T.hid(p, { ...at, y: y + 0.12 }) > 1 ? 0.25 : 0) - (T.hid(p, { ...at, y: y + headOf(will) * 0.62 }) > 1 ? 0.4 : 0) - again(f, s, way(p, at)); if (!best || c.score > best.score) best = c; }
+    c.score = Math.min(1, 0.3 + b.score / 6) - 1.5 * share(V2, (q) => q.at < 0.6 * b.d && q.what !== 'own' && q.what !== 'land') - 0.8 * smooth(0.25, 0.55, share(V2, (q) => q.what === 'thing' && q.at < 6)) - (T.hid(p, { ...at, y: y + 0.12 }) > 1 ? 0.25 : 0) - (T.hid(p, { ...at, y: y + headOf(will) * 0.62 }) > 1 ? 0.4 : 0) - 0.35 * smooth(0.5, 1.6, p.y - y - headOf(will)) - again(f, s, way(p, at)); if (!best || c.score > best.score) best = c; }   // (not from high over it: what it does is under its hands and over its head)
   if (!best) return null; let age = 0, shut = 0, been = false; const p = best.eye, isHead = (k: Box) => HEADS.test(k.what);
   let q2: V | undefined, n2 = 0; best.aim = () => { if (n2++ % 6 === 0) q2 = f.who(r.id) && drawn(f, r); const q = q2; return q && far(q, will.pos) < 1.5 ? { x: q.x, y: q.y + up, z: q.z } : at; };
   best.ok = () => { const o = f.who(r.id)?.pos, away = o ? far(o, will.pos) : 99; been ||= away < 1.5; if (been && o && away > 1.5 && (away > 9 || apart(p, at, { x: o.x, y: at.y, z: o.z }) > Math.atan(Math.tan(best!.fov * Math.PI / 360) * 16 / 9) * 0.8)) return false; const h = faces();   // (it has been there and gone)
@@ -264,7 +264,7 @@ function* coming(s: Shot, f: FilmWorld, r: any, e: { at: V; dir: V }, W: World2)
     } }
   let best: Stand | null = null; for (const c of few(C, 4)) { const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q, e.dir, 0.12), 0.06], score: c.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q, 60); b.score -= 1.3 * share(V2, (k) => k.what !== 'own' && k.at < 2.6) + 0.4 * share(V2, (k) => (k.what === 'thing' || k.what === 'leaf') && k.at < 7) + 1.2 * hung(W, b, q, 0.15).all; if ([start, q].some((k) => (W.veil?.(eye, { ...k, y: q.y }) ?? 0) > 0.1)) { no('leaves before it'); continue; } if (!best || b.score > best.score) best = b; }
   if (!best) return null; const B = best, up = e.at.y - r.pos.y; let shut = 0; calm(B, f, r, up, 0);
-  B.ok = () => { const w = f.who(r.id), n = w && f.eye(r.id); if (!n || w.wet || !going(w)) return false; const D = dist(n.at, B.eye); T.see(); shut = T.hid(B.eye, n.at, 0.15) > 0.4 || T.self(B.eye, n.at, (k) => k.what !== 'thing', 0.1) ? shut + 1 : 0; return shut < 2 && (airs(f, B) ? D > 1.9 : D > 4 && far(w.pos, start) < 1.8) && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.45; };
+  B.ok = () => { const w = f.who(r.id), n = w && f.eye(r.id); if (!n || w.wet || !going(w)) return false; const D = dist(n.at, B.eye); T.see(); shut = T.hid(B.eye, n.at, 0.15) > 0.4 || T.self(B.eye, n.at, (k) => k.what !== 'thing', 0.1) ? shut + 1 : 0; return shut < 2 && (airs(f, B) ? D > 1.9 && H / (2 * D * Math.tan(B.fov * Math.PI / 360)) < 0.74 : D > 4 && far(w.pos, start) < 1.8) && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.45; };
   return B;
 }
 /** On its way: walking or swimming, and not stopped to talk. */
