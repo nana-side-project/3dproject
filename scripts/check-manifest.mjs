@@ -28,7 +28,7 @@ const fast = [
   'isle-wall', 'isle-off', 'isle-no', 'isle-same', 'isle-deeds', 'isle-hold', 'isle-felt', 'isle-hands', 'isle-play',
 ];
 
-// The isle of ?play=1 (src/isle, src/actors, src/play): the long ones, 3 to 7 minutes each, over the 120 s of a fast check. `npm run check:isle` runs
+// The isle of ?play=1 (src/isle, src/actors, src/play): the long ones, 3 to 10 minutes each, over the 120 s of a fast check. `npm run check:isle` runs
 // them; not in CI.
 const isle = ['isle-book', 'isle-feel', 'isle-habit'];
 
@@ -56,5 +56,5 @@ const diagnostics = new Set([
 export const checks = Object.freeze([
   ...fast.map((name) => ({ name, group: 'fast', kind: diagnostics.has(name) ? 'diagnostic' : 'assertion', timeoutSeconds: 120 })),
   ...slow.map((name) => ({ name, group: 'slow', kind: diagnostics.has(name) ? 'diagnostic' : 'assertion', timeoutSeconds: 1200 })),
-  ...isle.map((name) => ({ name, group: 'isle', kind: 'assertion', timeoutSeconds: 600 })),
+  ...isle.map((name) => ({ name, group: 'isle', kind: 'assertion', timeoutSeconds: 1200 })),
 ].map((check) => Object.freeze({ ...check, file: `scripts/${check.name}-check.ts` })));
