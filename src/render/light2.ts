@@ -89,6 +89,7 @@ export function land2Sky() {
   // needs less help than the old one did, to give the land the light it had — tools/lab/sky-light.ts)
   const high = own ? sm(0.2, 0.55, sy) * (1 - veil) : 0;   // (a clear sky high over the island: its shade on the sand is a cool, light grey beside the warm sun, as in the approved picture)
   const SH = L2U.uL2SH.value, gain = (1 + 0.42 * high) * mx(1, own ? mx(1.55, 1.22, day) : 3.6, veil) * mx(1.25, own ? 1.08 : 1, day) * (1 + (own ? 0.10 * (1 - veil) * sm(-0.03, 0.06, sy) : 1.8 * sm(-0.16, 0.0, sy)) * (1 - sm(0.08, 0.5, sy))); for (const v of SH) v.set(0, 0, 0);
+  if (FILM) filmEve(sy, veil);
   // (and with the sun low the shade is warmed by the light all about; on the island it stays cool beside the gold, and its overcast a cool grey)
   const twi = own ? sm(-0.15, -0.04, sy) * (1 - sm(0, 0.1, sy)) * (1 - veil) : 0, gold = sm(-0.06, 0.04, sy) * (1 - sm(0.2, 0.55, sy)) * (1 - veil), sat = mx(0.34, own ? 0.34 : 0.12, veil) + 0.24 * high - (own ? 0.10 * gold : 0), warm = (own ? mx(1.05, 0.93, veil) : 1.05) * (1 + (own ? -0.16 : 0.16) * gold + 0.09 * twi), cool = (own ? mx(0.94, 1.12, veil) : 0.94) * (1 + (own ? 0.17 : -0.2) * gold);
   for (let i = 0; i < N_DIR; i++) {
@@ -102,6 +103,14 @@ export function land2Sky() {
   L2U.uL2Gnd.value.set(GROUND[0] * (sun[0] * q + up.x), GROUND[1] * (sun[1] * q + up.y), GROUND[2] * (sun[2] * q + up.z));
   // the night kept legible, as the old look has it (airlit.ts nightFill), as light
   L2U.uL2Fill.value.set(...(own ? [0.013, 0.036, 0.080] : [0.074, 0.092, 0.158]) as V3).multiplyScalar(night * (1 - 0.35 * cloud) * (1 - 0.35 * moonI) * (own ? 1 - 0.32 * (1 - moonI) : 1));
+}
+/** ?film=1: what colour the sky gives the water under a low sun and after it: all of the sky but its zenith, which is what a shallow sea is lit by from
+ *  the sides, less what red a few metres of water take. */
+function filmEve(sy: number, veil: number) {
+  let r = 0, g = 0, b = 0; for (let i = 0; i < 24; i++) { const y = i % 3 ? 0.14 : 0.5, h = Math.sqrt(1 - y * y), a = i * Math.PI / 12; skyAirCpu([Math.cos(a) * h, y, Math.sin(a) * h], _c); r += lin(_c[0]) * 0.74; g += lin(_c[1]) * 0.95; b += lin(_c[2]); }
+  r = Math.pow(r, 1 / 2.2); g = Math.pow(g, 1 / 2.2); b = Math.pow(b, 1 / 2.2); const l = Math.max(1e-6, r * 0.3 + g * 0.5 + b * 0.2);
+  const k = (x: number) => Math.max(0.3, 1 + (x / l - 1) * 1.5);   // (what comes through a crest is a bright piece of that sky, a cloud or the glow, and not all of it at once: half as far again from white)
+  (U as any).uEve.value.set(k(r) + 0.09, k(g) - 0.03, k(b), (1 - sm(0.06, 0.34, sy)) * sm(-0.24, -0.10, sy) * (1 - 0.5 * veil));
 }
 const _e = new THREE.Vector3();
 /** The sky's light on a face turned to (x, y, z): the shader's l2Sky, for the CPU. */

@@ -12,6 +12,7 @@
 import { AIRLIT } from './airlit';
 import { AIRLIT2 } from './light2';
 import { SEA_REACH } from './sea-reach';
+import { FILM } from '../live/film';
 
 const reefLit = (l2: boolean) => AIRLIT + (l2 ? AIRLIT2 : '') + SEA_REACH + /* glsl */ `
 #ifndef REEF_LIT_DEF
@@ -47,7 +48,9 @@ float reefNet(vec3 wp, float depth){
   float inW = 1.0 - step(uSeaH, uCamPos.y), sunny = 1.6 * mix(1.0, 0.70, inW * smoothstep(0.3, 0.9, uSunI));
   ` : ''}vec3 cz = vec3(0.95, 1.0, 0.95) * exp(-depth * uAbs) * ${l2 ? 'reefNet(wp, depth)' : 'caus2(wp)'} * max(n.y, 0.0) * causAmt * alb * (1.0 - up)${l2 ? ' * sh2' : ''};
   vec3 col = fogIt(alb * lightAt(n, caveLight(wp + n * 0.25)${l2 ? ' * vec2(sh2, 1.0)' : ''}) * ${l2 ? 'sunny' : '1.6'} * exp(-depth * uAbs * vec3(0.5, 0.78, 1.0)) + cz + lamp(alb, wp, n), wp);
-  // (the glint only where the surface's bends are wider than a pixel: on fine coral and far off it would only twinkle
+${l2 && FILM ? `  // (?film=1: in the evening the whole bright surface over a few metres of water lights the bed, not the low sun)
+  col += alb * (0.5 + 0.5 * uEve.rgb) * uEve.w * uAmb * inW * 0.34 * (0.65 + 0.35 * n.y) * (1.0 - up) * exp(-depth * uAbs * vec3(0.5, 0.78, 1.0)) * exp(-uFogDen * vec3(1.4, 1.0, 0.78) * distance(wp, uCamPos));
+` : ''}  // (the glint only where the surface's bends are wider than a pixel: on fine coral and far off it would only twinkle
   // as the view moves — taken outside the branch)
   float sharp = 1.0 - smoothstep(0.08, 0.35, length(fwidth(n)));
   if (up > 0.0 || thin > 0.01) {   // (no texture is read in here: ANGLE/D3D11)

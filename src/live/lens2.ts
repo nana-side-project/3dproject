@@ -10,7 +10,7 @@
 import { CLEAR, Land, Search, aim, smooth, through, turn, waterY, type Bush, type Shot2, type World2 } from './cam2';
 import { enters, hits, type Box } from './drawn';
 import { headOf, inLeaves, type Ground, type Solid } from './fleet';
-import { GOOD, WIDE, poseOf, skyShot, type Answer, type FilmWorld, type Go, type Lens, type Maker, type OnAir, type Shot, type Size, type Stand, type V } from './shots';
+import { GOOD, WIDE, poseOf, skyShot, type Answer, type FilmWorld, type Flier, type Go, type Lens, type Maker, type OnAir, type Shot, type Size, type Stand, type V } from './shots';
 
 const TAU = Math.PI * 2, far = (a: V, b: V) => Math.hypot(a.x - b.x, a.z - b.z), dist = (a: V, b: V) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: V, b: V, k: number): V => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }), mid = (a: V, b: V) => lerp(a, b, 0.5), way = (p: V, q: V) => Math.atan2(p.x - q.x, p.z - q.z);
@@ -412,7 +412,26 @@ const place: Maker = { sizes: ['place'], *find(s, f) {
 const open = (_f: FilmWorld, W: World2, p: V) => !W.over || [0, 1, 2, 3].every((k) => { const x = p.x + Math.sin(k * Math.PI / 2) * 3, z = p.z + Math.cos(k * Math.PI / 2) * 3; return W.over!(x, z) - 0.5 < W.h(x, z) + 1.5; });
 export const BODIES: readonly Maker[] = [figure, face, hands, seen, place];
 
-interface Held { shot: Shot; work: ReturnType<Maker['find']> | null; stand: Stand | null; asked: number }
+/** How long ahead a way is followed (s): before a place is taken, and on the air (sooner than it takes to fly in, later than it takes to cut). */
+const SOON = 5, NEXT = 2.5;
+/** Whether one that flies or swims will come between the lens and what it is of within `secs`, near enough to fill more than a little of the
+ *  picture. It is followed straight on as it goes now; what it may turn aside meanwhile is allowed for. Nothing of it is known but where it is
+ *  and how fast it goes. */
+export function crossing(b: Stand, q: V, l: readonly Flier[], secs: number, who?: string): Flier | null {
+  const o = poseOf(b, q), th = Math.tan(o.fov * Math.PI / 360), cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), cp = Math.cos(o.pitch), sp = Math.sin(o.pitch), D = dist(b.eye, q);
+  for (const k of l) {
+    if (who && k.who === who) continue; const v = Math.hypot(k.v.x, k.v.y, k.v.z), near = Math.min(D, k.size / (2 * th * BIG)); if (dist(k.p, b.eye) > near * 1.5 + v * secs + k.size) continue;   // (past `near` it is small in the picture)
+    for (let t = 0; t <= secs; t += 0.2) {
+      const x = k.p.x + k.v.x * t - b.eye.x, y = k.p.y + k.v.y * t - b.eye.y, z = k.p.z + k.v.z * t - b.eye.z, f = -cp * sy * x + sp * y - cp * cy * z, stray = k.size / 2 + 0.12 * v * t; if (f > near * 0.95 || f < -stray) continue;
+      const d = Math.max(f, 0.05); if (Math.abs(cy * x - sy * z) < d * th * 16 / 9 + stray && Math.abs(sp * sy * x + cp * y + sp * cy * z) < d * th + stray) return k;
+    }
+  }
+  return null;
+}
+/** The share of the picture's height from which one that passes spoils it. */
+const BIG = 0.22;
+
+interface Held { shot: Shot; work: ReturnType<Maker['find']> | null; stand: Stand | null; asked: number; /** something is about to pass before it */ barred?: boolean }
 export interface Lens2 extends Lens {
   /** Every frame, on the air or not: the searches go on. */ look(dt: number, budget?: number): void;
   /** Every frame it is on the air: the picture (null: the rig's, or none yet). */ step(dt: number): Shot2 | null;
@@ -421,12 +440,14 @@ export interface Lens2 extends Lens {
 /** How far the subject may stray from where it is held before the lens moves after it (share of the picture's height), and how fast it then turns (rad/s). */
 const REST: Partial<Record<Size, number>> = { face: 0.07, hands: 0.1, figure: 0.06, place: 0.1 }, SLOW = 0.052;
 export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Lens2 {
-  const held = new Map<string, Held>(), stats = { cuts: 0, far: 0, searches: 0, none: 0 }; let t = 0, okT = 0, air: { shot: Shot; stand: Stand; age: number; lost: number; q: V | null; moves: boolean } | null = null;
+  const held = new Map<string, Held>(), stats = { cuts: 0, far: 0, searches: 0, none: 0, barred: 0, left: 0 }; let t = 0, okT = 0, air: { shot: Shot; stand: Stand; age: number; lost: number; q: V | null; moves: boolean } | null = null;
   const were: { who?: string; size: Size; a: number; t: number }[] = [];
   const f: FilmWorld = Object.create(world, { past: { value: (who?: string) => were.filter((k) => k.who === who).map((k) => ({ size: k.size, a: k.a, age: t - k.t })) }, airing: { value: () => (air ? { size: air.shot.size, who: air.shot.who, eye: air.stand.rig ? world.lens() : air.stand.eye } : null) } });
   const begin = (h: Held) => { const m = makers.find((q) => q.sizes.includes(h.shot.size) && (!q.mine || q.mine(h.shot))); h.work = m ? m.find(h.shot, f) : null; h.stand = null; h.asked = t; };
   /** Found while another picture was on the air, and now too like the one that is. */
   const like = (h: Held) => !!h.stand && !h.stand.rig && !!air && air.shot.id !== h.shot.id && (h.shot.size === 'place' || h.shot.size === 'figure' || h.shot.size === 'face' || h.shot.size === 'hands') && (() => { const q = h.stand!.aim(); return !!q && same(f, h.shot, h.stand!.eye, q, 0.52); })();
+  /** Something that flies or swims is about to pass before s. */
+  const passes = (h: Shot, s: Stand, secs: number) => { const l = s.rig ? null : world.fliers?.(), q = l?.length ? s.aim() : null; return !!q && !!crossing(s, q, l!, secs, h.who); };
   return {
     stats, held, cost, stand: () => air?.stand ?? null, on: (): OnAir | null => air,
     want(shots) {
@@ -434,16 +455,18 @@ export function makeLens(world: FilmWorld, makers: readonly Maker[], go: Go): Le
       const was = new Map(held); held.clear();
       for (const s of shots) { if (held.has(s.id)) continue; const h = was.get(s.id); if (h) { h.shot = s; held.set(s.id, h); } else { const n: Held = { shot: s, work: null, stand: null, asked: t }; held.set(s.id, n); begin(n); } }
     },
-    answer(id): Answer { const h = held.get(id); return !h || h.work ? { state: 'looking' } : h.stand && h.stand.score >= GOOD ? { state: 'good', score: h.stand.score } : { state: 'none' }; },
+    answer(id): Answer { const h = held.get(id); return !h || h.work || h.barred ? { state: 'looking' } : h.stand && h.stand.score >= GOOD ? { state: 'good', score: h.stand.score } : { state: 'none' }; },
     take(id) {
-      const h = held.get(id), s = h?.stand; if (!h || h.work || !s || s.score < GOOD || !s.ok()) return false; if (like(h)) { begin(h); return false; }
+      const h = held.get(id), s = h?.stand; if (!h || h.work || !s || s.score < GOOD || !s.ok()) return false; if (like(h)) { begin(h); return false; } if (h.barred = passes(h.shot, s, SOON)) { stats.barred++; return false; }
       const was = air?.shot; air = { shot: h.shot, stand: s, age: 0, lost: 0, q: null, moves: false }; stats.cuts++; const q = s.aim(); if (q) were.push({ who: h.shot.who, size: h.shot.size, a: way(s.eye, q), t }); if (were.length > 12) were.shift();
       if (go(h.shot.who, s.eye) && !skyShot(h.shot) && !skyShot(was)) stats.far++; return true;
     },
     look(dt, budget = 0.5) {
       // (what is held of one on its way goes along with it, off the air as on it; a place that was too poor is looked for again, as where there was none)
       t += dt; for (const h of held.values()) if (h.stand && h.stand !== air?.stand) h.stand.move?.(dt);
-      if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && h.stand !== air?.stand && (h.stand && h.stand.score >= GOOD ? !h.stand.ok() || like(h) : t - h.asked > 3)) begin(h); if (air) air.lost = air.stand.done?.() ? Math.max(air.lost, 4) : air.stand.ok() ? 0 : air.lost + 0.5; }
+      if ((okT -= dt) < 0) { okT = 0.5; for (const h of held.values()) if (!h.work && h.stand !== air?.stand && (h.stand && h.stand.score >= GOOD ? !h.stand.ok() || like(h) : t - h.asked > 3)) begin(h); for (const h of held.values()) h.barred = !h.work && !!h.stand && h.stand !== air?.stand && passes(h.shot, h.stand, SOON);
+        // (on the air: what comes is seen coming, and the picture is let go for another before it is there)
+        if (air) { const by = passes(air.shot, air.stand, NEXT); if (by) stats.left++; air.lost = by || air.stand.done?.() ? Math.max(air.lost, 4) : air.stand.ok() ? 0 : air.lost + 0.5; } }
       const end = performance.now() + budget; let n = STEPS;
       for (const h of held.values()) while (h.work) { const s = h.work.next(); if (!s.done && s.value) break; if (s.done) { h.work = null; h.stand = s.value; h.asked = t; stats.searches++; if (!s.value || s.value.score < GOOD) stats.none++; } if (--n <= 0 || performance.now() >= end) return; }
     },
