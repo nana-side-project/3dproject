@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { mat } from '../render/common';
 
 export const DROPS2 = 4200;
+/** What was made, for one who keeps a place dry (?play=1: play/dry.ts). */
+export const rain2Made: THREE.Mesh[] = [];
 export function makeRain2() {
   const p = new Float32Array(DROPS2 * 12), e = new Float32Array(DROPS2 * 8), ix = new Uint16Array(DROPS2 * 6); let s = 0x7261696e;
   const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -37,5 +39,5 @@ export function makeRain2() {
        gl_FragColor = vec4(c, a);
      }`,
     { uniforms: { uPxA: { value: 0.001 } }, opts: { transparent: true, depthWrite: false, side: THREE.DoubleSide } }));
-  m.frustumCulled = false; m.visible = false; m.renderOrder = 5; return m;
+  m.frustumCulled = false; m.visible = false; m.renderOrder = 5; rain2Made.push(m); return m;
 }

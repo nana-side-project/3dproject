@@ -1,0 +1,25 @@
+// The camera while one is in the body: three metres behind and a metre and a half up, farther back with a long piece in the hands. It looks where the
+// hand that steers looks (host.ts Sight); with none, it comes round by itself behind the way the body goes. It never goes under the ground nor behind
+// a screen of leaves of one's own. Written onto the page's camera; it asks nothing and nobody is told of it.
+import type { PerspectiveCamera } from 'three';
+import type { Isle, Land, V3 } from '../isle/types';
+import { along } from './look';
+
+const turnTo = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+export function makeEyeCam(land: Land) {
+  let yaw = 0, pitch = -0.2, dist = 3, near = 3, x = 0, y = 0, z = 0, first = true;
+  return {
+    get yaw() { return yaw; },
+    /** p: where the body is drawn; head: its heading; long: the longest of what it holds (m). */
+    put(cam: PerspectiveCamera, p: V3, tall: number, head: number, long: number, walking: number, look: { yaw: number; pitch: number } | null, isle: Isle, dt: number) {
+      const k = (v: number) => (first ? 1 : 1 - Math.exp(-dt * v));
+      if (look) { yaw = look.yaw; pitch = Math.max(-1.3, Math.min(1.2, look.pitch)); } else { yaw = first ? head : turnTo(yaw, head, k(0.9) * walking); pitch += (-0.2 - pitch) * k(2); }
+      dist += (2.95 + Math.max(0, Math.min(3, long - 1.2)) * 0.7 - dist) * k(3); x += (p[0] - x) * k(22); z += (p[2] - z) * k(22); y += (p[1] - y) * k(9);
+      // (about a point over its shoulder; at the usual pitch this stands 1.5 m over the ground)
+      const h = y + Math.max(0.55, tall * 0.84), cp = Math.cos(pitch), way: V3 = [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp]; let free = dist;
+      for (const q of Object.values(isle.pieces)) if (q.shape === 'bundle' && q.at.on === 'work' && Math.hypot(q.at.pose.p[0] - x, q.at.pose.p[2] - z) < 6) { const c = q.at.pose.p, u = along(q.at.pose.q); for (let d = 0.5; d < free; d += 0.12) { const e = [x - way[0] * d - c[0], h - way[1] * d - c[1], z - way[2] * d - c[2]]; const a = Math.abs(e[0] * u[0] + e[1] * u[1] + e[2] * u[2]); if (a < q.len / 2 && Math.hypot(e[0], e[1], e[2]) < 0.36) { free = Math.max(0.7, d - 0.25); break; } } }
+      near += (free - near) * k(free < near ? 12 : 2); let cx = x - way[0] * near, cy = h - way[1] * near, cz = z - way[2] * near; cy = Math.max(cy, land.h(cx, cz) + 0.22);
+      cam.position.set(cx, cy, cz); const ax = x + way[0] * 2 - cx, ay = h + way[1] * 2 - cy, az = z + way[2] * 2 - cz; cam.rotation.set(Math.atan2(ay, Math.hypot(ax, az)), Math.atan2(-ax, -az), 0, 'YXZ'); first = false;
+    },
+  };
+}

@@ -10,7 +10,7 @@
 // to reach something (approach) — never its middle, which is inside it.
 
 export type SolidKind = 'trunk' | 'rock' | 'driftwood' | 'post' | 'bench' | 'shelf' | 'pile' | 'fire';
-export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number; g?: number }   // (g: the ground under it, for what lies on a slope: hit, below)
+export interface Solid { kind: SolidKind; x: number; z: number; r: number; y0: number; y1: number; g?: number; log?: number }   // (g: the ground under it, for what lies on a slope: hit, below; log: which of the beach's logs)
 /** A body: radius r (m, with what it carries), standing y0..y1, stepping over anything no higher than step above its feet — or, where the solid gives its ground (g), above that. */
 export interface Body { r: number; y0: number; y1: number; step: number; /** afloat: what lies under it is measured from the water it is on */ afloat?: boolean }
 /** Solids within rad of (x, z), handed to out (a source may be the forest's trees, worked out cell by cell as asked). */
@@ -27,6 +27,8 @@ export class Solids {
     const i0 = Math.floor((s.x - s.r) / CELL), i1 = Math.floor((s.x + s.r) / CELL), j0 = Math.floor((s.z - s.r) / CELL), j1 = Math.floor((s.z + s.r) / CELL);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = (i + 32768) * 65536 + (j + 32768); let c = this.cells.get(k); if (!c) this.cells.set(k, c = []); if (!c.includes(s)) c.push(s); }
   }
+  /** takes away what stays no longer (a log of the beach taken up: play/ only) */
+  drop(test: (s: Solid) => boolean) { for (const [k, c] of this.cells) if (c.some(test)) this.cells.set(k, c.filter((s) => !test(s))); }
   /** a whole kind of thing kept elsewhere, asked by place (the forest's trunks) */
   source(f: SolidSource) { this.sources.push(f); }
   /** things that change (what has been built so far): listed afresh each time they are asked for */
