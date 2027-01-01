@@ -1,0 +1,135 @@
+// A person's hands: what was pressed and where one looks (Input, plain numbers, one a step) turned into Act and Drive. No page in here, so a
+// recorded list of Inputs lives the same again. It has what every asker has: the Door. What is easy here is only ease of hand: the thing nearest to
+// the aim is meant, a hand is put where it reaches, a thing out of reach is walked up to, work once begun goes on. Whether a thing will hold is never said.
+import type { Act, Actor, Answer, Door, PieceId, Pose, SeenPiece, V3, View, Why } from '../isle/types';
+import { look, offer, within, type Hit, type Turn } from './aim';
+import { endOf, gapXZ, nearOf, pieceOf, why } from './hand';
+
+/** hand: take, or offer to the place. down: put it down beside me. let: hands off. ends: the other end. push. lie: lie down, get up. w1..w4: which work. */
+export type Press = 'hand' | 'down' | 'let' | 'ends' | 'push' | 'lie' | 'w1' | 'w2' | 'w3' | 'w4';
+export interface Input {
+  walk: readonly [right: number, ahead: number];   // -1..1
+  yaw: number; eye: V3; way: V3;                   // the heading one looks along; the ray of what one points at
+  keep: boolean;                                   // the work key is down
+  swing: number; tilt: number;                     // turned since the last step, rad
+  press: readonly Press[];                         // since the last step
+}
+export const IDLE: Input = { walk: [0, 0], yaw: 0, eye: [0, 1, 0], way: [0, -1, 0], keep: false, swing: 0, tilt: 0, press: [] };
+export type WorkName = 'dig' | 'pack' | 'press' | 'cut' | 'snap' | 'point' | 'tie' | 'undo' | 'raise';
+export interface Work { name: WorkName; act: Act | null; /** why not now */ no?: Why }
+/** What the page may show of the hand. */
+export interface Show {
+  offer: { id: PieceId; pose: Pose; touches: boolean } | null; aim: { id: PieceId; end: 0 | 1 | null } | null;
+  works: readonly Work[]; chosen: number; word: { why: Why; at: V3; tick: number } | null; goesOn: boolean; grasp: { id: PieceId; end: 0 | 1 } | null;
+}
+
+const HAND = new Set<Act['do']>(['take', 'drag', 'set', 'raise', 'let', 'drop', 'lie', 'up', 'push']), TAP = 5, DIG = 0.6;   // (HAND: done to the end by themselves. TAP: steps a short press lasts at most)
+const mm = (v: number) => Math.round(v * 1000) / 1000, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const at3 = (p: V3): V3 => [mm(p[0]), mm(p[1]), mm(p[2])];
+
+export function person(input: () => Input): Actor & { readonly show: Show } {
+  const show: Show = { offer: null, aim: null, works: [], chosen: 0, word: null, goesOn: false, grasp: null }, turn: Turn = { swing: 0, tilt: 0, end: 0 };
+  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '';
+  const say = (v: View, r: Answer, at: V3) => { const w = why(r) as Why; if (w) show.word = { why: w, at, tick: v.tick }; return r.ok; };
+
+  /** Asks; what is a matter of the hand alone goes on by itself till it is done. */
+  const ask = (door: Door, v: View, a: Act, at: V3) => { const r = door.ask(a), ok = say(v, r, at); if (ok) { show.word = null; auto = HAND.has(a.do); } return ok; };
+
+  /** The works that fit here, the likeliest first. */
+  function works(door: Door, v: View, hit: Hit | null, mine: SeenPiece | null): Work[] {
+    const l: Work[] = [], add = (name: WorkName, act: Act | null, tell: Why[] = []) => { if (!act) return; const r = door.feel(act), w = why(r) as Why; if (r.ok) l.push({ name, act }); else if (tell.includes(w)) l.push({ name, act: null, no: w }); };
+    const low: 0 | 1 = mine && endOf(mine, 0)[1] <= endOf(mine, 1)[1] ? 0 : 1, set = mine?.at.on === 'set';
+    if (mine && set) {
+      const f = endOf(mine, low), hole = v.holes.find((h) => gapXZ(h.p, f) < h.r + 0.05); if (hole) add('pack', { do: 'pack', hole: hole.id });
+      for (const o of touching(v, mine)) add('tie', { do: 'tie', a: mine.id, b: o }, ['needs-cord']);
+      if (!hole) add('press', { do: 'press', id: mine.id, end: low }, ['too-thick']); return l;
+    }
+    if (mine) return l;
+    const x = hit?.id ? pieceOf(v, hit.id) : null;
+    if (!x && hit) { const p = within(v, hit.p), h = [...v.holes].filter((q) => gapXZ(q.p, p) < 0.3 || gapXZ(q.p, hit.p) < 0.3).sort((a, b) => gapXZ(a.p, hit.p) - gapXZ(b.p, hit.p))[0];
+      if (h) { add('pack', { do: 'pack', hole: h.id }); add('dig', { do: 'dig', at: h.p, deep: DIG }); } else add('dig', { do: 'dig', at: at3([p[0], v.ground(p[0], p[2]).h, p[2]]), deep: DIG }, ['too-hard-here', 'not-dry-land']); }
+    if (x?.shape === 'rod') {
+      const tie = v.joints.filter((j) => j.kind === 'tie' && (j.a === x.id || j.b === x.id)).sort((a, b) => gapXZ(a.p, hit!.p) - gapXZ(b.p, hit!.p))[0]; if (tie) add('undo', { do: 'undo', joint: tie.id });
+      const h = v.holes.find((q) => v.joints.some((j) => j.kind === 'earth' && j.a === x.id && j.b === q.id)); if (h) add('pack', { do: 'pack', hole: h.id });
+      for (const o of touching(v, x, hit!.p)) if (!v.joints.some((j) => j.kind === 'tie' && ((j.a === x.id && j.b === o) || (j.b === x.id && j.a === o)))) add('tie', { do: 'tie', a: x.id, b: o }, ['needs-cord']);
+      if (hit!.end !== null) { const e = hit!.end; add('raise', { do: 'raise', id: x.id, end: e, to: at3([endOf(x, e)[0], endOf(x, e)[1] + 0.05, endOf(x, e)[2]]) }); }
+      const th = x.d0 + (x.d1 - x.d0) * (hit!.x / x.len + 0.5), c = x.cut && Math.abs(x.cut.x - hit!.x) < 0.15 ? x.cut.x : mm(clamp(hit!.x, -x.len / 2 + 0.05, x.len / 2 - 0.05));
+      if (th <= 0.025) add('snap', { do: 'snap', id: x.id, x: c }); add('cut', { do: 'cut', id: x.id, x: c }, ['needs-edge']);
+      if (hit!.end !== null && x.ends[hit!.end] !== 'point' && x.ends[hit!.end] !== 'fork') add('point', { do: 'point', id: x.id, end: hit!.end }, []);
+    }
+    return l.slice(0, 4);
+  }
+
+  return { show, step(door: Door) {
+    const i = input(), v = door.view(), me = v.me, moving = Math.hypot(...i.walk) > 0.05, still = (keep: boolean) => door.drive({ go: me.head, pace: 0, keep });
+    const mine = me.hold ?? me.drags ? pieceOf(v, (me.hold ?? me.drags)!) ?? null : null, pressed = (p: Press) => i.press.includes(p);
+    if (mine?.id !== held) { held = mine?.id ?? null; turn.swing = 0; turn.tilt = 0; turn.end = mine?.ends[0] === 'fork' ? 1 : 0; if (mine && show.grasp?.id !== mine.id) show.grasp = null; lastOffer = null; }
+    turn.swing = Math.atan2(Math.sin(turn.swing + i.swing), Math.cos(turn.swing + i.swing)); turn.tilt = clamp(turn.tilt + i.tilt, 0, Math.PI * 0.75);
+    if (pressed('ends')) turn.end = turn.end ? 0 : 1;
+    if (show.word && v.tick - show.word.tick > 50) show.word = null;
+    const hit = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), over = hit?.id ? pieceOf(v, hit.id) ?? null : null; show.aim = hit?.id ? { id: hit.id, end: hit.end } : null;
+
+    // a hand's own deed goes on by itself; walking off only breaks a long one
+    if (me.doing && auto) { down = i.keep ? down + 1 : 0; return still(true); } if (!me.doing) auto = false;
+
+    // the work key: held, or tapped once to begin and once to stop
+    const was = down; down = i.keep ? down + 1 : 0; const tapped = !i.keep && was > 0 && was <= TAP; if (moving || i.press.length) latch = false; if (tapped) latch = !latch && !!me.doing;
+    if (!me.doing) latch = false; const working = i.keep || latch; show.goesOn = working && !!me.doing;
+    if (me.doing && working && !moving) return still(true);
+
+    // which works there are; the one liked before is kept while it fits
+    const now = `${hit?.id ?? ''} ${hit ? at3(hit.p).map((q) => q.toFixed(1)).join() : ''} ${hit?.end} ${at3(me.p).map((q) => q.toFixed(1)).join()} ${mine?.id} ${mine?.at.on}`;
+    if (now !== workAt || v.tick % 10 === 0 || i.keep && down === 1) { workAt = now; seen = works(door, v, hit, mine); } show.works = seen;
+    for (let k = 0; k < 4; k++) if (pressed(`w${k + 1}` as Press) && seen[k]) liked = seen[k].name; show.chosen = Math.max(0, seen.findIndex((w) => w.name === liked));
+    const begin = i.keep && down === 1, w = seen[show.chosen];
+    if (begin && !moving) { const at = hit?.p ?? me.p; if (!w) show.word = { why: 'not-a-deed', at, tick: v.tick }; else if (!w.act) show.word = { why: w.no!, at, tick: v.tick }; else if (w.name === 'raise') { const a = w.act as Act & { do: 'raise' }; show.grasp = { id: a.id, end: a.end }; if (ask(door, v, a, at)) return still(true); } else if (ask(door, v, w.act, at)) return still(true); }
+
+    // where the thing in hand would lie
+    show.offer = null;
+    if (mine && me.hold && hit) {
+      const g = show.grasp, key = `${v.tick % 20 === 0} ${now} ${at3(hit.p)} ${mm(i.yaw + turn.swing)} ${mm(turn.tilt)} ${turn.end} ${g?.end}`;
+      if (key !== last) { last = key; lastOffer = null; const p = hit.id ? hit : { ...hit, p: within(v, hit.p) };
+        if (g) { const to = graspTo(v, mine, g.end, hit, turn.tilt), r = door.feel({ do: 'raise', id: mine.id, end: g.end, to }); lastOffer = { id: mine.id, pose: r.pose ?? raised(mine, g.end, to), touches: r.ok && !!r.touches?.some((t) => t.what !== 'ground') }; }
+        else { const o = offer(v, mine, p, i.yaw, turn), r = door.feel({ do: 'set', pose: o.pose, ...(o.foot ? { foot: o.foot } : {}) }); lastFoot = o.foot; if (why(r) !== 'out-of-reach' || gapXZ(hit.p, me.p) < me.spec.r + me.spec.out + 0.8) lastOffer = { id: mine.id, pose: r.ok && r.pose ? r.pose : o.pose, touches: r.ok }; } }
+      show.offer = lastOffer;
+    }
+
+    // what was pressed
+    if (pressed('let') && mine) { const a: Act = door.feel({ do: 'let' }).ok ? { do: 'let' } : { do: 'drop' }; if (ask(door, v, a, mine.at.pose.p)) { show.grasp = null; return still(true); } }
+    if (pressed('down') && mine && ask(door, v, { do: 'drop' }, mine.at.pose.p)) { show.grasp = null; return still(true); }
+    if (pressed('lie') && ask(door, v, { do: me.lies ? 'up' : 'lie' }, me.p)) return still(true);
+    if (pressed('push') && over && ask(door, v, { do: 'push', id: over.id, way: [mm(Math.sin(i.yaw)), 0, mm(Math.cos(i.yaw))] }, hit!.p)) return still(true);
+    if (pressed('hand')) {
+      go = null;
+      if (mine && me.hold) {
+        const g = show.grasp; if (!hit) show.word = { why: 'touches-nothing', at: mine.at.pose.p, tick: v.tick };
+        else if (g) { if (ask(door, v, { do: 'raise', id: mine.id, end: g.end, to: graspTo(v, mine, g.end, hit, turn.tilt) }, hit.p)) return still(true); }
+        else { const o = lastOffer ? { pose: lastOffer.pose, foot: lastFoot } : offer(v, mine, { ...hit, p: within(v, hit.p) }, i.yaw, turn); if (ask(door, v, { do: 'set', pose: o.pose, ...(o.foot ? { foot: o.foot } : {}) }, hit.p)) return still(true); }
+      } else if (mine) { if (ask(door, v, { do: 'drop' }, mine.at.pose.p)) return still(true); }
+      else if (over && hit) {
+        const end = (hit.end ?? (gapXZ(endOf(over, 0), me.p) < gapXZ(endOf(over, 1), me.p) ? 0 : 1)) as 0 | 1, made = over.at.on === 'work' && hit.end !== null && v.joints.some((j) => j.a === over.id && j.b !== 'ground' && (j.kind === 'fork' || j.kind === 'rest')) && endOf(over, hit.end)[1] - v.ground(endOf(over, hit.end)[0], endOf(over, hit.end)[2]).h < 0.25;
+        const a: Act = made ? { do: 'raise', id: over.id, end, to: at3([endOf(over, end)[0], endOf(over, end)[1] + 0.05, endOf(over, end)[2]]) } : over.heft === 'drag' ? { do: 'drag', id: over.id, end } : { do: 'take', id: over.id };
+        const r = door.feel(a); if (made) show.grasp = { id: over.id, end };
+        if (why(r) === 'out-of-reach' && gapXZ(nearOf(over, me.p), me.p) < 4) go = { id: over.id, act: a, left: 200 }; else if (ask(door, v, a, hit.p)) return still(true); else show.grasp = null;
+      }
+    }
+
+    // on one's feet
+    if (moving) { go = null; const n = Math.min(1, Math.hypot(...i.walk)); return door.drive({ go: i.yaw - Math.atan2(i.walk[0], i.walk[1]), pace: n, keep: false }); }
+    if (go) { const x = pieceOf(v, go.id); if (!x || go.left-- <= 0) go = null; else if (why(door.feel(go.act)) === 'out-of-reach') { const p = nearOf(x, me.p); return door.drive({ go: Math.atan2(p[0] - me.p[0], p[2] - me.p[2]), pace: clamp(gapXZ(p, me.p) / me.spec.walk, 0.2, 1), keep: false }); } else { const a = go.act; go = null; if (ask(door, v, a, nearOf(x, me.p))) return still(true); } }
+    still(false);
+  } };
+}
+/** What a rod touches near a place: the pieces joined to it, and those that cross it there. */
+function touching(v: View, x: SeenPiece, p?: V3): PieceId[] {
+  const near = (q: V3) => !p || gapXZ(q, p) < 0.3 && Math.abs(q[1] - p[1]) < 0.3, l = v.joints.filter((j) => (j.a === x.id || j.b === x.id) && j.kind !== 'tie' && j.kind !== 'earth' && near(j.p)).map((j) => (j.a === x.id ? j.b : j.a)).filter((id) => pieceOf(v, id)?.shape === 'rod'); return [...new Set(l)];
+}
+/** Where the end in hand goes: onto the fork or the pole one points at, or over the place, as high as it is tilted. */
+function graspTo(v: View, x: SeenPiece, end: 0 | 1, hit: Hit, tilt: number): V3 {
+  const a = endOf(x, end ? 0 : 1), on = hit.id && hit.id !== x.id ? pieceOf(v, hit.id) ?? null : null, r = Math.max(x.d0, x.d1) / 2; let p: V3;
+  if (on) { const top = on.ends.includes('fork') ? endOf(on, on.ends[1] === 'fork' ? 1 : 0) : [hit.p[0], hit.p[1] + Math.max(on.d0, on.d1) / 2 + r, hit.p[2]], d = Math.hypot(top[0] - a[0], top[1] - a[1], top[2] - a[2]) || 1, k = Math.min(x.len, d + Math.min(0.2, x.len / 5)) / d; p = [a[0] + (top[0] - a[0]) * k, a[1] + (top[1] - a[1]) * k, a[2] + (top[2] - a[2]) * k]; }
+  else { const h = Math.atan2(hit.p[0] - a[0], hit.p[2] - a[2]), up = Math.min(1.4, tilt), c = Math.cos(up) * x.len, q: V3 = [a[0] + Math.sin(h) * c, 0, a[2] + Math.cos(h) * c]; p = [q[0], Math.max(v.ground(q[0], q[2]).h + r, a[1] + Math.sin(up) * x.len), q[2]]; }
+  return at3(p);
+}
+/** A piece with one end moved and the other where it was. */
+const raised = (x: SeenPiece, end: 0 | 1, to: V3): Pose => { const a = endOf(x, end ? 0 : 1), d = [to[0] - a[0], to[1] - a[1], to[2] - a[2]], l = Math.hypot(...d) || 1, m: V3 = [a[0] + d[0] / l * x.len / 2, a[1] + d[1] / l * x.len / 2, a[2] + d[2] / l * x.len / 2], k = end ? 1 : -1, u = [d[0] / l * k, d[1] / l * k, d[2] / l * k], w = 1 + u[0], q = w < 1e-6 ? [0, 0, 1, 0] : [0, -u[2], u[1], w], n = Math.hypot(...q); return { p: m, q: [q[0] / n, q[1] / n, q[2] / n, q[3] / n] }; };
