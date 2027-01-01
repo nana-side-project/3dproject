@@ -17,7 +17,7 @@ import { Stage2, type Ask as Ask2 } from './live/scene2';
 import { makeLens, BODIES } from './live/lens2';
 import { boxesOf, boxesIn } from './live/drawn';
 import { makeSky, SKY as SKY_MAKERS } from './live/sky2';
-import { FAR_M, poseOf as poseOf2, skyShot, type FilmWorld, type V as V2 } from './live/shots';
+import { FAR_M, poseOf as poseOf2, skyShot, type FilmWorld, type Flier, type V as V2 } from './live/shots';
 import { PLACES as FIXED_PLACES, placeSpots, placesOn, placeFixed, panAt, HERE_M, type PlaceId } from './live/fixed';
 import { sightNow, calmOf, dayStart, ROUND_S, type SightId } from './live/sights';
 import { filmFrame, holdUnseen } from './eco/unseen';
@@ -395,6 +395,21 @@ let cam2Cuts = 0; const TAU2 = Math.PI * 2;
 // holds their places, and the drone goes along with whom they are of. The fleet, the places' cameras and the timed sights stay as they are
 // beneath and are not called. What the lens does not draw itself (`rig`) is cam2's own picture of the one followed, as with ?live&look=2.
 const _fe = new THREE.Vector3(), _fd = new THREE.Vector3(), v3 = (p: V2): V2 => ({ x: p.x, y: p.y, z: p.z });
+/** What flies and swims now: the birds, the large ones of the sea, every fish, the residents in the water; twice a second and no more. Only read. The way of those
+ *  that do not say it: from where each was a moment ago. */
+const filmFly = { ms: -1e9, of: null as unknown, l: [] as Flier[], was: new Map<string, [number, number, number]>() };
+function filmFliers(): readonly Flier[] {
+  const F = filmFly, oc: any = cur, dt = (clock.ms - F.ms) / 1000; if (F.of === oc && dt >= 0 && dt < 0.2) return F.l; const was = F.of === oc && dt > 0 && dt < 3 ? F.was : new Map<string, [number, number, number]>(), now = new Map<string, [number, number, number]>(), l: Flier[] = [];
+  const add = (key: string, x: number, y: number, z: number, size: number, who?: string) => { now.set(key, [x, y, z]); const w = was.get(key), v = w ? { x: (x - w[0]) / dt, y: (y - w[1]) / dt, z: (z - w[2]) / dt } : { x: 0, y: 0, z: 0 }; if (Math.hypot(v.x, v.y, v.z) > 20) v.x = v.y = v.z = 0; l.push({ p: { x, y, z }, v, size, who }); };
+  for (const f of oc?.birds?.flocks ?? []) for (const b of f.birds) { if (!b.placed) continue; const v = { x: Math.cos(b.h) * b.speed, y: b.vy, z: Math.sin(b.h) * b.speed }, p = v3(b.p); if (b.state === 'dive' || b.state === 'under') { add(`${f.sp.id} ${f.birds.indexOf(b)}`, p.x, p.y, p.z, f.sp.span); continue; } l.push({ p, v, size: f.sp.span });
+    if (b.state === 'hover') l.push({ p, v: { x: Math.cos(b.h) * 2, y: -4, z: Math.sin(b.h) * 2 }, size: f.sp.span }); }   // (one that stands in the air over the water may drop at any moment)
+  for (const f of oc?.fish ?? []) { let i = 0; f.each?.((x: number, y: number, z: number, len: number) => { add(`${f.sp.id} ${i++}`, x, y, z, len); }, 1e9); }
+  { let i = 0; const all = (x: number, y: number, z: number, len: number) => { add(`more ${i++}`, x, y, z, len); }; oc?.jacks?.each?.(all, 1e9); oc?.rare?.running?.bodies?.(all); }
+  (oc?.turtles ?? []).forEach((t: any, i: number) => { if (t.placed) add(`turtle ${i}`, t.pos.x, t.pos.y, t.pos.z, t.size); }); (oc?.mantas ?? []).forEach((m: any, i: number) => { if (m.placed) add(`manta ${i}`, m.pos.x, m.pos.y, m.pos.z, m.span); });
+  for (const g of oc?.eaglerays?.groups ?? []) if (g.placed) for (const r of g.rays) l.push({ p: v3(r.pos), v: v3(r.vel), size: r.span });
+  for (const r of oc?.residents?.list ?? []) if (r.wet) add(r.id, r.pos.x, r.pos.y, r.pos.z, 0.9, r.id);
+  F.ms = clock.ms; F.of = oc; F.l = l; F.was = now; return l;
+}
 const filmBuilt = { of: null as unknown, n: -1, b: [] as ReturnType<typeof boxesIn> };
 const filmWorld: FilmWorld = {
   world: (under = false) => (under ? cam2Sea(true) : cam2World()), clockMs: () => clock.ms, list: () => cur?.residents?.list ?? [], who: (id) => cur?.residents?.list.find((r: any) => r.id === id) ?? null,
@@ -405,6 +420,7 @@ const filmWorld: FilmWorld = {
   look: (id) => { const l = filmWorld.who(id)?.mo?.look; return l ? v3(l) : null; }, sees: (id) => { const r = filmWorld.who(id); return !!r && fleetSees(r); },
   air: () => { const w = liveWeather(); return { cloud: w.cloud, rain: w.rain, moon: U.uMoonI.value * Math.max(0, (U.uAirMoon.value as THREE.Vector3).y) }; }, epoch: islandEpoch,
   sun: () => U.uAirSun.value as THREE.Vector3, sea: (x, z) => waterTopAt(x, z), drone: () => drone.pos, lens: () => camera.position,
+  fliers: () => filmFliers(),
   home: () => { const h = (cur?.residents as any)?.places?.().hut; return h ? { x: h.x, y: cur!.T.h(h.x, h.z), z: h.z } : null; },
   isle: () => { const l = cur?.loc.land; return l ? { x: l.center[0], z: l.center[1], r: l.half * 1.55, half: l.far } : { x: 0, z: 0, r: 400 }; },
 };

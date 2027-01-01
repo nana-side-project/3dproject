@@ -11,6 +11,7 @@ import { AIRLIT } from '../../render/airlit';
 import { AIRLIT2, L2U, look2Mat } from '../../render/light2';
 import { OPEN2 } from '../../render/open2';
 import { REEF_LIT2 } from '../../render/reef-lit';
+import { FILM } from '../../live/film';
 
 /** What one body shows of its moment, shared by all its materials. */
 export interface Skin {
@@ -244,7 +245,18 @@ void main(){
     sea *= 1.0 + 0.8 * (1.0 - uNight) * (1.0 - step(uSeaH, uCamPos.y));   // (and his brown coat by day: beside the white sand it was near black)
     #endif
     sea += inW * exp(-0.12 * length(uCamPos - vWp)) * e * e * smoothstep(-0.5, 0.5, n0.y) * mix(0.35, 1.0, occ) * vec3(0.045, 0.105, 0.135); }
-  #else
+${FILM ? `  // (?film=1: the light in the water comes from all about: most from the surface over it, some from the lit water beside it, and from the sand below.
+  // The reef's own light has only the sun and an even gloom, and a face turned from a low sun was black. And what the eye mirrors, the
+  // bright surface and its light: with none it was a hole)
+  { float in2 = 1.0 - step(uSeaH, uCamPos.y), dp = max(top - vWp.y, 0.0), dv = length(uCamPos - vWp); vec3 day = mix(vec3(0.80, 1.0, 1.04), 0.5 + 0.5 * uEve.rgb, uEve.w);
+    vec3 E = day * (0.5 + 0.5 * n.y) * 0.42 + day * vec3(0.94, 1.0, 1.0) * 0.26 + day * vec3(1.06, 1.0, 0.86) * max(-n.y, 0.0) * 0.20;
+    sea += l2Enc(A) * mix(0.6, 1.0, occ) * E * in2 * uAmb * (1.0 - 0.8 * uNight) * mix(0.35, 0.72, uEve.w) * exp(-dp * uAbs * vec3(0.5, 0.78, 1.0)) * exp(-uFogDen * vec3(1.4, 1.0, 0.78) * dv);
+    #ifdef EYES
+    vec3 sd = normalize(vec3(V.z, 0.0, -V.x) + 1e-4), rf = reflect(-V, n0); float g = smoothstep(0.90, 0.93, dot(n0, normalize(V + vec3(0.0, 0.42, 0.0) + sd * 0.34)));
+    sea += eye * in2 * (g * 0.95 + 0.16 * smoothstep(0.0, 0.9, rf.y)) * day * (0.15 + 0.75 * uAmb);
+    #endif
+  }
+` : ''}  #else
   vec3 sea = shade(l2Enc(A) * mix(0.7, 1.0, occ), vWp, n, 0.5);
   #endif
   #if defined(P_EMI) || defined(WARM)

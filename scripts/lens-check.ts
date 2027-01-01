@@ -7,11 +7,12 @@
 //   on its way  a lens that stands: found, held and taken of one that walks; none of the hands, none from near where it goes over wood
 //   at work     the head clear of posts, over the bench; the head whole
 //   apart     two pictures of one body running are not alike
+//   fliers    no picture is taken or kept that a bird is about to cross near the lens; one far behind, going away or small does not matter
 //   cost      steps, sight lines and points a frame; and no draw of chance
 // Usage: npx tsx scripts/lens-check.ts
-import { BODIES, STEPS, cost, makeLens } from '../src/live/lens2';
+import { BODIES, STEPS, cost, crossing, makeLens } from '../src/live/lens2';
 import type { Box } from '../src/live/drawn';
-import { poseOf, type FilmWorld, type Shot, type Size, type V } from '../src/live/shots';
+import { poseOf, type FilmWorld, type Flier, type Shot, type Size, type V } from '../src/live/shots';
 
 let fail = 0; const row = (ok: boolean, text: string) => { if (!ok) fail++; console.log(`${text} — ${ok ? 'PASS' : 'FAIL'}`); };
 Math.random = () => { fail++; console.log('a draw of chance — FAIL'); return 0.5; };
@@ -55,5 +56,9 @@ Object.assign(dot, { act: 'work', holding: null }); Object.assign(dot.task, { x:
 // (at work: from a lens that stands, its face and chest clear of a post and of the bench before it; it leans into the lens: the face is no longer good)
 stand(); solids = [{ x: 0.75, z: 1, r: 0.07, y0: 0, y1: 2.6, kind: 'post' }, { x: 0, z: 0.55, r: 0.25, y0: 0, y1: 1.5, kind: 'bench' }]; s = ask('figure'); { const e = s?.eye, px = e ? Math.abs((e.x - eyeAt.x) * (solids[0].z - eyeAt.z) - (e.z - eyeAt.z) * (solids[0].x - eyeAt.x)) / Math.hypot(e.x - eyeAt.x, e.z - eyeAt.z) : 0; row(!!s && !s.rig && px > 0.07 && e!.y > 1.5, `figure at work: a lens that stands, ${e && `${D(e, eyeAt).toFixed(1)} m off, ${(e.y - 1).toFixed(1)} up`}, the post ${px.toFixed(2)} m beside the line to its eyes`); } solids = [];
 s = ask('face'); if (s) { const e = s.eye, k = 0.62; const fine = s.ok(); eyeAt = { x: eyeAt.x + (e.x - eyeAt.x) * k * 0.55, y: eyeAt.y + 0.02, z: eyeAt.z + (e.z - eyeAt.z) * k * 0.55 }; const a = s.ok(), b = s.ok(); row(fine && !(a && b), 'face: leaning into the lens it is no longer good'); }
+stand(); { const q = ask('figure')!, o = poseOf(q, q.aim()!), f = { x: -Math.sin(o.yaw), z: -Math.cos(o.yaw) }, r = { x: -f.z, z: f.x }, k = D(q.eye, q.aim()!);
+  const bird = (ahead: number, side: number, v: number, size = 0.76): Flier => ({ p: { x: q.eye.x + f.x * ahead + r.x * side, y: q.eye.y, z: q.eye.z + f.z * ahead + r.z * side }, v: { x: -r.x * v, y: 0, z: -r.z * v }, size }), by = (b: Flier, secs = 5) => !!crossing(q, q.aim()!, [b], secs, 'dot');
+  row(by(bird(k * 0.5, 0, 0)) && by(bird(k * 0.5, 15, 4)) && !by(bird(k * 0.5, 15, -4)) && !by(bird(k * 0.5, 45, 4)) && !by(bird(k + 6, 0, 0)) && !by(bird(-3, 0, 0)) && !by(bird(k * 0.7, 0, 0, 0.05)), 'fliers: across and coming told from going away, far off, beyond it, behind the lens and small');
+  let l: Flier[] = [bird(k * 0.5, 15, 4)]; world.fliers = () => l; const wait = lens.take('figure'), a1 = lens.answer('figure').state; l = []; const took = lens.take('figure'); lens.look(0.6); const l0 = lens.on()?.lost; l = [bird(k * 0.5, 8, 4)]; lens.look(0.6); row(!wait && a1 === 'looking' && took && l0 === 0 && lens.on()!.lost > 3, `fliers: not taken (${a1}) while one comes, taken once it is by; on the air let go as one comes`); delete world.fliers; }
 row(most.lines <= STEPS * 24 && most.points < 6000, `cost: ${STEPS} steps a frame, at most ${most.lines} sight lines and ${most.points} points looked at`);
 console.log(fail ? `${fail} FAIL` : 'PASS'); process.exit(fail ? 1 : 0);

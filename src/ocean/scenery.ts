@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mat } from '../render/common';
 import { LOOK2, SKY_LAST } from '../render/look';
+import { FILM } from '../live/film';
 
 export const WORLD = 260;   // half-size of a sea's seabed (m)
 export const LIMIT = 130;   // how far the drone and animals roam
@@ -72,7 +73,8 @@ export const surface = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1).ro
      // (seen from below, the middle of the window is the zenith, a deeper blue, and its rim the pale horizon)
      vec3 zen = mix(uSkyHi * vec3(0.42, 0.68, 1.0), uSkyHi, uCloud * 0.8);
      vec3 air = mix(uSkyLo * 0.8, zen, smoothstep(0.05, 0.85, refr.y)) * (1.0 - 0.35 * uCloud) * 0.7 + sunGlow * uTint + moonGlow * vec3(0.8, 0.85, 0.9) + vec3(0.8, 0.85, 1.0) * uFlash * 2.5;
-     // stars, trembling with the surface
+${FILM ? `     air = mix(air, skyFull(refr, 0.0) * 0.85 + sunGlow * uTint * 0.6, uEve.w);   // (?film=1: in the evening the sky that is there, clouds and all)
+` : ''}     // stars, trembling with the surface
      vec2 sg = refr.xz / max(refr.y, 0.2) * 90.0; float star = step(0.994, hash2(floor(sg))) * smoothstep(0.35, 0.1, length(fract(sg) - 0.5));
      air += vec3(0.8, 0.88, 1.0) * star * uNight * (1.0 - smoothstep(0.3, 0.8, uCloud)) * (0.6 + 0.4 * sin(uTime * 3.0 + hash2(floor(sg)) * 40.0)) * 1.5;
      // outside the window the surface is a mirror of the water below it: over a shallow, sunlit reef that is
@@ -82,7 +84,9 @@ export const surface = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1).ro
      // (rippled: each little facet of the surface catches more or less of that light — dark troughs, bright crests)
      float facet = clamp(0.5 + dot(n.xz, normalize(vec2(SUN.x, SUN.z) + 1e-4)) * 6.0, 0.0, 1.0);
      lit *= 0.62 + 0.75 * facet * facet;
-     vec3 tir = mix(waterCol(reflect(dir, -n)) * 0.9, lit, shallowK * 0.8) + vec3(0.02, 0.05, 0.05) * uAmb;
+${FILM ? `     // (?film=1: in the evening its troughs keep the dusk of the water, and its steeper facets let that sky's colour through)
+     lit = mix(lit, dot(lit, vec3(0.3, 0.5, 0.2)) * mix(vec3(0.50, 1.10, 1.38), uEve.rgb, smoothstep(0.35, 0.95, facet)), 0.9 * uEve.w); lit += uEve.rgb * vec3(1.1, 0.92, 0.9) * uEve.w * uAmb * 0.13 * facet * facet * facet * facet;
+` : ''}     vec3 tir = mix(waterCol(reflect(dir, -n)) * 0.9, lit, shallowK * 0.8) + vec3(0.02, 0.05, 0.05) * uAmb;
      vec3 col = mix(tir, air, tr);
      // white water overhead: the light comes through it soft and pale
      float sf = seaFoam(p);

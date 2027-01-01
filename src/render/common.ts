@@ -1,6 +1,7 @@
 // Shared uniforms and the GLSL lighting model every underwater material uses.
 import * as THREE from 'three';
 import { LOOK2 } from './look';
+import { FILM } from '../live/film';
 import { F2U, FIRE2, LAMPS2 } from './fire2-light';   // (look 2's fire: as above)
 import { S2U, SKY2_COMMON, sky2Sun } from './sky2';   // (look 2's sky on the residents' island: nothing of it is in any shader unless ?look=2)
 import milkyUrl from '../milkyway.jpg';   // the Milky Way on the celestial sphere (RA/Dec): NASA SVS Deep Star Maps 2020, from Gaia DR2
@@ -67,6 +68,7 @@ export const U = {
   uCaveTex: { value: EMPTY_CAVE }, uCaveAtlas: { value: new THREE.Vector2(1, 1) }, uCaveOn: { value: 0 }, uCamCave: { value: 1 },
   uCaveXf: { value: new THREE.Vector4(0, 0, 1, 0) }, uCaveMin: { value: new THREE.Vector3() }, uCaveExt: { value: new THREE.Vector3(1, 1, 1) }, uCaveN: { value: new THREE.Vector3(1, 1, 1) },
   ...(LOOK2 ? S2U : {} as typeof S2U),
+  ...(FILM ? { uEve: { value: new THREE.Vector4(1, 1, 1, 0) } } : {}),   // (?film=1: the evening sky's colour as it comes through the water, as bright as white; w: how far the water has taken it — light2.ts land2Sky)
 };
 if (LOOK2) sky2Sun(U.uAirSun);
 
@@ -99,7 +101,7 @@ uniform vec3 uSunDir; uniform float uSunI; uniform float uAmb; uniform float uNi
 uniform vec3 uShaftCol; uniform float uShaftI; uniform float uGolden;
 uniform float uWave; uniform float uRain; uniform float uFlash; uniform float uFlashW; uniform float uCloud; uniform vec3 uWind; uniform float uMurk;
 uniform vec3 uSkyLo; uniform vec3 uSkyHi; uniform vec3 uMoonDir; uniform float uMoonI; uniform float uMoonVeil; uniform float uGlowK; uniform vec2 uCurrent; uniform float uLodR; uniform vec3 uLodPos; uniform float uLowFx;
-uniform float uSeaWorld; uniform float uVolOff; uniform float uSwell; uniform vec4 uBoil; uniform vec4 uFoam[3]; uniform vec3 uAirSun; uniform vec3 uAirMoon; uniform float uMoonIllum; uniform mat3 uStarM; uniform sampler2D uMilky; uniform float uAurora; uniform vec4 uBolt;${LOOK2 ? ' uniform float uL2Sea;' : ''}
+uniform float uSeaWorld; uniform float uVolOff; uniform float uSwell; uniform vec4 uBoil; uniform vec4 uFoam[3]; uniform vec3 uAirSun; uniform vec3 uAirMoon; uniform float uMoonIllum; uniform mat3 uStarM; uniform sampler2D uMilky; uniform float uAurora; uniform vec4 uBolt;${LOOK2 ? ' uniform float uL2Sea;' : ''}${FILM ? ' uniform vec4 uEve;' : ''}
 #define SUN uSunDir
 ${CAVE_GLSL}
 // (no sin of a large number: a phone's GPU works that out so roughly that hashed cells far from the origin
@@ -158,7 +160,7 @@ float vor(vec2 p){
 vec3 waterCol(vec3 dir){
   vec3 c = dir.y > 0.0 ? mix(uHor, uUp, pow(dir.y, 0.7)) : mix(uHor, uDown, pow(-dir.y, 0.55));
   c *= mix(vec3(1.0), uTint, 0.6 - 0.35 * uGolden);   // at golden hour the water stays blue; the warmth is in the direct light
-  c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.9, 1.05), uNight * 0.55);   // moonlit water: silvery teal, not royal blue
+${FILM ? '  c = mix(c, dot(c, vec3(0.3, 0.5, 0.2)) * mix(uEve.rgb, vec3(0.45, 1.06, 1.42), 0.6), 0.5 * uEve.w);   // (?film=1: it grows dull and takes some of that sky)\n' : ''}  c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.9, 1.05), uNight * 0.55);   // moonlit water: silvery teal, not royal blue
   return c * mix(0.32, 1.0, exp(min(uCamPos.y - uSeaH, 0.0) * 0.035)) * uAmb;
 }
 vec3 absorb(vec3 col, float y){ return col * exp(-max(uSeaH - y, 0.0) * uAbs); }

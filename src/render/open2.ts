@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { L2U, look2Gone, look2Level, look2Plants, quietIds, type Cast } from './light2';
 import { standOf } from '../ocean/plant-cull';
 import { LOOK2 } from './look';
+import { FILM } from '../live/film';
 
 export const DIRS = 64, SIDE = 40;
 const GN = 1024, HN = 256, SM = 1024, HALF = 26, DEEP = 80, AIR = [40, 8, 40] as const, LAY = 0.8, MAPN = 256, GH = GN + MAPN;   // (GH: the ground's picture with the map above it)
@@ -56,12 +57,12 @@ vec4 open2Ground(vec3 wp){
   return open2Lift(mix(vec4(0.0, 1.0, 0.0, 1.0) * open2Map(wp.xz), vec4(a.xyz, min(a.w, 1.0)), open2Edge(u)), wp.xz);
 }
 // how much of the sky the residents leave the ground at p (each an ellipsoid standing on it)
-float open2Bodies(vec3 p, vec3 n){
+${FILM ? '// (?film=1: half of it at the most. He sits on a slope and beside the middle of his ellipsoid: the sand inside it that no body lies on was a black hole)\n' : ''}float open2Bodies(vec3 p, vec3 n){
   float o = 1.0;
   for (int i = 0; i < 4; i++) {
     vec3 s = vec3(uOpB[i].w, uOpH[i], uOpB[i].w), a = (uOpB[i].xyz - p) / s; float d2 = max(dot(a, a), 1.0), d = sqrt(d2);
     float nl = dot(normalize(n * s), a) / d, k = clamp((nl + 0.22) / 1.22, 0.0, 1.0) / d2;
-    o *= 1.0 - 0.9 * min(k * 1.35, 1.0) * step(d2, 40.0) * smoothstep(40.0, 16.0, d2);
+    o *= 1.0 - ${FILM ? '0.52 * min(k * 1.15, 1.0)' : '0.9 * min(k * 1.35, 1.0)'} * step(d2, 40.0) * smoothstep(40.0, 16.0, d2);
   }
   return o;
 }

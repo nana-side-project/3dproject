@@ -68,6 +68,9 @@ export interface Lens {
   readonly stats: { cuts: number; far: number; searches: number; none: number };
 }
 
+/** One that flies or swims: where it is, its way (m/s), how large (m). who: a resident. */
+export interface Flier { p: V; v: V; size: number; who?: string }
+
 /** What the lens and the pictures of the island see of the world: main.ts has the one there is. Only read. */
 export interface FilmWorld {
   /** For cam2.ts's searches (null: not on the island). under: with the reef, the lens in the water. */ world(under?: boolean): World2 | null;
@@ -84,6 +87,7 @@ export interface FilmWorld {
   /** The sky as it is: cloud and rain 0..1, the moon's light there is. */ air?(): { cloud: number; rain: number; moon: number };
   /** The island's own number (a new island, a new one): for the frames kept of it. */ epoch?(): number;
   sun(): V; /** the still sea there */ sea(x: number, z: number): number;
+  /** What flies and swims now, and the way each goes (lens2.ts crossing): only what is near enough to the lenses to matter. */ fliers?(): readonly Flier[];
   drone(): V; lens(): V;
   /** Where the people of the island live: the hut's place. */ home(): V | null;
   /** The island: its middle, and how far it reaches from there; half the width of what is surveyed (about 0, 0): past it there is only sea. */ isle(): { x: number; z: number; r: number; half?: number };
