@@ -25,7 +25,7 @@ const CSS = `
 .pl-dot.on{width:12px;height:12px;margin:-6px;background:transparent;border:2px solid #fffdf2}
 .pl-works{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:min(680px,94vw)}
 .pl-works button{min-height:40px;padding:2px 12px}.pl-works button.no{opacity:.62}
-.pl-do{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:200px;text-align:center}.pl-do i{display:block;height:4px;border-radius:2px;background:rgba(255,253,242,.28)}.pl-do i b{display:block;height:100%;border-radius:2px;background:#fffdf2}
+.pl-do{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:200px;text-align:center;padding:2px 12px 8px;border-radius:10px;background:rgba(5,29,37,.5)}.pl-do i{display:block;height:4px;border-radius:2px;background:rgba(255,253,242,.28)}.pl-do i b{display:block;height:100%;border-radius:2px;background:#fffdf2}
 .pl-word{position:absolute;left:0;top:0;padding:2px 10px;border-radius:8px;background:rgba(5,29,37,.72);white-space:nowrap}
 .pl-name{position:absolute;left:0;top:0;font-size:12.5px;padding:0 8px;border-radius:7px;background:rgba(5,29,37,.5);white-space:nowrap}
 .pl-keys{position:absolute;left:16px;bottom:16px;font-size:12.5px;line-height:1.95;padding:6px 12px;border-radius:10px;background:rgba(18,32,38,.42)}.pl-keys p{margin:0}
