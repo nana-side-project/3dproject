@@ -140,7 +140,7 @@ const stood = new Map<string, number>(), spot = (r: any, k: { x: number; z: numb
 /** How much of the picture's height it needs, whichever way it stands (m): the two low ones are longer than they are high. */
 const girth = (r: any, tall: number) => (r.id === 'rakko' ? Math.max(tall, 0.85) : r.id === 'kame' ? Math.max(tall, 0.95) : tall);
 /** How many posts and trunks stand before it a step to either side: it moves as it works. One that only stands beside it counts for little. */
-const posts = (T: About, p: V, q: V) => { const a = way(p, q); return [0.35, -0.35, 0.7, -0.7].reduce((n, k) => n + (T.hid(p, { x: q.x + Math.cos(a) * k, y: q.y, z: q.z - Math.sin(a) * k }, 0.25) >= 9 ? (Math.abs(k) < 0.5 ? 1 : 0.3) : 0), 0); };
+const posts = (T: About, p: V, q: V, beside = 0.3) => { const a = way(p, q); return [0.35, -0.35, 0.7, -0.7].reduce((n, k) => n + (T.hid(p, { x: q.x + Math.cos(a) * k, y: q.y, z: q.z - Math.sin(a) * k }, 0.25) >= 9 ? (Math.abs(k) < 0.5 ? 1 : beside) : 0), 0); };
 /** One at work or at rest, the whole of it, from a lens that stands still: the open side, over the bench and not through it, its head clear of
  *  posts, its chest and its hands in sight; another side than last time. */
 function* standing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait', Stand | null> {
@@ -148,10 +148,12 @@ function* standing(s: Shot, f: FilmWorld, r: any): Generator<undefined | 'wait',
   const flat = Math.hypot(e.dir.x, e.dir.z), to = r.task?.arrived && Math.abs(turn(r.head ?? 0, Math.atan2(e.dir.x, e.dir.z))) < 1.2 ? r.head : flat > 0.3 ? Math.atan2(e.dir.x, e.dir.z) : r.head ?? 0, box = (re: RegExp) => T.own.find((k) => re.test(k.what))?.c, chest = box(/^J(Chest|Body)/) ?? q0, hip = box(/^J(Hip|Waist|Thigh)/) ?? { ...q0, y: y + tall * 0.3 };
   const clear = (p: V, k: V, most = 0.7) => T.hid(p, k, 0.15) <= most && !T.self(p, k, (b) => b.what !== 'thing', 0.12);
   const heads = (p: V, k: V) => { const a = way(p, k), x = Math.cos(a) * H * 0.55, z = -Math.sin(a) * H * 0.55; return [[0, 0], [1, 0], [-1, 0], [0, 0.35], [0, -0.35]].every(([u, v]) => { const g = { x: k.x + x * u, y: k.y + H * v, z: k.z + z * u }; return T.hid(p, g, 0.15) <= 0.7 && !T.self(p, g, isHead, 0.1); }); };
+  // (drawn aside from where it is, in a movement: it comes back there, and no post before it then either)
+  const back = { x: r.pos.x - p0.x, y: 0, z: r.pos.z - p0.z }, off = Math.hypot(back.x, back.z) > 0.12 ? back : null;
   for (const da of [0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 0.2, -0.2, 1.4, -1.4]) for (const d of [2.3, 3, 3.9, 5]) for (const up of [1.05, 1.4, 0.75, 1.8]) {
     yield; const a = to + da, k = Math.max(0.75, tall), wish = { x: p0.x + Math.sin(a) * d * k, y: y + up * k, z: p0.z + Math.cos(a) * d * k }, p = T.stand(wish, 0.3); if (!p || Math.abs(p.y - wish.y) > 0.4 || same(f, s, p, q0)) { no('no room'); continue; }
-    if (!heads(p, e.at)) { no('head hid'); continue; } const see = (clear(p, chest) ? 0.18 : -0.22) + (clear(p, hip) ? 0.1 : -0.05) + (['l', 'r'] as const).reduce((n, i) => { const h = f.hand(r.id, i); return n + (h && clear(p, h) ? 0.08 : 0); }, 0);
-    C.push({ ...p, a, fov: clamp(lensFor(girth(r, tall) + 0.12, dist(p, q0), 0.62), 15, 46), score: 0.54 + see + 0.14 * light(f, a) - 0.4 * smooth(0.7, 1.3, Math.abs(da)) - 0.1 * smooth(0.45, 0.1, Math.abs(da)) - 0.1 * Math.abs(up - 1.2) - 0.03 * d - 0.16 * posts(T, p, chest) - again(f, s, a) });
+    if (!heads(p, e.at) || (off && (T.hid(p, plus(e.at, off), 0.15) > 0.7 || T.hid(p, plus(chest, off), 0.15) > 0.7))) { no('head hid'); continue; } const see = (clear(p, chest) ? 0.18 : -0.22) + (clear(p, hip) ? 0.1 : -0.05) + (['l', 'r'] as const).reduce((n, i) => { const h = f.hand(r.id, i); return n + (h && clear(p, h) ? 0.08 : 0); }, 0);
+    C.push({ ...p, a, fov: clamp(lensFor(girth(r, tall) + 0.12, dist(p, q0), 0.62), 15, 46), score: 0.54 + see + 0.14 * light(f, a) - 0.4 * smooth(0.7, 1.3, Math.abs(da)) - 0.1 * smooth(0.45, 0.1, Math.abs(da)) - 0.1 * Math.abs(up - 1.2) - 0.03 * d - 0.26 * posts(T, p, chest, 0.8) - again(f, s, a) });
   }
   let best: Stand | null = null; for (const c of few(C, 6)) {
     const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q0, { x: Math.sin(to), y: 0, z: Math.cos(to) }, 0.16), 0], score: c.score, aim: () => q0, ok: () => true }, V2 = yield* T.view(b, q0, 60), D = dist(eye, q0), by = V2.filter((v) => Math.abs(v.u - b.at![0]) < 0.35 && v.v > 0 && v.what !== 'own');
@@ -195,7 +197,10 @@ const figure: Maker = { sizes: ['figure'], *find(s, f) {
     // (ashore the lens stands still: beside its way, or before it as it works or rests. cam2.ts's own goes along with one in the water, one asleep, and
     //  where no such place is to be had)
     if (!r.wet) { const b = yield* (going(r) ? passing : standing)(s, f, r); if (b === 'none') return null; if (b && b.score >= GOOD) return b; }
-    let n = 0, on = 0; const mine = () => { const O = f.airing?.(); return O?.size === 'figure' && O.who === r.id; }; return { eye: { ...r.pos }, fov: 46, aim: () => null, score: f.sees(r.id) ? 0.6 : 0.31, ok: () => (mine() ? !!r.wet || !going(f.who(r.id) ?? r) || ++on < 14 : !!r.wet || r.act === 'sleep' || ++n < 8), rig: true };   // (one that walks is not gone along with for more than seven seconds)   // (ashore: looked for again after a while)
+    // (the one that goes along: left at once when a tree or leaves are where it will be in a second, or come between)
+    const W0 = r.wet ? null : f.world(), T0 = W0 && new About(f, W0, { ...r.pos, y: r.pos.y + headOf(r) * 0.6 }, 10, r.id); let last: V | null = null;
+    const shut = () => { const e = f.airing?.()?.eye, k = f.who(r.id)?.pos; if (!T0 || !e || !k || !mine()) return false; T0.see(); const w = last && dist(last, e) < 3 ? last : e, to = { x: 3 * e.x - 2 * w.x, y: 3 * e.y - 2 * w.y, z: 3 * e.z - 2 * w.z }, q = { ...k, y: k.y + headOf(r) * 0.6 }; last = { ...e }; return [e, to].some((c) => !T0.stand(c, 0.1) || T0.hid(c, q, 0.3) > 1); };
+    let n = 0, on = 0; const mine = () => { const O = f.airing?.(); return O?.size === 'figure' && O.who === r.id; }; return { eye: { ...r.pos }, fov: 46, aim: () => null, score: f.sees(r.id) ? 0.6 : 0.31, ok: () => (mine() ? !!r.wet || !going(f.who(r.id) ?? r) || ++on < 14 : !!r.wet || r.act === 'sleep' || ++n < 8), done: shut, rig: true };   // (one that walks is not gone along with for more than seven seconds)   // (ashore: looked for again after a while)
   }
   const W = f.world(); if (!W) return null; yield;
   const key = spot(r, A, A.kind), y = W.h(A.x, A.z), here = () => { const q = f.who(r.id); return q && Math.hypot(q.pos.x - A.x, q.pos.z - A.z) < 0.6 && q.task?.arrived ? q : null; }, faces = () => { const e = here() && f.eye(r.id); return e ? Math.atan2(e.dir.x, e.dir.z) : null; };
@@ -268,7 +273,7 @@ function* coming(s: Shot, f: FilmWorld, r: any, e: { at: V; dir: V }, W: World2)
     } }
   let best: Stand | null = null; for (const c of few(C, 4)) { const eye = { x: c.x, y: c.y, z: c.z }, b: Stand = { eye, fov: c.fov, at: [room(eye, q, e.dir, 0.12), 0.06], score: c.score, aim: () => q, ok: () => true }, V2 = yield* T.view(b, q, 60); b.score -= 1.3 * share(V2, (k) => k.what !== 'own' && k.at < 2.6) + 0.4 * share(V2, (k) => (k.what === 'thing' || k.what === 'leaf') && k.at < 7) + 1.2 * hung(W, b, q, 0.15).all; if ([start, q].some((k) => (W.veil?.(eye, { ...k, y: q.y }) ?? 0) > 0.1)) { no('leaves before it'); continue; } if (!best || b.score > best.score) best = b; }
   if (!best) return null; const B = best, up = e.at.y - r.pos.y; let shut = 0; calm(B, f, r, up, 0);
-  B.done = () => { const n = f.eye(r.id); return !!n && H / (2 * dist(n.at, B.eye) * Math.tan(B.fov * Math.PI / 360)) > 0.62; };   // (it has come as near as it may)
+  B.done = () => { const n = f.eye(r.id); return !!n && H / (2 * Math.max(0.1, dist(n.at, B.eye) - 2 * v) * Math.tan(B.fov * Math.PI / 360)) > 0.62; };   // (two seconds more and it has come as near as it may: so long the next picture takes)
   B.ok = () => { const w = f.who(r.id), n = w && f.eye(r.id); if (!n || w.wet || !going(w)) return false; const D = dist(n.at, B.eye); T.see(); shut = T.hid(B.eye, n.at, 0.15) > 0.4 || T.self(B.eye, n.at, (k) => k.what !== 'thing', 0.1) ? shut + 1 : 0; return shut < 2 && (airs(f, B) ? D > 1.9 && H / (2 * D * Math.tan(B.fov * Math.PI / 360)) < 0.74 : D > 4 && far(w.pos, start) < 1.8) && Math.cos(turn(Math.atan2(n.dir.x, n.dir.z), way(B.eye, n.at))) > 0.45; };
   return B;
 }
