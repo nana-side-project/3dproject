@@ -2424,7 +2424,7 @@ export function makeResidents(loc: any, T: any, fishNames: string[], birdNames: 
       if (r.holding === 'stone') return { text: '石を運ぶ', why: '持っている', plan: [has('nest:') ?? has('ledge:') ?? has('stonedrop:') ?? 'wander:beach'] };
       { const ss = has('seastone:'); if (ss && Math.random() < 0.3) return nestWanted() ? { text: '休み場の囲いを積む', why: '荒れた海で疲れた。波の静かな所がほしい', plan: [ss, 'nest:sea'] } : ledgeWanted() ? { text: 'カメマルの岩棚に石を置く', why: '自分の休み場はできた。カメマルの寝場所にも、荒れた日にうねりが入る', plan: [ss, 'ledge:sea'] } : { text: 'ドットの石垣の石を運ぶ', why: '石は得意', plan: [ss, 'stonedrop:beach'] }; }
       const tell = opts.find((o) => o.action === 'tell');
-      if (tell && Math.random() < 0.3) return { text: 'ドットに流木の場所を教える', why: 'ドットが小屋の材料を探していた', plan: [tell.id] };
+      if (tell && byId.dot.stats.built < HUT.length && Math.random() < 0.3) return { text: 'ドットに流木の場所を教える', why: 'ドットが小屋の材料を探していた', plan: [tell.id] };
       { const fd = has('say:found:'); if (fd) return { text: '見つけたものを知らせる', why: '浜に見慣れないものがある', plan: [fd] }; }
       { const of = has('say:offer:'); if (of && Math.random() < 0.25) return { text: 'ドットに手伝いを申し出る', why: 'ドットが小屋の材料を探していた', plan: [of] }; }
       const q = Math.random(), c = near('collect');
