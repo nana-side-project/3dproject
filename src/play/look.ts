@@ -1,7 +1,8 @@
 // The isle's pieces, holes and cords on the screen: read off world.isle and nothing told back. What rests is poured together, one draw for each
 // stuff, and poured anew when something of it changes; what is carried, set, offered or falling has meshes of its own, blended between two steps.
 //  - A piece that fell is played from `fell`: about the end that moves less, slow at first. Where it lies now it has lain since the step it gave.
-//  - A piece offered to a place where it touches nothing is PALE; one that touches is drawn as it is. Never more than that is shown.
+//  - A piece offered to a place where it touches is drawn there, as it is. Where it touches nothing, or the hand does not reach, only its SHADE is there, dark and
+//    thin, so that it is seen on pale sand, and the piece itself stays where it is: in the arms. Never more than that is shown.
 //  - A real log of the beach stays the scenery's until it is first moved; then it is taken out there and drawn here, the same model, until it is cut.
 import * as THREE from 'three';
 import { quietly } from '../core/quietly';
@@ -29,7 +30,7 @@ export function makeLook(group: THREE.Group, b: Bulk, land: Land, logs: Logs | n
   const mat4 = (p: Pose, m: THREE.Matrix4) => m.compose(A.set(...p.p), Q.set(...p.q).normalize(), ONE);
   const own = (x: Piece, key: string, faint: boolean): Own => quietly(() => {
     const g = new THREE.Group(), geos: THREE.BufferGeometry[] = [], f = form(x, key); g.matrixAutoUpdate = false; g.userData.decor = true;
-    for (const q of f) { const geo = geoOf(q); geos.push(geo); g.add(meshOf(geo, b.of(q.mat, faint), faint ? (q.mat === 'pand' ? 0.3 : 0.76) : 0)); }
+    for (const q of f) { const geo = geoOf(q); geos.push(geo); g.add(meshOf(geo, b.of(q.mat, faint), faint ? (q.mat === 'pand' ? 0.3 : 0.4) : 0)); }
     if (b.cast && !faint) { const geo = geoOf(outline(f)); geos.push(geo); g.add(casterOf(geo, b.cast)); } moving.add(g); return { key, group: g, geos };
   });
   const drop = (o: Own | null) => { if (!o) return null; o.group.removeFromParent(); for (const g of o.geos) g.dispose(); for (const c of o.group.children) (c as THREE.InstancedMesh).dispose?.(); return null; };
@@ -80,20 +81,21 @@ export function makeLook(group: THREE.Group, b: Bulk, land: Land, logs: Logs | n
     draw(isle: Isle, k: number) {
       const rest: One[] = []; let w = '';
       for (const o of all.values()) {
-        const x = o.x, fall = x.fell && isle.tick - 1 + k < x.fell.tick + x.fell.ticks, offered = aim?.id === x.id;
+        const x = o.x, fall = x.fell && isle.tick - 1 + k < x.fell.tick + x.fell.ticks, offered = aim?.id === x.id && aim.touches && x.at.on !== 'set';
         if (o.log >= 0 && !gone.has(o.log)) { const l = logs!.list[o.log]; if (!isle.taken[x.from] && o.since < 0 && x.at.on === 'ground' && !x.cut) continue; if (b.log && l.m && o.since >= 0) o.rel = mat4(o.first, new THREE.Matrix4()).invert().multiply(l.m); hide(o.log); }
         const whole = o.rel && !x.cut && !x.made, busy = fall || offered || lent?.id === x.id || x.at.on === 'held' || x.at.on === 'set' || isle.tick - o.since < QUIET || !!whole;
         if (!busy) { o.own = drop(o.own); rest.push(o); w += `${o.key}@${x.at.pose.p},${x.at.pose.q};`; continue; }
-        const key = whole ? 'log' : o.key; if (o.own?.key !== key) { drop(o.own); o.own = whole ? beached(o) : own(x, key, false); } const g = o.own!.group; g.visible = !(offered && !aim!.touches);
+        const key = whole ? 'log' : o.key; if (o.own?.key !== key) { drop(o.own); o.own = whole ? beached(o) : own(x, key, false); } const g = o.own!.group;
         if (offered) mat4(aim!.pose, g.matrix); else if (lent?.id === x.id) mat4(lent.pose, g.matrix); else if (fall) falling(x, (isle.tick - 1 + k - x.fell!.tick) / Math.max(1, x.fell!.ticks), g.matrix);
         else g.matrix.compose(A.set(...o.was.p).lerp(B.set(...o.now.p), k), Q.set(...o.was.q).normalize().slerp(R.set(...o.now.q).normalize(), k), ONE); g.matrixWorldNeedsUpdate = true;
       }
       for (const j of Object.values(isle.joints)) if (j.kind === 'tie') w += `${j.id}${Math.round(j.tight * 8)}${j.gave ?? ''}`; for (const h of Object.values(isle.holes)) w += `${h.id}${h.deep.toFixed(2)}${Math.round(h.loose / 5e6)}`;
       if (w !== word) { word = w; pourAll(isle, rest); }
-      const x = aim && !aim.touches ? all.get(aim.id) : null; if (pale && pale.key !== x?.key) pale = drop(pale); if (x) { pale ??= own(x.x, x.key, true); mat4(aim!.pose, pale.group.matrix); pale.group.matrixWorldNeedsUpdate = true; }
+      const on = aim ? isle.pieces[aim.id]?.at.on : null, x = aim && (!aim.touches || on === 'set') ? all.get(aim.id) : null;   // (what the hand holds in its place stays there: another place is a shade)
+       if (pale && pale.key !== x?.key) pale = drop(pale); if (x) { pale ??= own(x.x, x.key, true); mat4(aim!.pose, pale.group.matrix); pale.group.matrixWorldNeedsUpdate = true; }
     },
     /** Where a piece is drawn now, for the hands. */
-    seen(id: PieceId, k: number): Pose | null { if (aim?.id === id) return aim.pose; const o = all.get(id); if (!o) return null; A.set(...o.was.p).lerp(B.set(...o.now.p), k); Q.set(...o.was.q).slerp(R.set(...o.now.q), k).normalize(); return { p: [A.x, A.y, A.z], q: [Q.x, Q.y, Q.z, Q.w] }; },
+    seen(id: PieceId, k: number): Pose | null { const o = all.get(id); if (aim?.id === id && aim.touches && o?.x.at.on !== 'set') return aim.pose; if (!o) return null; A.set(...o.was.p).lerp(B.set(...o.now.p), k); Q.set(...o.was.q).slerp(R.set(...o.now.q), k).normalize(); return { p: [A.x, A.y, A.z], q: [Q.x, Q.y, Q.z, Q.w] }; },
     tone: woodOf,
   };
 }

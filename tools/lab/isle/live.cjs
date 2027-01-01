@@ -5,6 +5,7 @@
 //   PORT2 n      neither: waits for scenes sent to it (curl --data-binary @scene.js 127.0.0.1:n: the body of an async function of hand), until hand.quit()
 //   DIST dist   PORT 4396   OUT stills   TAG live   SIZE 960x540   EXTRA '&body=kame'   TOUCH 1 (a screen for fingers)   TIME 12:00   LOOK 2   SEED_STORE f.json (a store kept by hand.store())
 // hand: key(code, secs)  down(code) up(code)  live(secs)  turn(dyaw, dpitch)  aim([x, y, z])  click(button)  wheel(px, shift)  shot(name)  shot(name, [x,y,z,tx,ty,tz])
+//   FILM n: every n steps a picture into OUT/film (ffmpeg -framerate 12 -i OUT/film/%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 out.mp4: 12 steps a picture is 7 times as fast as it was played)
 //       view() what the View shows; isle() the whole; say(...) ; js('expression with s, w, d')
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), http = require('http'); const { chromium } = require('playwright'); const E = process.env, MS = 50;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
@@ -27,8 +28,11 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     // ---- the hands
     const cdp = E.TOUCH ? await p.context().newCDPSession(p) : null; let f = 0, mx = W / 2, my = H / 2; const rows = [], put = async (r) => { rows.push({ f, ...r }); await give(r); }, K = p.keyboard, M = p.mouse;
     const give = async (r) => { if (r.k === 'still') { rows.pop(); await shot(r.name, r.from); } else if (r.k === 'down') await K.down(r.c); else if (r.k === 'up') await K.up(r.c); else if (r.k === 'move') { mx = r.x; my = r.y; await M.move(r.x, r.y); } else if (r.k === 'press') await M.down({ button: r.b }); else if (r.k === 'free') await M.up({ button: r.b }); else if (r.k === 'wheel') await M.wheel(0, r.d); else if (r.k === 'press-at') await p.click(r.q); else if (r.k === 'finger') await cdp.send('Input.dispatchTouchEvent', { type: r.t, touchPoints: r.p }); };
-    const frames = async (n) => { for (let left = n; left > 0;) { const k = Math.min(left, 20); await p.evaluate(async ([k, ms]) => { for (let i = 0; i < k; i++) await __guard.step(ms); }, [k, MS]); left -= k; f += k; } await quiet(); };
+    let film = +(E.FILM || 0), shots = 0;
+    const frames = async (n) => { for (let left = n; left > 0;) { if (film && f % film === 0) await cell(); const k = Math.min(left, 20, film ? film - f % film : 20); await p.evaluate(async ([k, ms]) => { for (let i = 0; i < k; i++) await __guard.step(ms); }, [k, MS]); left -= k; f += k; } await quiet(); };
     const js = (e) => p.evaluate(`(async (s, w, d) => (${e}))(window.seaglass, window.seaglass.play.world.isle, window.seaglass.play.door)`);
+    // (a cell of a film: the picture as it is after this step, with the words over it; the page's clock goes on a thousandth of a second for it)
+    const cell = async () => { fs.mkdirSync(`${OUT}/film`, { recursive: true }); await p.evaluate(async () => { const s = window.seaglass, src = s.renderer.domElement; __guard.paint = true; await __guard.step(0.001); s.hold(true); s.advance(1, 0.0001); const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); s.hold(false); __guard.paint = false; const i = new Image(); i.id = 'still'; i.src = c.toDataURL('image/jpeg', 0.93); i.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:39;pointer-events:none'; await i.decode(); document.body.append(i); }); await p.screenshot({ path: `${OUT}/film/${String(shots++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 }); await p.evaluate(() => document.getElementById('still').remove()); };
     const shot = async (name, from) => {
       rows.push({ f, k: 'still', name, from });   // (a still takes three thousandths of a second of the page's time: played again it is taken again, or the rain falls a little otherwise)
       if (from) await p.evaluate((v) => { const s = window.seaglass, d = [v[3] - v[0], v[4] - v[1], v[5] - v[2]]; s.aim(v.slice(0, 3), Math.atan2(-d[0], -d[2]), Math.asin(d[1] / Math.hypot(...d))); }, from);
@@ -36,6 +40,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
       await p.screenshot({ path: `${OUT}/${TAG}-${name}.png` }); await p.evaluate((o) => { document.getElementById('still').remove(); if (o) window.seaglass.aim(null); }, !!from); say(`still ${name}`);
     };
     const hand = {
+      /** Every so many steps a cell is taken (0: none); how many there are. */ film(n) { film = n; return shots; },
       p, js, shot, say, live: (s) => frames(Math.max(1, Math.round(s * 1000 / MS))), frame: () => f, W, H,
       down: (c) => put({ k: 'down', c }), up: (c) => put({ k: 'up', c }), async key(c, s = 0.1) { await hand.down(c); await hand.live(s); await hand.up(c); await hand.live(0.05); },
       async move(x, y) { await put({ k: 'move', x: Math.round(x), y: Math.round(y) }); },

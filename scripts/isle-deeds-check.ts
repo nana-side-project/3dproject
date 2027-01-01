@@ -14,6 +14,7 @@ function run(w: World, d: Door, a: Act, air = sky()): number | string { const r:
 const go = (w: World, d: Door, head: number, s: number, pace = 1) => { for (let t = 0; t < s * 20; t++) { d.drive({ go: head, pace, keep: false }); w.step(sky()); } d.drive({ go: head, pace: 0, keep: false }); return w.isle.bodies.a.p; };
 /** Walks to (x, z), or as near as it gets in this time. */
 const to = (w: World, d: Door, x: number, z: number, s = 20) => { for (let t = 0; t < s * 20; t++) { const p = w.isle.bodies.a.p, l = Math.hypot(x - p[0], z - p[2]); if (l < 0.03) break; d.drive({ go: Math.atan2(x - p[0], z - p[2]), pace: Math.min(1, l * 5), keep: false }); w.step(sky()); } return w.isle.bodies.a.p; };
+const gap3 = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /* ---------- seconds and matter ---------- */
 { const [w, d] = make([lay('x', [-0.8, 0.025, 0.4], [0.8, 0.025, 0.4], 0.05, { ends: ['broken', 'fork'] }), shell]), before = w.isle.pieces.x.mg, t = run(w, d, { do: 'cut', id: 'x', x: 0.3 });
@@ -29,6 +30,27 @@ const to = (w: World, d: Door, x: number, z: number, s = 20) => { for (let t = 0
 { const [w, d] = make([lay('s', [-0.6, 0.015, 0.4], [0.6, 0.015, 0.4], 0.03)]); run(w, d, { do: 'take', id: 's' }); const t = run(w, d, { do: 'press', id: 's', end: 0 }), x = w.isle.pieces.s, j = Object.values(w.isle.joints).find((q) => q.kind === 'earth'); check('a stake pressed in: 8 s, 15 cm deep, not as firm as trodden earth', near(t as number, 8, 0.1) && near(endOf(x, 0)[1], -0.15, 0.003) && j?.tight === 0.6 && j.deep === 0.15, `${t} s, foot at ${endOf(x, 0)[1].toFixed(3)}`); run(w, d, { do: 'let' }); check('and it stands by itself', x.at.on === 'work' && !w.isle.bodies.a.hold); }
 { const [w, d] = make([lay('x', [-0.5, 0.025, 0.4], [0.5, 0.025, 0.4], 0.05), shell]), m = w.isle.pieces.x.mg, t = run(w, d, { do: 'point', id: 'x', end: 1 }); check('an end pointed: half a cut', near(t as number, 19.6, 0.3) && w.isle.pieces.x.ends[1] === 'point' && w.isle.pieces.x.mg < m && !gap(w.isle), `${t} s`); }
 { const leaf = lay('l', [-0.3, 0.02, 0.5], [0.3, 0.02, 0.5], 0.04, { stuff: 'pandan-leaf', shape: 'bundle', d0: 0.5, mg: 1e6 }), [w, d] = make([leaf]); for (let t = 0; t < 20 * 180; t++) { d.drive({ go: 0, pace: 0, keep: false }); w.step(sky(0, 0, 5)); } const wet = w.isle.pieces.l.water; check('three minutes of the recorded shower soak a bundle, and the water is in the book', wet > 0.9e6 && wet <= 1e6 && !gap(w.isle) && w.isle.book.in.length <= 4, `${(wet / 1e6).toFixed(2)} kg, ${w.isle.book.in.length} rows`); for (let t = 0; t < 20 * 600; t++) w.step(sky(5)); check('and it dries', w.isle.pieces.l.water < wet && !gap(w.isle), `${(w.isle.pieces.l.water / 1e6).toFixed(2)} kg after 10 min`); }
+
+/* ---------- let go ---------- */
+// What is let go lies on both ends, or something holds it: at every small tilt, each way, on flat sand and on a slope (a stick with its far end in the air once stayed there for good).
+for (const [name, land] of [['flat sand', flat()], ['a slope', { ...flat(), h: (x: number) => 0.06 * x }]] as [string, Land][]) {
+  let n = 0, up: string[] = [], held = 0; for (let t = 0; t <= 44; t += 2) for (const raised of [false, true]) for (let k = 0; k < 4; k++) {
+    const el = t * Math.PI / 180, hd = k * 1.57 + 0.3, at = (x: number, z: number, y = 0): V3 => [x, land.h(x, z) + 0.02 + y, z], L = 1.9, [w, d] = make([lay('x', at(-0.9, -0.5), at(0.9, -0.5), 0.045)], land); if (typeof run(w, d, { do: 'take', id: 'x' }) !== 'number') continue;
+    const f = at(0.1, 0.45), e0 = raised ? 0 : el, to: V3 = [f[0] + L * Math.cos(e0) * Math.sin(hd), f[1] + L * Math.sin(e0) + (raised ? land.h(f[0] + L * Math.sin(hd), 0) - land.h(f[0], 0) : 0), f[2] + L * Math.cos(e0) * Math.cos(hd)]; if (typeof run(w, d, { do: 'set', pose: between(f, to) }) !== 'number') continue;
+    if (raised) { const p = endOf(w.isle.pieces.x, 0), q = endOf(w.isle.pieces.x, 1); if (typeof run(w, d, { do: 'raise', id: 'x', end: 0, to: [p[0], q[1] + L * Math.sin(el), p[2]] }) !== 'number') continue; }
+    if (typeof run(w, d, { do: 'let' }) !== 'number') continue; for (let s = 0; s < 80; s++) { d.drive({ go: 0, pace: 0, keep: false }); w.step(sky()); } n++; const x = w.isle.pieces.x, high = Math.max(...[0, 1].map((e) => { const p = endOf(x, e as 0 | 1); return p[1] - land.h(p[0], p[2]); })); if (high > 0.1) { if (Object.values(w.isle.joints).some((j) => j.a === 'x' && j.b !== 'ground')) held++; else up.push(`${t} degrees${raised ? ', one end raised' : ''}: ${high.toFixed(2)} m`); }
+  }
+  check(`let go at 0 to 44 degrees on ${name}, set or raised: nothing stays in the air`, n > 60 && !up.length, `${n} let go, ${held} held by something${up.length ? `; ${up.slice(0, 4).join('; ')}` : ''}`);
+}
+
+/* ---------- the pole into the forks ---------- */
+// However the forks of two standing posts are turned, a hand that lays a pole there turns them to it; one that bears something already is not turned.
+{ let n = 0, ok = 0; const bad: string[] = []; for (const a of [0, 30, 60, 90, 120, 150]) for (const b of [0, 75, 90]) {
+  const post = (id: string, x: number, deg: number): Piece => { const p = rod(id, [x, -0.45, 0.5], [x, 0.9, 0.5], 0.055, { ends: ['broken', 'fork'] }), q = p.at.pose.q, s = Math.sin(deg * Math.PI / 360), c = Math.cos(deg * Math.PI / 360); return { ...p, at: { on: 'work', pose: { p: p.at.pose.p, q: [q[0] * c + q[2] * s, q[1] * c + q[3] * s, q[2] * c - q[0] * s, q[3] * c - q[1] * s] } } }; };
+  const [w, d] = make([post('p', -0.7, a), post('q', 0.7, b), lay('beam', [-0.9, 0.025, -0.5], [0.9, 0.025, -0.5], 0.05)]); for (const [k, id] of ['p', 'q'].entries()) { const x = k ? 0.7 : -0.7; w.isle.holes[`h${k}`] = { id: `h${k}`, p: [x, 0, 0.5], r: 0.09, deep: 0.45, loose: 0 } as never; w.isle.joints[`e${k}`] = { id: `e${k}`, kind: 'earth', a: id, b: `h${k}`, p: [x, 0, 0.5], n: [0, 1, 0], tight: 1, deep: 0.45 } as never; }
+  n++; const y0 = endOf(w.isle.pieces.p, 1), t = run(w, d, { do: 'take', id: 'beam' }), s = run(w, d, { do: 'set', pose: between([-0.9, 0.87, 0.5], [0.9, 0.87, 0.5]) }), J = Object.values(w.isle.joints).filter((j) => j.kind === 'fork' && j.a === 'beam').length; if (typeof t === 'number' && typeof s === 'number' && J === 2 && near(gap3(endOf(w.isle.pieces.p, 1), y0), 0, 0.01)) ok++; else bad.push(`${a}/${b}: ${t}, ${s}, ${J} forks`);
+}
+  check('a pole laid once over two posts lies in both forks, however those were turned', ok === n, `${ok} of ${n}${bad.length ? `; ${bad.slice(0, 5).join('; ')}` : ''}`); }
 
 /* ---------- going about ---------- */
 { const [w, d] = make([]), p = go(w, d, 0, 10); check('10 s at 0.8 m/s: 8 m', near(p[2], 8), `${p[2]} m`); }

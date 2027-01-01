@@ -80,10 +80,22 @@ const drop: Deed<Of<'drop'>> = {
 };
 
 /* ---------- to a place ---------- */
+/** Standing forks that bear nothing yet and would not take x as they stand: the hand that lays it there turns them to it. (By the fork as handle that is little work even in trodden earth: about 2 N m for
+ *  a post 5 cm thick and half a metre deep.) The post is turned about its own length, no more: how deep and how tight it stands is as before. */
+function turnedTo(x: Piece, want: Pose, near: readonly Piece[], w: Core): Piece[] {
+  const u = wayOf(want), l = Math.hypot(u[0], u[2]), out: Piece[] = []; if (x.shape !== 'rod' || x.ends.includes('fork') || l < 0.7) return out;
+  for (const o of near) for (const e of [0, 1] as const) {
+    const k = wayOf(o.at.pose), m = endOf(o, e), s = (m[0] - want.p[0]) * u[0] + (m[1] - want.p[1]) * u[1] + (m[2] - want.p[2]) * u[2]; if (o.shape !== 'rod' || o.ends[e] !== 'fork' || o.at.on !== 'work' || k[1] * (e ? 1 : -1) < 0.9 || Math.abs(s) > half(x) + 0.05 || gapOf(on(want, s), m) > 0.2 || w.jointsOf(o.id).some((j) => j.kind !== 'earth' && j.a !== x.id)) continue;
+    const q = o.at.pose.q, c: V3 = [2 * (q[0] * q[2] + q[1] * q[3]), 0, 1 - 2 * (q[0] * q[0] + q[1] * q[1])], a = Math.atan2(c[0], c[2]) - Math.atan2(u[0], u[2]) - Math.PI / 2, off = Math.atan2(Math.sin(2 * a), Math.cos(2 * a)) / 2; if (Math.abs(off) < 0.5) continue;
+    const t = -off * Math.sign(k[1]) / 2, S = Math.sin(t), C = Math.cos(t); out.push({ ...o, at: { on: 'work', pose: poseOf({ p: o.at.pose.p, q: [q[3] * S + q[0] * C, q[1] * C + q[2] * S, q[2] * C - q[1] * S, q[3] * C - q[0] * S] }) } });
+  }
+  return out;
+}
+const withThose = (near: readonly Piece[], those: readonly Piece[]) => near.map((o) => those.find((q) => q.id === o.id) ?? o);
 /** Offers x to a place: where it truly touches, and whether this body can bring it there. */
 function offer(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string): Felt {
   const b = body(w, who), h = foot === undefined ? null : w.hole(foot); if (foot !== undefined) { if (!h) return no('gone'); const d = w.far(b, h.p); if (d > 0) return no('out-of-reach', d); if (x.shape !== 'rod') return no('no-room'); if (thick(x) > 2 * h.r) return no('too-wide', thick(x) - 2 * h.r); }
-  const near = w.near(want.p, half(x) + 0.5, x.id), l = w.hold.lay(x, poseOf(want), near, h ? [h] : Object.values(w.isle.holes), w.land); if (!l) return no('touches-nothing');
+  const by = w.near(want.p, half(x) + 0.5, x.id), near = withThose(by, turnedTo(x, want, by, w)), l = w.hold.lay(x, poseOf(want), near, h ? [h] : Object.values(w.isle.holes), w.land); if (!l) return no('touches-nothing');
   const pose = l.pose, d = w.farOf(b, x, pose); if (d > 0) return no('out-of-reach', d);
   for (const t of l.touches) if (w.piece(t.with)) { const up = t.p[1] - b.p[1] - w.high(b); if (up > 0) return no('out-of-reach', up); }   // (where one thing is laid on another the hand must get to)
   if (w.through(x, pose)) return no('no-room'); if (tied(w, x, pose)) return no('tied'); if (w.full([x.id, ...l.touches.map((t) => t.with)])) return no('full');
@@ -91,7 +103,8 @@ function offer(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string): Felt
 }
 /** It is there now, and the hand still on it. */
 function place(w: Core, who: ActorId, x: Piece, want: Pose, foot?: string) {
-  const b = body(w, who), h = foot === undefined ? null : w.hole(foot), l = w.hold.lay(x, poseOf(want), w.near(want.p, half(x) + 0.5, x.id), h ? [h] : Object.values(w.isle.holes), w.land)!;
+  const b = body(w, who), h = foot === undefined ? null : w.hole(foot), by = w.near(want.p, half(x) + 0.5, x.id); for (const t of turnedTo(x, want, by, w)) w.piece(t.id)!.at = t.at;
+  const l = w.hold.lay(x, poseOf(want), w.near(want.p, half(x) + 0.5, x.id), h ? [h] : Object.values(w.isle.holes), w.land)!;
   w.took(x); loosen(w, x, true); b.hold = x.id; b.drags = null; x.at = { on: 'set', pose: l.pose, by: who }; delete x.fell; w.touch(x, l.touches);
   w.join({ kind: 'hand', a: x.id, b: `hand:${who}`, p: w.spot(x, b), n: [0, 1, 0], tight: 1, lim: b.spec.lift });
 }
@@ -109,12 +122,14 @@ const raise: Deed<Of<'raise'>> = {
   },
   done(w, who, a) { const x = w.piece(a.id)!; place(w, who, x, lifted(x, a.end, a.to)); },
 };
+/** Whether what bears it stands on both sides of its middle. */
+function borne(x: Piece, l: readonly Joint[]) { if (x.shape !== 'rod') return true; const u = wayOf(x.at.pose), p = x.at.pose.p, s = l.filter((j) => j.kind === 'rest').map((j) => (j.p[0] - p[0]) * u[0] + (j.p[1] - p[1]) * u[1] + (j.p[2] - p[2]) * u[2]); return s.some((v) => v > x.len * 0.05) && s.some((v) => v < -x.len * 0.05); }
 const letGo: Deed<Of<'let'>> = {
   may(w, who) { const b = body(w, who), x = b.hold ? w.piece(b.hold) : null; return x && x.at.on === 'set' ? { ok: true, took: mm(SECONDS.hand / b.spec.fine), id: x.id } : no('hands-empty'); },
   done(w, who) {
     const b = body(w, who), x = w.piece(b.hold!)!, l = w.jointsOf(x.id); b.hold = null; for (const j of l) if (j.kind === 'hand') w.part(j);
-    // (what only lies on the ground is a thing lying about again)
-    if (l.every((j) => j.kind === 'hand' || (j.kind === 'rest' && j.b === 'ground')) && Math.abs(deg(Math.asin(wayOf(x.at.pose)[1]))) < 25) { const pose = x.at.pose; loosen(w, x); layFree(w, x, pose); w.stirred.delete(x.id); } else x.at = { on: 'work', pose: x.at.pose };
+    // (what only lies on the ground is a thing lying about again. It lies if the ground bears it on both sides of its middle, or flat; a stick with one end up in the air is held by nothing, and comes down)
+    if (l.every((j) => j.kind === 'hand' || (j.kind === 'rest' && j.b === 'ground')) && (w.afloat(x) || Math.abs(deg(Math.asin(wayOf(x.at.pose)[1]))) < 25 && borne(x, l))) { const pose = x.at.pose; loosen(w, x); layFree(w, x, pose); w.stirred.delete(x.id); } else x.at = { on: 'work', pose: x.at.pose };
   },
 };
 

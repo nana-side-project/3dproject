@@ -5,14 +5,14 @@ import type { V3 } from '../isle/types';
 import type { Input, Press } from '../actors/person';
 
 export interface Ray { eye: V3; way: V3 }
-export interface KeysFrom { canvas: HTMLCanvasElement; /** a ray of the page's camera through x, y of the picture, -1..1, y up */ ray(x: number, y: number): Ray; /** whether a finger there is on the piece in hand, css px */ onPiece(x: number, y: number): boolean; menu(): void; /** Esc: shuts a menu that is open, and nothing else */ esc(): void }
+export interface KeysFrom { canvas: HTMLCanvasElement; /** a ray of the page's camera through x, y of the picture, -1..1, y up */ ray(x: number, y: number): Ray; /** whether a finger there is on the piece in hand, css px */ onPiece(x: number, y: number): boolean; menu(): void; /** the light of day, or of now */ light(): void; /** Esc: shuts a menu that is open, and nothing else */ esc(): void }
 const PRESS: Record<string, Press> = { KeyR: 'ends', KeyF: 'let', KeyG: 'push', KeyC: 'lie', Digit1: 'w1', Digit2: 'w2', Digit3: 'w3', Digit4: 'w4' };
 const r3 = (v: number) => Math.round(v * 1000) / 1000, v3 = (v: V3): V3 => [r3(v[0]), r3(v[1]), r3(v[2])], r4 = (v: V3): V3 => [Math.round(v[0] * 1e4) / 1e4, Math.round(v[1] * 1e4) / 1e4, Math.round(v[2] * 1e4) / 1e4];
 const MOUSE = 0.0026, FINGER = 0.006, WHEEL = 0.0021, SWING = 1.3, TILT = 1.1, STICK = 56, MOVED = 9;   // rad a px, rad a px, rad a px of wheel, rad/s, rad/s, px of full pace, px that make a drag
 
 export function makeKeys(o: KeysFrom) {
   const down = new Set<string>(), press: Press[] = []; let on = false, swing = 0, tilt = 0, tapped = false, lock: 'new' | 'asked' | 'on' | 'free' = 'new', cursor = { x: 0, y: 0 }, keepBtn = false, tap: Ray | null = null, stick = { x: 0, y: 0 };
-  const me = { yaw: 0, pitch: -0.35, touch: false, /** the pointer is the view; or it is free and one drags */ get locked() { return lock === 'on'; }, get free() { return lock === 'free'; }, get on() { return on; }, stick: null as { x0: number; y0: number; x: number; y: number } | null };
+  const me = { yaw: 0, pitch: -0.35, touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, /** the pointer is the view; or it is free and one drags */ get locked() { return lock === 'on'; }, get free() { return lock === 'free'; }, get on() { return on; }, stick: null as { x0: number; y0: number; x: number; y: number } | null };
   const turnBy = (dx: number, dy: number, k: number) => { me.yaw = Math.atan2(Math.sin(me.yaw - dx * k), Math.cos(me.yaw - dx * k)); me.pitch = Math.max(-1.35, Math.min(0.9, me.pitch - dy * k)); };
   const mine = (e: Event) => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
   const typing = (e: Event) => !!(e.target as HTMLElement)?.closest?.('input, select, textarea, [contenteditable="true"]');
@@ -23,7 +23,7 @@ export function makeKeys(o: KeysFrom) {
     const was = down.has(e.code); mine(e); me.touch = false;
     if (e.type === 'keyup') { down.delete(e.code); return; }
     if (e.repeat || was) return; down.add(e.code); if (e.code === 'Space') tapped = true;
-    if (e.code === 'KeyM') o.menu(); else if (e.code === 'Escape') o.esc(); else if (e.code === 'KeyV' && lock === 'free') ask(); else if (PRESS[e.code]) press.push(PRESS[e.code]);
+    if (e.code === 'KeyM') o.menu(); else if (e.code === 'KeyL') o.light(); else if (e.code === 'Escape') o.esc(); else if (e.code === 'KeyV' && lock === 'free') ask(); else if (PRESS[e.code]) press.push(PRESS[e.code]);
   };
   const ask = () => { lock = 'asked'; try { const p = o.canvas.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { if (lock === 'asked') lock = 'free'; }); } catch { lock = 'free'; } };
   const locked = () => { lock = document.pointerLockElement === o.canvas ? 'on' : 'free'; };
@@ -61,7 +61,7 @@ export function makeKeys(o: KeysFrom) {
     /** Into the body, or out of it: then the page has all its keys again. */
     hold(now: boolean) { if (now === on) return; on = now; for (const [t, k, f] of ears) now ? t.addEventListener(k, f, { capture: true, passive: false }) : t.removeEventListener(k, f, { capture: true }); gone(); press.length = 0; if (!now && document.pointerLockElement === o.canvas) document.exitPointerLock(); if (now) lock = 'new'; },
     /** Gives the pointer back, as for a menu. */
-    loose() { if (document.pointerLockElement === o.canvas) document.exitPointerLock(); lock = 'free'; }, lockAgain: ask,
+    loose() { if (document.pointerLockElement === o.canvas) document.exitPointerLock(); if (lock !== 'new') lock = 'free'; }, lockAgain: ask,
     /** A button on the screen. */
     press(p: Press) { press.push(p); }, keep(d: boolean) { keepBtn = d; if (d) tapped = true; },
     /** What was done since the last step. Once. */

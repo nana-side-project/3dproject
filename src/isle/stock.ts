@@ -14,7 +14,8 @@ const round8 = (x: number, z: number, r: number, f: (x: number, z: number) => bo
 
 function lay(land: Land, cx: number, cz: number, seed: number): Piece[] {
   const out: Piece[] = [], dry: Spot = (x, z) => land.water(x, z) <= 0 && !round8(x, z, 0.5, (a, b) => land.water(a, b) > 0), R = (id: string, what: string, n = 0) => chance(seed, id, what, n);
-  const wood: Spot = (x, z) => land.soft(x, z) > 0.3 && round8(x, z, 3, (a, b) => land.water(a, b) <= 0 && land.soft(a, b) < 0.45), tide: Spot = (x, z) => round8(x, z, 3.5, (a, b) => land.water(a, b) > 0), any: Spot = () => true;
+  const wood: Spot = (x, z) => land.soft(x, z) > 0.3 && round8(x, z, 3, (a, b) => land.water(a, b) <= 0 && land.soft(a, b) < 0.45), tide: Spot = (x, z) => round8(x, z, 3.5, (a, b) => land.water(a, b) > 0), any: Spot = () => true,
+    strand: Spot = (x, z) => land.soft(x, z) > 0.8 && !round8(x, z, 3, (a, b) => land.water(a, b) > 0) && round8(x, z, 9, (a, b) => land.water(a, b) > 0);   // (dry sand above the surf: what lies there is seen)
   const put = (x: Piece, pose: Piece['at']['pose']) => { x.at = { on: 'ground', pose }; out.push(x); };
   /** The first free place of these kinds within r, and how it lies there. The farther from the middle the seldomer: what is carried is carried back. */
   const place = (x: Piece, kinds: Spot[], r: number, least = KEEP) => {
@@ -30,7 +31,7 @@ function lay(land: Land, cx: number, cz: number, seed: number): Piece[] {
   let n = out.length; const next = () => `p${++n}`;
   // (what gives the hand its start lies nearest, and is laid first, so that it finds room)
   const cord = flat(next(), 'cord', 'cord', 'given', [12, 0.006, 0.006], STUFF.cord.kgM3 * volume(12, 0.006, 0.006) * 1e6); put(cord, { p: [mm(cx + 1.3), mm(land.h(cx + 1.3, cz + 0.9) + 0.003), mm(cz + 0.9)], q: [0, 0, 0, 1] });
-  place(flat(next(), 'shell', 'plate', 'shore', [0.11, 0.08, 0.012], 130e3 + 60e3 * R('shell', 'size'), { edge: 0.5 }), [tide], 20, 3); place(flat(next(), 'stone', 'stone', 'shore', [0.15, 0.09, 0.05], 900e3 + 500e3 * R('stone', 'size'), { edge: 1 }), [tide], 20, 5);
+  place(flat(next(), 'shell', 'plate', 'shore', [0.11, 0.08, 0.012], 130e3 + 60e3 * R('shell', 'size'), { edge: 0.5 }), [strand], 12, 3); place(flat(next(), 'stone', 'stone', 'shore', [0.15, 0.09, 0.05], 900e3 + 500e3 * R('stone', 'size'), { edge: 1 }), [strand], 14, 4);
   for (let k = 0; k < BRANCHES; k++) {
     const id = next(), fork = R(id, 'fork') < 1 / 6, len = fork ? between(1, 1.7, R(id, 'long')) : between(0.6, 2.5, R(id, 'long') ** 1.25), d0 = fork ? between(0.042, 0.066, R(id, 'thick')) : Math.max(0.02, Math.min(0.07, len * 0.021 * between(0.65, 1.5, R(id, 'thick')) + 0.006));
     place(rod(id, 'branch-wood', `branch${k + 1}`, len, d0, d0 * between(0.6, 0.85, R(id, 'thin')), ['broken', fork ? 'fork' : 'broken'], between(0, 0.06, R(id, 'crook') ** 2)), R(id, 'where') < 0.6 ? [wood, tide] : [tide, wood], 30);

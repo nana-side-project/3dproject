@@ -14,7 +14,7 @@ import { SITE, GUEST, asSolids, landOf } from './land';
 import { bulkOf } from './bulk';
 import { makeLook, type Logs, type Look } from './look';
 import { makeFigure, type Figure } from './figure';
-import { makeEyeCam } from './eye-cam';
+import { handsOf, makeEyeCam } from './eye-cam';
 import { makeHours, hoursReady, skyOf, type Call } from './hours';
 import { makeDry, type Dry } from './dry';
 import { isleSave } from './own-save';
@@ -24,13 +24,14 @@ import { makeRider } from './asker';
 export interface Sight { yaw: number; pitch: number; aim: { id: PieceId; pose: Pose; touches: boolean } | null; at: PieceId | null }
 /** Whoever moves the body. Without a sight (a habit, a script) the camera follows by itself. */
 export interface Rider extends Actor { readonly sight?: Sight; /** once a picture, when the camera is set */ frame?(dt: number): void }
-interface Page { canvas: HTMLCanvasElement; group: THREE.Group; weather: () => Weather; again: () => void; ghosts: () => { cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null): void } | undefined }
+interface Page { canvas: HTMLCanvasElement; group: THREE.Group; weather: () => Weather; again: () => void; /** for looking only: the light of midday, or of the hour it is; and whether it is dark now */ light: (day: boolean) => void; lit: () => 'dark' | 'light'; ghosts: () => { cut(eye: THREE.Vector3, ask: (() => THREE.Vector3[]) | null): void } | undefined }
 const BESIDE = 'beside';
 type Hours = ReturnType<typeof makeHours>;
 export interface Host {
   world: World; door: Door; standIn: typeof STAND_IN; readonly hours: Hours; /** in the body: the camera is its */ on: boolean; readonly who: Who; readonly look: Look | null; readonly figure: Figure | null; readonly dry: Dry | null; rider: Rider | null;
   ride(r: Rider | null): void; /** an hour of the record, for three minutes */ call(c: Call | null): void;
   /** The other one, who makes itself a dry place by a habit (actors/habit.ts), beside whoever steers: same door, same numbers, same stock. Called, and sent to rest. */ beside(on: boolean): void; readonly other: { readonly says: string; readonly on: boolean } | null;
+  /** The light of day whatever the hour, or the hour's own. */ light(on: boolean): void; lit(): 'dark' | 'light';
   /** From the camera through a point of the screen (-1..1, y up). */ ray(nx: number, ny: number): { from: V3; way: V3 };
   /** Before the page's own camera is moved; camera: null, it is not ours now. */ frame(dt: number, camera: THREE.PerspectiveCamera | null): void; marks: () => THREE.Vector3[];
 }
@@ -51,7 +52,7 @@ export function makeHost(T: Parameters<typeof landOf>[0] & { logs?: Logs }, sea:
   if (isle.bodies[BESIDE]) beside(true);
   const host: Host = {
     world, door, standIn: STAND_IN, hours, on: true, who, rider: null, get look() { return look; }, get figure() { return figure; }, get dry() { return dry; },
-    beside, get other() { return next && { says: next.mind.says, on: next.on }; }, ride(r) { host.rider = r; }, call(c) { hours.call(c); page.again(); },
+    beside, get other() { return next && { says: next.mind.says, on: next.on }; }, ride(r) { host.rider = r; }, call(c) { hours.call(c); page.again(); }, light: page.light, lit: page.lit,
     ray(nx, ny) { const c = last.cam, v = last.p.set(nx, ny, 0.5).unproject(c).sub(c.position).normalize(); return { from: [c.position.x, c.position.y, c.position.z], way: [v.x, v.y, v.z] }; },
     marks: () => figure?.marks() ?? [],
     frame(dt, camera) {
@@ -62,7 +63,7 @@ export function makeHost(T: Parameters<typeof landOf>[0] & { logs?: Logs }, sea:
       quietly(() => { if (!look || !figure) return; look.offer(sight?.aim ?? null); face += Math.atan2(Math.sin(head - face), Math.cos(head - face)) * (1 - Math.exp(-dt * 9)); figure.draw(b, p, face, dt, isle, me, look, k);
         if (next?.figure) { const n = next, [o, w] = n.p; n.face += Math.atan2(Math.sin(n.h[1] - n.face), Math.cos(n.h[1] - n.face)) * (1 - Math.exp(-dt * 9)); next.figure.draw(isle.bodies[BESIDE], [o[0] + (w[0] - o[0]) * k, o[1] + (w[1] - o[1]) * k, o[2] + (w[2] - o[2]) * k], n.face, dt, isle, BESIDE, look, k); }
         look.draw(isle, k); dry?.tick(dt, isle, sky); });
-      if (camera) { const x = isle.pieces[b.hold ?? b.drags ?? '']; eyes.put(camera, p, b.lies ? b.spec.low : b.spec.tall, head, x?.len ?? 0, Math.min(1, Math.hypot(now[0] - was[0], now[2] - was[2]) * STEPS / b.spec.walk), sight, isle, dt); camera.updateMatrixWorld(); last.cam.copy(camera); }
+      if (camera) { const x = isle.pieces[b.hold ?? b.drags ?? '']; eyes.put(camera, p, b.lies ? b.spec.low : b.spec.tall, head, x?.len ?? 0, Math.min(1, Math.hypot(now[0] - was[0], now[2] - was[2]) * STEPS / b.spec.walk), sight, isle, dt, handsOf(isle, me)); camera.updateMatrixWorld(); last.cam.copy(camera); }
       host.rider?.frame?.(dt);
     },
   };

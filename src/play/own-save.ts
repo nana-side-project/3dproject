@@ -12,8 +12,8 @@ const copied = (k: string) => mine(k) && !k.startsWith('seaglass.log.');
 const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 /** This page is the trial's. */
 export const playing = asked?.get('play') === '1';
-/** What the page may want to say of its save. full: a write was refused and the last good one kept. gone: left and cleared, nothing is kept any more. */
-export const ownSave = { full: false, begun: '', gone: false };
+/** What the page may want to say of its save. full: a write was refused and the last good one kept. gone: left and cleared, or open in another page already (second): nothing is kept any more. */
+export const ownSave = { full: false, begun: '', gone: false, second: false };
 
 const S = typeof Storage === 'undefined' ? null : Storage.prototype, real = S && { get: S.getItem, set: S.setItem, del: S.removeItem };
 const keysOf = (l: Storage) => Array.from({ length: l.length }, (_, i) => l.key(i)!);
@@ -61,6 +61,10 @@ if (playing) {
     catch { wipe(l); stop('保存の空きが足りないため、始められません。いつもの島はそのままです。', 'Too little room to keep a copy. The usual island is as it was.'); }
   }
   ownSave.begun = real!.get.call(l, BEGUN)!;
+  // (the word alone is enough of an address: the trial is on the residents' island, and is made to be seen in look 2. Written in before anything reads it)
+  if (typeof history !== 'undefined' && typeof location.hash === 'string') { if (!asked!.has('look')) asked!.set('look', '2'); const q = asked!.toString().replace(/=(&|$)/g, '$1'), at = location.hash.length > 1 ? location.hash : '#planet'; if (`?${q}` !== location.search || at !== location.hash) history.replaceState(null, '', `${location.pathname}?${q}${at}`); }
+  // (one page keeps it at a time: a second one that is opened beside it may be played in, and keeps nothing)
+  if (typeof navigator !== 'undefined' && navigator.locks) { let got = false; void navigator.locks.request('seaglass-play', () => { got = true; return ownSave.second ? undefined : new Promise<void>(() => {}); }); setTimeout(() => { if (!got) ownSave.second = ownSave.gone = true; }, 4000); }
   S!.getItem = function (k) { return real!.get.call(this, this === l && mine(`${k}`) ? PRE + k : k); };
   S!.removeItem = function (k) { if (this === l && mine(`${k}`) && ownSave.gone) return; real!.del.call(this, this === l && mine(`${k}`) ? PRE + k : k); };
   S!.setItem = function (k, v) {

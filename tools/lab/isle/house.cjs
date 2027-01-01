@@ -2,6 +2,7 @@
 //   PLAY=tools/lab/isle/house.cjs [FROM=n: begins after stage n-1, with SEED_STORE=OUT/after-(n-1).json] [TO=n]
 // 1 a fork carried  2 the second cut to length  3 the pole  4 the first post: untrodden it falls, trodden it stands  5 the second  6 the pole laid
 // 7 four ribs, pressed in  8 ten bundles of leaves, from the bottom up  9 under it: rain, blow and storm of the record; what comes of it is told, not hoped for.
+// FILMS=12,12,..: how many steps between two pictures of a film, stage by stage (live.cjs, FILM).
 // Each stage is what a player does; where things lie is read from the isle, as eyes would.
 const fs = require('fs');
 const player = (h) => {
@@ -24,9 +25,9 @@ const player = (h) => {
 };
 module.exports = async (h) => {
   const E = process.env, { js, live, aim, click, key, down, up, turn, say, now } = h, from = +(E.FROM || 1), to = +(E.TO || 9), { put, pic, P, pos, gr, end, along, foot, wait, me, gap, go, beside, take, bring, space, let_, dig, joints } = player(h);
-  const A = [-117.7, -327.2], B = [-116.3, -327.2], F1 = 'p33', F2 = 'p61', POLE = 'p17', stage = async (n, f) => { if (n < from || n > to) return; const t = h.frame(); await f(); await h.p.evaluate(() => window.seaglass.play.rider.save()); fs.writeFileSync(`${E.OUT || 'stills'}/after-${n}.json`, await h.store()); say(`-- stage ${n}: ${((h.frame() - t) / 20).toFixed(0)} s; ${await joints()}`); };
+  const A = [-117.7, -327.2], B = [-116.3, -327.2], F1 = 'p33', F2 = 'p61', POLE = 'p17', stage = async (n, f) => { if (n < from || n > to) return; const every = (E.FILMS || '').split(',')[n - 1]; if (every && h.film) h.film(+every); const t = h.frame(); await f(); await h.p.evaluate(() => window.seaglass.play.rider.save()); fs.writeFileSync(`${E.OUT || 'stills'}/after-${n}.json`, await h.store()); say(`-- stage ${n}: ${((h.frame() - t) / 20).toFixed(0)} s; ${await joints()}`); };
   await click(); await live(0.3);
-  await stage(1, async () => { await pic('01-beach'); await beside(await pos(F1), 1); await aim(await pos(F1)); await live(0.1); await pic('02-points'); await take(F1); await live(0.3); await pic('03-held'); await go(await gr(-117.6, -325.6), 0.3); await pic('04-carried'); await click('right'); await wait(); });
+  await stage(1, async () => { await pic('01-beach'); await beside(await pos(F1), 1); await aim(await pos(F1)); await live(0.1); await pic('02-points'); await take(F1); await live(0.3); await pic('03-held'); await go(await gr(-115.4, -326.6), 0.3); await pic('04-carried'); await click('right'); await wait(); });
   await stage(2, async () => {   // the other fork is too long: its foot is cut off by the shell
     await take(F2); const s = await pos('p11'); await beside(s, 0.3); await click('right'); await wait(); await live(0.2); const x = await P(F2), k = (x.len - 1.33) / x.len; await aim(await along(F2, k)); await live(0.1); await down('Space'); await live(4); await pic('05-cuts'); await wait(90); await up('Space'); await live(0.2); await pic('06-cut'); await take(F2); await go(await gr(-116.1, -325.4), 0.3); await click('right'); await wait(); });
   await stage(3, async () => { await bring(POLE, [-118.2, -328.6]); });
