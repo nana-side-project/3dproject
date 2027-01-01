@@ -1,12 +1,13 @@
 // The words on the screen while one is in the body: what fits here, how far the work is, one short word at the thing, the keys, the menu, and
 // for fingers a few buttons by the right thumb. It says what is done and what is in the way. It never says that a thing will hold.
-import type { Show, WorkName } from '../actors/person';
-import type { V3, View, Why } from '../isle/types';
+import type { Gave, Show, WorkName } from '../actors/person';
+import type { SeenPiece, V3, View, Why } from '../isle/types';
 import type { Who } from '../actors/bodies';
 import type { Keys } from './keys';
 
 const WHY: Partial<Record<string, string>> = { gone: 'もうない', 'out-of-reach': '届かない', 'hands-full': '手がふさがっている', 'hands-empty': '何も持っていない', 'too-heavy': '重い', 'too-wide': '抱えきれない', 'touches-nothing': 'どこにも触れない', 'no-room': 'ここは狭い', 'too-hard-here': 'ここは硬い', 'needs-edge': '刃がいる',
-  'needs-cord': '縄がいる', 'too-thick': '太すぎる', 'too-short': '短すぎる', 'others-hand': 'ほかの手がある', 'not-dry-land': '水の中', full: 'もう置けない', tied: '結ばれている', 'not-a-deed': 'ここではできない' } satisfies Partial<Record<Why | 'tied', string>>;
+  'needs-cord': '縄がいる', 'too-thick': '太すぎる', 'too-short': '短すぎる', 'others-hand': 'ほかの手がある', 'not-dry-land': '水の中', full: 'もう置けない', tied: '結ばれている', 'not-a-deed': 'ここではできない',
+  'sand-gave': '根元の砂がゆるい', 'foot-slid': '足元がすべった', 'came-off': '載せた所からはずれた', 'knot-gave': '結び目がゆるんだ' } satisfies Partial<Record<Why | Gave, string>>;
 export const WORK: Record<WorkName, string> = { dig: '掘る', pack: '踏み固める', press: '砂に押し込む', cut: '切る', snap: '折る', point: '先をとがらせる', tie: '結ぶ', undo: 'ほどく', raise: '端を持ち上げる' };
 const DOING: Record<string, string> = { take: '持つ', drag: '引く', set: '置く', let: '手を離す', drop: '下ろす', lie: '寝る', up: '起きる', push: '押す', ...WORK };
 export const WHO: Record<Who, string> = { newcomer: '木の人形', kame: 'カメマルの大きさと力', rakko: 'ラッコの大きさと力', dot: 'ドットの大きさと力', lantern: 'ランタンの大きさと力' };
@@ -23,6 +24,7 @@ const CSS = `
 .pl-works button{min-height:40px;padding:2px 12px}.pl-works button.no{opacity:.62}
 .pl-do{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:200px;text-align:center}.pl-do i{display:block;height:4px;border-radius:2px;background:rgba(255,253,242,.28)}.pl-do i b{display:block;height:100%;border-radius:2px;background:#fffdf2}
 .pl-word{position:absolute;left:0;top:0;padding:2px 10px;border-radius:8px;background:rgba(5,29,37,.72);white-space:nowrap}
+.pl-name{position:absolute;left:0;top:0;font-size:12.5px;padding:0 8px;border-radius:7px;background:rgba(5,29,37,.5);white-space:nowrap}
 .pl-keys{position:absolute;left:16px;bottom:16px;font-size:12.5px;line-height:1.95;padding:6px 12px;border-radius:10px;background:rgba(18,32,38,.42)}.pl-keys p{margin:0}
 .pl-top{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px}.pl-say{position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:min(560px,92vw);text-align:center;padding:6px 14px;border-radius:10px;background:rgba(5,29,37,.66)}
 .pl-touch{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(72px,auto));gap:8px}.pl-touch .wide{grid-column:1/3;min-height:58px}
@@ -38,8 +40,8 @@ const btn = (text: string, on: () => void, more: Partial<HTMLButtonElement> = {}
 
 export function makePanel(o: PanelFrom) {
   const root = el('pl'); root.lang = 'ja'; const css = document.createElement('style'); css.textContent = CSS; document.head.append(css); document.body.append(root);
-  const dot = el('pl-dot'), works = el('pl-works'), word = el('pl-word'), doing = el('pl-do'), keys = el('pl-keys'), top = el('pl-top'), said = el('pl-say'), touch = el('pl-touch'), stick = el('pl-stick'), menu = el('pl-menu'); said.setAttribute('role', 'status'); word.setAttribute('role', 'status'); menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'メニュー');
-  stick.append(document.createElement('i')); doing.innerHTML = '<span></span><i><b></b></i>'; root.append(dot, stick, word, doing, works, keys, touch, top, said, menu);
+  const dot = el('pl-dot'), works = el('pl-works'), word = el('pl-word'), name = el('pl-name'), doing = el('pl-do'), keys = el('pl-keys'), top = el('pl-top'), said = el('pl-say'), touch = el('pl-touch'), stick = el('pl-stick'), menu = el('pl-menu'); said.setAttribute('role', 'status'); word.setAttribute('role', 'status'); menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'メニュー');
+  stick.append(document.createElement('i')); doing.innerHTML = '<span></span><i><b></b></i>'; root.append(dot, stick, name, word, doing, works, keys, touch, top, said, menu);
   let hintsOn = true, sayT = 0, drawn = '', drawnKeys = '', onIt = false;
   const say = (t: string, s = 6) => { said.textContent = t; said.hidden = !t; sayT = s; };
   top.append(btn('メニュー', () => open(menu.hidden)));
@@ -66,7 +68,7 @@ export function makePanel(o: PanelFrom) {
   menu.hidden = true; say('');
 
   return {
-    say, get menuOpen() { return !menu.hidden; }, toggle() { sure = ''; open(menu.hidden); }, enter(on: boolean) { onIt = on; document.body.classList.toggle('in-body', on); for (const e of [dot, works, word, doing, keys, touch, stick]) e.hidden = !on; drawn = drawnKeys = '?'; },
+    say, get menuOpen() { return !menu.hidden; }, toggle() { sure = ''; open(menu.hidden); }, enter(on: boolean) { onIt = on; document.body.classList.toggle('in-body', on); for (const e of [dot, works, name, word, doing, keys, touch, stick]) e.hidden = !on; drawn = drawnKeys = '?'; },
     /** Once a frame. */
     draw(v: View | null, show: Show, dt: number) {
       if (sayT > 0 && (sayT -= dt) <= 0) said.hidden = true; if (!onIt || !v) return; const k = o.keys, me = v.me, set = v.pieces.find((p) => p.id === me.hold)?.at.on === 'set';
@@ -74,11 +76,17 @@ export function makePanel(o: PanelFrom) {
       const d = show.goesOn ? me.doing : null; doing.hidden = !d; if (d) { (doing.firstElementChild as HTMLElement).textContent = depth(v, d.do) || DOING[d.do] || ''; ((doing.lastElementChild as HTMLElement).firstElementChild as HTMLElement).style.width = `${Math.round(d.share * 100)}%`; }
       const s = JSON.stringify([show.works, show.chosen, k.touch]); if (s !== drawn) { drawn = s; works.replaceChildren(...show.works.map((w, n) => { const b = btn('', () => k.press(`w${n + 1}` as 'w1')); b.append(...(k.touch ? [] : [Object.assign(document.createElement('kbd'), { textContent: String(n + 1) })]), WORK[w.name] + (w.act ? '' : `（${WHY[w.no!] ?? ''}）`)); b.classList.toggle('no', !w.act); b.setAttribute('aria-pressed', String(n === show.chosen)); return b; })); }
       const w = show.word, p = w && o.project(w.at); word.hidden = !(w && p && p.front); if (w && p) { word.textContent = WHY[w.why] ?? ''; word.style.transform = `translate(${Math.round(Math.max(60, Math.min(innerWidth - 60, p.x)))}px,${Math.round(Math.max(40, Math.min(innerHeight - 60, p.y - 30)))}px) translateX(-50%)`; }
+      const a = show.aim, x = !me.hold && !d ? v.pieces.find((q) => q.id === a?.id) : undefined, c = a && x ? o.project(a.at) : null; name.hidden = !(c && c.front); if (c && x) { name.textContent = named(x); name.style.transform = `translate(${Math.round(Math.max(70, Math.min(innerWidth - 70, c.x)))}px,${Math.round(Math.max(40, Math.min(innerHeight - 90, c.y + 16)))}px) translateX(-50%)`; }
       touch.hidden = !k.touch; root.classList.toggle('touch', k.touch); if (k.touch) { work.textContent = show.works[show.chosen] ? `${WORK[show.works[show.chosen].name]}（押す間）` : '作業'; bLet.disabled = bDown.disabled = bEnds.disabled = !me.hold && !me.drags; bLie.textContent = me.lies ? '起きる' : '寝る'; for (const b of [bLet, bDown, bEnds]) b.style.opacity = b.disabled ? '.4' : ''; }
       stick.hidden = !k.stick; if (k.stick) { stick.style.left = `${k.stick.x0}px`; stick.style.top = `${k.stick.y0}px`; (stick.firstElementChild as HTMLElement).style.transform = `translate(${k.stick.x - k.stick.x0}px,${k.stick.y - k.stick.y0}px)`; }
       keys.hidden = !hintsOn || k.touch; const rows = hints(!!me.hold, set, !!me.drags, me.lies, show, k), t = JSON.stringify(rows); if (t !== drawnKeys) { drawnKeys = t; keys.replaceChildren(...rows.map(([key, what]) => { const q = document.createElement('p'), b = document.createElement('kbd'); b.textContent = key; q.append(b, what); return q; })); }
     },
   };
+}
+/** What one points at, as a hand would judge it: what it is, how long, whether one can carry it. */
+function named(x: SeenPiece) {
+  const what = x.shape === 'bundle' ? '葉の束' : x.shape === 'cord' ? '縄' : x.shape === 'plate' ? '貝' : x.shape === 'stone' ? '石' : x.shape === 'litter' ? '木くず' : x.ends.includes('fork') ? '二股の枝' : x.stuff === 'drift-wood' ? '流木' : '枝';
+  return `${what}${x.shape === 'rod' || x.shape === 'cord' ? `　${x.len.toFixed(1)} m` : ''}${x.edge ? '　刃がある' : ''}${x.heft === 'no' ? '　重くて動かない' : x.heft === 'drag' ? '　引ける' : x.heft === 'heavy' ? '　重い' : ''}`;
 }
 /** How deep the hole in hand is by now: it is for the one who digs to say when it is enough. */
 function depth(v: View, d: string) { if (d !== 'dig') return ''; const h = [...v.holes].sort((a, b) => Math.hypot(a.p[0] - v.me.p[0], a.p[2] - v.me.p[2]) - Math.hypot(b.p[0] - v.me.p[0], b.p[2] - v.me.p[2]))[0]; return h ? `掘る　深さ ${Math.round(h.deep * 100)} cm` : ''; }

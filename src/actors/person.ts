@@ -17,10 +17,12 @@ export interface Input {
 export const IDLE: Input = { walk: [0, 0], yaw: 0, eye: [0, 1, 0], way: [0, -1, 0], keep: false, swing: 0, tilt: 0, press: [] };
 export type WorkName = 'dig' | 'pack' | 'press' | 'cut' | 'snap' | 'point' | 'tie' | 'undo' | 'raise';
 export interface Work { name: WorkName; act: Act | null; /** why not now */ no?: Why }
+/** What gave: sand round a foot, a foot on the ground, a thing off what bore it, a knot. Told after it has given, never before. */
+export type Gave = 'sand-gave' | 'foot-slid' | 'came-off' | 'knot-gave';
 /** What the page may show of the hand. */
 export interface Show {
-  offer: { id: PieceId; pose: Pose; touches: boolean } | null; aim: { id: PieceId; end: 0 | 1 | null } | null;
-  works: readonly Work[]; chosen: number; word: { why: Why; at: V3; tick: number } | null; /** work is going on now (and not only begun) */ goesOn: boolean; grasp: { id: PieceId; end: 0 | 1 } | null;
+  offer: { id: PieceId; pose: Pose; touches: boolean } | null; aim: { id: PieceId; end: 0 | 1 | null; at: V3 } | null;
+  works: readonly Work[]; chosen: number; /** why not; or, once something has come down, what gave */ word: { why: Why | Gave; at: V3; tick: number } | null; /** work is going on now (and not only begun) */ goesOn: boolean; grasp: { id: PieceId; end: 0 | 1 } | null;
 }
 
 const HAND = new Set<Act['do']>(['take', 'drag', 'set', 'raise', 'let', 'drop', 'lie', 'up', 'push']), TAP = 5, DIG = 0.6, TURNS = Math.PI / 18;   // (HAND: done to the end by themselves. TAP: steps a short press lasts at most. TURNS: a body with something in hand turns to where one looks, by so much at a time)
@@ -29,11 +31,14 @@ const at3 = (p: V3): V3 => [mm(p[0]), mm(p[1]), mm(p[2])];
 
 export function person(input: () => Input): Actor & { readonly show: Show } {
   const show: Show = { offer: null, aim: null, works: [], chosen: 0, word: null, goesOn: false, grasp: null }, turn: Turn = { swing: 0, tilt: 0, end: 0 };
-  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '';
+  let auto = false, latch = false, down = 0, liked: WorkName | null = null, go: { id: PieceId; act: Act; left: number; to?: V3 } | null = null, held: PieceId | null = null, last = '', lastOffer: Show['offer'] = null, lastFoot: string | undefined, seen: readonly Work[] = [], workAt = '', gaveAt = -999;
   const say = (v: View, r: Answer, at: V3) => { const w = why(r) as Why; if (w) show.word = { why: w, at, tick: v.tick }; return r.ok; };
 
   /** Asks; what is a matter of the hand alone goes on by itself till it is done. */
   const ask = (door: Door, v: View, a: Act, at: V3) => { const r = door.ask(a), ok = say(v, r, at); if (ok) { show.word = null; auto = HAND.has(a.do); } return ok; };
+
+  /** Puts what is in the hand there; a place a few steps off is walked up to first. */
+  const putOr = (door: Door, v: View, a: Act, at: V3) => { const far = why(door.feel(a)) === 'out-of-reach' && gapXZ(at, v.me.p) < 4 && (a.do === 'raise' || v.pieces.find((q) => q.id === v.me.hold)?.at.on === 'held'); if (far) { go = { id: v.me.hold!, act: a, left: 200, to: at }; return false; } return ask(door, v, a, at); };
 
   /** The works that fit here, the likeliest first. */
   function works(door: Door, v: View, hit: Hit | null, mine: SeenPiece | null): Work[] {
@@ -66,8 +71,9 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     if ((mine?.id ?? null) !== held) { held = mine?.id ?? null; liked = null; turn.swing = 0; turn.tilt = 0; turn.end = mine?.ends[0] === 'fork' ? 1 : 0; if (mine && show.grasp?.id !== mine.id) show.grasp = null; lastOffer = null; }
     turn.swing = Math.atan2(Math.sin(turn.swing + i.swing), Math.cos(turn.swing + i.swing)); turn.tilt = clamp(turn.tilt + i.tilt, 0, Math.PI * 0.75);
     if (pressed('ends')) turn.end = turn.end ? 0 : 1;
-    if (show.word && v.tick - show.word.tick > 50) show.word = null;
-    const hit = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), over = hit?.id ? pieceOf(v, hit.id) ?? null : null; show.aim = hit?.id ? { id: hit.id, end: hit.end } : null;
+    if (show.word && v.tick - show.word.tick > (gaveAt === show.word.tick ? 100 : 50)) show.word = null;
+    for (const h of v.heard) if ((h.what === 'sagged' || h.what === 'slid' || h.what === 'parted') && v.tick - gaveAt > 60 && gapXZ(h.p, me.p) < 8) { gaveAt = v.tick; const b = h.ids[1]; show.word = { why: v.holes.some((q) => q.id === b) ? 'sand-gave' : b === 'ground' ? 'foot-slid' : h.what === 'sagged' ? 'knot-gave' : 'came-off', at: h.p, tick: v.tick }; }
+    const hit = look(v, i.eye, i.way, mine && me.hold ? mine.id : null), over = hit?.id ? pieceOf(v, hit.id) ?? null : mine ? null : atFeet(v, hit); show.aim = over ? { id: over.id, end: hit!.id ? hit!.end : null, at: hit!.id ? hit!.p : nearOf(over, me.p) } : null;
 
     // a hand's own deed goes on by itself; walking off only breaks a long one
     if (me.doing && auto) { down = i.keep ? down + 1 : 0; show.goesOn = true; return still(true); } if (!me.doing) auto = false;
@@ -88,7 +94,7 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
     show.offer = null;
     if (mine && me.hold && hit) {
       const g = show.grasp, key = `${v.tick % 20 === 0} ${now} ${at3(hit.p)} ${mm(i.yaw + turn.swing)} ${mm(turn.tilt)} ${turn.end} ${g?.end}`;
-      if (key !== last) { last = key; lastOffer = null; const p = hit.id ? hit : { ...hit, p: within(v, hit.p) };
+      if (key !== last) { last = key; lastOffer = null; const p = meant(v, hit);
         if (g) { const to = graspTo(v, mine, g.end, hit, turn.tilt), r = door.feel({ do: 'raise', id: mine.id, end: g.end, to }); lastOffer = { id: mine.id, pose: r.pose ?? raised(mine, g.end, to), touches: r.ok && !!r.touches?.some((t) => t.what !== 'ground') }; }
         else { const o = offer(v, mine, p, i.yaw, turn), r = door.feel({ do: 'set', pose: o.pose, ...(o.foot ? { foot: o.foot } : {}) }); lastFoot = o.foot; if (why(r) !== 'out-of-reach' || gapXZ(hit.p, me.p) < me.spec.r + me.spec.out + 0.8) lastOffer = { id: mine.id, pose: r.ok && r.pose ? r.pose : o.pose, touches: r.ok }; } }
       show.offer = lastOffer;
@@ -103,8 +109,8 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
       go = null;
       if (mine && me.hold) {
         const g = show.grasp; if (!hit) show.word = { why: 'touches-nothing', at: mine.at.pose.p, tick: v.tick };
-        else if (g) { if (ask(door, v, { do: 'raise', id: mine.id, end: g.end, to: graspTo(v, mine, g.end, hit, turn.tilt) }, hit.p)) return still(true); }
-        else { const o = lastOffer ? { pose: lastOffer.pose, foot: lastFoot } : offer(v, mine, { ...hit, p: within(v, hit.p) }, i.yaw, turn); if (ask(door, v, { do: 'set', pose: o.pose, ...(o.foot ? { foot: o.foot } : {}) }, hit.p)) return still(true); }
+        else if (g) { if (putOr(door, v, { do: 'raise', id: mine.id, end: g.end, to: graspTo(v, mine, g.end, hit, turn.tilt) }, hit.p)) return still(true); }
+        else { const o = lastOffer ? { pose: lastOffer.pose, foot: lastFoot } : offer(v, mine, meant(v, hit), i.yaw, turn); if (putOr(door, v, { do: 'set', pose: o.pose, ...(o.foot ? { foot: o.foot } : {}) }, hit.p)) return still(true); }
       } else if (mine) { if (ask(door, v, { do: 'drop' }, mine.at.pose.p)) return still(true); }
       else if (over && hit) {
         const end = (hit.end ?? (gapXZ(endOf(over, 0), me.p) < gapXZ(endOf(over, 1), me.p) ? 0 : 1)) as 0 | 1, made = over.at.on === 'work' && hit.end !== null && v.joints.some((j) => j.a === over.id && j.b !== 'ground' && (j.kind === 'fork' || j.kind === 'rest')) && endOf(over, hit.end)[1] - v.ground(endOf(over, hit.end)[0], endOf(over, hit.end)[2]).h < 0.25;
@@ -116,10 +122,14 @@ export function person(input: () => Input): Actor & { readonly show: Show } {
 
     // on one's feet
     if (moving) { go = null; const n = Math.min(1, Math.hypot(...i.walk)); return door.drive({ go: i.yaw - Math.atan2(i.walk[0], i.walk[1]), pace: n, keep: false }); }
-    if (go) { const x = pieceOf(v, go.id); if (!x || go.left-- <= 0) go = null; else if (why(door.feel(go.act)) === 'out-of-reach') { const p = nearOf(x, me.p); return door.drive({ go: Math.atan2(p[0] - me.p[0], p[2] - me.p[2]), pace: clamp(gapXZ(p, me.p) / me.spec.walk, 0.2, 1), keep: false }); } else { const a = go.act; go = null; if (ask(door, v, a, nearOf(x, me.p))) return still(true); } }
+    if (go) { const x = pieceOf(v, go.id); if (!x || go.left-- <= 0) go = null; else if (why(door.feel(go.act)) === 'out-of-reach') { const p = go.to ?? nearOf(x, me.p); return door.drive({ go: Math.atan2(p[0] - me.p[0], p[2] - me.p[2]), pace: clamp(gapXZ(p, me.p) / me.spec.walk, 0.2, 1), keep: false }); } else { const { act: a, to } = go; go = null; if (ask(door, v, a, to ?? nearOf(x, me.p))) return still(true); } }
     still(false);
   } };
 }
+/** What lies by one's feet, where the body hides the aim: an empty hand that points at the sand there means it. */
+const atFeet = (v: View, hit: Hit | null): SeenPiece | null => { if (!hit || gapXZ(hit.p, v.me.p) > 0.8) return null; const d = (x: SeenPiece) => gapXZ(nearOf(x, v.me.p), v.me.p); return v.pieces.filter((x) => x.at.on === 'ground' && x.shape !== 'litter' && d(x) < 0.45).sort((a, b) => d(a) - d(b))[0] ?? null; };
+/** The place meant for what is in hand: a thing or a hole where it is, bare ground brought in to where the hand reaches. */
+const meant = (v: View, hit: Hit): Hit => (hit.id || v.holes.some((h) => gapXZ(h.p, hit.p) < 0.28) ? hit : { ...hit, p: within(v, hit.p) });
 /** What a rod touches near a place: the pieces joined to it, and those that cross it there. */
 function touching(v: View, x: SeenPiece, p?: V3): PieceId[] {
   const near = (q: V3) => !p || gapXZ(q, p) < 0.3 && Math.abs(q[1] - p[1]) < 0.3, l = v.joints.filter((j) => (j.a === x.id || j.b === x.id) && j.kind !== 'tie' && j.kind !== 'earth' && near(j.p)).map((j) => (j.a === x.id ? j.b : j.a)).filter((id) => pieceOf(v, id)?.shape === 'rod'); return [...new Set(l)];

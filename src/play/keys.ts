@@ -8,7 +8,7 @@ export interface Ray { eye: V3; way: V3 }
 export interface KeysFrom { canvas: HTMLCanvasElement; /** a ray of the page's camera through x, y of the picture, -1..1, y up */ ray(x: number, y: number): Ray; /** whether a finger there is on the piece in hand, css px */ onPiece(x: number, y: number): boolean; menu(): void; /** Esc: shuts a menu that is open, and nothing else */ esc(): void }
 const PRESS: Record<string, Press> = { KeyR: 'ends', KeyF: 'let', KeyG: 'push', KeyC: 'lie', Digit1: 'w1', Digit2: 'w2', Digit3: 'w3', Digit4: 'w4' };
 const r3 = (v: number) => Math.round(v * 1000) / 1000, v3 = (v: V3): V3 => [r3(v[0]), r3(v[1]), r3(v[2])], r4 = (v: V3): V3 => [Math.round(v[0] * 1e4) / 1e4, Math.round(v[1] * 1e4) / 1e4, Math.round(v[2] * 1e4) / 1e4];
-const MOUSE = 0.0026, FINGER = 0.006, WHEEL = 0.0012, SWING = 1.3, TILT = 1.1, STICK = 56, MOVED = 9;   // rad a px, rad a px, rad a px of wheel, rad/s, rad/s, px of full pace, px that make a drag
+const MOUSE = 0.0026, FINGER = 0.006, WHEEL = 0.0021, SWING = 1.3, TILT = 1.1, STICK = 56, MOVED = 9;   // rad a px, rad a px, rad a px of wheel, rad/s, rad/s, px of full pace, px that make a drag
 
 export function makeKeys(o: KeysFrom) {
   const down = new Set<string>(), press: Press[] = []; let on = false, swing = 0, tilt = 0, tapped = false, lock: 'new' | 'asked' | 'on' | 'free' = 'new', cursor = { x: 0, y: 0 }, keepBtn = false, tap: Ray | null = null, stick = { x: 0, y: 0 };
