@@ -275,7 +275,7 @@ export function makeStory(ctx: StoryCtx) {
     if (L < 15) { if (S!.size !== 'figure' || (age > 6 && L > 10)) go(S!.size === 'figure' ? ['hands', L > 10 && keys[keys.length - 2] !== `seen ${r.id}` && 'target', L > 9 && age >= WORK_S && 'face'].filter(Boolean) as View[] : S!.size === 'hands' ? ['goes', 'arrives', 'face'] : ['hands', 'goes', 'arrives'], L < 11 ? 'for the answer' : 'at it'); return; }
     if (S!.size === 'hands') { go(turns(['face', 'goes']), 'at it'); return; } if (S!.size === 'face') { go(turns(['hands', 'target', 'goes']), 'at it'); return; }
     if (S!.size === 'seen') { go(turns(['hands', 'goes', 'arrives']), 'at it'); return; }
-    if (v.hands && age < WORK_S && turns(['hands', 'face'])[0] === 'hands' && lens.answer(v.hands.id).state === 'looking') return; go(turns(['hands', 'face', 'target']), 'at it');   // (hands move: they take a few seconds to find a place for)
+    if (v.hands && age < WORK_S + 3 && turns(['hands', 'face'])[0] === 'hands' && lens.answer(v.hands.id).state === 'looking') return; go(turns(['hands', 'face', 'target']), 'at it');   // (hands move: they take a few seconds to find a place for)
   }
   /** Two talking: the one who speaks, the one who hears it. */
   function talk(q: T, ripe: boolean) {
