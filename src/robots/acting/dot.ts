@@ -29,7 +29,7 @@ const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const mem = {
   g: { x: 0, y: 0, z: 0, head: 0, walk: 0, phase: 0, at: 0, to: 0 }, work: null as Work | null, host: null as Host | null, spell: -1,
   chest: new THREE.Matrix4(), chestQ: new THREE.Quaternion(),     // his chest as it was drawn last, in the root's frame
-  headM: new THREE.Matrix4(), n: 0, next: '', far: v3(), raft: null as V3 | null, shown: false, body: null as Body | null, settled: 0, hands: null as Hands | null, calm: 1, straight: false, hits: 0, dt: 0.016, jump: false, fork: 0.55, wasWalk: 0, item: -1, veiled: false, bulk: 1, load: 0, carried: 0,
+  headM: new THREE.Matrix4(), n: 0, next: '', far: v3(), raft: null as V3 | null, shown: false, body: null as Body | null, settled: 0, hands: null as Hands | null, calm: 1, straight: false, hits: 0, dt: 0.016, jump: false, fork: 0.55, wasWalk: 0, item: -1, veiled: false, bulk: 1, load: 0, carried: 0, back: 0, push: 0, near: false,
 };
 const REST = { hip: 0.34, chest: 0.376 };                         // joints over the ground, standing (dot.glb)
 
@@ -202,7 +202,7 @@ const eager = (u: number) => { const x = clamp(u); return sm5(0, 0.72, x) * (1 +
 interface Ride { shape: string; at: Pose; heavy: number; way: 'arms' | 'shoulder' | 'under' | 'hug' | 'belly' | 'hand' | 'two'; r: number; half: number }
 const ride = (shape: string, way: Ride['way'], heavy: number, r: number, half: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): Ride => ({ shape, way, heavy, r, half, at: setPose(pose(), x, y, z, rx, ry, rz) });
 const RIDE: Readonly<Record<string, Ride>> = {
-  wood: ride('wood', 'arms', 0.6, 0.038, 0.13, 0, 0.435, 0.24), piece: ride('piece', 'shoulder', 0.8, 0.05, 0.13, 0.262, 0.70, 0.06, Math.PI / 2 - 0.22, 0, 0), plank: { ...ride('plank', 'under', 0.4, 0.025, 0.15, 0.262, 0.46, 0.05), at: { p: new THREE.Vector3(0.262, 0.46, 0.05), q: new THREE.Quaternion(0.5, -0.5, 0.5, 0.5) } },
+  wood: ride('wood', 'arms', 0.6, 0.038, 0.13, 0, 0.435, 0.24), piece: ride('piece', 'shoulder', 0.8, 0.05, 0.13, 0.34, 0.70, 0.07, Math.PI / 2 - 0.40, 0, 0), plank: { ...ride('plank', 'under', 0.4, 0.025, 0.15, 0.262, 0.46, 0.05), at: { p: new THREE.Vector3(0.262, 0.46, 0.05), q: new THREE.Quaternion(0.5, -0.5, 0.5, 0.5) } },
   grass: ride('grass', 'hug', 0.3, 0.1, 0.1, 0.02, 0.50, 0.255, 0, 0, Math.PI / 2 - 0.12), stone: ride('stone', 'belly', 0.8, 0.12, 0.12, 0, 0.475, 0.275), shell: ride('shell', 'hand', 0, 0.03, 0, 0.2, 0.44, 0.25),
   coconut: ride('coconut', 'two', 0.2, 0.08, 0.08, 0, 0.47, 0.265), drift: ride('drift', 'two', 0.2, 0.06, 0.06, 0, 0.47, 0.265),
 };
@@ -218,10 +218,16 @@ function clasp(c: Chan, h: Hands, R: Ride, o: Pose, w = 1, onBody = true, scoop 
   else if (R.way === 'belly') for (const s of BOTH) { palm(h, s, x + s * R.half * 0.72, y - R.r * 0.72, z + 0.02, -s * 0.45, 0, 0.9, -s * 0.72, 0.72, 0, w, true, onBody); elbow(c, s, 1, -0.35, -0.6, w); fingers(c, s, 'hook', w); }
   else if (R.way === 'two') for (const s of BOTH) { palm(h, s, x + s * R.r * 0.92, y - R.r * 0.35, z + 0.01, -s * 0.2, -0.15, 1, -s * 0.9, 0.42, 0, w, true, onBody); elbow(c, s, 0.9, -0.5, -0.6, w); fingers(c, s, 'hook', w); }
   else if (R.way === 'hug') { palm(h, 1, x + 0.05, y + R.r * 0.75, z + R.r * 0.66, -0.9, -0.1, 0.35, 0, -0.75, -0.66, w, true, onBody); palm(h, -1, x - 0.07, y - R.r * 0.97, z + 0.01, 0.75, -0.1, 0.6, 0, 1, -0.15, w, true, onBody); elbow(c, 1, 1, 0.05, 0.1, w); elbow(c, -1, 1, -0.5, -0.3, w); fingers(c, 1, 'flat', w); fingers(c, -1, 'hook', w); }
-  else if (R.way === 'shoulder') { palm(h, 1, x - 0.0, y - 0.045 + 0.012, z + 0.13, -0.6, 0.5, -0.1, 0, 1, 0.15, w, true, onBody); elbow(c, 1, 0.75, -0.9, 0.5, w); fingers(c, 1, 'hook', w); }
+  else if (R.way === 'shoulder') { const Y = _b.set(0, 1, 0).applyQuaternion(o.q), e = Y.z < 0 ? -1 : 1; palm(h, 1, x + Y.x * e * 0.1, y - 0.047 + Y.y * e * 0.1, z + Y.z * e * 0.1, -0.35, 0.1, 0.9, 0, 1, -0.1, w, true, onBody); elbow(c, 1, 0.75, -0.9, 0.5, w); fingers(c, 1, 'hook', w); }
   else if (R.way === 'under') { palm(h, 1, x + 0.0, y - 0.18, z + 0.08, -0.35, -0.1, 0.9, 0, 1, 0, w, true, onBody); elbow(c, 1, 0.8, 0, -0.8, w); fingers(c, 1, 'hook', w); }
   else { palm(h, 1, x + 0.01, y + R.r * 0.9, z - 0.01, -0.2, -0.45, 0.85, -0.1, -0.85, -0.45, w, true, onBody); elbow(c, 1, 0.8, -0.5, -0.6, w); fingers(c, 1, 'pinch', w); }
 }
+/** Where a long piece rides, in his own frame: it goes with his chest, but his forearm keeps it level, a little up ahead, however he bows and sways
+ *  (rigid on the chest its end went down through the bench he had it from). */
+const bySide = (o: Pose, at: Pose = RIDE.piece.at) => {
+  onChest(o, at); const y = _a.set(0, 1, 0).applyQuaternion(o.q); o.q.setFromAxisAngle(UP, 0.4 * Math.atan2(y.x, y.z)).multiply(_q.setFromAxisAngle(_b.set(1, 0, 0), Math.PI / 2 - 0.12)); o.p.y = lerp(o.p.y, 0.6, 0.7); o.p.x = Math.max(o.p.x, 0.335); return o;
+};
+const _ci = new THREE.Matrix4();
 /** What it weighs on him, 0..1: by its kind, and by how big this one is (items.ts gives each its size, .8 to 1.25). */
 const massOf = (R: Ride) => clamp(R.heavy * (1 + 0.9 * (mem.bulk - 1)));
 /** The body under a load: leaning against it, chest back, knees bent; each step sinks and the trunk goes over the foot that bears, late;
@@ -229,8 +235,8 @@ const massOf = (R: Ride) => clamp(R.heavy * (1 + 0.9 * (mem.bulk - 1)));
 function burden(c: Chan, R: Ride, k = 1) {
   const w = massOf(R) * k, g = mem.g, turn = Math.PI * 2, over = Math.cos((g.phase - 0.11) * turn) * g.walk, late = Math.cos((g.phase - 0.18) * turn) * g.walk, sink = (0.5 + 0.5 * Math.cos((g.phase + 0.05) * turn * 2)) * g.walk;   // (written a fifth of a step ahead: the springs bring it that much later)
   const h = mem.carried % 3.4, dip = k >= 1 ? span(h, 2.5, 2.68, 2.7, 2.84) * w : 0, up = k >= 1 ? span(h, 2.72, 2.88, 2.94, 3.3) * w : 0;   // (the hitch)
-  // (on the shoulder: the chest gives under it to the other side, and the free arm stands out against it)
-  if (R.way === 'shoulder' || R.way === 'under') { hips(c, 13 * w); chest(c, 10 * w, 0, -20 * w); head(c, -21 * w, 0, 9 * k * w + 1.5 * k); hipAt(c, -0.028 * w, 0, -0.012 * w); if (k > 0.5 && R.way === 'shoulder') free(c, -1, 6 + 8 * late, 0, 46, 22, sm(0.5, 1, k) * Math.min(1, 1.3 * w)); }
+  // (a long piece lies along his left side on hand and forearm, outside the head, which is wider than his shoulders: the chest leans away under it and the free arm hangs)
+  if (R.way === 'shoulder' || R.way === 'under') { hips(c, 13 * w); chest(c, 10 * w, 0, -20 * w * (R.way === 'shoulder' ? 0.6 : 1)); head(c, -21 * w, 0, (R.way === 'shoulder' ? 5 : 9) * k * w + 1.5 * k); hipAt(c, -0.028 * w, 0, -0.012 * w); if (k > 0.5 && R.way === 'shoulder') free(c, -1, 4 + 9 * late, 0, 15, 20, sm(0.5, 1, k) * Math.min(1, 1.3 * w)); }
   else { lean(c, -15 * w); chest(c, -18 * w); head(c, 27 * w); }
   if (R.way === 'hug') head(c, 0, -14 * k, 12 * k);
   hipAt(c, 0.06 * over * w, (R.way === 'shoulder' ? -0.05 - 0.056 * sink : -0.04 - 0.07 * sink) * w, 0); hips(c, 0, 0, (R.way === 'shoulder' ? -5 : -9) * over * w); chest(c, 9 * sink * w, 0, -13 * late * w); head(c, -5 * sink * w, 0, 9 * late * w);
@@ -288,7 +294,7 @@ const kitOf = (s: Snap, t0: number, out = 2.1): Kit => { const t = s.t - t0, l =
 let has: S1 = 1;   // (which hand a tool is in: the left one, as he draws it from the pack; at the bench the right one: craft)
 const atOver = (o: Pose, name: string) => { onChest(P4, setPose(P4, 0.34 * has, 0.73, 0.0)); return byHand(o, name, V(P4.p.x, P4.p.y, P4.p.z), _A1.set(0.2 * has, 0.9, -0.42).normalize().clone(), V(0, 0.4, 0.9)); };
 /** The pose in which a tool comes over his shoulder out of the pack. */
-const atPack = (o: Pose, name: string) => { onChest(P4, setPose(P4, 0.13 * has, 0.74, -0.11)); return TOOL[name] ? byHand(o, name, V(P4.p.x, P4.p.y, P4.p.z), _A1.set(0, -0.5, -0.85).normalize().clone(), V(0, 0.8, -0.5)) : (o.p.copy(P4.p), o.q.copy(euler(-1.2, 0, 0)), o); };
+const atPack = (o: Pose, name: string) => { onChest(P4, setPose(P4, PACK[0] * has, PACK[1], PACK[2])); return TOOL[name] ? byHand(o, name, V(P4.p.x, P4.p.y, P4.p.z), _A1.set(0, -0.5, -0.85).normalize().clone(), V(0, 0.8, -0.5)) : (o.p.copy(P4.p), o.q.copy(euler(-1.2, 0, 0)), o); };
 /** What is in his hands and free to move gives way to his arms: moved, with the hands on it, by what they fall short of it.
  *  Set by the acts, worked out in apply (there the shoulders are where they will be drawn). short: how far it was moved. */
 const freeThing = { on: false, t: null as Shown | null, p: v3(), q: { x: 0, y: 0, z: 0, w: 1 }, hands: [false, false], tool: '', kind: '', short: 0, help: 0, aim: [new THREE.Vector3(), new THREE.Vector3()] };
@@ -367,15 +373,17 @@ function reachFor(c: Chan, h: Hands) {
 /** channel, how readily, least and most he gives of it (rad, m) */
 const GIVE: readonly (readonly [number, number, number, number])[] = [[CH.bodyPitch, 0.5, -0.25, 0.55], [CH.chestPitch, 0.35, -0.2, 0.35], [CH.chestYaw, 0.45, -0.5, 0.5], [CH.bodyZ, 0.02, -0.05, 0.06], [CH.bodyY, 0.03, -0.1, 0.015]], _j0 = [0, 0, 0, 0, 0], _j1 = [0, 0, 0, 0, 0];
 /** The body's part in it: the shoulder goes up and back for the pack, a tug, the chest opens as it comes out, and turns round with it to the front. */
-function fetches(c: Chan, reach: number, k: number, out: boolean) {
+function fetches(c: Chan, reach: number, k: number, out: boolean, by: S1 = has) {
   const tug = out ? span(k, -0.02, 0.05, 0.06, 0.2) : 0, open = out ? span(k, 0.02, 0.35, 0.42, 0.7) : 0, round_ = out ? span(k, 0.5, 0.74, 0.78, 1) : 0;
-  chest(c, -6 * reach - 9 * open + 7 * round_, (15 * reach + 14 * open - 16 * round_) * has, (-9 * reach - 4 * open) * has); hips(c, 0, (5 * reach + 6 * open - 7 * round_) * has); head(c, 4 * reach, 14 * reach * has); hipAt(c, -0.015 * reach * has, -0.02 * tug - 0.012 * round_, 0);
+  chest(c, -6 * reach - 9 * open + 7 * round_, (15 * reach + 14 * open - 16 * round_) * by, (-9 * reach - 4 * open) * by); hips(c, 0, (5 * reach + 6 * open - 7 * round_) * by); head(c, 4 * reach, 14 * reach * by); hipAt(c, -0.015 * reach * by, -0.02 * tug - 0.012 * round_, 0);
 }
+/** Where his hand has a tool at the pack: beside it at the height of his shoulder, under the back of his head. */
+const PACK = [0.215, 0.6, -0.165];
 /** Hand over the shoulder to the pack, it closes, the tool comes up out of it (folded small in there: it opens as it comes), stands over his
  *  shoulder and swings round to the front; the left hand has it, the right one takes it there too if two. */
 function wield(c: Chan, h: Hands, props: Props, name: string, work: Pose, kit: Kit, two: boolean) {
   if (kit.reach > 0 || kit.has && kit.k < 1) fetches(c, kit.reach, kit.k, kit.has);
-  if (kit.reach > 0) { onChest(P4, setPose(P4, 0.13 * has, 0.735, -0.1)); if (!kit.has) { palm(h, has, P4.p.x, P4.p.y, P4.p.z, -0.4 * has, 0.2, -0.9, 0, -1, -0.2, kit.reach); fingers(c, has, 'open', kit.reach); } elbow(c, has, 0.8, 0.9, 0.35, kit.reach); }
+  if (kit.reach > 0) { onChest(P4, setPose(P4, PACK[0] * has, PACK[1], PACK[2])); if (!kit.has) { palm(h, has, P4.p.x, P4.p.y, P4.p.z, -0.4 * has, 0.2, -0.9, 0, -1, -0.2, kit.reach); fingers(c, has, 'open', kit.reach); } elbow(c, has, 0.8, 0.9, 0.35, kit.reach); }
   if (!kit.has) return; const t = TOOL[name], k1 = sm5(0, 0.5, kit.k), k2 = sm5(0.38, 1, kit.k), size = lerp(0.4, 1, sm(0.02, 0.4, kit.k)); let o = work;
   if (kit.k < 1) { mixPose(P1, atPack(P2, name), atOver(P3_, name), k1, 0.05); o = mixPose(P1, P1, work, k2, 0.03); }
   const o2 = size < 1 ? (P5_.q.copy(o.q), P5_.p.copy(_hs.set(0, 0, t.l * (1 - size)).applyQuaternion(o.q)).add(o.p), P5_) : o, T = show(props, 'tool', name, o2, size); { const b = two && kit.k > 0.7; loose(h, T, o2, has > 0 || b, has < 0 || b); } freeThing.tool = size < 1 ? '' : name; freeThing.kind = name;
@@ -423,17 +431,22 @@ function hammer(c: Chan, h: Hands, props: Props, name: 'hammer' | 'mallet', st: 
   chest(c, lerp(4, -3, up), lerp(-3, 7, up), 0); knock(c, st.since, 0.7); wield(c, h, props, name, _T, kit, false); strike(c, h, name, false, (1 - up) * sm(0.95, 1, kit.k)); elbow(c, 1, 1, lerp(-0.4, 0.1, up), -0.4, kit.k);
 }
 
-/** A long piece from across before him onto his left shoulder: slid out to his left, swung round ahead, drawn back till it balances. u 0..1. */
-const K0 = pose(), K1 = pose(), K2 = pose(), K3 = pose();
+/** A long piece from across before him to his left side: lifted clear of the bench in both hands, then swung round him, its right end to the
+ *  front and its left end past his side to the back, so that it never sweeps through him; the left hand keeps it. u 0..1. */
+const K0 = pose(), K1 = pose(), K3 = pose();
 function liftOn(o: Pose, from: Pose, u: number) {
-  onChest(K3, RIDE.piece.at); setPose(K1, 0.62, Math.max(from.p.y + 0.07, 0.62), 0.33, 0, 0, -Math.PI / 2); K2.p.copy(K3.p); K2.p.z += 0.55; K2.p.y += 0.03; K2.q.copy(K3.q); K0.p.copy(from.p); K0.q.copy(from.q); if (K0.q.dot(K1.q) < 0) K1.q.set(-K1.q.x, -K1.q.y, -K1.q.z, -K1.q.w);
-  if (u < 0.35) return mixPose(o, K0, K1, sm5(0, 0.35, u)); if (u < 0.75) return mixPose(o, K1, K2, sm(0.35, 0.75, u)); return mixPose(o, K2, K3, sm5(0.75, 1, u));
+  bySide(K3); K0.p.copy(from.p); K0.q.copy(from.q); const up = sm5(0, 0.34, u), turn = sm(0.2, 1, u); setPose(K1, 0.04, Math.max(from.p.y + 0.15, 0.64), 0.37); K1.q.copy(from.q);
+  if (K1.q.dot(K3.q) < 0) K3.q.set(-K3.q.x, -K3.q.y, -K3.q.z, -K3.q.w); mixPose(o, K0, K1, up); if (turn <= 0) return o;
+  const a = turn * Math.PI / 2; _a.set(0, 1, 0).applyQuaternion(K0.q); _b.set(0, 1, 0).applyQuaternion(K3.q);
+  // (level all the way round: the shortest turn from the one to the other would throw its front end up across his face)
+  { const h0 = Math.atan2(_a.z, -_a.x), h1 = Math.atan2(_b.z, -_b.x), hh = lerp(h0, h1, turn), e = lerp(Math.asin(clamp(_a.y, -1, 1)), Math.asin(clamp(_b.y, -1, 1)), turn); o.q.slerp(K3.q, turn); _c.set(0, 1, 0).applyQuaternion(o.q); _q.setFromUnitVectors(_c, _a.set(-Math.cos(hh) * Math.cos(e), Math.sin(e), Math.sin(hh) * Math.cos(e))); o.q.premultiply(_q); }
+  o.p.set(lerp(lerp(from.p.x, 0.04, up), K3.p.x, Math.sin(a)) + 0.03 * Math.sin(turn * Math.PI), lerp(o.p.y, K3.p.y, turn), lerp(K3.p.z, o.p.z, Math.cos(a))); return o;
 }
-/** the left hand under it by the shoulder, the right one steadying it until it lies there */
+/** both hands under it; the right one stays as far as it reaches, the left one is where it will carry it */
 function shoulderHands(c: Chan, h: Hands, o: Pose, u: number) {
   const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(), near = (tx: number, tz: number) => { const k = clamp((tx - o.p.x) * y.x + (tz - o.p.z) * y.z, -0.8, 0.8); return _c.copy(o.p).addScaledVector(y, k).clone(); };
-  const a = near(lerp(0.24, 0.262, u), lerp(0.3, 0.19, u)), b = near(-0.02, 0.32), r = 0.05, e = sm(0, 0.12, u);
-  palm(h, 1, a.x, a.y - r, a.z, -0.6, 0.5, 0.3, 0, 1, 0.15, e, true); elbow(c, 1, 0.75, -0.9, 0.3, u); fingers(c, 1, 'hook'); const w = 1 - sm(0.55, 0.8, u); if (w > 0) { palm(h, -1, b.x, b.y - r * 0.8, b.z - 0.02, 0.6, 0.3, 0.7, 0, 0.9, 0.4, e, w >= 0.999); h.goals[1].w *= w; elbow(c, -1, 0.8, -0.6, -0.4); fingers(c, -1, 'hook'); }
+  const t = sm(0.2, 1, u), a = near(lerp(0.17, K3.p.x, t), lerp(0.36, K3.p.z + 0.1, t)), b = near(lerp(-0.13, 0.02, t), 0.37), r = 0.047, e = sm(0, 0.12, u);
+  palm(h, 1, a.x, a.y - r, a.z, -0.35, 0.1, 0.9, 0, 1, -0.1, e, e >= 1); elbow(c, 1, 0.75, -0.9, 0.3, u); fingers(c, 1, 'hook'); const w = 1 - sm(0.5, 0.78, u); if (w > 0) { palm(h, -1, b.x, b.y - r, b.z, 0.3, 0.1, 0.9, 0, 1, -0.1, e, w >= 0.999 && e >= 1); h.goals[1].w *= w; elbow(c, -1, 0.8, -0.6, -0.4); fingers(c, -1, 'hook'); }
 }
 const OVER = 0.14;   // (how much higher a log is carried over the bench)
 /** At the bench: he stands up to it, the hammer in his right hand high beside his head, the left one holding a wedge or a peg upright on the
@@ -502,7 +515,7 @@ const bench: Act = (s, c, h, props, w, m) => {
   // (the look: most of it with the eyes, so that the face is seen)
   { const q = up_ > 0.05 ? X(-0.14 * eye, 0.2) : pegging ? tip : X(0, 0.08); toWorld(_z, q.x, q.y, q.z); if (GAZE) GAZE.look(_z, 0.9, lerp(0.24, 0.3, up_), 'bench'); else lookAt(c, q.x, q.y, q.z, 0.5); }
   litter.work(long ? s.t : s.t, s.dt);
-  if (away > 0) { const g = sm(0.15, 0.75, away), L = lerp(0.94 / (made?.len ?? 0.94), 1, g); liftOn(P3, { p: log.p.clone(), q: log.q.clone().multiply(_q.setFromAxisAngle(_b.set(0, 0, 1), -Math.PI / 2)) }, away); show(props, 'held', rideOf('piece').shape, P3)?.mesh?.scale.multiply(_b.set(1, made?.flat ? 1 : L, 1)); shoulderHands(c, h, P3, away); chest(c, -8 * away, 16 * span(away, 0.1, 0.4, 0.6, 1)); }
+  if (away > 0) { const g = sm(0.15, 0.75, away), L = lerp(0.94 / (made?.len ?? 0.94), 1, g); liftOn(P3, { p: log.p.clone(), q: log.q.clone().multiply(_q.setFromAxisAngle(_b.set(0, 0, 1), Math.PI / 2)) }, away); show(props, 'held', rideOf('piece').shape, P3)?.mesh?.scale.multiply(_b.set(1, made?.flat ? 1 : L, 1)); shoulderHands(c, h, P3, away); burden(c, RIDE.piece, sm(0.3, 1, away)); chest(c, 0, 12 * span(away, 0.1, 0.4, 0.6, 1)); }
 };
 
 /* ---------- more ways to use a body ---------- */
@@ -514,14 +527,15 @@ function grip(c: Chan, h: Hands, s: S1, x: number, y: number, z: number, ax: num
 function pushAt(c: Chan, h: Hands, x: number, y: number, z: number, wide: number, w: number, k: number) {
   for (const s of BOTH) { palm(h, s, x + s * wide, y, z, 0, 1, 0.1, 0, 0, 1, w, w >= 0.999); fingers(c, s, 'flat', w); elbow(c, s, 0.7, -0.7, -0.2, w); } lean(c, 8 * k * w); hips(c, 3 * k * w);
 }
-/** Fork: foot on the ground at (x, z), its cradle at o; both hands on it. shut 0..1 back in the pack. */
+/** Fork: foot on the ground at (x, z), its cradle at o; both hands on it. out 0..1: 0 still in the pack. by: the hand that fetches it; join: how far the other one may be on it. */
 const FORK = { shut: 0.55, open: 2 };
-function forkTo(c: Chan, h: Hands, props: Props, fx: number, fz: number, top: THREE.Vector3, out: number, up = 1, w = 1) {
+function forkTo(c: Chan, h: Hands, props: Props, fx: number, fz: number, top: THREE.Vector3, out: number, up = 1, w = 1, by: S1 = 1, join = 1) {
   const z = _d.set(top.x - fx, top.y - 0.01, top.z - fz), L = Math.max(FORK.shut, Math.min(FORK.open, z.length())); z.normalize(); const o = P2; o.p.copy(top).addScaledVector(z, -L);
-  const x = _e.set(1, 0, 0).addScaledVector(z, -z.x).normalize(), y = _f.crossVectors(z, x); o.q.setFromRotationMatrix(_m.makeBasis(x, y, z)); onChest(P4, setPose(P4, 0.13, 0.74, -0.11, 2.3, 0, 0)); onChest(P3_, setPose(P3_, 0.33, 0.72, 0.0, -1.05, 0.2, 0)); if (out < 1) { mixPose(P4, P4, P3_, sm5(0, 0.5, out), 0.05); mixPose(P4, P4, o, sm5(0.38, 1, out), 0.05); } else { P4.p.copy(o.p); P4.q.copy(o.q); }
-  const T = show(props, 'tool', 'fork', P4); setFork(T?.mesh ?? null, lerp(FORK.shut, L, sm(0.6, 1, out))); const D2 = _d.set(0, 0, 1).applyQuaternion(P4.q).clone();
+  const x = _e.set(1, 0, 0).addScaledVector(z, -z.x).normalize(), y = _f.crossVectors(z, x); o.q.setFromRotationMatrix(_m.makeBasis(x, y, z)); onChest(P4, setPose(P4, PACK[0] * by, PACK[1], PACK[2], 2.3, 0, 0)); onChest(P3_, setPose(P3_, 0.33 * by, by > 0 ? 0.72 : 0.6, 0.0, -1.05, 0.2 * by, 0)); if (out < 1) { mixPose(P4, P4, P3_, sm5(0, 0.5, out), 0.05); mixPose(P4, P4, o, sm5(0.38, 1, out), 0.05); } else { P4.p.copy(o.p); P4.q.copy(o.q); }
+  const T = show(props, 'tool', 'fork', P4, lerp(0.06, 1, sm(0, 0.35, out)));   /* (it draws out of the pack behind his shoulder in his hand, small at first as the other tools do, and goes in again so) */ if (out < 1) { loose(h, T, P4, by > 0, by < 0); freeThing.kind = 'fork'; } setFork(T?.mesh ?? null, lerp(FORK.shut, L, sm(0.6, 1, out))); const D2 = _d.set(0, 0, 1).applyQuaternion(P4.q).clone();
   const at = (y0: number) => { const k = lerp(0.03, Math.abs(D2.y) > 0.3 ? clamp((y0 - P4.p.y) / D2.y, 0.05, 1.2) : 0.12, sm(0.5, 1, out)); return _c.copy(P4.p).addScaledVector(D2, k).clone(); }, a = at(lerp(0.45, 0.63, up)), b = at(lerp(0.33, 0.47, up));
-  grip(c, h, 1, a.x + 0.008, a.y, a.z - 0.016, D2.x, D2.y, D2.z, -0.5, 0, 0.85, w, out >= 1 || out < 0.4); grip(c, h, -1, b.x - 0.008, b.y, b.z - 0.016, D2.x, D2.y, D2.z, 0.5, 0, 0.85, w * sm(0.7, 0.98, out));
+  const wa = by > 0 ? w : w * join * sm(0.7, 0.98, out), wb = by < 0 ? w : w * join * sm(0.7, 0.98, out);
+  if (wa > 0) grip(c, h, 1, a.x + 0.008, a.y, a.z - 0.016, D2.x, D2.y, D2.z, -0.5, 0, 0.85, wa, out >= 1 ? wa >= 1 : by > 0 && out < 0.4); if (wb > 0) grip(c, h, -1, b.x - 0.008, b.y, b.z - 0.016, D2.x, D2.y, D2.z, 0.5, 0, 0.85, wb, by < 0 ? out >= 1 || out < 0.4 : false);
 }
 /** Slides the fork's rods so that its cradle stands `len` from its foot (dot-dogu: p1..p4 along +z; the plain one of props.ts has its own way). */
 function setFork(o: THREE.Object3D | null, len: number) {
@@ -531,13 +545,13 @@ function setFork(o: THREE.Object3D | null, len: number) {
 const PULLS = [0, 0.18, 0.34, 0.5, 0.58, 0.8, 1];
 function haulDown(s: Snap, c: Chan, h: Hands, props: Props, x: number, y: number, z: number, u: number, load: THREE.Vector3 | null, w = 1): number {
   const n = PULLS.length - 1, v = clamp(u) * n, i = Math.min(n - 1, Math.floor(v)), f = v - i, slip = i === 3 ? span(f, 0.55, 0.65, 0.7, 0.95) : 0, near: S1 = i % 2 ? -1 : 1, pull = sm(0.3, 0.85, f), a = lerp(PULLS[i], PULLS[i + 1], pull) - 0.035 * slip;
-  const hx = x * 0.35, hz = Math.min(z * 0.6, 0.27), up = v3(hx, 0.82, hz), low = v3(hx, 0.46, hz - 0.01);
+  const hx = x * 0.35, hz = Math.min(z * 0.7, 0.36), up = v3(hx, 0.66, hz), low = v3(hx, 0.40, hz - 0.03);
   for (const s1 of BOTH) { const pulls = s1 === near, k = pulls ? lerp(0, 1, pull) : 1, g = pulls ? k : f < 0.3 ? 1 : 1 - sm(0.75, 1, f) * 1; const yy = lerp(up.y, low.y, g) + (pulls ? 0.05 * slip : 0) - (s1 > 0 ? 0 : 0.0); grip(c, h, s1, hx + s1 * 0.008, yy, lerp(up.z, low.z, g) - 0.012, 0, 1, 0.05, -s1 * 0.5, 0, 0.85, w); elbow(c, s1, 0.8, -0.7, -0.4); }
   lean(c, (-9 * pull - 3) * w); hips(c, 4 * w); hipAt(c, 0.012 * near * w, -0.02 * pull * w - 0.015 * slip, 0); chest(c, 5 * (1 - pull) * w, 6 * near * (1 - pull) * w);
   const pts: [number, number, number, number?][] = [[hx + 0.05, 0.02, hz + 0.05], [hx, low.y - 0.05, hz, 0.02], [hx, up.y + 0.04, hz], [x, y, z, 0.01 + 0.03 * slip]]; if (load) pts.push([load.x, load.y, load.z]); rope(props, 0, pts); void s; return a;
 }
 /** Upright from his shoulder: a post or pole whose foot goes to (x, y, z), its length L. u 0..1 */
-function stand(o: Pose, x: number, y: number, z: number, L: number, u: number) { onChest(P2, RIDE.piece.at); if (P2.q.x < 0) P2.q.set(-P2.q.x, -P2.q.y, -P2.q.z, -P2.q.w); setPose(P4, x, y + L / 2, z); mixPose(o, P2, P4, u, 0.05); const foot = _c.set(0, -L / 2, 0).applyQuaternion(o.q).add(o.p).y; if (foot < y) o.p.y += y - foot; return o; }
+function stand(o: Pose, x: number, y: number, z: number, L: number, u: number) { bySide(P2); if (P2.q.x < 0) P2.q.set(-P2.q.x, -P2.q.y, -P2.q.z, -P2.q.w); setPose(P4, x, y + L / 2, z); mixPose(o, P2, P4, u, 0.05); const foot = _c.set(0, -L / 2, 0).applyQuaternion(o.q).add(o.p).y; if (foot < y) o.p.y += y - foot; return o; }
 /** Both hands round an upright bar o at heights a (left) and b (right). */
 function onPost(c: Chan, h: Hands, o: Pose, r: number, a: number, b: number, w = 1) { const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(); if (y.y < 0) y.negate(); for (const s of BOTH) { const k = Math.abs(y.y) > 0.35 ? ((s > 0 ? a : b) - o.p.y) / y.y : (s > 0 ? 0.1 : -0.25), p = _c.copy(o.p).addScaledVector(y, clamp(k, -0.7, 0.6)); grip(c, h, s, p.x + s * r * 0.75, p.y, p.z - r * 0.75, y.x, y.y, y.z, -s * 0.7, 0, 0.7, w); elbow(c, s, 0.8, -0.6, -0.4, w); } }
 
@@ -546,7 +560,7 @@ const toRight = (o: Pose) => { if (_a.set(0, 1, 0).applyQuaternion(o.q).x > 0) o
 const HALF = new THREE.Quaternion(0, 0, 1, 0);
 /** A pole from his shoulder to upright on (x, y, z): its foot goes down before him first, then it is walked up past his left side. */
 function raise(o: Pose, x: number, y: number, z: number, L: number, u: number, free_ = 0) {
-  onChest(P2, RIDE.piece.at); { const k = Math.max(free_, sm(0, 0.25, u)); P2.p.lerp(RIDE.piece.at.p, k); P2.q.slerp(RIDE.piece.at.q, k); } const short = L < 1, d0 = _a.set(0, 1, 0).applyQuaternion(P2.q).clone(), f0 = P2.p.clone().addScaledVector(d0, L / 2), a = lerp(-0.07, Math.PI / 2, sm5(0.12, 1, u)), k = sm5(0, 0.62, u), foot = _c.set(lerp(f0.x, lerp(L > 1 ? 0.3 : 0.24, x, sm(0.82, 1, u)), k), lerp(f0.y, y, short ? sm5(0.4, 1, u) : k), lerp(f0.z, z, k)), d = _b.set(0, Math.sin(a), -Math.cos(a));
+  bySide(P2); { const k = Math.max(free_, sm(0, 0.25, u)); P2.p.lerp(RIDE.piece.at.p, k); P2.q.slerp(RIDE.piece.at.q, k); } const short = L < 1, d0 = _a.set(0, 1, 0).applyQuaternion(P2.q).clone(), f0 = P2.p.clone().addScaledVector(d0, L / 2), a = lerp(-0.07, Math.PI / 2, sm5(0.12, 1, u)), k = sm5(0, 0.62, u), foot = _c.set(lerp(f0.x, lerp(L > 1 ? 0.3 : 0.24, x, sm(0.82, 1, u)), k), lerp(f0.y, y, short ? sm5(0.4, 1, u) : k), lerp(f0.z, z, k)), d = _b.set(0, Math.sin(a), -Math.cos(a));
   o.p.copy(foot).addScaledVector(d, L / 2); o.q.setFromUnitVectors(UP, d); return o;
 }
 /** A long pole up by the hand: lifted at its middle, its foot comes down ahead and is drawn in over the ground as it tilts, then drops into the hole (y below the ground). The hand stays at one height. */
@@ -557,7 +571,7 @@ function tilt(o: Pose, x: number, y: number, z: number, L: number, u: number) {
 /** Both hands along a pole while it goes up: each where the pole passes nearest to where that hand likes to be. r: half its thickness. */
 function along(c: Chan, h: Hands, o: Pose, L: number, r: number, u: number, ya: number, yb: number, w = 1, right = 1) {
   const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(), at = (tx: number, ty: number, tz: number) => o.p.clone().addScaledVector(y, clamp((tx - o.p.x) * y.x + (ty - o.p.y) * y.y + (tz - o.p.z) * y.z, -L / 2 + 0.05, L / 2 - 0.05));
-  const a = at(0.262, lerp(0.66, ya, u), lerp(0.19, 0.34, u)), b = at(0.1, yb, 0.34), n = _b.set(lerp(0, -0.55, u), lerp(1, 0, u), lerp(0.1, 0.8, u)); n.addScaledVector(y, -n.dot(y)).normalize(); palm(h, 1, a.x - n.x * r, a.y - n.y * r, a.z - n.z * r, lerp(-0.6, y.x, u), lerp(0.4, y.y, u), lerp(0.3, y.z, u), n.x, n.y, n.z, w, true); fingers(c, 1, u > 0.3 ? 'round' : 'hook'); elbow(c, 1, 0.85, -0.8, -0.1);
+  const a = at(lerp(RIDE.piece.at.p.x, 0.262, u), lerp(0.66, ya, u), lerp(0.17, 0.34, u)), b = at(0.1, yb, 0.34), n = _b.set(lerp(0, -0.55, u), lerp(1, 0, u), lerp(0.1, 0.8, u)); n.addScaledVector(y, -n.dot(y)).normalize(); palm(h, 1, a.x - n.x * r, a.y - n.y * r, a.z - n.z * r, lerp(-0.6, y.x, u), lerp(0.4, y.y, u), lerp(0.3, y.z, u), n.x, n.y, n.z, w, true); fingers(c, 1, u > 0.3 ? 'round' : 'hook'); elbow(c, 1, 0.85, -0.8, -0.1);
   const v = sm(0.88, 1, u) * right; if (v > 0) { n.set(0.6, 0, 0.8).addScaledVector(y, -0.6 * y.x - 0.8 * y.z).normalize(); palm(h, -1, b.x - n.x * r, b.y - n.y * r, b.z - n.z * r, y.x, y.y, y.z, n.x, n.y, n.z, v * w, v >= 0.999 && w >= 0.999); fingers(c, -1, 'round'); elbow(c, -1, 0.8, -0.8, -0.2); }
 }
 /** A piece onto the hut: posts by hand, beams and boards by the fork, stakes with the hammer. */
@@ -573,13 +587,18 @@ const place: Act = (s, c, h, props, w, m) => {
   } else if (n < 18) {
     // the fork out of the pack, the piece down into it, up, three shoves, the fork away, two pulls at the lashing, a look along it
     const out = clamp((t - 0.6) / 0.85), on = sm5(1.5, 2.3, t), up = sm(2.35, 3.45, t), sh = t > 3.5 && t < 4.8 ? Math.max(0, Math.sin((t - 3.5) / 1.3 * 3 * Math.PI)) ** 2 : 0, home = sm(3.5, 4.7, t), off = clamp((t - 4.85) / 0.75), x = slot.p.x, top = V(x, lerp(0.57, slot.p.y - 0.05, up), lerp(0.42, slot.p.z, up)); top.y -= 0.035 * (1 - home) - 0.014 * sh;
-    onChest(P2, RIDE.piece.at); const from = { p: P2.p.clone(), q: P2.q.clone() }, mid = toRight({ p: V(top.x, top.y + 0.05, top.z), q: slot.q.clone() }), o = pose(); toRight(slot); if (from.q.dot(mid.q) < 0) from.q.set(-from.q.x, -from.q.y, -from.q.z, -from.q.w); mixPose(o, from, mid, on, 0.05); { const by = Math.sin(on * Math.PI); o.p.z += 0.16 * by; o.p.y -= 0.07 * by; }   /* (round before his face, under the screen, not through it) */ if (home > 0) o.p.lerp(slot.p, home); show(props, 'held', shape, o); burden(c, RIDE.piece, 1 - on);
-    const k = Math.min(out, 1 - off), has = t > 0.5 && t < 5.7, e = span(t, 0.0, 0.45, 0.65, 1.0) + span(t, 5.2, 5.6, 5.75, 6.0); if (!has && t < 0.6) clasp(c, h, RIDE.piece, o, 1, false); if (has) forkTo(c, h, props, x * 0.7, lerp(0.27, 0.23, up), top, k, up); if (e > 0) { if (!has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, e); fingers(c, 1, 'open', e); } elbow(c, 1, 0.8, 0.9, 0.35, e); } if (e > 0 || has && k < 1) fetches(c, e, k, has);
-    const lay = span(t, 1.3, 1.55, 2.25, 2.45); if (lay > 0) { const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(), q = _c.copy(o.p).addScaledVector(y, lerp(-0.02, -0.1, on)); palm(h, 1, q.x, q.y - 0.045, q.z, -0.7, 0.1, 0.5, 0, 1, -0.1, lay, lay >= 1); fingers(c, 1, 'hook', lay); elbow(c, 1, 0.8, -0.8, -0.2, lay); }
+    bySide(P2); const from = { p: P2.p.clone(), q: P2.q.clone() }, mid = toRight({ p: V(top.x, top.y + 0.05, top.z), q: slot.q.clone() }), o = pose(); toRight(slot); if (from.q.dot(mid.q) < 0) from.q.set(-from.q.x, -from.q.y, -from.q.z, -from.q.w); mixPose(o, from, mid, on, 0.05); { const by = Math.sin(on * Math.PI); o.p.z += 0.16 * by; o.p.y -= 0.07 * by; }   /* (round before his face, under the screen, not through it) */ if (home > 0) o.p.lerp(slot.p, home); show(props, 'held', shape, o); burden(c, RIDE.piece, 1 - on);
+    // (the right hand fetches the fork: the left one has the piece until it lies in the cradle, and only then comes to the fork too)
+    const k = Math.min(out, 1 - off), has = t > 0.5 && t < 5.7, e = span(t, 0.0, 0.45, 0.65, 1.0) + span(t, 5.2, 5.6, 5.75, 6.0), lay = 1 - sm(2.25, 2.5, t); if (has) forkTo(c, h, props, x * 0.7, lerp(0.27, 0.23, up), top, k, up, 1, -1, 1 - lay);
+    if (e > 0) { if (!has) { onChest(P4, setPose(P4, -PACK[0], PACK[1], PACK[2])); palm(h, -1, P4.p.x, P4.p.y, P4.p.z, 0.4, 0.2, -0.9, 0, -1, -0.2, e); fingers(c, -1, 'open', e); } elbow(c, -1, 0.8, 0.9, 0.35, e); } if (e > 0 || has && k < 1) fetches(c, e, k, has, -1);
+    if (on <= 0) clasp(c, h, RIDE.piece, o, 1, false); else if (lay > 0) { const y = _a.set(0, 1, 0).applyQuaternion(o.q).clone(), q = _c.copy(o.p).addScaledVector(y, (y.z < 0 ? -1 : 1) * 0.1 * (1 - on) - (y.x > 0 ? -1 : 1) * 0.1 * on); palm(h, 1, q.x, q.y - 0.047, q.z, -0.35, 0.1, 0.9, 0, 1, -0.1, lay, lay >= 1); fingers(c, 1, 'hook', lay); elbow(c, 1, 0.75, -0.9, 0.3, lay); }
     // (gets under it, knees bent; the legs send it up, arms after them, right up on his toes at each shove)
     const under = span(t, 1.9, 2.4, 2.5, 3.0), lift = up * (1 - sm(0, 0.35, off)); braced(c, sm(1.7, 2.6, t) * (1 - sm(4.9, 5.6, t)), 0.06, -0.03, 0.105, 0.6 * under * (1 - lift) + 0.75 * lift + 0.25 * sh * lift);
     lean(c, (4 * sh + 2) * lift); hipAt(c, 0, -0.062 * under - 0.088 * lift * (1 - sh) * (1 - sm(4.5, 4.75, t)) + 0.012 * lift * sh - 0.012 * lift, -0.03 * lift); hips(c, 6 * under + 7 * lift * (1 - sh) * (1 - sm(4.5, 4.75, t))); chest(c, 6 * under - 9 * lift - 6 * sh); knock(c, sh > 0.9 ? 0.05 : 9, 0.4); for (const q of BOTH) if (lift > 0) elbow(c, q, 1, 0.35, -0.1, lift);
-    const tie = span(t, 5.85, 6.05, 6.5, 6.75); if (tie > 0) { const p = 0.07 * Math.max(0, Math.sin((t - 6.0) / 0.55 * 2 * Math.PI)); for (const q of BOTH) grip(c, h, q, x * 0.8, 0.72 - p - (q < 0 ? 0.13 : 0), 0.31, 0, 1, 0.05, -q * 0.5, 0, 0.85, tie); rope(props, 0, [[x * 0.8, 0.42 - p, 0.3], [x * 0.8, 0.59 - p, 0.31], [x * 0.8, 0.72 - p, 0.31], [x, slot.p.y, slot.p.z, 0.02]]); lean(c, -(3 + 45 * p) * tie); }
+    const tie = span(t, 5.84, 5.97, 6.68, 6.82); if (tie > 0) { const p = 0.07 * Math.max(0, Math.sin((t - 6.1) / 0.45 * 2 * Math.PI)) * (t > 6.1 && t < 6.55 ? 1 : 0), X = x * 0.8, over = sm(5.95, 6.12, t) * (1 - sm(6.54, 6.68, t)), b = 0.06 * Math.sin(over * Math.PI);
+      for (const q of BOTH) grip(c, h, q, X, 0.6 - p - (q < 0 ? 0.13 : 0), 0.34, 0, 1, 0.05, -q * 0.5, 0, 0.85, tie);
+      // (the cord is paid out of his closed hands: its end goes up over the piece, two pulls, and it comes down into his hands again)
+      if (over > 0.01) rope(props, 0, [[X, lerp(0.47, 0.30, over) - p, 0.33], [X, 0.47 - p, 0.34], [X, 0.6 - p, 0.34], [lerp(X, x, over), lerp(0.6 - p, slot.p.y, over) + b, lerp(0.34, slot.p.z, over) - b, 0.02 * over]], 0.009 * Math.min(1, over * 5)); lean(c, -(3 + 45 * p) * tie); }
     lookAt(c, x + 0.6 * span(t, 6.55, 6.8, 9, 9.1), lerp(0.7, slot.p.y, Math.max(sm(2, 2.6, t), 0)), slot.p.z + 0.1, sm(0, 0.4, t));
   } else {
     // the stake stands in his right hand, six blows of the hammer; the hand is away before the third
@@ -596,7 +615,11 @@ function sixBlows(t: number, t0: number, per: number, n = 6): Stroke { const v =
 /** Steps back, head to one side, to the other, comes forward, pushes, turns away. */
 const review: Act = (s, c, h, props, w, m) => {
   const u = s.p, a = span(u, 0.1, 0.18, 0.28, 0.35), b = span(u, 0.33, 0.4, 0.5, 0.56), near = m.z < 0.62 ? 1 : 0, p = span(u, 0.68, 0.76, 0.86, 0.94) * near; head(c, 0, 0, 25 * a - 25 * b); chest(c, 0, 0, 4 * a - 4 * b); eyes(c, 1 - 0.25 * Math.max(a, b)); void props; void w;
-  lookAt(c, m.x, clamp(m.y, 0.1, 1.9), m.z, 1 - sm(0.93, 1, u)); if (p > 0) pushAt(c, h, m.x * 0.6, clamp(m.y, 0.45, 0.8), Math.min(m.z, 0.42), 0.07, p, 0.6 + 0.4 * Math.sin(sm(0.74, 0.86, u) * Math.PI)); head(c, 0, 24 * sm(0.93, 1, u) * (hk(s.spell, 3) < 0.5 ? 1 : -1), 0);
+  lookAt(c, m.x, clamp(m.y, 0.1, 1.9), m.z, 1 - sm(0.93, 1, u)); head(c, 0, 24 * sm(0.93, 1, u) * (hk(s.spell, 3) < 0.5 ? 1 : -1), 0);
+  // (does it hold? both palms against it, where it stands before him at the height of his chest. What is over his head or under his feet he cannot
+  //  push: he brushes his hands off, low before him. Never up where his face is)
+  if (p > 0) { if (m.y > 0.35 && m.y < 1.2 && m.z > 0.3) pushAt(c, h, m.x * 0.6, clamp(m.y, 0.45, 0.58), Math.min(m.z, 0.42), 0.07, p, 0.6 + 0.4 * Math.sin(sm(0.74, 0.86, u) * Math.PI));
+    else { const a = wave(s.t, 0.62) * 0.032 * span(u, 0.72, 0.76, 0.84, 0.88); for (const q of BOTH) { palm(h, q, q * 0.016, 0.44 + q * a, 0.255, -q * 0.15, 0.35, 0.9, -q, 0, 0.05, p); fingers(c, q, 'flat', p); elbow(c, q, 1, -0.5, -0.2, p); } } }
 };
 
 /** Grass: the right hand gathers a tuft, the sickle draws through its foot, the tuft goes on the heap at his right; bound at the end. */
@@ -623,7 +646,7 @@ const plant: Act = (s, c, h, props, w, m) => {
 };
 /** Four fruits: the right hand under it, the left one twists it off, into the crook of the arm; all into the pack at the end. */
 const harvest: Act = (s, c, h, props, w, m) => {
-  const early = s.kind === 'harvest-early', T = (s.dur - 1.1) / 4, v = clamp(s.t / T, 0, 4), i = Math.min(3, Math.floor(v)), f = v >= 4 ? 1 : v - i, end = sm5(s.dur - 1.05, s.dur - 0.35, s.t), P = (n: number) => v3(m.x + [0.11, -0.09, 0.02, 0.14][n], m.y + [0.36, 0.3, 0.44, 0.24][n], m.z + [-0.05, -0.06, -0.09, 0.0][n]), p = P(i), nest = v3(-0.14, 0.5, 0.17);
+  const early = s.kind === 'harvest-early', T = (s.dur - 1.1) / 4, v = clamp(s.t / T, 0, 4), i = Math.min(3, Math.floor(v)), f = v >= 4 ? 1 : v - i, end = sm5(s.dur - 1.05, s.dur - 0.35, s.t), P = (n: number) => v3(m.x + [0.11, -0.09, 0.02, 0.14][n], m.y + [0.36, 0.3, 0.44, 0.24][n], m.z + [-0.05, -0.06, -0.09, 0.0][n]), p = P(i), nest = v3(-0.14, early ? 0.44 : 0.47, 0.19);
   const to = sm(0, early ? 0.25 : 0.32, f), tw = span(f, 0.36, 0.46, 0.5, 0.58), off = sm5(0.55, 0.85, f), x = lerp(p.x, nest.x + 0.05, off), y = lerp(p.y, nest.y + 0.05, off), z = lerp(p.z, nest.z, off) - 0.02 * tw, b = 1 - end; hips(c, 10 * b * sm(0, 0.5, s.t)); chest(c, 12 * b * sm(0, 0.5, s.t), 6 * wave(v, 4)); if (p.y < 0.32) hipAt(c, 0, -0.05 * (1 - off), 0); braced(c, sm(0.1, 0.9, s.t) * (1 - end), 0.11, -0.07, 0.115); hipAt(c, 0, -0.03 * b * sm(0, 0.5, s.t), -0.045 * b * sm(0, 0.5, s.t));
   palm(h, 1, x + 0.045, y, z - 0.01, -0.2, 0.3 - 0.5 * tw, 1, -0.95, 0, 0.1, (i ? 1 : to) * b, off < 0.02 && to > 0.99 || off > 0); fingers(c, 1, 'round', sm(0.25, 0.35, f)); elbow(c, 1, 0.9, -0.5, -0.4);
   if (early) palm(h, -1, nest.x, nest.y - 0.06, nest.z + 0.03, 0.9, 0.1, 0.4, 0, 1, 0, sm(0, 0.5, s.t) * b, i > 0); else { const u = to * (1 - off); palm(h, -1, lerp(nest.x, p.x - 0.02, u), lerp(nest.y - 0.05, p.y - 0.05, u), lerp(nest.z + 0.03, p.z, u), lerp(0.9, 0.3, u), 0.1, lerp(0.4, 1, u), 0, 1, 0, sm(0, 0.4, s.t) * b, u > 0.98); } fingers(c, -1, 'hook');
@@ -666,11 +689,11 @@ const house: Act = (s, c, h, props, w, m) => {
   }
   if (kind === 'lattice') {
     const T = 7, v = Math.max(0, s.t - 0.6) / T, f = v % 1, x = slot.p.x - 0.12 + 0.26 * ((Math.floor(v) * 0.38) % 1), bend = sm(0.3, 0.55, f), tie = span(f, 0.6, 0.68, 0.88, 0.96), low = span(f, 0.02, 0.15, 0.22, 0.34), z = 0.36; squat(c, 0.45 * low, 0.5); setPose(P3, x, 0.42, z, 0.3 * (1 - sm(0.05, 0.3, f)) + 0.08 * bend, 0, 0.25 * wave(f, 1.2) * (1 - bend)); show(props, 'pole', 'cane', P3); const push = 0.05 * Math.sin(clamp((f - 0.1) / 0.18) * Math.PI);
-    if (tie < 0.5) onPost(c, h, P3, 0.02, lerp(0.58, 0.72, bend) - push, lerp(0.4, 0.46, bend) - push, sm(0, 0.12, f)); else { const a = wave(f, 0.09) * 0.03; for (const q of BOTH) grip(c, h, q, x + q * (0.05 + a * 0.5), 0.55 + q * a, z - 0.02, 0, 1, 0, -q * 0.6, 0, 0.8); rope(props, 0, [[x + 0.06, 0.55 + a, z - 0.02], [x, 0.56, z + 0.015], [x - 0.06, 0.55 - a, z - 0.02, 0.02]], 0.005); }
+    if (tie < 0.5) onPost(c, h, P3, 0.02, lerp(0.52, 0.6, bend) - push, lerp(0.36, 0.42, bend) - push, sm(0, 0.12, f)); else { const a = wave(f, 0.09) * 0.03; for (const q of BOTH) grip(c, h, q, x + q * (0.05 + a * 0.5), 0.55 + q * a, z - 0.02, 0, 1, 0, -q * 0.6, 0, 0.8); rope(props, 0, [[x + 0.06, 0.55 + a, z - 0.02], [x, 0.56, z + 0.015], [x - 0.06, 0.55 - a, z - 0.02, 0.02]], 0.005); }
     lookAt(c, x, lerp(0.1, 0.6, sm(0.2, 0.5, f)), z, 1); return;
   }
   if (kind === 'daub') {
-    const T = 5.2, v = Math.max(0, s.t - 0.5) / T, i = Math.floor(v), f = v - i, scoop = span(f, 0.02, 0.12, 0.16, 0.28), thr = sm(0.26, 0.36, f), spr = sm(0.38, 0.5, f) * (1 - sm(0.94, 1, f)), wy = 0.44 + 0.28 * hk(s.spell, i), wx = slot.p.x + (hk(s.spell, 50 + i) - 0.5) * 0.22, z = 0.37, a = f * T * 2.6, r = 0.07; hipAt(c, 0, -0.12 * scoop, -0.06 * scoop); hips(c, 38 * scoop + 4 + 4 * spr); chest(c, 14 * scoop + 3 * spr, -16 * scoop); hipAt(c, 0, -0.03 * spr, 0.02 * spr);
+    const T = 5.2, v = Math.max(0, s.t - 0.5) / T, i = Math.floor(v), f = v - i, scoop = span(f, 0.02, 0.12, 0.16, 0.28), thr = sm(0.26, 0.36, f), spr = sm(0.38, 0.5, f) * (1 - sm(0.94, 1, f)), wy = 0.40 + 0.18 * hk(s.spell, i), wx = slot.p.x + (hk(s.spell, 50 + i) - 0.5) * 0.22, z = 0.37, a = f * T * 2.6, r = 0.07; hipAt(c, 0, -0.12 * scoop, -0.06 * scoop); hips(c, 38 * scoop + 4 + 4 * spr); chest(c, 14 * scoop + 3 * spr, -16 * scoop); hipAt(c, 0, -0.03 * spr, 0.02 * spr);
     for (const q of BOTH) { const hx = lerp(-0.22 + q * 0.06, 0.02 + q * 0.06, sm(0.14, 0.3, f)), hy = lerp(0.1, 0.5, sm(0.14, 0.3, f)), hz = lerp(0.3, 0.24, sm(0.14, 0.3, f)), px = wx + q * 0.075 + r * Math.sin(a) * (q > 0 ? 1 : 0.8), py = wy + r * Math.cos(a), k = Math.max(thr, spr); palm(h, q, lerp(hx, px, k), lerp(hy, py, k), lerp(hz, z, k), -q * 0.3 * (1 - k), k * 0.9 - 0.2, 1 - k * 0.8, 0, 1 - k, k, sm(0, 0.12, v < 1 ? f : 1), spr > 0.99); fingers(c, q, k > 0.5 ? 'flat' : 'hook'); elbow(c, q, 0.9, -0.5, -0.3); }
     if (f > 0.13 && f < 0.36) show(props, 'clay', 'clay', setPose(P3, lerp(lerp(-0.22, 0.02, sm(0.14, 0.3, f)), wx, thr), lerp(lerp(0.13, 0.53, sm(0.14, 0.3, f)), wy, thr), lerp(lerp(0.3, 0.27, sm(0.14, 0.3, f)), z, thr))); if (f > 0.36) chips(props, s, i + 1, wx, wy, z, 0, 0, -0.5, 4, CLOD, SOIL, 0.6); show(props, 'heap2', 'clay', setPose(P3, -0.22, 0.04, 0.32), 2); chest(c, 0, 5 * Math.sin(a) * spr); lookAt(c, lerp(-0.22, wx, sm(0.2, 0.36, f)), lerp(0.08, wy, sm(0.2, 0.36, f)), z, 1); return;
   }
@@ -682,17 +705,18 @@ const house: Act = (s, c, h, props, w, m) => {
   // plates, rafters, thatch: tied at the foot, up by the rope in uneven pulls, held at its place, two pulls to tighten
   const thatch = kind === 'grass', high = Math.max(1.5, slot.p.y), z = Math.max(0.42, slot.p.z), rounds = thatch ? 4 : 1, t0 = 1.2, T = (s.dur - t0 - 3) / rounds, v = clamp((s.t - t0) / T, 0, rounds - 1e-4), i = Math.floor(v), f = v - i, tied = sm(0.2, 0.26, f), shape = thatch ? 'grass' : 'long';
   const ground = setPose(P4, m.x * 0.4 + 0.02, thatch ? 0.12 : 0.05, 0.4, 0, 0, Math.PI / 2), from = { p: ground.p.clone(), q: ground.q.clone() }, goal: Pose = thatch ? { p: V(slot.p.x - 0.35 + 0.23 * i, high, z), q: slot.q.clone() } : slot; let rise = 0; if (from.q.dot(goal.q) < 0) from.q.set(-from.q.x, -from.q.y, -from.q.z, -from.q.w);
-  if (tied < 1) { const k = sm(0, 0.05, f) * (1 - sm(0.2, 0.26, f)), a = wave(s.t, 0.9); kneelTo(c, k, 0.9); for (const q of BOTH) { grip(c, h, q, from.p.x + q * (0.06 + 0.02 * a), from.p.y + 0.06 + 0.035 * q * a, from.p.z - 0.05, 0, 0.3, 1, -q * 0.6, -0.6, 0, k, false); } rope(props, 0, [[from.p.x + 0.08, from.p.y + 0.06 + 0.035 * a, from.p.z - 0.05], [from.p.x, from.p.y + 0.02, from.p.z + 0.04], [from.p.x - 0.08, from.p.y + 0.06 - 0.035 * a, from.p.z - 0.05, 0.02]]); lookAt(c, from.p.x, from.p.y, from.p.z, k); if (f === 0) onChest(P2, RIDE.piece.at); }
-  const e = clamp((f - 0.26) / 0.62), last = i === rounds - 1 && l < 3; if (tied > 0) { const hold2 = last ? 1 + 0.0 : e, tight = last ? span(l, 0.3, 0.6, 0.9, 1.2) + span(l, 1.5, 1.8, 2.1, 2.4) : 0; rise = PULLS[0]; const load = V(0, 0, 0), k = Math.min(1, hold2); const est = pullsAt(k); mixPose(P3, from, goal, 1, 0); P3.p.lerpVectors(from.p, goal.p, est); P3.p.z = lerp(from.p.z, goal.p.z, sm(0.6, 1, est)); P3.q.copy(from.q).slerp(goal.q, sm(0.5, 1, est)); load.copy(P3.p); load.y += 0.05; rise = haulDown(s, c, h, props, goal.p.x * 0.8, high + 0.12, z, k, load, tied); if (tight > 0) { lean(c, -5 * tight); for (const q of BOTH) h.goals[hand(q)].p.y -= 0.04 * tight; } lookAt(c, P3.p.x, Math.max(0.9, P3.p.y), z, 0.9); } else { P3.p.copy(from.p); P3.q.copy(from.q); if (s.t < 1.2 && !thatch) { onChest(P2, RIDE.piece.at); const q = sm5(0.1, 1.1, s.t); mixPose(P3, { p: P2.p.clone(), q: P2.q.clone() }, from, q, 0.05); squat(c, q * 0.9); for (const b of BOTH) grasp(h, b, P3.p.x + b * 0.12, P3.p.y - 0.04, P3.p.z, b, 0, 0, 0, 1, 0, 1 - sm(0.9, 1.15, s.t)); } }
+  if (tied < 1) { const k = sm(0, 0.05, f) * (1 - sm(0.2, 0.26, f)), a = wave(s.t, 0.9); kneelTo(c, k, 0.9); for (const q of BOTH) { grip(c, h, q, from.p.x + q * (0.06 + 0.02 * a), from.p.y + 0.06 + 0.035 * q * a, from.p.z - 0.05, 0, 0.3, 1, -q * 0.6, -0.6, 0, k, false); } rope(props, 0, [[from.p.x + 0.08, from.p.y + 0.06 + 0.035 * a, from.p.z - 0.05], [from.p.x, from.p.y + 0.02, from.p.z + 0.04], [from.p.x - 0.08, from.p.y + 0.06 - 0.035 * a, from.p.z - 0.05, 0.02]]); lookAt(c, from.p.x, from.p.y, from.p.z, k); if (f === 0) bySide(P2); }
+  const e = clamp((f - 0.26) / 0.62), last = i === rounds - 1 && l < 3; if (tied > 0) { const hold2 = last ? 1 + 0.0 : e, tight = last ? span(l, 0.3, 0.6, 0.9, 1.2) + span(l, 1.5, 1.8, 2.1, 2.4) : 0; rise = PULLS[0]; const load = V(0, 0, 0), k = Math.min(1, hold2); const est = pullsAt(k); mixPose(P3, from, goal, 1, 0); P3.p.lerpVectors(from.p, goal.p, est); P3.p.z = lerp(from.p.z, goal.p.z, sm(0.6, 1, est)); P3.q.copy(from.q).slerp(goal.q, sm(0.5, 1, est)); load.copy(P3.p); load.y += 0.05; rise = haulDown(s, c, h, props, goal.p.x * 0.8, high + 0.12, z, k, load, tied); if (tight > 0) { lean(c, -5 * tight); for (const q of BOTH) h.goals[hand(q)].p.y -= 0.04 * tight; } lookAt(c, P3.p.x, Math.max(0.9, P3.p.y), z, 0.9); } else { P3.p.copy(from.p); P3.q.copy(from.q); if (s.t < 1.2 && !thatch) { bySide(P2); const q = sm5(0.1, 1.1, s.t); mixPose(P3, { p: P2.p.clone(), q: P2.q.clone() }, from, q, 0.05); squat(c, q * 0.9); for (const b of BOTH) grasp(h, b, P3.p.x + b * 0.12, P3.p.y - 0.04, P3.p.z, b, 0, 0, 0, 1, 0, 1 - sm(0.9, 1.15, s.t)); } }
   show(props, 'held', shape, P3, thatch ? 0.7 : 1); for (let q = 0; q < i; q++) show(props, 'done' + q, 'grass', { p: V(slot.p.x - 0.35 + 0.23 * q, high, z), q: slot.q.clone() }, 0.7); void rise;
 };
 const pullsAt = (u: number) => { const n = PULLS.length - 1, v = clamp(u) * n, i = Math.min(n - 1, Math.floor(v)), f = v - i; return lerp(PULLS[i], PULLS[i + 1], sm(0.3, 0.85, f)) - (i === 3 ? 0.035 * span(f, 0.55, 0.65, 0.7, 0.95) : 0); };
 /** A stone onto the wall: set down, turned three times, shoved with both palms, a small one under it. */
 const wall: Act = (s, c, h, props, w, m) => {
   const at = V(m.x, m.y, m.z), l = left(s), low = at.y < 0.35 ? 1 : 0, d = 3, y = at.y; if (s.t < d) { const o = { p: at, q: _q2.identity().clone() }; put(s, c, h, props, 'stone', o, s.t, d + 0.6, false); return; }
+  const high = sm(0.55, 0.68, y);   // (a stone at the height of his chin is held and shoved from below it, not through his face)
   const t = s.t - d, C = chapter(s, [1, 0.6, 0.5, 0.8], d, 1.6), turns = C.i === 0 ? sm(0, 1, (C.u * 3) % 1) + Math.floor(C.u * 3) : 3, rock = C.i === 1 ? wave(C.t, 0.9) * 0.05 : C.i === 3 ? wave(C.t, 0.9) * 0.015 : 0, sh = C.i === 3 || l < 1.6 ? 1 : 0, shove = sh * Math.max(0, wave(s.t, 1.3)); if (low) squat(c, 0.8 * sm(0, 0.5, t) * sm(0.1, 0.8, l), 0.7); else { hips(c, 10); chest(c, 10); }
   setPose(P3, at.x, y, at.z + 0.012 * shove, rock, turns * 0.5, rock * 0.6); show(props, 'held', 'stone', P3); const a = C.i === 0 ? (sm(0, 1, (C.u * 3) % 1) - 0.5) * 0.09 : 0;
-  if (C.i === 2 && l > 1.6) { const q = sm(0, 0.4, C.u), z = at.z - 0.12; palm(h, 1, at.x + 0.12, y + 0.02, at.z, 0, 0, 1, -1, 0.1, 0, 1, true); palm(h, -1, lerp(-0.25, at.x - 0.03, q), Math.max(0.05, y - 0.08), z, 0.2, -0.5, 0.8, 0.2, -0.3, 0.9, 1, false); fingers(c, -1, 'pinch'); show(props, 'chock', 'stone', setPose(P4, lerp(-0.25, at.x - 0.03, q), Math.max(0.03, y - 0.09), z + 0.03), 0.28); } else for (const q of BOTH) { palm(h, q, at.x + q * lerp(0.115, 0.07, sh), y + 0.03 + q * a * 0.2, at.z + q * a - 0.11 * sh + 0.012 * shove, -q * 0.1, 0.2 + 0.6 * sh, 1 - 0.6 * sh, -q * (1 - sh), 0, sh + 0.05, 1, true); fingers(c, q, 'flat'); }
+  if (C.i === 2 && l > 1.6) { const q = sm(0, 0.4, C.u), z = at.z - 0.12; palm(h, 1, at.x + 0.12, y + 0.02, at.z, 0, 0, 1, -1, 0.1, 0, 1, true); palm(h, -1, lerp(-0.25, at.x - 0.03, q), Math.max(0.05, y - 0.08), z, 0.2, -0.5, 0.8, 0.2, -0.3, 0.9, 1, false); fingers(c, -1, 'pinch'); show(props, 'chock', 'stone', setPose(P4, lerp(-0.25, at.x - 0.03, q), Math.max(0.03, y - 0.09), z + 0.03), 0.28); } else for (const q of BOTH) { palm(h, q, at.x + q * lerp(0.115, lerp(0.07, 0.1, high), sh), y + lerp(0.03, -0.11, high) + q * a * 0.2, at.z + q * a - lerp(0.11, 0.05, high) * sh + 0.012 * shove, -q * 0.1, 0.2 + 0.6 * sh, 1 - 0.6 * sh, -q * (1 - sh), 0, sh + 0.05, 1, true); fingers(c, q, 'flat'); }
   lean(c, 6 * shove); lookAt(c, at.x, y, at.z, 1); void w;
 };
 /** A plank of the pier: on his knees, slid forward over the post, four blows, pressed. */
@@ -703,7 +727,7 @@ const deck: Act = (s, c, h, props, w, m) => {
 };
 /** Raft: log against the last one, the rope under and over it, drawn tight with the whole back. */
 const lash: Act = (s, c, h, props, w, m) => {
-  const k = sm(0.2, 1.2, s.t) * sm(0, 1, left(s)), T = 3.6, v = Math.max(0, s.t - 1.8) / T, i = Math.floor(v), f = v - i, x = m.x + [0.1, 0.0, -0.08][i % 3], z = m.z, y = 0.09, un = span(f, 0.02, 0.18, 0.26, 0.38), ov = span(f, 0.34, 0.48, 0.52, 0.62), pull = span(f, 0.6, 0.76, 0.9, 0.99); kneelTo(c, k, 0.7 - 0.5 * pull); onChest(P2, RIDE.piece.at); setPose(P4, m.x, y, z, 0, 0, Math.PI / 2); if (P4.q.dot(P2.q) < 0) P4.q.set(-P4.q.x, -P4.q.y, -P4.q.z, -P4.q.w); mixPose(P3, P2, P4, s.kind === 'cord-lash' ? 1 : sm5(0.2, 1.4, s.t), 0.05); if (s.kind !== 'cord-lash') show(props, 'held', 'piece', P3);
+  const k = sm(0.2, 1.2, s.t) * sm(0, 1, left(s)), T = 3.6, v = Math.max(0, s.t - 1.8) / T, i = Math.floor(v), f = v - i, x = m.x + [0.1, 0.0, -0.08][i % 3], z = m.z, y = 0.09, un = span(f, 0.02, 0.18, 0.26, 0.38), ov = span(f, 0.34, 0.48, 0.52, 0.62), pull = span(f, 0.6, 0.76, 0.9, 0.99); kneelTo(c, k, 0.7 - 0.5 * pull); bySide(P2); setPose(P4, m.x, y, z, 0, 0, Math.PI / 2); if (P4.q.dot(P2.q) < 0) P4.q.set(-P4.q.x, -P4.q.y, -P4.q.z, -P4.q.w); mixPose(P3, P2, P4, s.kind === 'cord-lash' ? 1 : sm5(0.2, 1.4, s.t), 0.05); if (s.kind !== 'cord-lash') show(props, 'held', 'piece', P3);
   const ww = sm(1.1, 1.8, s.t), a = v3(x + 0.05 + 0.02 * un, lerp(lerp(0.17, 0.05, un), 0.36, pull), lerp(lerp(z - 0.1, z - 0.06, un), 0.16, pull)), b = v3(x - 0.05, lerp(lerp(0.17, 0.2, ov), 0.36, pull), lerp(lerp(z - 0.1, z + 0.02, ov), 0.16, pull)); if (s.t < 1.4) for (const q of BOTH) grasp(h, q, P3.p.x + q * 0.13, P3.p.y + 0.045, P3.p.z - 0.02, q, 0, 0, 0, -1, 0.2, sm(0.1, 0.5, s.t), false);
   grip(c, h, 1, a.x, a.y, a.z, 0.2, 0.6, 0.7, -0.7, -0.2, 0.4, ww, false); grip(c, h, -1, b.x, b.y, b.z, -0.2, 0.6, 0.7, 0.7, -0.2, 0.4, ww, false); hips(c, -16 * pull); chest(c, -8 * pull); if (ww > 0.6) rope(props, 0, [[a.x, a.y, a.z], [x + 0.02, 0.05, z - 0.05], [x + 0.01, 0.03, z + 0.05], [x - 0.01, 0.15, z + 0.03], [x - 0.02, 0.14, z - 0.04], [b.x, b.y, b.z]], s.kind === 'cord-lash' ? 0.006 : 0.01); lookAt(c, x, 0.12, z, k); void w;
 };
@@ -718,7 +742,7 @@ const haul: Act = (s, c, h, props, w, m) => {
 /** Ropes over the roof: thrown, tied to a stake, pulled. */
 const weigh: Act = (s, c, h, props, w, m) => {
   const T = 9, v = Math.max(0, s.t - 0.8) / T, f = v % 1, wind = sm(0.04, 0.14, f) * (1 - sm(0.17, 0.2, f)), fly_ = sm(0.17, 0.3, f), pull = sm(0.34, 0.4, f) * (1 - sm(0.66, 0.7, f)), tie = span(f, 0.7, 0.75, 0.93, 0.98), e = v3(m.x, Math.max(1.7, m.y), Math.max(0.55, m.z));
-  if (f < 0.34) { hips(c, 2, 0); chest(c, -9 * wind + 6 * fly_, 22 * wind - 14 * fly_); lean(c, -4 * wind + 5 * span(f, 0.17, 0.2, 0.26, 0.32)); const x = lerp(lerp(0.24, 0.3, wind), 0.12, fly_), y = lerp(lerp(0.4, 0.62, wind), 0.86, fly_), z = lerp(lerp(0.12, -0.16, wind), 0.3, fly_); palm(h, 1, x, y, z, 0, 0.6, 0.6, 0, -0.5, 0.8, sm(0, 0.05, f), false); fingers(c, 1, fly_ > 0.1 ? 'open' : 'round'); grip(c, h, -1, -0.12, 0.42, 0.24, 0, 0.4, 1, 0.6, -0.4, 0, sm(0, 0.05, f)); const p = v3(lerp(x, e.x, fly_), fly_ ? lerp(y, e.y, fly_) + 0.5 * Math.sin(fly_ * Math.PI) : y, lerp(z, e.z + 0.3, fly_)); rope(props, 0, [[-0.12, 0.42, 0.24], [p.x, p.y, p.z, 0.12 * (1 - fly_)]]); if (fly_ < 0.05) show(props, 'coil', 'coil', setPose(P3, x, y - 0.06, z), 0.8); lookAt(c, e.x, e.y, e.z, 1); }
+  if (f < 0.34) { hips(c, 2, 0); chest(c, -9 * wind + 6 * fly_, 22 * wind - 14 * fly_); lean(c, -4 * wind + 5 * span(f, 0.17, 0.2, 0.26, 0.32)); const x = lerp(lerp(0.3, 0.37, wind), 0.2, fly_), y = lerp(lerp(0.4, 0.6, wind), 0.76, fly_), z = lerp(lerp(0.12, -0.12, wind), 0.31, fly_); palm(h, 1, x, y, z, 0, 0.6, 0.6, 0, -0.5, 0.8, sm(0, 0.05, f), false); fingers(c, 1, fly_ > 0.1 ? 'open' : 'round'); grip(c, h, -1, -0.12, 0.42, 0.24, 0, 0.4, 1, 0.6, -0.4, 0, sm(0, 0.05, f)); const p = v3(lerp(x, e.x, fly_), fly_ ? lerp(y, e.y, fly_) + 0.5 * Math.sin(fly_ * Math.PI) : y, lerp(z, e.z + 0.3, fly_)); rope(props, 0, [[-0.12, 0.42, 0.24], [p.x, p.y, p.z, 0.12 * (1 - fly_)]]); if (fly_ < 0.05) show(props, 'coil', 'coil', setPose(P3, x, y - 0.06, z), 0.8); lookAt(c, e.x, e.y, e.z, 1); }
   else if (pull > 0.01 && f < 0.7) { haulDown(s, c, h, props, e.x, e.y, e.z, (f - 0.38) / 0.3, V(e.x, e.y + 0.2, e.z + 0.4), Math.max(pull, 0.05)); lookAt(c, e.x, e.y, e.z, 0.8); }
   else { kneelTo(c, tie, 0.9); const a = wave(s.t, 0.8) * 0.04; for (const q of BOTH) grip(c, h, q, 0.05 + q * (0.05 + Math.abs(a) * 0.5), 0.14 + q * a, 0.36, 0, 0.6, 0.7, -q * 0.7, -0.4, 0.2, tie, false); rope(props, 0, [[e.x, e.y, e.z], [0.07, 0.16 + a, 0.35, 0.02], [0.05, 0.06, 0.38], [0.0, 0.14 - a, 0.36, 0.02]]); lookAt(c, 0.05, 0.1, 0.38, tie); } void w;
 };
@@ -750,14 +774,14 @@ const handwork: Act = (s, c, h, props, w, m) => {
 };
 /** Up to the eaves on the fork, or down. */
 const hang: Act = (s, c, h, props, w, m) => {
-  const u = s.p, up = s.kind.endsWith('unhang') ? 1 - sm5(0.3, 0.75, u) : sm5(0.2, 0.65, u), away = s.kind.endsWith('unhang') ? 0 : sm5(0.75, 0.95, u), y = Math.max(1.5, m.y), z = Math.max(0.42, m.z), T = V(m.x * up, lerp(0.86, y, up) - 0.03, lerp(0.34, z, up)); { const l = left(s) - 0.35, k = Math.min(clamp((s.t - 0.55) / 0.95), s.kind.endsWith('unhang') ? 1 : clamp(l / 0.95)), has = s.t > 0.5 && (s.kind.endsWith('unhang') || l > -0.05), e = span(s.t, 0, 0.42, 0.6, 1) + (s.kind.endsWith('unhang') ? 0 : 1 - sm(0.05, 0.4, l)) * sm(-0.35, -0.05, l); if (has) forkTo(c, h, props, 0.02, 0.27, T, k); if (e > 0 && !has) { onChest(P4, setPose(P4, 0.13, 0.735, -0.1)); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, e); } if (e > 0 || k < 1) fetches(c, e, k, has); } if (away < 1) show(props, 'coil', 'coil', setPose(P3, T.x, away > 0 ? y - 0.02 : T.y - 0.05, T.z, Math.PI / 2 * 0, 0, 0), 0.9); lookAt(c, T.x, T.y, T.z, 1); void w;
+  const u = s.p, up = s.kind.endsWith('unhang') ? 1 - sm5(0.3, 0.75, u) : sm5(0.2, 0.65, u), away = s.kind.endsWith('unhang') ? 0 : sm5(0.75, 0.95, u), y = Math.max(1.5, m.y), z = Math.max(0.42, m.z), T = V(m.x * up, lerp(0.86, y, up) - 0.03, lerp(0.34, z, up)); { const l = left(s) - 0.35, k = Math.min(clamp((s.t - 0.55) / 0.95), s.kind.endsWith('unhang') ? 1 : clamp(l / 0.95)), has = s.t > 0.5 && (s.kind.endsWith('unhang') || l > -0.05), e = span(s.t, 0, 0.42, 0.6, 1) + (s.kind.endsWith('unhang') ? 0 : 1 - sm(0.05, 0.4, l)) * sm(-0.35, -0.05, l); if (has) forkTo(c, h, props, 0.02, 0.27, T, k); if (e > 0 && !has) { onChest(P4, setPose(P4, PACK[0], PACK[1], PACK[2])); palm(h, 1, P4.p.x, P4.p.y, P4.p.z, -0.4, 0.2, -0.9, 0, -1, -0.2, e); } if (e > 0 || k < 1) fetches(c, e, k, has); } if (away < 1) show(props, 'coil', 'coil', setPose(P3, T.x, away > 0 ? y - 0.02 : T.y - 0.05, T.z, Math.PI / 2 * 0, 0, 0), 0.9); lookAt(c, T.x, T.y, T.z, 1); void w;
 };
 /** One hand on the raft's log; or a slow look along the horizon under a flat hand, in four holds. */
 const horizon: Act = (s, c, h, props, w, m) => {
   const k = sm(0, 0.8, s.t) * sm(0, 0.8, left(s)), v = clamp(s.p * 4, 0, 3.999), i = Math.floor(v), a = (i + sm(0.75, 1, v - i) - 1.5) * 26; chest(c, -2 * k, a * 0.45 * k); head(c, 0, a * 0.5 * k); onHead(P3, 0.115, 0.245, 0.235); palm(h, 1, P3.p.x, P3.p.y, P3.p.z, -0.9, 0.12, 0.25, 0.1, -0.9, -0.25, k, false); fingers(c, 1, 'flat', k); elbow(c, 1, 1, 0.1, 0.1, k); eyes(c, 1 - 0.15 * k); void m; void w; void props; void h;
 };
 /** a place on his head as it was drawn last, written from the neck's top (x left, y up, z ahead) */
-const onHead = (o: Pose, x: number, y: number, z: number) => { o.p.set(x, y, z).applyMatrix4(mem.headM); return o; };
+const onHead = (o: Pose, x: number, y: number, z: number) => { mem.near = true; o.p.set(x, y, z).applyMatrix4(mem.headM); return o; };
 const voyage: Act = (s, c, h, props, w, m) => { const k = sm(0, 0.5, s.p); hipAt(c, 0, -0.06 * k, 0); hips(c, 16 * k); chest(c, 8 * k); palm(h, 1, 0.1, Math.max(0.14, m.y + 0.14), Math.min(0.42, m.z), 0, -0.4, 0.9, 0, -1, 0, k, false); fingers(c, 1, 'flat', k); lookAt(c, 0, 0.2, 0.5, k); void props; void w; };
 /** Seated, back to the sun, hands on the ground behind him. */
 const charge: Act = (s, c, h, props, w, m) => {
@@ -978,7 +1002,9 @@ export const dot: Character = {
     mem.host = host; { const q = host.next('dot'); mem.next = q?.what ?? ''; mem.n = q?.n ?? (typeof s.data.n === 'number' ? s.data.n : 0); } mem.work = workOf(s, host); return mem.work;
   },
   ground(g: Ground, s, c) {
-    mem.dt = s.dt; mem.jump = s.jump; GOALS = null; const m = mem.g; m.x = g.x; m.y = g.y; m.z = g.z; m.head = g.head; m.walk = g.walk.k; m.phase = g.walk.phase; m.at = g.atWork; m.to = g.toWork;
+    mem.dt = s.dt; mem.jump = s.jump; GOALS = null;
+    // (a hand on something fixed had to be kept out of his face at the last update: he takes his head back a little, chin up, until it need not be)
+    { const to = mem.near ? 0 : Math.min(1, mem.push / 0.03); mem.back = s.jump ? 0 : clamp(mem.back + s.dt * (to > 0 ? 2.2 * to : -0.35), 0, 0.62); mem.push = 0; mem.near = false; } const m = mem.g; m.x = g.x; m.y = g.y; m.z = g.z; m.head = g.head; m.walk = g.walk.k; m.phase = g.walk.phase; m.at = g.atWork; m.to = g.toWork;
     // (nobody goes down while his feet are still on their way: 0 .. 1, he stands)
     { const y = s.arrived && m.to > 0.07 ? 0 : 1; mem.calm = s.jump ? 1 : mem.calm + (y - mem.calm) * (1 - Math.exp(-s.dt / (y ? 0.12 : 0.05))); }
     for (const q of BOTH) { c[arm(q) + 11] = q * 0.35; c[arm(q) + 12] = -0.35; c[arm(q) + 13] = -0.9; fingers(c, q, 'rest'); }
@@ -997,7 +1023,8 @@ export const dot: Character = {
     const m = _M.set(0, 0, 0); toRoot(m as unknown as V3, w.mark ?? w.at); busyHands = true; act(s, c, h, props, w, m.clone()); reachFor(c, h); arrive(h);
   },
   load(s, c, h) {
-    if (busyHands) return; const R = rideOf(s.holding), over = OVER * (s.kind === 'craft' && !s.arrived && s.speed > 0.02 ? 1 - sm(0.35, 1.0, s.togo) : 0), at = over > 0 ? setPose(P4, 0, 0, 0) : R.at; if (at !== R.at) { at.p.copy(R.at.p); at.q.copy(R.at.q); at.p.y += over; }   // (up over the edge of the bench as he comes to it)
+    if (busyHands) return; const R = rideOf(s.holding), over = OVER * (s.kind === 'craft' && !s.arrived && s.speed > 0.02 ? 1 - sm(0.35, 1.0, s.togo) : 0); let at = over > 0 ? setPose(P4, 0, 0, 0) : R.at; if (at !== R.at) { at.p.copy(R.at.p); at.q.copy(R.at.q); at.p.y += over; }
+    if (R.way === 'shoulder') { bySide(P2, at); at = setPose(P4, 0, 0, 0); at.p.copy(P2.p).applyMatrix4(_ci.copy(mem.chest).invert()); at.p.y += REST.chest; at.q.copy(mem.chestQ).invert().multiply(P2.q); }   // (up over the edge of the bench as he comes to it)
     const T = stage ? show(stage, 'held', R.shape, at, 1, true) as unknown as Thing | null : null, g = T ? T.given : 9, k = sm(BOTH_HOLD, GIVEN, g);
     burden(c, R, k); if (T && k < 1) { lean(c, 4 * (1 - k));  }
     // (out of another's hands: his own stay on it all the way from there to where he carries it)
@@ -1006,6 +1033,7 @@ export const dot: Character = {
   face(s, c, tint: Tint) { state(s, c); overBench(s, c); faceOf(s, c); void tint; },
   gesture: gestureOf, react: reactOf, rest: deedOfHis,
   apply(c, rig) { applyDot(c, rig); },
+  pushed(i, by, far) { mem.push = Math.max(mem.push, far); const f = freeThing; if (!f.on || !f.hands[i] || f.hands[1 - i]) return false; _hm.fromArray(by.elements as number[]); _pt.set(f.p.x, f.p.y, f.p.z).applyMatrix4(_hm); f.p.x = _pt.x; f.p.y = _pt.y; f.p.z = _pt.z; _rq.setFromRotationMatrix(_hm).multiply(_eq.set(f.q.x, f.q.y, f.q.z, f.q.w)); f.q.x = _rq.x; f.q.y = _rq.y; f.q.z = _rq.z; f.q.w = _rq.w; f.t?.at('world', f.p, drawnTurn()); return true; },
 };
 /** A hand says it touches once it has had the time to come there (the springs, and a hand moves at 5 m/s at most). */
 const heldOn = ['', ''], heldT = [0, 0];
@@ -1045,7 +1073,7 @@ function workOf(s: Snap, host: Host): Work | null {
     case 'place': { const q = slot('hut', mem.n), n = mem.n; const at = q?.at ?? v3(s.tx, y + (n < 4 ? 0.85 : n < 18 ? 1.66 : 0.3), s.tz); return R(n < 4 ? 0.335 : n < 18 ? 0.52 : 0.36, 1.3, hutForm(n), at, q?.q ?? IDQ, n < 4 ? null : n < 18 ? 'fork' : 'hammer', 'fly', n < 4 ? 0.1 : n < 18 ? 0.09 : 0.08); }
     case 'review': { const q = s.look ?? v3(s.tx, y + 0.8, s.tz); return R(s.p > 0.6 ? 0.42 : 1.05, 1.2, s.p > 0.6 ? 'made:near' : 'made', q); }
     case 'house': case 'sail-rig': { const n = mem.n, q = slot(s.kind === 'house' ? 'house' : 'sail', n), k = s.kind === 'sail-rig' ? 'long' : n < 6 ? 'long-post' : n < THATCH ? 'long' : n < THATCH + 8 ? 'grass' : n < THATCH + 12 ? 'lattice' : n < THATCH + 16 ? 'daub' : n < THATCH + 17 ? 'floor' : 'desk', low = n < 6 || n >= THATCH + 8; const at = q?.at ?? v3(s.tx, y + (low ? 0.6 : 2.0), s.tz); const up = n < 6 && s.arrived && s.t > 0.58 * s.dur; return R(low ? (n < 6 ? up ? 0.365 : 0.46 : 0.38) : 0.62, 1.1, up ? k + ':up' : k, at, q?.q ?? IDQ, n < 6 ? 'hoe' : null, n >= THATCH + 8 ? 'now' : 'fly', up ? 0.1 : 0); }
-    case 'wall': { const q = slot('wall', mem.n); return R(0.32, 1.0, 'stone', q?.at ?? v3(s.tx, y + 0.12, s.tz)); }
+    case 'wall': { const q = slot('wall', mem.n); return R(q && q.at.y - s.y > 0.45 ? 0.42 : 0.32, 1.0, 'stone', q?.at ?? v3(s.tx, y + 0.12, s.tz)); }
     case 'deck': { const q = slot('plank', mem.n); return R(0.4, 0.8, 'plank', q?.at ?? v3(s.tx, y, s.tz), q?.q ?? IDQ, 'hammer', 'fly'); }
     case 'lash': case 'cord-lash': { const q = slot('raft'); return R(0.34, 0.9, 'piece', q?.at ?? v3(s.tx, y + 0.08, s.tz), IDQ); }
     case 'haul': { const q = slot('raft'), at = q?.at ?? v3(s.tx, y, s.tz), d = Math.hypot(s.x - at.x, s.z - at.z) || 1; mem.raft = { ...at }; return R(0.5, 0.6, 'raft', v3(at.x + (s.x - at.x) / d * 2, y, at.z + (s.z - at.z) / d * 2), IDQ, 'rope'); }
@@ -1075,7 +1103,7 @@ function applyDot(c: Chan, rig: Rig) {
   const body = rig as Body, J = rig.joints;
   // (a spring may run past what a joint gives: held at its end)
   for (const [n, a, k] of HELD) { const l = J[n]?.limit; if (l) c[a] = clamp(c[a], l.min[k] + 0.005, l.max[k] - 0.005); } c[F.antX] = clamp(c[F.antX], -0.5, 0.5); c[F.antZ] = clamp(c[F.antZ], -0.5, 0.5); for (const s of BOTH) c[arm(s) + 7] = Math.max(c[arm(s) + 7], -0.09);
-  applyBase(c, rig);
+  { const p = c[CH.headPitch], n = c[CH.neckPitch], l = J.JHead.limit!.min.x + 0.005; c[CH.headPitch] = Math.max(l, p - 0.65 * mem.back); c[CH.neckPitch] = Math.max(J.JNeck.limit!.min.x + 0.005, n - 0.35 * mem.back); applyBase(c, rig); c[CH.headPitch] = p; c[CH.neckPitch] = n; }
   const B = J.JBody.node as THREE.Object3D, C = J.JChest.node as THREE.Object3D; B.updateMatrix(); C.updateMatrix(); mem.chest.multiplyMatrices(B.matrix, C.matrix); mem.chestQ.copy(B.quaternion).multiply(C.quaternion); mem.body = body;
   { const N = J.JNeck.node as THREE.Object3D, H = J.JHead.node as THREE.Object3D; N.updateMatrix(); H.updateMatrix(); mem.headM.multiplyMatrices(mem.chest, N.matrix).multiply(H.matrix); }
   turnJ(rig, 'JAntenna', c[F.antX], 0, c[F.antZ]);

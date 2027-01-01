@@ -12,7 +12,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/g
 const castPlugin = { name: 'cast', setup(b) {
   b.onResolve({ filter: /^virtual:cast$/ }, () => ({ path: 'cast', namespace: 'cast' }));
   b.onLoad({ filter: /.*/, namespace: 'cast' }, () => { const ids = { dot: 'dot', lantern: 'lantern', rakko: 'rakko', kame: 'kamemaru' }, have = Object.entries(ids).filter(([, f]) => fs.existsSync(path.join(root, 'scripts/fixtures/acting', f + '.ts')));
-    return { resolveDir: root, contents: Object.entries(ids).map(([id, f]) => `import { ${id} } from './src/robots/acting/${f}';`).join('') + have.map(([id, f]) => `import * as s_${id} from './scripts/fixtures/acting/${f}';`).join('') + `export const CAST = { ${Object.keys(ids).join(', ')} }; export const OWN_SCENES = { ${have.map(([id]) => `${id}: s_${id}.scenes`).join(', ')} };` }; });
+    return { resolveDir: root, contents: Object.entries(ids).map(([id, f]) => `import { ${id} } from './src/robots/acting/${f}';`).join('') + have.map(([id, f]) => `import * as s_${id} from './scripts/fixtures/acting/${f}';`).join('') + `export const CAST = { ${Object.keys(ids).join(', ')} }; export const OWN_SCENES = { ${have.map(([id]) => `${id}: [...s_${id}.scenes, ...(s_${id}.held ?? [])]`).join(', ')} };` }; });
 } };
 async function serve() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acting-')); process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));

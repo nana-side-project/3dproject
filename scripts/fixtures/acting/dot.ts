@@ -68,4 +68,11 @@ export const scenes: Scene[] = [
   sc('idle', [{ stand: 24 }], { others: OTHERS }),
   sc('deed-near', [{ stand: 7 }], { items: [{ x: 0.35, z: 0.95, ry: 0.4, kind: 'shell' }], slots: { hut: [{ at: { x: 0.1, y: 0.85, z: 0.42 } }], stack: many(4, { at: { x: 0.2, y: 0.1, z: 1.2 } }) } }),
 ];
+/** More of what he does with his hands near his face, for hands-head-check.ts alone: the look at each kind of piece put up, from where the island
+ *  has him stand (under a beam, before a post), and the piece made taken from the bench and looked at. */
+const lookAt_ = (name: string, n: number, y: number, z: number): Scene => sc('review-' + name, [{ go: [0, 2], job: 'review', act: 'look', dur: 16.5, look: { x: 0.1, y, z }, data: { n } }, { stand: 0.8 }], { next: { what: 'hut', n, appears: 'fly' } });
+export const held: Scene[] = [
+  ...[1.3, 1.5, 1.7, 1.9, 2.1, 2.4].flatMap((z) => [lookAt_('beam-' + z, 6, 1.66, z), lookAt_('post-' + z, 2, 0.85, z), lookAt_('stake-' + z, 20, 0.3, z)]),
+  sc('craft-beam', [{ stand: 0.01, holds: 'wood' }, { go: [0, 2.6], job: 'craft', act: 'work', dur: 20, holds: 'piece' }, { stand: 0.01, job: 'after', act: 'look', dur: 5.5 }, { go: [2, 2.4] }, { stand: 0.5 }], { slots: bench, next: { what: 'hut', n: 6, appears: 'fly' } }),
+];
 export { scenes as default };
