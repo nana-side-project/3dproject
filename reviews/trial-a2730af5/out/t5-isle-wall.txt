@@ -1,0 +1,62 @@
+ok   a planted line is caught: a name
+ok   a planted line is caught: a name in quotes
+ok   a planted line is caught: player
+ok   a planted line is caught: three.js
+ok   a planted line is caught: the lab
+ok   a planted line is caught: a late import
+ok   a planted line is caught: chance
+ok   a planted line is caught: a clock
+ok   a planted line is caught: the page
+ok   a product of arrows is no name
+ok   an actor that brings in the hold is caught
+ok   there is an isle: 24 files
+ok   src/isle/book.ts
+ok   src/isle/chance.ts
+ok   src/isle/core.ts
+ok   src/isle/fall.ts
+ok   src/isle/felt.ts
+ok   src/isle/flat.ts
+ok   src/isle/hands.ts
+ok   src/isle/hold.ts
+ok   src/isle/index.ts
+ok   src/isle/judge.ts
+ok   src/isle/limits.ts
+ok   src/isle/save.ts
+ok   src/isle/shape.ts
+ok   src/isle/stand-in.ts
+ok   src/isle/stock.ts
+ok   src/isle/stuff.ts
+ok   src/isle/touch.ts
+ok   src/isle/turns.ts
+ok   src/isle/types.ts
+ok   src/isle/vec.ts
+ok   src/isle/walk.ts
+ok   src/isle/weather.ts
+ok   src/isle/work.ts
+ok   src/isle/world.ts
+ok   src/actors/aim.ts
+ok   src/actors/bodies.ts
+ok   src/actors/build.ts
+ok   src/actors/eye.ts
+ok   src/actors/habit.ts
+ok   src/actors/hand.ts
+ok   src/actors/log.ts
+ok   src/actors/path.ts
+ok   src/actors/person.ts
+ok   src/actors/script.ts
+ok   src/play/asker.ts
+ok   src/play/bulk.ts
+ok   src/play/dry.ts
+ok   src/play/eye-cam.ts
+ok   src/play/figure.ts
+ok   src/play/host.ts
+ok   src/play/hours.ts
+ok   src/play/keys.ts
+ok   src/play/land.ts
+ok   src/play/look.ts
+ok   src/play/own-save.ts
+ok   src/play/panel.ts
+ok   src/play/shapes.ts
+ok   no file over 400 lines
+ok   the isle compiles strictly, with no DOM
+PASS

@@ -1,0 +1,12 @@
+ok   by keys and pointing alone: a frame stands: 255 s, 5091 inputs
+ok   1 the same inputs again: the same world, letter by letter
+ok   2 a person's log lived by another with an equal row: the same world but for the name
+ok   2 and the script's, played by another
+ok   3 opened again in the middle of treading in, and lived on: the same end
+ok   4 half a hole: to dig on is still the chosen work: pack,dig
+ok   4 a tap begins to dig, a tap stops: 0.060 m, then 0.060
+ok   4 walking off leaves the hole as deep as it was dug: 0.090 m
+ok   4 no edge at hand: it says so, and nothing is changed: needs-edge
+ok   5 leaves between two ribs: offered there, half way between: p57 -116.80,1.59,-326.62
+ok   5 beside them all: not drawn to them
+PASS

@@ -1,0 +1,6 @@
+ok   the log of 260 acts lived by another: the same world
+ok   (with other numbers it is another world: the check can tell)
+ok   saved and opened in the middle: the same end
+ok   a tie is begun
+ok   saved and opened in the middle of a tie: the same end, and it is tied
+PASS

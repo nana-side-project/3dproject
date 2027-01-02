@@ -1,0 +1,9 @@
+ok   (the slope rises to the east)
+ok   in the open: all the rain, all the wind, nothing dry: rain 1, wind 1, dry 0 %
+ok   wind on its back: hardly any rain, little wind, the ground dry: rain 0, wind 0.2, dry 100 %
+ok   wind into its mouth: much rain and wind: rain 1, wind 1, dry 0 %
+ok   still air: dry under it: rain 0, wind 0.2, dry 100 %
+ok   called a roof it is the same: where it is counts, not what it is called
+ok   a third of the leaves keeps off less: rain 0.4, wind 0.6, dry 50 %
+ok   64 points under it, each answer between 0 and 1
+PASS

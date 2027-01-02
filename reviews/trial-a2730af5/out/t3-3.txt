@@ -1,0 +1,9 @@
+3 built {"workRods":8,"rods60cm":6,"leaves":24,"leavesUp":18,"posts":2}
+3 blow23 dir +0 {"workRods":8,"rods60cm":6,"leaves":24,"leavesUp":18,"posts":2} falls 0 at s 
+3 blow23 dir +90 {"workRods":3,"rods60cm":1,"leaves":0,"leavesUp":0,"posts":2} falls 32 at s 1,1,1
+3 blow23 dir +180 {"workRods":5,"rods60cm":3,"leaves":0,"leavesUp":0,"posts":2} falls 30 at s 1,1,1
+3 blow23 dir +270 {"workRods":8,"rods60cm":6,"leaves":24,"leavesUp":18,"posts":2} falls 0 at s 
+3 storm43 dir +0 {"workRods":1,"rods60cm":0,"leaves":3,"leavesUp":2,"posts":0} falls 33 at s 4,4,4
+3 storm43 dir +90 {"workRods":4,"rods60cm":1,"leaves":0,"leavesUp":0,"posts":2} falls 29 at s 1,1,1
+3 storm43 dir +180 {"workRods":3,"rods60cm":1,"leaves":0,"leavesUp":0,"posts":2} falls 31 at s 1,1,1
+3 storm43 dir +270 {"workRods":8,"rods60cm":6,"leaves":24,"leavesUp":18,"posts":2} falls 0 at s 

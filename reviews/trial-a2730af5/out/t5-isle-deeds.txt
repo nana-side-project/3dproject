@@ -1,0 +1,41 @@
+ok   5 cm of wood with a shell: 39 s, and 1.6 m becomes 1.1 and 0.5: 39.3 s, 1.098 and 0.498 m
+ok   piece, offcut and chips weigh what it weighed
+ok   the fork goes with its end, and the cut is a cut: [["cut","fork"],"x"]
+ok   2 cm snapped by hand: 3 s, two halves, no chips: 3 s
+ok   left half way a cut stays, and is gone on with: 0.5092, 19.274 s to go
+ok   a hole of 35 cm: 59 s; the same hole deepened to 60 cm: 42 more: 59.35 s, 42.4 s, 24.4 kg of sand beside it
+ok   with nothing in it, it is filled in again: 15 s: 15.05 s
+ok   a tie: 12 s and 1.5 m of cord: 12 s
+ok   what is tied is not taken
+ok   undone in half the time, a tenth of the cord spoilt: 6 s, 11.85 m
+ok   a stake pressed in: 8 s, 15 cm deep, not as firm as trodden earth: 8 s, foot at -0.150
+ok   and it stands by itself
+ok   an end pointed: half a cut: 19.65 s
+ok   three minutes of the recorded shower soak a bundle, and the water is in the book: 0.98 kg, 3 rows
+ok   and it dries: 0.81 kg after 10 min
+ok   let go at 0 to 44 degrees on flat sand, set or raised: nothing stays in the air: 155 let go, 0 held by something
+ok   let go at 0 to 44 degrees on a slope, set or raised: nothing stays in the air: 155 let go, 0 held by something
+ok   a pole laid once over two posts lies in both forks, however those were turned: 18 of 18
+ok   10 s at 0.8 m/s: 8 m: 8 m
+ok   with 4.7 kg slower by a quarter: 4.7 kg, 6.12 m
+ok   round a post, never into it: -0.19, 6.1268
+ok   a row of posts 40 cm apart is a wall for a body 40 cm wide: 1.8687
+ok   over a log of 20 cm one steps
+ok   another does not: 1.4227
+ok   under a beam at 70 cm one does not walk but crawl: 1.7468, then 3.9868
+ok   and does not rise there: at 2.0289: no-room, first true
+ok   one in whose way something was set gets out of it: 0.1846, -0.1539
+ok   the one who swims swims, at the surface: z 25.3103, feet at -0.77
+ok   the one who does not stays in its depth: 13.3184
+ok   61 kg, too heavy to take, is towed where it floats: 61 kg, 4.3 m in 20 s
+ok   and stays where it grounds: body at 8.828, log at 11.086
+ok   let go it lies or floats there: afloat
+ok   13.6 kg is too heavy to take and is dragged, its far end on the sand: -5.836 m, ends at 0.48 and 0.07
+ok   put down it lies on both ends
+ok   two posts set, trodden in and let go; a beam laid in one fork, its other end raised into the second: take 1, drop 1, dig 59.35, take 1, set 1, pack 15, let 1, take 1, drop 1, dig 59.35, take 1, set 1, pack 15, let 1, take 1, set 1, let 1, raise 1, let 1; earth p-h1, earth q-h4, fork beam-p, fork beam-q; end at 0.56,0.02,1.46
+     in 193 s
+ok   a push makes it sway, and says so
+ok   stock 1: always the same, and as it is written: 87 pieces, 5 forked, 71 kg of branches
+ok   stock 2: always the same, and as it is written: 87 pieces, 9 forked, 66 kg of branches
+ok   stock 3: always the same, and as it is written: 87 pieces, 12 forked, 64 kg of branches
+PASS

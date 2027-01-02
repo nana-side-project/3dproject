@@ -1,0 +1,37 @@
+ok   the measure knows a frame
+ok   and none in: one post: 1 posts in trodden earth
+ok   and none in: untrodden earth: 0 posts in trodden earth
+ok   and none in: posts of half a metre: 0 posts within 20 degrees of upright and 0.7 m high
+ok   and none in: one still held: a hand is still on it
+ok   and none in: a pole that rests on the ground too: no level pole held by two posts and by nothing else
+ok   and none in: one that would fall: in 8 m/s from 0 degrees beam would fall
+ok   the place is dry, soft and free: 1.61 m over the sea, soft 1.00
+ok   seed 1: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 3, straight over 1.6 m 22, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 2: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 4, straight over 1.6 m 24, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 3: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 3, straight over 1.6 m 21, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 4: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 4, straight over 1.6 m 19, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 5: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 5, straight over 1.6 m 24, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 6: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 4, straight over 1.6 m 25, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 7: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 7, straight over 1.6 m 20, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 8: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 4, straight over 1.6 m 17, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 9: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 3, straight over 1.6 m 20, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   seed 10: what was laid can make a frame and a roof: 69 rods, forks of 1.15-1.35 m 4, straight over 1.6 m 17, leaves 24, with an edge 2, cord 12 m, too far 0
+ok   there is a scripted player
+ok   seed 1: the frame stands: 369 s. a frame, as far as one can see
+ok   seed 2: the frame stands: 394 s. a frame, as far as one can see
+ok   seed 3: the frame stands: 354 s. a frame, as far as one can see
+ok   seed 4: the frame stands: 373 s. a frame, as far as one can see
+ok   seed 5: the frame stands: 375 s. a frame, as far as one can see
+ok   seed 6: the frame stands: 363 s. a frame, as far as one can see
+ok   seed 7: the frame stands: 359 s. a frame, as far as one can see
+ok   seed 8: the frame stands: 352 s. a frame, as far as one can see
+ok   seed 9: the frame stands: 373 s. a frame, as far as one can see
+ok   seed 10: the frame stands: 370 s. a frame, as far as one can see
+ok   dot's numbers: a frame 0.78 m high stands: 471 s.  (a frame, as far as one can see)
+ok   rakko's numbers: a frame 0.56 m high stands: 931 s.  (a frame, as far as one can see)
+ok   kame's numbers: a frame 0.48 m high stands: 685 s.  (a frame, as far as one can see)
+ok   lantern's numbers: a frame 0.87 m high stands: 466 s.  (a frame, as far as one can see)
+ok   no holes: it comes down in still air: 0 posts in trodden earth
+ok   holes not trodden in: it comes down in still air: 0 posts in trodden earth
+ok   one post only: it comes down in still air: 1 posts in trodden earth
+PASS

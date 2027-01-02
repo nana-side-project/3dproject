@@ -1,0 +1,9 @@
+cp_w8 1 made true says lying under it 43 min, 0 falls, rods 8 leaves 24 holes 0.39/0.39/0.15/0.15/0.15/0.15/0.15
+cp_w8 2 made true says lying under it 44 min, 0 falls, rods 8 leaves 24 holes 0.389/0.39/0.15/0.15/0.15/0.15
+cp_w8 3 made true says lying under it 41 min, 0 falls, rods 8 leaves 24 holes 0.39/0.389/0.15/0.15/0.15/0.15/0.15
+cp_w8_l8_f 1 made true says lying under it 46 min, 0 falls, rods 8 leaves 19 holes 0.39/0.39/0.15/0.15/0.15/0.15/0.15
+cp_w8_l8_f 2 made true says lying under it 37 min, 0 falls, rods 8 leaves 15 holes 0.389/0.39/0.15/0.15/0.15/0.15
+cp_w8_l8_f 3 made true says lying under it 51 min, 0 falls, rods 8 leaves 22 holes 0.39/0.389/0.15/0.15/0.15/0.15/0.15
+cp 1 made true says lying under it 48 min, 0 falls, rods 8 leaves 23 holes 0.39/0.39/0.15/0.15/0.15/0.15/0.15
+cp 2 made true says lying under it 44 min, 0 falls, rods 8 leaves 24 holes 0.389/0.39/0.15/0.15/0.15/0.15
+cp 3 made true says lying under it 47 min, 0 falls, rods 8 leaves 24 holes 0.39/0.389/0.15/0.15/0.15/0.15/0.15

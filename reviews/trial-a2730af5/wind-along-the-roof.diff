@@ -1,0 +1,13 @@
+diff --git a/src/isle/hold.ts b/src/isle/hold.ts
+index a8019f45..f07e044a 100644
+--- a/src/isle/hold.ts
++++ b/src/isle/hold.ts
+@@ -30,7 +30,7 @@ function bare(pieces: readonly Piece[]): Map<PieceId, number> {
+ function bodyOf(x: Piece, wind: number, to: V3, bareShare: number): Body {
+   const { p, q } = x.at.pose, w = kg(x) * G, u = wayOf(x.at.pose), press = 0.6 * wind * wind; let load: V3 = [0, -w, 0], t: V3 = [0, 0, 0];
+   if (isRod(x)) { const across = size(cross(u, to)); load = add(load, mul(to, bareShare * press * 1.1 * (x.d0 + x.d1) / 2 * x.len * across)); }
+-  else if (x.shape === 'bundle') { const n = turn(q, UP), c = dot(n, to), cp = c < 0 ? 0.8 * Math.max(0.3, -c) : -0.9 * Math.max(0.3, c); load = add(load, mul(n, -press * cp * x.len * x.d0 * bareShare)); }   // (pushed where it faces the wind, drawn up where it turns away)
++  else if (x.shape === 'bundle') { const n = turn(q, UP), c = dot(n, to), s = -c, cp = s > 0.35 ? 0.8 * Math.min(1, (s - 0.35) / 0.35) * Math.max(s, 0.7) : s > 0 ? -0.6 * (1 - s / 0.35) : -Math.max(0.6, 0.9 * -s); load = add(load, mul(n, -press * cp * x.len * x.d0 * bareShare)); }   // (pushed where it faces the wind, drawn up where it turns away)
+   else if (x.shape !== 'cord') { const [a, b, c] = box(x); load = add(load, mul(to, press * b * Math.max(a, c))); }
+   if (isRod(x) && x.d0 !== x.d1) { const s = x.len * (x.d1 - x.d0) / (x.d0 + x.d1) / 6; t = cross(mul(u, s), load); }   // (heavier at its thick end)
+   // (a crooked stick has its weight to one side, and has long rolled to where that lets it lie: so it is not asked to hold its roll)

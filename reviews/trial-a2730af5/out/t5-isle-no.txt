@@ -1,0 +1,18 @@
+ok   of 15000 asks no refused one changed anything
+ok   feeling changes nothing
+ok   take is answered "gone": gone
+ok   take is answered "out-of-reach": out-of-reach
+ok   drop is answered "hands-empty": hands-empty
+ok   take is answered "hands-full": hands-full
+ok   take is answered "too-heavy": too-heavy
+ok   cut is answered "needs-edge": needs-edge
+ok   tie is answered "needs-cord": needs-cord
+ok   snap is answered "too-thick": too-thick
+ok   dig is answered "too-hard-here": too-hard-here
+ok   dig is answered "not-dry-land": not-dry-land
+ok   set is answered "touches-nothing": touches-nothing
+ok   take is answered "others-hand": others-hand
+ok   walked away from in the middle of digging: half a hole: 0.17523 m
+ok   no deed of the trial is called no deed
+reasons met by chance: out-of-reach, touches-nothing, hands-empty, gone, full, too-short, too-thick, no-room, hands-full, needs-edge, others-hand
+PASS

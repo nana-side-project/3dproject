@@ -1,0 +1,34 @@
+ok   1 "": off, and the store untouched
+ok   1 "?look=2": off, and the store untouched
+ok   1 "?play=0": off, and the store untouched
+ok   1 "?play": off, and the store untouched
+ok   1 "?live&look=2": off, and the store untouched
+ok   1 "?display=1": off, and the store untouched
+ok   2 on, with a copy
+ok   2 the day logs and the keys for the AI are not copied: play:seaglass.residents.v1, play:seaglass.island.epoch, play:seaglass.view, play:begun
+ok   2 what was not copied reads as empty; the AI's key is the page's own
+ok   2 written and removed: the real island is the same text: [["another.site","x"],["seaglass.aikey","secret"],["seaglass.island.epoch","1792000000000"],["seaglass.log.kayama.2026-11-12","[1,2]"],["seaglass.residents.v1","{\"v\":1,\"day\":9}"],["seaglass.view","fpv"]]
+ok   2 and the page reads what it wrote
+ok   2 the tab's own store is left alone
+ok   2 opened again: the copy goes on, not the real one
+ok   2 left and cleared: nothing of it stays
+ok   3 no room for the copy and 1 MB more: not started, all as it was: 保存の空きが足りないため、始められません。いつもの島はそのままです。 / Too little room to keep a copy. The usual island is as it was.
+ok   3 a later write that would take the room: refused, the last good one kept, and said
+ok   3 the isle: nothing kept yet reads as nothing
+ok   3 the isle: a text cut short is passed over for the good one before it
+ok   3 the isle: a write refused is told and the last good one stays
+ok   3 left and cleared: the last save of the page that is left brings nothing back
+ok   3 without the switch the isle reads and writes nothing
+ok   3 the store is full and the real island saves all the same
+ok   3 and full with nothing of the trial in it: the page is told as ever
+ok   3 the store is full and the real island saves all the same (its page was open before the trial began)
+ok   3 and full with nothing of the trial in it: the page is told as ever
+ok   3 a copy cut short is made anew
+ok   3 together with live: refused, nothing started: play=1 cannot be opened together with "live". Nothing was started.
+ok   3 together with film=1: refused, nothing started: play=1 cannot be opened together with "film". Nothing was started.
+ok   3 together with lantern-study: refused, nothing started: play=1 cannot be opened together with "lantern-study". Nothing was started.
+ok   3 together with newisland=2026-11-12: refused, nothing started: play=1 cannot be opened together with "newisland". Nothing was started.
+ok   1 main.ts brings in own-save first of all: import { playing } from './play/own-save';   // (first, before anything reads a save: ?play=1 has one of its own)
+ok   1 own-save brings in nothing
+ok   1 and nothing of the isle with the page itself: by import() behind the switch
+PASS
