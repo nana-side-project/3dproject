@@ -1,6 +1,7 @@
 // The habit (src/actors/habit.ts) on the real land, in the newcomer's row, ten layings out of the same beach. While it builds the wind of a shower blows
 // without rain; then three minutes of rain with it. Asked (trial.md): on nine of ten it lies under a roof that lets through less than a tenth of the
-// rain. Also: the book balances, and its log lived by another under another name gives the same world.
+// rain. (The habit's slope and height were chosen on these ten: on twelve others, 11 to 22, four let through under a tenth, eight under a fifth and
+// the worst half. So this tells when it gets worse, not how good it is.) Also: the book balances, and its log lived by another under another name gives the same world.
 import { BODIES } from '../src/actors/bodies';
 import { habit } from '../src/actors/habit';
 import { played } from '../src/actors/log';
