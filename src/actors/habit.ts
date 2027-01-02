@@ -9,7 +9,7 @@ import { between, deed, endOf, face, forkEnd, gapXZ, isFork, onLine, pieceOf, tu
 
 export interface HabitWay { wind: () => number; /** frame and ribs alone, no leaves */ bare?: boolean }
 interface Work { /** what it digs and how high it goes now; changed by each fall */ deep: number; high: number; falls: number; round: number }
-const WIDE = 0.4, LAP = 0.27, SLOPE = 0.78;   // m the roof goes past the body; m from one row of leaves to the next; rad: how steep the ribs lie
+const WIDE = 0.4, LAP = 0.27, SLOPE = 0.66, HIGH = 0.7;   // m the roof goes past the body; m from one row of leaves to the next; rad: how steep the ribs lie (at 45 degrees leaves as slippery as ours slid off; flatter and as high, they do not reach); how high the pole lies, a share of its reach
 const thick = (x: SeenPiece) => Math.max(x.d0, x.d1), rod = (x: SeenPiece) => x.shape === 'rod';
 
 function* shelter(door: Door, o: HabitWay, w: Work, say: (s: string) => void, lying: () => void): Steps<string> {
@@ -81,7 +81,7 @@ function* lay(door: Door, id: string, act: () => Act, at: readonly V3[], ways: r
 export function habit(o: HabitWay): Actor & { readonly done: boolean; readonly says: string; readonly falls: number; readonly made: boolean } {
   const w: Work = { deep: 0.39, high: 0, falls: 0, round: 0 }, me = { done: false, says: '', made: false, get falls() { return w.falls; }, step(door: Door) {
     run ??= (function* () {
-      w.high = door.view().me.spec.up * 0.8;
+      w.high = door.view().me.spec.up * HIGH;
       for (let k = 0; k < 9; k++) { const no = yield* shelter(door, o, w, (s) => { me.says = s; }, () => { me.made = me.done = true; me.says = 'lying under it'; }); if (!no) return 'the frame is there'; me.made = me.done = false; me.says = no; if (door.view().me.hold) yield* deed(door, { do: door.feel({ do: 'let' }).ok ? 'let' : 'drop' }); if (/^no /.test(no)) return no; if (w.falls && w.falls % 3 === 0) w.round++; } return `given up: ${me.says}`;
     })();
     if (over) return door.drive({ go: door.view().me.head, pace: 0, keep: false }); const r = run.next(); if (r.done) { over = me.done = true; me.says = r.value; door.drive({ go: door.view().me.head, pace: 0, keep: false }); }
