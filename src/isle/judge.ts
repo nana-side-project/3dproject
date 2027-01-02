@@ -11,7 +11,7 @@ import { clear } from './walk';
 const solid = (x: Piece) => x.shape !== 'cord' && x.shape !== 'litter';
 /** The wind as it is at the work, in steps of speed and turn. */
 export function blowing(sky: Sky, extra = 0, from = sky.from): Sky {
-  const v = Math.max(WIND.least, Math.ceil(Math.max(sky.gustMs, sky.windMs) * AT_WORK / WIND.step) * WIND.step, extra), t = 2 * Math.PI / WIND.turns;
+  const v = Math.max(WIND.least, Math.ceil(Math.max(sky.gustMs * AT_WORK.gust, sky.windMs * AT_WORK.wind) / WIND.step) * WIND.step, extra), t = 2 * Math.PI / WIND.turns;
   return { rainMmH: 0, windMs: v, gustMs: v, from: mm((((Math.round(from / t) % WIND.turns) + WIND.turns) % WIND.turns) * t), sun: [0, 1, 0] };
 }
 const jointsIn = (w: Core, ids: ReadonlySet<string>): Joint[] => Object.values(w.isle.joints).filter((j) => (ids.has(j.a) || ids.has(j.b)) && !w.making.has(j.id));

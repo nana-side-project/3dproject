@@ -6,16 +6,22 @@
 import { fall } from './fall';
 import { felt } from './felt';
 import { bears } from './flat';
+import { AT_WORK } from './limits';
 import { box, fork, isRod, kg, wayOf } from './shape';
 import { lay } from './touch';
 import type { Hold, Joint, JointId, Piece, PieceId, Sky, V3 } from './types';
 import { add, along, clamp, cross, dot, mul, size, sub, turn, unit, UP } from './vec';
 
 const G = 9.81, LEAN = 0.05, CALM = 2, ROUNDS = 250, LEFT = 0.015, FAR = 20, SEEN = 40;   // LEFT: what may stay unborne, of a piece's own weight
-/** Starting numbers, all of them guesses but the earth (Broms). N, N m. */
-export const LIMITS = { sand: 0.5, wood: 0.35, leaves: 1.2, fork: { turn: 3, up: 60, side: 2000 }, tie: { turn: 20, pull: 1500 }, hand: 0.2, earth: 0.5 * 16000 * 3.4, rawEnd: 0.3 } as const;
-/** The record's hour as it is felt at the work, near the ground: gusts x 0.6, assumed (science has not said). Once, before settle and felt. */
-export const atWork = (hour: Sky): Sky => ({ ...hour, windMs: hour.windMs * 0.6, gustMs: hour.gustMs * 0.6 });
+/** Starting numbers, N and N m. sand, wood, tie: guesses that science lets stand. leaves: 0.5-1.0 (chopped straw on straw 0.97, on wood less; at 0.5 no
+ *  leaf stays on a roof of 45 degrees). fork: one not tied holds by wedging and rubbing alone, up 0-30, turn 0.5-2. earth: Broms, whose own factor the
+ *  0.5 is, not a margin; the sand well packed (16 kN/m3, Kp 3.4), so near the most it can be. */
+export const LIMITS = { sand: 0.5, wood: 0.35, leaves: 0.8, fork: { turn: 1, up: 15, side: 2000 }, tie: { turn: 20, pull: 1500 }, hand: 0.2, earth: 0.5 * 16000 * 3.4, rawEnd: 0.3 } as const;
+/** The record's hour as it is felt at the work, near the ground (limits.ts AT_WORK). Once, before settle and felt. */
+export const atWork = (hour: Sky): Sky => ({ ...hour, windMs: hour.windMs * AT_WORK.wind, gustMs: hour.gustMs * AT_WORK.gust });
+/** What wind does to a roof's face, as a share of its pressure: + pushes it in, - draws it up. s: how squarely it is met (1 in front, 0 along it, below
+ *  0 from behind). Met at less than some 20 degrees the face is drawn up, not pushed. Science's form; the 0.6 is an estimate, no table was at hand. */
+export const onFace = (s: number) => (s > 0.35 ? 0.8 * Math.min(1, (s - 0.35) / 0.35) * Math.max(s, 0.7) : s > 0 ? -0.6 * (1 - s / 0.35) : -Math.max(0.6, 0.9 * -s));
 
 interface J { id: JointId; i: number; k: number; at: V3; ax: readonly [V3, V3, V3]; kind: Joint['kind']; kt: number; kr: number; turn: number; wide: number; mu: number; pull: number; side: number;   // turn, pull, side: limits. wide: of what rests, its turning limit is push x wide
   use: number; gave: boolean; parted: boolean; p: Float64Array; rows: { d: number[]; c: number[]; k: number }[]; press(n: number, t: number, m: number): number }   // p: how far it has given way
@@ -30,7 +36,7 @@ function bare(pieces: readonly Piece[]): Map<PieceId, number> {
 function bodyOf(x: Piece, wind: number, to: V3, bareShare: number): Body {
   const { p, q } = x.at.pose, w = kg(x) * G, u = wayOf(x.at.pose), press = 0.6 * wind * wind; let load: V3 = [0, -w, 0], t: V3 = [0, 0, 0];
   if (isRod(x)) { const across = size(cross(u, to)); load = add(load, mul(to, bareShare * press * 1.1 * (x.d0 + x.d1) / 2 * x.len * across)); }
-  else if (x.shape === 'bundle') { const n = turn(q, UP), c = dot(n, to), cp = c < 0 ? 0.8 * Math.max(0.3, -c) : -0.9 * Math.max(0.3, c); load = add(load, mul(n, -press * cp * x.len * x.d0 * bareShare)); }   // (pushed where it faces the wind, drawn up where it turns away)
+  else if (x.shape === 'bundle') { const n = turn(q, UP), cp = onFace(-dot(n, to)); load = add(load, mul(n, -press * cp * x.len * x.d0 * bareShare)); }   // (pushed where it faces the wind, drawn up where it turns away)
   else if (x.shape !== 'cord') { const [a, b, c] = box(x); load = add(load, mul(to, press * b * Math.max(a, c))); }
   if (isRod(x) && x.d0 !== x.d1) { const s = x.len * (x.d1 - x.d0) / (x.d0 + x.d1) / 6; t = cross(mul(u, s), load); }   // (heavier at its thick end)
   // (a crooked stick has its weight to one side, and has long rolled to where that lets it lie: so it is not asked to hold its roll)

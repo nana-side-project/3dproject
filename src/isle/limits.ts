@@ -17,8 +17,9 @@ export const TIE = { cord: 1.5, least: 1.2, lost: 0.1, gap: 0.03 } as const;    
 export const SAW = { wide: 0.005, share: 0.01 } as const;                          // what a cut turns to chips: its own width, or this share, whichever is more
 export const SHORT = 0.1;                  // m: nothing is cut shorter
 
-/** The hour's gust as it is at the work, near the ground and among dunes: ASSUMED, science has not said. */
-export const AT_WORK = 0.6;
+/** The hour's gust and its mean wind (10 m up in the record) as they are at the work, 1.5 m up on an open beach: science's sum, gust 0.75-0.85,
+ *  mean 0.65-0.75 (in woods or behind dunes the gust is 0.5-0.6: not told apart yet). */
+export const AT_WORK = { gust: 0.8, wind: 0.7 } as const;
 /** Wind counts in steps of 2 m/s and sixteenths of a turn; there is always a breath of it. */
 export const WIND = { step: 2, least: 2, turns: 16 } as const;
 /** The sky's time runs this much faster than the hands' (as everywhere on the island): only wetting and drying use it. */

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { hold } from '../src/isle';
 import type { Joint, Piece } from '../src/isle/types';
 import { into, leanTo, bench } from './isle-bench';
+import { onFace } from '../src/isle/hold';
 import { slump } from '../src/isle/fall';
 import { between, check, end, endOf, flat, frame, joint, rod, sky } from './isle-kit';
 
@@ -38,11 +39,14 @@ check('what touches nothing falls', falls({ pieces: [rod('a', [0, 1, 0], [1, 1, 
   check('half a metre up in the air there is no place', at(0.7) === null); }
 /* a whole lean-to, set by a hand that misses by 2 cm; on a sloping, rippled beach */
 { const G = (o: Parameters<typeof leanTo>[0]) => { const l = leanTo({ err: 0.02, ...o }); return { l, still: l.b.would(), back: l.b.gust(Math.PI / 2), mouth: l.b.gust(-Math.PI / 2) }; }, say = (g: ReturnType<typeof G>) => `${g.still.length ? `falls in still air: ${g.still.join(', ')}` : 'stands'}; first goes at ${g.back.toFixed(0)} m/s on its back, ${g.mouth.toFixed(0)} into its mouth`;
-  const pressed = G({ press: true }), bare = G({ press: true, rows: 0 }), tied = G({ press: true, rows: 0, tie: true }), steep = G({ press: true, h: 0.95, run: 0.6 });
+  const pressed = G({ press: true, h: 0.7, run: 1.3, tilt: 0.42 }), bare = G({ press: true, rows: 0 }), tied = G({ press: true, rows: 0, tie: true }), steep = G({ press: true, h: 0.95, run: 0.6 });
   check('ribs pressed into the sand, leaves on them: stands, and a wind into its mouth takes it sooner than one on its back', !pressed.still.length && pressed.mouth > 2 && pressed.mouth < pressed.back, say(pressed));
   check('what goes first in it are leaves: the frame stays', (() => { const f = pressed.l.b.would(sky(pressed.mouth + 0.5, -Math.PI / 2)); return f.length > 0 && f.every((id) => id[0] === 'l'); })()); check('ribs tied to the pole hold more', tied.mouth > bare.mouth + 2, `${say(bare)}. Tied: ${say(tied)}`);
   check('on a slope of 57 degrees leaves do not stay', steep.still.some((id) => id[0] === 'l'), say(steep));
   const off = G({ press: true, rows: 0 }).l; off.b.pieces.splice(off.b.pieces.indexOf(off.posts[1]), 1); check('one post taken away: the pole comes down', off.b.would().includes('pole')); }
+/* wind along the ridge: it draws the roof up, it does not hold it down (it once did: whole huts stood in 26 m/s at the work) */
+{ const s = Array.from({ length: 201 }, (_, i) => i / 100 - 1), jump = Math.max(...s.slice(1).map((v, i) => Math.abs(onFace(v) - onFace(s[i])))); check('a face is pushed from in front, drawn up from behind and along it, and never by a jump', onFace(1) > 0.5 && onFace(0) < -0.3 && onFace(0.17) < 0 && onFace(-0.17) < 0 && onFace(-1) < -0.5 && jump < 0.05, `front ${onFace(1).toFixed(2)}, along ${onFace(0).toFixed(2)}, behind ${onFace(-1).toFixed(2)}, jump ${jump.toFixed(3)}`);
+  const l = leanTo({ err: 0.02, press: true, h: 0.7, run: 1.3, tilt: 0.42 }), at = [0, Math.PI].map((a) => l.b.gust(a)), gone = [0, Math.PI].map((a) => l.b.would(sky(26, a)).filter((id) => id[0] === 'l').length); check('a storm along the ridge takes leaves', at.every((v) => v < 26) && gone.every((n) => n > 0), `first goes at ${at.map((v) => v.toFixed(0)).join(' and ')} m/s; in 26 m/s ${gone.join(' and ')} leaves`); }
 /* and when it comes down */
 for (const [what, o, w] of [['leaves off a steep roof', { press: true, h: 0.95, run: 0.6 }, 0], ['a shallow one in a blow of 14 m/s', { press: true, deep: 0.15 }, 14], ['resting ribs in 20 m/s', {}, 20]] as const) {
   const l = leanTo({ err: 0.02, ...o }), n = l.b.pieces.length, t = l.b.letGo(sky(w, -Math.PI / 2)), deep = into(l.b.pieces);
